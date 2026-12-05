@@ -1933,6 +1933,95 @@ html[data-theme="dark"] .tty-deepy {
 }
 
 /* ---------------------------------------------------------
+   8.5 内页：把现成的页面区块搬进方块
+   ---------------------------------------------------------
+   projects / gallery / member 在终端风下不复刻内容，而是把
+   .project-toolbar / .gallery-board / #member-hero 这些已经在被
+   main.js / gallery.js / member.js 更新的节点整块搬进来（见
+   js/term-tui.js 的 SLOT_SEL）。它们原本住在 .container 里，
+   自带外层的上下留白，方块里要收一收，不然一片内容套两层边距。
+   --------------------------------------------------------- */
+
+.tile-slot {
+  display: block;
+  min-width: 0;
+}
+
+/* 这一页没有那个节点（比如 member 页没有 #project-groups）：
+   空槽位不要留一块空白 */
+.tile-slot.is-empty {
+  display: none;
+}
+
+/* 整页一块的方块：比常规方块少一圈内边距，让搬进来的区块自己贴边 */
+.tile--wide > .tile__bd {
+  padding: 12px 12px 14px;
+}
+
+/* 搬进来的东西：抹掉只对整页成立的那几段留白 */
+.tile-slot > .project-toolbar {
+  margin: 0 0 12px;
+  padding-bottom: 10px;
+}
+
+.tile-slot > .gallery-filters {
+  margin: 0 0 14px;
+}
+
+.tile-slot > .gallery-board {
+  margin-top: 0;
+}
+
+.tile-slot > .member-projects-head {
+  margin-bottom: 12px;
+}
+
+.tile-slot > .project-groups,
+.tile-slot > #member-projects {
+  margin: 0;
+}
+
+/* 这两块原本靠 min-height 撑住加载中的高度。进了方块以后
+   外层已经是固定高度的滚动区，再撑就会在底部留一大片空白 */
+.tile-slot > #member-hero,
+.tile-slot > #member-projects {
+  min-height: 0;
+}
+
+/* 加载态：方块里不需要额外的一大段留白 */
+.tile-slot .loading-state {
+  padding: 24px 0;
+}
+
+/* ---------------------------------------------------------
+   8.6 盖在终端之上的两层
+   ---------------------------------------------------------
+   灯箱（图集点开大图）和角色卡平时 z-index 分别是 120 和 220，
+   够压住页面内容；但终端风会把整页盖成一张 fixed 的 .tty（500），
+   开着 TUI 时点开它们就会被那张纸挡在后面 —— 看着像点了没反应。
+   只在这几种状态下抬上去，其他皮肤的层级一点不动。
+   --------------------------------------------------------- */
+
+html.tty-on .hnyz-lightbox {
+  z-index: 560;
+}
+
+html.tty-on .char-splash {
+  z-index: 560;
+}
+
+/* 搬进方块的区块身上带着 data-reveal（滚动才慢慢浮起来）。
+   那些元素是进场时机在「整页滚动」这个前提下的设计：
+   进了固定高度的滚动区、又是被一次 appendChild 搬进来的，
+   IntersectionObserver 不保证补一次回调，运气差就整块停在透明。
+   终端的开关本身就是一次显出，这里直接把它们置为已显。 */
+html.tty-on [data-reveal] {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
+/* ---------------------------------------------------------
    右缘墨槽让位（和 style.css 里 .container 的规则同一个理由）
    ---------------------------------------------------------
    终端风不用 .container，整页就是一张满铺的 .tty-grid，

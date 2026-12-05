@@ -26,12 +26,15 @@
   /* ---------------------------------------------------------
      四个板块：顺序就是侧栏顺序，cmd 是命令行里能敲的名字
      --------------------------------------------------------- */
-  var BLOCKS = [
+  var INDEX_BLOCKS = [
     { id: "overview", cmd: "overview", en: "OVERVIEW", zh: "概览", title: "launchpad", sub: "社团速览 · 会话入口" },
     { id: "about",    cmd: "about",    en: "ABOUT",    zh: "关于", title: "man hnyz(1)", sub: "这是个什么样的社团" },
     { id: "work",     cmd: "work",     en: "WORK",     zh: "作品", title: "git log ~/repos", sub: "做出来的东西 · 能用的资源" },
     { id: "join",     cmd: "join",     en: "JOIN",     zh: "加入", title: "ssh newmember@hnyz", sub: "怎么来 · 问什么 · 在哪聊" }
   ];
+
+  /* 内页会换成自己那套板块，所以这里是可变的 */
+  var BLOCKS = INDEX_BLOCKS;
 
   var QQ = "1098931492";
   var MAIL = "483677268@qq.com";
@@ -53,7 +56,7 @@
   var VER = (function () {
     var src = document.currentScript && document.currentScript.src;
     var hit = src && /[?&]v=([^&]+)/.exec(src);
-    return "?v=" + (hit ? hit[1] : "20261205h");
+    return "?v=" + (hit ? hit[1] : "20261205i");
   })();
 
   var mq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
@@ -936,7 +939,276 @@
     }, "tile--spread");
   }
 
-  var GRIDS = { overview: gridOverview, about: gridAbout, work: gridWork, join: gridJoin };
+  var INDEX_GRIDS = { overview: gridOverview, about: gridAbout, work: gridWork, join: gridJoin };
+  var GRIDS = INDEX_GRIDS;
+
+  /* ---------------------------------------------------------
+     内页：同一套方块矩阵，内容换成那一页的东西
+     ---------------------------------------------------------
+     首页那四个板块讲的是社团本身（概览 / 关于 / 作品 / 加入）。
+     内页不是这个意思：projects 讲仓库、gallery 讲图、member 讲人。
+     所以这里按文件名换一份 BLOCKS + GRIDS，形状完全一样，
+     方块、右栏索引、键盘切换、命令行全部照旧能用。
+
+     内容不重画：.project-toolbar / #project-groups / .gallery-board /
+     #member-hero 这些节点本来就是 main.js / gallery.js / member.js
+     在往里写东西，整块搬进方块里最省事 —— 搬进去的照旧会被它们更新，
+     切走或关掉时原样放回。见 SLOT_SEL 与 fillSlots()。
+     --------------------------------------------------------- */
+
+  /* 槽位：方块里留一个空 div，建好之后再把这些节点搬进去 */
+  var SLOT_SEL = {
+    head: ".archive .archive-head",
+    toolbar: ".archive .project-toolbar",
+    note: "#render-note",
+    groups: "#project-groups",
+    filters: "[data-gallery-filters]",
+    board: ".gallery-board",
+    memberHero: "#member-hero",
+    memberHead: ".member-projects-head",
+    memberWorks: "#member-projects"
+  };
+
+  function slot(key) {
+    return '<div class="tile-slot" data-slot="' + key + '"></div>';
+  }
+
+  /* ---- 共用的小数据整理 ---- */
+  function memberIndex() {
+    var list = Array.isArray(window.HNYZ_MEMBERS) ? window.HNYZ_MEMBERS : [];
+    var profiles = window.HNYZ_PROFILES || {};
+    var order = [];
+    var counts = {};
+    list.forEach(function (m) {
+      if (!m || !m.user) return;
+      if (!counts[m.user]) { counts[m.user] = 0; order.push(m.user); }
+      counts[m.user] += 1;
+    });
+    return order.map(function (u) {
+      return { user: u, n: counts[u], profile: profiles[u] || {} };
+    });
+  }
+
+  function galleryStats() {
+    var items = Array.isArray(window.HNYZ_GALLERY) ? window.HNYZ_GALLERY : [];
+    var tags = {};
+    var order = [];
+    items.forEach(function (it) {
+      var t = it && it.tag ? it.tag : "未分类";
+      if (!tags[t]) { tags[t] = 0; order.push(t); }
+      tags[t] += 1;
+    });
+    return { total: items.length, tags: tags, order: order };
+  }
+
+  /* ---- projects.html ---- */
+  function gridProjectsAll() {
+    tileSeq = 0;
+    return tile("0.1", "全部项目", 12, "--all-members", function () {
+      return slot("head") + slot("toolbar") + slot("note") + slot("groups");
+    }, "tile--wide");
+  }
+
+  function gridProjectsPeople() {
+    tileSeq = 0;
+    var rows = memberIndex();
+
+    return tile("1.1", "成员", 7, rows.length + " 人", function () {
+      if (!rows.length) {
+        return L("没读到成员数据。<span class=\"t-dim\">js/members.js 里加一条就有了。</span>", "t-dim");
+      }
+      return '<ul class="tty-stack">' + rows.map(function (r) {
+        var note = r.profile.title || r.profile.kicker || "—";
+        return '<li>' +
+          '<b><a class="tty-link" href="member.html?u=' + encodeURIComponent(r.user) + '">@' + esc(r.user) + "</a></b>" +
+          "<span>" + esc(note) + " · " + r.n + " 个仓库</span>" +
+          "</li>";
+      }).join("") + "</ul>" + L("点名字进他的主页，那边有头像、项目和来处。", "t-dim");
+    }) +
+
+    tile("1.2", "怎么读这一页", 5, "hint", function () {
+      return '<ol class="tty-rules">' +
+        "<li><b>一个成员一组。</b><span>点开才去拉他的仓库，省得一次打十几个请求。</span></li>" +
+        "<li><b>卡片上的数字是真的。</b><span>星数、仓库数来自 GitHub，每天刷一次快照。</span></li>" +
+        "<li><b>没盘点的成员</b><span>只显示他自己写的那句简介。</span></li>" +
+        "</ol>" + L("顶栏那排按钮还在右上角，刷新快照在那一排里。", "t-dim");
+    });
+  }
+
+  function gridProjectsMore() {
+    tileSeq = 0;
+    return tile("2.1", "回首页", 6, "cd ~", function () {
+      return L('<span class="t-dim">$</span> cd ~') +
+        '<div class="tty-cta">' +
+        '<a class="tty-btn" href="index.html">首页</a>' +
+        '<a class="tty-btn tty-btn--ghost" href="index.html#join">加入我们</a>' +
+        "</div>" +
+        L("终端主页里还能敲 <span class=\"t-cyn\">overview / about / work / join</span> 换板块。", "t-dim");
+    }) +
+
+    tile("2.2", "看看别的", 6, "ls", function () {
+      return '<div class="tty-wall">' +
+        '<a class="tty-wall__row" href="gallery.html"><b class="t-cyn">GALLERY/</b><span>图集 · 梗图与日常</span><span class="tty-wall__host t-dim">→</span></a>' +
+        '<a class="tty-wall__row" href="member.html"><b class="t-cyn">MEMBER/</b><span>成员主页</span><span class="tty-wall__host t-dim">→</span></a>' +
+        '<a class="tty-wall__row" href="index.html#wall"><b class="t-cyn">WALL/</b><span>首页资源墙</span><span class="tty-wall__host t-dim">→</span></a>' +
+        "</div>" +
+        L("命令行也能去：<span class=\"t-cyn\">gallery</span> / <span class=\"t-cyn\">member</span>。", "t-dim");
+    });
+  }
+
+  /* ---- gallery.html ---- */
+  function gridGalleryAll() {
+    tileSeq = 0;
+    return tile("0.1", "图集", 12, "ls -1", function () {
+      return slot("head") + slot("toolbar") + slot("filters") + slot("board");
+    }, "tile--wide");
+  }
+
+  function gridGalleryTags() {
+    tileSeq = 0;
+    var st = galleryStats();
+
+    return tile("1.1", "分类", 7, st.total + " 张", function () {
+      if (!st.total) return L("图集数据没读到。<span class=\"t-dim\">js/gallery-data.js。</span>", "t-dim");
+      return '<div class="tty-meters">' +
+        st.order.map(function (t) {
+          return meter(t, st.total ? st.tags[t] / st.total : 0, st.tags[t] + " 张");
+        }).join("") + "</div>" +
+        L("筛选按钮在 0.1 里，切回去点一下就只留那一类。", "t-dim");
+    }) +
+
+    tile("1.2", "怎么看图", 5, "hint", function () {
+      return '<ol class="tty-rules tty-rules--tight">' +
+        "<li><b>点开看大图。</b><span>先上缩略图，原图到了再换，不白屏。</span></li>" +
+        "<li><b>左右翻页。</b><span>键盘 ← → 也行，手机上横着划。</span></li>" +
+        "<li><b>Esc 关掉。</b><span>关掉后焦点回到原来那张图。</span></li>" +
+        "</ol>";
+    });
+  }
+
+  function gridGalleryMore() {
+    tileSeq = 0;
+    return tile("2.1", "怎么加图", 7, "README", function () {
+      return L('<span class="t-dim">$</span> cat ~/hnyz/gallery/README.md') +
+        L("把图放进 <b class=\"t-cyn\">images/gallery/</b>，缩略图放进 <b class=\"t-cyn\">images/gallery/thumbs/</b>，", "t-mut") +
+        L("再到 <b class=\"t-cyn\">js/gallery-data.js</b> 里加一条：src / thumb / title / tag。", "t-mut") +
+        L("tag 只有两种：<b>梗图</b> 和 <b>社团</b>，筛选按钮就是按它分的。", "t-dim");
+    }) +
+
+    tile("2.2", "出口", 5, "cd ~", function () {
+      return '<div class="tty-cta">' +
+        '<a class="tty-btn" href="index.html">回首页</a>' +
+        '<a class="tty-btn tty-btn--ghost" href="index.html#wall">资源墙</a>' +
+        "</div>" +
+        L("加图、报错、想投稿，都在 QQ 群里说一声。", "t-dim");
+    });
+  }
+
+  /* ---- member.html ---- */
+  function gridMemberWho() {
+    tileSeq = 0;
+    return tile("0.1", "这个人", 12, "whoami", function () {
+      return slot("memberHero");
+    }, "tile--wide");
+  }
+
+  function gridMemberWorks() {
+    tileSeq = 0;
+    return tile("1.1", "作品", 12, "ls ~/repos", function () {
+      return slot("memberHead") + slot("memberWorks");
+    }, "tile--wide");
+  }
+
+  function gridMemberMore() {
+    tileSeq = 0;
+    var rows = memberIndex();
+    var current = "";
+    try {
+      current = new URLSearchParams(window.location.search).get("u") || "";
+    } catch (e) {
+      current = "";
+    }
+
+    return tile("2.1", "换个人看", 7, rows.length + " 人", function () {
+      if (!rows.length) return L("成员数据没读到。", "t-dim");
+      return '<ul class="tty-stack">' + rows.map(function (r) {
+        var mark = r.user === current ? '<span class="t-grn">· 当前</span>' : "";
+        return "<li>" +
+          '<b><a class="tty-link" href="member.html?u=' + encodeURIComponent(r.user) + '">@' + esc(r.user) + "</a></b>" +
+          "<span>" + esc(r.profile.title || r.profile.kicker || "—") + " " + mark + "</span>" +
+          "</li>";
+      }).join("") + "</ul>";
+    }) +
+
+    tile("2.2", "出口", 5, "cd ~", function () {
+      return '<div class="tty-cta">' +
+        '<a class="tty-btn" href="projects.html">全部项目</a>' +
+        '<a class="tty-btn tty-btn--ghost" href="index.html">回首页</a>' +
+        "</div>" +
+        L("成员主页的地址带参数：<span class=\"t-cyn\">member.html?u=用户名</span>，可以直接发给别人。", "t-dim");
+    });
+  }
+
+  var PAGES = {
+    projects: {
+      blocks: [
+        { id: "all", cmd: "all", en: "ALL", zh: "全部", title: "gh repo list --all-members", sub: "每个成员一组，点开才加载他的项目" },
+        { id: "people", cmd: "people", en: "PEOPLE", zh: "成员", title: "ls ~/hnyz/members", sub: "谁在写，写了什么" },
+        { id: "more", cmd: "more", en: "MORE", zh: "相关", title: "cd ..", sub: "回首页 · 看图集 · 换个地方" }
+      ],
+      grids: { all: gridProjectsAll, people: gridProjectsPeople, more: gridProjectsMore }
+    },
+    gallery: {
+      blocks: [
+        { id: "all", cmd: "all", en: "ALL", zh: "全部", title: "ls ~/hnyz/gallery", sub: "点开看大图，左右键翻页" },
+        { id: "tags", cmd: "tags", en: "TAGS", zh: "分类", title: "grep -c tag", sub: "梗图和社团，各有多少" },
+        { id: "more", cmd: "more", en: "MORE", zh: "说明", title: "cat README.md", sub: "怎么加图 · 怎么回去" }
+      ],
+      grids: { all: gridGalleryAll, tags: gridGalleryTags, more: gridGalleryMore }
+    },
+    member: {
+      blocks: [
+        { id: "who", cmd: "who", en: "WHO", zh: "成员", title: "whoami", sub: "这个人是谁" },
+        { id: "works", cmd: "works", en: "WORKS", zh: "作品", title: "ls ~/repos", sub: "他做出来的东西" },
+        { id: "more", cmd: "more", en: "MORE", zh: "相关", title: "cd ..", sub: "换个人看 · 回首页" }
+      ],
+      grids: { who: gridMemberWho, works: gridMemberWorks, more: gridMemberMore }
+    }
+  };
+
+  /* 当前是哪个页面：带不带 .html、在不在子路径下都认 */
+  function pageKey() {
+    var seg = window.location.pathname.split("/").pop() || "";
+    seg = seg.replace(/\.html?$/i, "");
+    return seg ? seg.toLowerCase() : "index";
+  }
+
+  /* 关掉时把搬走的节点还回去（顺序：倒着还，嵌套的也对） */
+  var adopted = [];
+
+  function fillSlots() {
+    if (!root || adopted.length) return;
+    var nodes = root.querySelectorAll(".tile-slot[data-slot]");
+    for (var i = 0; i < nodes.length; i += 1) {
+      var key = nodes[i].getAttribute("data-slot");
+      var sel = SLOT_SEL[key];
+      if (!sel) { nodes[i].parentNode.removeChild(nodes[i]); continue; }
+      var el = document.querySelector(sel);
+      if (!el) { nodes[i].className = "tile-slot is-empty"; continue; }
+      adopted.push({ node: el, parent: el.parentNode, next: el.nextSibling });
+      nodes[i].appendChild(el);
+    }
+  }
+
+  function returnSlots() {
+    for (var i = adopted.length - 1; i >= 0; i -= 1) {
+      var a = adopted[i];
+      if (!a || !a.node || !a.parent) continue;
+      if (a.next && a.next.parentNode === a.parent) a.parent.insertBefore(a.node, a.next);
+      else a.parent.appendChild(a.node);
+    }
+    adopted = [];
+  }
 
   /* ---------------------------------------------------------
      仓库数据：本地缓存优先，静态快照兜底
@@ -1599,7 +1871,7 @@
       case "?":
         echo("可用命令：<br>" +
           "　<span class='t-cyn'>overview about work join</span>　切到对应板块<br>" +
-          "　<span class='t-cyn'>0-3</span>　切板块　<span class='t-cyn'>ls</span>　列出板块<br>" +
+          "　<span class='t-cyn'>0-" + (BLOCKS.length - 1) + "</span>　切板块　<span class='t-cyn'>ls</span>　列出板块<br>" +
           (document.documentElement.dataset.lite === "2"
             ? ""
             : "　<span class='t-cyn'>gallery member projects</span>　打开对应页面<br>") +
@@ -1798,7 +2070,11 @@
     if (e.target === inputEl) return; /* 输入行里让 shell 自己处理 */
 
     var k = e.key;
-    if (k >= "0" && k <= "3") { e.preventDefault(); goto(parseInt(k, 10)); return; }
+    if (k >= "0" && k <= String(Math.min(9, BLOCKS.length - 1))) {
+      e.preventDefault();
+      goto(parseInt(k, 10));
+      return;
+    }
     if (k === "[" || k === "h" || k === "ArrowLeft") { e.preventDefault(); step(-1); return; }
     if (k === "]" || k === "l" || k === "ArrowRight") { e.preventDefault(); step(1); return; }
     if (k === ":" || k === "/") { e.preventDefault(); try { inputEl.focus(); } catch (err) { /* 忽略 */ } return; }
@@ -1856,6 +2132,7 @@
     root.setAttribute("aria-hidden", "false");
     document.documentElement.classList.add("tty-on");
     document.body.classList.add("tty-on");
+    fillSlots();
     window.scrollTo(0, 0);
     goto(active, { instant: true });
     tick();
@@ -1869,6 +2146,7 @@
   function close() {
     isOpen = false;
     if (tickTimer) { window.clearInterval(tickTimer); tickTimer = 0; }
+    returnSlots();
     if (root) {
       root.classList.remove("is-on");
       root.setAttribute("aria-hidden", "true");
@@ -1930,7 +2208,7 @@
       '    <div class="side__meta">' +
       '      <div><span>主题</span><b>雾蓝</b></div>' +
       '      <div><span>布局</span><b>12 栏</b></div>' +
-      '      <div><span>板块</span><b>4 个</b></div>' +
+      '      <div><span>板块</span><b>' + BLOCKS.length + ' 个</b></div>' +
       "    </div>" +
       "  </div>" +
       "</div>" +
@@ -1940,8 +2218,8 @@
       '  <input id="tty-cmd-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" aria-label="输入命令，help 查看可用命令">' +
       "</form>" +
       '<footer class="tty__legend" aria-hidden="true">' +
-      '  <span class="tty-legend__path"><b>~/hnyz</b> · 4 个板块</span>' +
-      '  <span class="tty-legend__keys"><kbd>0-3</kbd> 换板块 · <kbd>[ ]</kbd> 前后 · <kbd>↑↓</kbd>/<kbd>j k</kbd> 滚动 · <kbd>:</kbd> 命令 · <kbd>?</kbd> 帮助</span>' +
+      '  <span class="tty-legend__path"><b>~/hnyz</b> · ' + BLOCKS.length + ' 个板块</span>' +
+      '  <span class="tty-legend__keys"><kbd>0-' + (BLOCKS.length - 1) + '</kbd> 换板块 · <kbd>[ ]</kbd> 前后 · <kbd>↑↓</kbd>/<kbd>j k</kbd> 滚动 · <kbd>:</kbd> 命令 · <kbd>?</kbd> 帮助</span>' +
       '  <span class="tty__up"></span>' +
       "</footer>";
 
@@ -2003,16 +2281,35 @@
   /* ---------------------------------------------------------
      对外：只有 sync 一个口子
      --------------------------------------------------------- */
+  /* 换页配置：首页四个板块，projects / gallery / member 各一套。
+     不认识的页面（dino.html 之类）返回 null —— 那边维持原样。 */
+  function usePage() {
+    var key = pageKey();
+    var page = Object.prototype.hasOwnProperty.call(PAGES, key) ? PAGES[key] : null;
+    if (page) {
+      BLOCKS = page.blocks;
+      GRIDS = page.grids;
+    } else if (key === "index" || document.querySelector("section.hero")) {
+      BLOCKS = INDEX_BLOCKS;
+      GRIDS = INDEX_GRIDS;
+    } else {
+      return false;
+    }
+    active = 0;
+    return true;
+  }
+
   function sync(on) {
-    /* 只有首页有完整的首屏（section.hero）：内页凑不满四个板块，
-       维持琥珀纸带不动 */
-    if (on && !document.querySelector("section.hero")) return;
     if (on) {
+      /* 先定板块，再建：build() 是一次性拼好整棵树的 */
+      if (!usePage()) return;
       if (!built) build();
       /* 已经开着就不要再 open 一次：adoptActions 与 goto 都会重跑 */
       if (!isOpen) open();
     } else if (built) {
       teardown();
+      BLOCKS = INDEX_BLOCKS;
+      GRIDS = INDEX_GRIDS;
     }
   }
 
