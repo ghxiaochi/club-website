@@ -103,9 +103,25 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 88px;
+  /* 顶栏是 sticky 的，锚点跳过去要留出它的高度；刘海屏再补一截安全区 */
+  scroll-padding-top: calc(88px + env(safe-area-inset-top, 0px));
   /* 让滚动条的位置一直留着：切换主题、弹出层出现时内容宽度不会突然变一下 */
   scrollbar-gutter: stable;
+  /* iOS / 部分安卓浏览器会自己放大正文（横屏尤其明显），
+     字号由我们的 media query 控制，这里把它按住 */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* 手指点一下时浏览器会盖一层灰蓝方块（iOS / 安卓都有）。
+   在浅色皮肤上像脏了一小块，在深色皮肤上尤其刺眼。
+   焦点环照旧保留，键盘和读屏用户不受影响。 */
+a,
+button,
+summary,
+label,
+[role="button"] {
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -255,6 +271,8 @@ code {
   position: sticky;
   top: 0;
   z-index: 50;
+  /* 横屏贴在刘海上时，顶栏自己往下让一截，别让按钮被吃掉 */
+  padding-top: env(safe-area-inset-top, 0px);
   background: rgba(252, 253, 255, 0.8);
   border-bottom: 1px solid transparent;
   backdrop-filter: blur(16px);
@@ -1377,6 +1395,43 @@ body.nav-locked {
 }
 
 
+/* 有试玩页的项目：多一个实心按钮，和「查看源码」并排。
+   两个按钮一虚一实，先看见哪个就点哪个，不用读字。 */
+.project-demo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 6px 9px;
+  border: 1px solid var(--blue);
+  border-radius: 5px;
+  background: var(--blue);
+  color: #fff;
+  font-family: var(--mono);
+  font-size: var(--fs-meta);
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  transition: all 0.3s ease;
+}
+@media (hover: hover), (pointer: fine) {
+
+
+.project-demo:hover {
+  background: var(--blue-bright);
+  color: #fff;
+  box-shadow: var(--glow-blue);
+}
+}
+
+.project-demo:hover .source-arrow {
+  transform: translateX(2px);
+}
+
+/* 深色下实心蓝容易糊，提一点亮度 */
+html[data-theme="dark"] .project-demo {
+  color: #061424;
+}
+
 .source-arrow {
   font-size: var(--fs-small);
   transition: transform 0.3s ease;
@@ -2135,6 +2190,7 @@ body.nav-locked {
 /* ---------- 14. 页脚 ---------- */
 .site-footer {
   padding: 46px 0 32px;
+  padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--border);
   background: rgba(234, 242, 255, 0.62);
 }
@@ -2226,7 +2282,7 @@ body.nav-locked {
 
 @media (max-width: 900px) {
   html {
-    scroll-padding-top: 76px;
+    scroll-padding-top: calc(76px + env(safe-area-inset-top, 0px));
   }
 
   .container {
@@ -2412,7 +2468,8 @@ body.nav-locked {
     flex-direction: column;
   }
 
-  .project-source {
+  .project-source,
+  .project-demo {
     width: 100%;
     justify-content: space-between;
   }
@@ -2461,9 +2518,10 @@ body.nav-locked {
     font-size: var(--fs-small);
   }
 
-  .button {
-    width: 100%;
-  }
+  /* 原来这里是 .button { width: 100% }，把所有按钮都拉满一整行。
+     首屏那两颗已经在 900px 档改成 max-content 网格，这里不必再管；
+     下面只给真正的整行按钮留口子（.button--full 自带 width:100%）。
+     卡片、页脚里的小按钮因此恢复成自然宽度，竖屏下不再一排大色块。 */
 
   .quick-body {
     padding: 22px;
@@ -2695,7 +2753,7 @@ body.nav-locked {
   }
 
   html {
-    scroll-padding-top: 56px;
+    scroll-padding-top: calc(56px + env(safe-area-inset-top, 0px));
   }
 
   .container {
@@ -2934,6 +2992,16 @@ body.nav-locked {
   contain-intrinsic-size: auto 760px;
 }
 
+/* 竖屏手机上这一条反而是负担：视口窄、每个 section 都很长，
+   760px 的估算值和真实高度差得远，滚动条和锚点会一顿一顿地跳。
+   手机本来就没有「首帧只算第一屏」的收益（区块少、滚动慢），
+   干脆在小屏上关掉，滚动过程一次算完。 */
+@media (max-width: 900px) {
+  .section {
+    content-visibility: visible;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .section {
     content-visibility: visible;
@@ -3056,6 +3124,22 @@ body.nav-locked {
     display: none;
   }
 
+  /* 页脚/卡片里并排的两颗按钮：等分剩下的宽度，但不硬撑一整行，
+     否则 360 的屏上会变成两块顶满的大色块 */
+  .archive-actions,
+  .guestbook-alt__actions {
+    gap: 8px;
+  }
+
+  .archive-actions .button,
+  .guestbook-alt__actions .button {
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
+    padding-right: 12px;
+    padding-left: 12px;
+    font-size: var(--fs-caption);
+  }
 }
 
 /* 窄屏上品牌只留 HNYZ 三个字：中文副标题占着一大截，

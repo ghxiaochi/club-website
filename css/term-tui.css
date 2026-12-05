@@ -1647,6 +1647,15 @@ html[data-theme="dark"] .tty-deepy {
   line-height: 1.6;
   caret-color: var(--tty-accent);
   outline: none;
+  /* iOS 上小于 16px 的输入框一聚焦就整页放大再缩回，
+     那一下抖动比字号本身难受得多。等宽字体 16px 会显大，
+     所以只在真正会出问题的触屏尺寸上抬，桌面维持 13px 的密度 */
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .tty__prompt input {
+    font-size: 16px;
+  }
 }
 
 .tty__prompt input::placeholder {

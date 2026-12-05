@@ -170,6 +170,14 @@ html[data-theme="dark"] .ladder-play__tips {
   font-size: 14px;
 }
 
+/* 同上：触屏上抬到 16px，免得一聚焦整页被放大 */
+@media (hover: none) and (pointer: coarse) {
+  .ladder-form__input {
+    font-size: 16px;
+    min-height: 44px;
+  }
+}
+
 .ladder-form__input:focus {
   outline: 2px solid var(--blue);
   outline-offset: 1px;

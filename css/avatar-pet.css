@@ -12,6 +12,8 @@
   left: clamp(8px, 1.6vw, 20px);
   bottom: 16.9px; /* fallback: 旧内核 */
   bottom: clamp(10px, 2.2vh, 22px);
+  /* 同校徽：底边让出 Home 指示条 */
+  bottom: calc(clamp(10px, 2.2vh, 22px) + env(safe-area-inset-bottom, 0px));
   z-index: 35;
   width: 82px; /* fallback: 旧内核 */
   width: clamp(82px, 8vw, 112px);

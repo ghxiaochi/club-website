@@ -920,7 +920,8 @@ html[data-style="term"] .style-card__apply:disabled {
 .term-bar {
   position: fixed;
   left: 18px;
-  bottom: 16px;
+  /* 底下留出 Home 指示条那一截：不加的话横条正好压在它上面 */
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   z-index: 40;
   display: flex;
   align-items: center;

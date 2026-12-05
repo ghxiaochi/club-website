@@ -56,6 +56,14 @@
     Shell: "#89e051"
   };
 
+  /* 有试玩页的仓库：键和 card.dataset.key 一致（`成员/仓库` 小写比较）。
+     项目卡上多一个「试一下」按钮，点进去是真的能玩，不是跳 GitHub。 */
+  const DEMO_PAGES = {
+    "ghxiaochi/zaco-guess-number": "zaco.html",
+    "vveyin/drawfunc": "drawfunc.html",
+    "vveyin/f-x": "drawfunc.html"
+  };
+
   /* -------------------------------------------------------
      GitHub API 本地缓存
      说明：同一个浏览器 10 分钟内重复打开页面时，直接用缓存，
@@ -402,7 +410,27 @@
     arrow.textContent = "↗";
 
     source.append(sourceText, arrow);
-    footer.append(stats, source);
+
+    const demoHref = DEMO_PAGES[String(project.key || "").toLowerCase()];
+    if (demoHref) {
+      const demo = document.createElement("a");
+      demo.className = "project-demo";
+      demo.href = demoHref;
+      demo.setAttribute("aria-label", `在浏览器里试玩 ${project.name}`);
+
+      const demoText = document.createElement("span");
+      demoText.textContent = "试一下";
+
+      const demoArrow = document.createElement("span");
+      demoArrow.className = "source-arrow";
+      demoArrow.setAttribute("aria-hidden", "true");
+      demoArrow.textContent = "→";
+
+      demo.append(demoText, demoArrow);
+      footer.append(stats, demo, source);
+    } else {
+      footer.append(stats, source);
+    }
 
     body.append(heading, description, footer);
     card.append(createCover(project), body);

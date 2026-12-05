@@ -56,7 +56,7 @@
   var VER = (function () {
     var src = document.currentScript && document.currentScript.src;
     var hit = src && /[?&]v=([^&]+)/.exec(src);
-    return "?v=" + (hit ? hit[1] : "20261205j");
+    return "?v=" + (hit ? hit[1] : "20261205k");
   })();
 
   var mq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
@@ -736,7 +736,7 @@
       h.push('<div class="tty-hero" style="--i:' + (lineIdx++) + '">' +
         deepyBox(0, "Deepy 像素鲸鱼，点一下它会动", true) + wordmark() + "</div>");
       h.push('<div class="tty-meta" style="--i:' + (lineIdx++) + '">' +
-        "<span>hnyz-tty <b>7.0.0</b> · 雾蓝主题 · 访客登录</span>" +
+        "<span>hnyz-tty <b>7.1.0</b> · 雾蓝主题 · 访客登录</span>" +
         "<span>~/hnyz · 上次登录 " + date + " · 教学楼机房</span>" +
         "<span>提示：输入 <b>help</b> 看命令，<b>0-3</b> 换板块，<b>[ ]</b> 前后翻</span>" +
         "</div>");
@@ -1341,7 +1341,7 @@
     if (!isOpen) return;
     var d = new Date();
     if (clockEl) clockEl.textContent = pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
-    if (upEl) upEl.textContent = "v7.0.0 · UP " + fmtUptime(Date.now() - openedAt);
+    if (upEl) upEl.textContent = "v7.1.0 · UP " + fmtUptime(Date.now() - openedAt);
   }
 
   /* ---------------------------------------------------------
@@ -1862,7 +1862,8 @@
     /* 极致档只留终端主页：跳页命令没有去处，直接说清楚 */
     if (document.documentElement.dataset.lite === "2" &&
         (k === "gallery" || k === "member" || k === "members" || k === "projects" || k === "repos" ||
-         k === "arduino" || k === "led")) {
+         k === "arduino" || k === "led" || k === "zaco" || k === "guess" ||
+         k === "draw" || k === "drawfunc" || k === "fx")) {
       echo("极致模式：只保留终端主页。项目与作品在这个终端的 <span class='t-cyn'>work</span> 板块。");
       return;
     }
@@ -1875,7 +1876,8 @@
           "　<span class='t-cyn'>0-" + (BLOCKS.length - 1) + "</span>　切板块　<span class='t-cyn'>ls</span>　列出板块<br>" +
           (document.documentElement.dataset.lite === "2"
             ? ""
-            : "　<span class='t-cyn'>gallery member projects arduino</span>　打开对应页面<br>") +
+            : "　<span class='t-cyn'>gallery member projects arduino</span>　打开对应页面<br>" +
+              "　<span class='t-cyn'>zaco draw</span>　猜数字 / 画曲线<br>") +
           "　<span class='t-cyn'>whoami clear</span>　我是谁 / 清屏");
         return;
       case "ls":
@@ -1905,6 +1907,17 @@
       case "led":
         echo("→ opening arduino.html");
         window.setTimeout(function () { window.location.href = "arduino.html"; }, 240);
+        return;
+      case "zaco":
+      case "guess":
+        echo("→ opening zaco.html");
+        window.setTimeout(function () { window.location.href = "zaco.html"; }, 240);
+        return;
+      case "draw":
+      case "drawfunc":
+      case "fx":
+        echo("→ opening drawfunc.html");
+        window.setTimeout(function () { window.location.href = "drawfunc.html"; }, 240);
         return;
       default:
         echo("tty: command not found: " + esc(k) + "　<span class='t-dim'>(try: help)</span>", true);

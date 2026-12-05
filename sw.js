@@ -34,7 +34,7 @@
    发版时改 VERSION，更老的缓存在 activate 里被清掉。
    ========================================================= */
 
-const VERSION = "20261205j";
+const VERSION = "20261205k";
 const CACHE = `hnyz-v${VERSION}`;
 
 /* 站内根路径：用 "./" 就地解析，
@@ -74,6 +74,9 @@ const CORE = [
   "./member.html",
   "./dino.html",
   "./404.html",
+  "./arduino.html",
+  "./zaco.html",
+  "./drawfunc.html",
   "./manifest.webmanifest",
   "./data/repos.json",
   "./data/ladder.json",
@@ -85,6 +88,8 @@ const CORE = [
   `./css/motion.min.css${V}`,
   `./css/skins.min.css${V}`,
   `./css/arduino.min.css${V}`,
+  `./css/zaco.min.css${V}`,
+  `./css/drawfunc.min.css${V}`,
   `./css/lite.min.css${V}`,
   `./css/personal.min.css${V}`,
   `./css/pet.min.css${V}`,
@@ -96,6 +101,9 @@ const CORE = [
   `./css/guestbook.min.css${V}`,
   `./js/main.min.js${V}`,
   `./js/arduino.min.js${V}`,
+  `./js/sketch-core.min.js${V}`,
+  `./js/zaco.min.js${V}`,
+  `./js/drawfunc.min.js${V}`,
   `./js/repo-sync.min.js${V}`,
   `./js/members.min.js${V}`,
   `./js/copy.min.js${V}`,
@@ -209,7 +217,7 @@ function isCacheName(name) {
   return name.startsWith("hnyz-v");
 }
 
-/* 从缓存名里取版本号：hnyz-v20261205j → 20261205j */
+/* 从缓存名里取版本号：hnyz-v20261205k → 20261205k */
 function versionOf(name) {
   return name.replace(/^hnyz-v/, "");
 }

@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="在浏览器里画函数：显函数、极坐标、参数方程，顺手看看它在手表圆屏上是什么样。">
+  <meta name="theme-color" content="#fbfbfd">
+  <script>
+    /* 新开/刷新页面固定从顶部开始，不恢复上次的滚动位置 */
+    (function () {
+      try {
+        if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+      } catch (error) { /* 忽略 */ }
+    })();
+  </script>
+  <script>
+    /* 主题预置：首帧前定好深浅色，避免刷新时白闪 */
+    (function () {
+      try {
+        var saved = localStorage.getItem("hnyz:theme");
+        var theme = saved === "light" || saved === "dark"
+          ? saved
+          : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        if (localStorage.getItem("hnyz:style") === "hacker") theme = "dark";
+        document.documentElement.dataset.theme = theme;
+      } catch (error) { /* 隐私模式下忽略 */ }
+    })();
+  </script>
+  <script>
+    /* 风格预置：首帧前挂上上次选的皮肤，避免先闪一下默认风 */
+    (function () {
+      try {
+        var style = localStorage.getItem("hnyz:style");
+        if (!style) style = "term";
+        if (style === "default" && !localStorage.getItem("hnyz:home-term")) style = "term";
+        document.documentElement.dataset.style =
+          style === "hacker" || style === "term" || style === "halo" || style === "bare"
+            ? style
+            : "default";
+      } catch (error) { /* 隐私模式下忽略 */ }
+    })();
+  </script>
+
+  <link rel="canonical" href="https://hnyzbcs.de5.net/drawfunc.html">
+  <meta property="og:title" content="f(x) 绘图｜HNYZ">
+  <meta property="og:description" content="敲一个式子，看它画出来；再裁成一块圆屏，看看在手表上是什么样。">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://hnyzbcs.de5.net/drawfunc.html">
+  <meta property="og:site_name" content="HNYZ · 衡南一中编程社">
+  <meta property="og:image" content="https://hnyzbcs.de5.net/images/og-cover.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="f(x) 绘图｜HNYZ">
+  <meta name="twitter:description" content="敲一个式子，看它画出来；再裁成一块圆屏，看看在手表上是什么样。">
+  <meta name="twitter:image" content="https://hnyzbcs.de5.net/images/og-cover.jpg">
+  <meta name="twitter:image:alt" content="HNYZ 衡南一中编程社：把想法，写成代码。">
+
+  <title>f(x) 绘图｜HNYZ · 衡南一中编程社</title>
+
+  <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="application-name" content="HNYZ">
+
+  <link rel="stylesheet" href="css/style.min.css?v=20261205k">
+  <link rel="stylesheet" href="css/ink-slot.min.css?v=20261205k">
+  <link rel="stylesheet" href="css/pet.min.css?v=20261205k">
+  <link rel="stylesheet" href="css/avatar-pet.min.css?v=20261205k">
+  <link rel="stylesheet" href="css/personal.min.css?v=20261205k">
+  <link rel="stylesheet" href="css/skins.min.css?v=20261205k">
+  <link rel="stylesheet" href="css/lite.min.css?v=20261205k">
+  <script src="js/skin-boot.min.js?v=20261205k"></script>
+  <script>
+    /* 轻量 / 极致预置：弱设备首帧就走低配，避免先跑一遍动画再关。
+       手动开过的以 localStorage 为准（1 轻量 / 2 极致）。 */
+    (function () {
+      var tier = 0;
+      try {
+        var v = localStorage.getItem("hnyz:lite");
+        if (v === "1") tier = 1;
+        else if (v === "2") tier = 2;
+        else if (v === null) {
+          var c = navigator.connection || {};
+          var mem = navigator.deviceMemory || 0;
+          var cpu = navigator.hardwareConcurrency || 0;
+          var low = !!(c.saveData || /(^|-)2g$/.test(c.effectiveType || "") ||
+            (mem && mem <= 2) || (cpu && cpu <= 2) ||
+            (mem && mem <= 4 && cpu && cpu <= 4) ||
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+          if (low) tier = 1;
+        }
+      } catch (error) { /* 隐私模式下忽略 */ }
+
+      if (!tier) return;
+      document.documentElement.dataset.lite = String(tier);
+      if (tier < 2) return;
+
+      /* 极致只保留终端主页 */
+      if (!/\/$/.test(location.pathname) && !/index\.html?$/i.test(location.pathname)) {
+        location.replace("index.html");
+        return;
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="css/drawfunc.min.css?v=20261205k">
+  <link rel="stylesheet" href="css/type.min.css?v=20261205k">
+  <link rel="stylesheet" href="css/motion.min.css?v=20261205k">
+  <!-- 跑道样式：不阻塞首屏渲染，先按打印样式取回，到位就切回 all -->
+  <link rel="preload" href="css/dino.min.css?v=20261205k" as="style">
+  <link rel="stylesheet" href="css/dino.min.css?v=20261205k" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="css/dino.min.css?v=20261205k"></noscript>
+  <!-- 苹果风覆写层：只作用于默认皮肤，放最后才压得住各页自己的样式 -->
+  <link rel="stylesheet" href="css/apple.min.css?v=20261205k">
+  <link rel="stylesheet" href="css/touch.min.css?v=20261205k">
+
+  <script src="js/sfx.min.js?v=20261205k" defer></script>
+  <script src="js/theme.min.js?v=20261205k" defer></script>
+  <script src="js/theme-icon.min.js?v=20261205k" defer></script>
+  <script src="js/members.min.js?v=20261205k" defer></script>
+  <script src="js/main.min.js?v=20261205k" defer></script>
+  <script src="js/repo-sync.min.js?v=20261205k" defer></script>
+  <script src="js/personal.min.js?v=20261205k" defer></script>
+  <script src="js/drawfunc.min.js?v=20261205k" defer></script>
+  <script src="js/skins.min.js?v=20261205k" defer></script>
+  <script src="js/fullscreen.min.js?v=20261205k" defer></script>
+  <script src="js/lite.min.js?v=20261205k" defer></script>
+  <script src="js/copy.min.js?v=20261205k" defer></script>
+  <script src="js/pwa.min.js?v=20261205k" defer></script>
+  <script>
+    /* 装饰性动效（校徽、桌宠、点击反馈、墨槽、光标轨迹）跟内容无关，
+       首屏不该为它们抢带宽：等 load 之后、浏览器空闲了再按顺序拉进来。
+       想立刻用也可以——点一下右侧召唤按钮会马上开始加载。 */
+    (function () {
+      var V = "?v=20261205k";
+      var NAMES = ["pet", "avatar-pet", "click-fx", "ink-slot", "cursor-trail"];
+      var started = false;
+
+      function boot() {
+        if (started) return;
+        started = true;
+        if (document.documentElement.dataset.lite === "2") return;
+        for (var i = 0; i < NAMES.length; i += 1) {
+          var s = document.createElement("script");
+          s.src = "js/" + NAMES[i] + ".min.js" + V;
+          s.async = false;
+          document.body.appendChild(s);
+        }
+      }
+
+      function wake() {
+        document.documentElement.dataset.petWake = "1";
+        boot();
+      }
+
+      function armSummon() {
+        var summon = document.querySelector("[data-pet-summon]");
+        if (!summon) return;
+        summon.addEventListener("pointerdown", wake, { once: true, passive: true });
+        summon.addEventListener("keydown", function (event) {
+          if (event.key === "Enter" || event.key === " " || event.key === "Spacebar") wake();
+        });
+      }
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", armSummon, { once: true });
+      } else {
+        armSummon();
+      }
+
+      function idle() {
+        if (window.requestIdleCallback) window.requestIdleCallback(boot, { timeout: 2500 });
+        else window.setTimeout(boot, 300);
+      }
+
+      if (document.readyState === "complete") idle();
+      else window.addEventListener("load", idle, { once: true });
+    })();
+  </script>
+
+  <script>
+    /* 页脚跑道不参与首屏：等它进入视口前 600px 再拉脚本 */
+    (function () {
+      var loaded = false;
+      function loadDino() {
+        if (loaded) return;
+        loaded = true;
+        var script = document.createElement("script");
+        script.src = "js/dino.min.js?v=20261205k";
+        script.async = true;
+        document.body.appendChild(script);
+      }
+      function arm() {
+        if (document.documentElement.dataset.lite === "2") return;
+        var run = document.querySelector("[data-dino-run]");
+        if (!run) return;
+        if ("IntersectionObserver" in window) {
+          var io = new IntersectionObserver(function (entries) {
+            for (var i = 0; i < entries.length; i += 1) {
+              if (entries[i].isIntersecting) {
+                io.disconnect();
+                loadDino();
+                return;
+              }
+            }
+          }, { rootMargin: "600px 0px" });
+          io.observe(run);
+        } else {
+          window.addEventListener("scroll", loadDino, { once: true, passive: true });
+        }
+      }
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", arm, { once: true });
+      } else {
+        arm();
+      }
+    })();
+  </script>
+</head>
+<body id="top">
+  <div class="bg-orbs" aria-hidden="true">
+    <span class="bg-orbs__orb bg-orbs__orb--a"></span>
+    <span class="bg-orbs__orb bg-orbs__orb--b"></span>
+    <span class="bg-orbs__orb bg-orbs__orb--c"></span>
+  </div>
+
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="site-header" data-header>
+    <div class="container header-inner">
+      <a class="brand" href="index.html" aria-label="衡南一中编程社首页">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="m9 6-5 6 5 6M15 6l5 6-5 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <strong>HNYZ</strong>
+          <span>衡南一中编程社</span>
+        </span>
+      </a>
+
+      <nav class="site-nav" id="site-nav" aria-label="主导航" data-nav>
+        <ul class="nav-list">
+          <li><a href="index.html#about">关于</a></li>
+          <li><a href="index.html#projects">项目</a></li>
+          <li><a href="index.html#schedule">活动</a></li>
+          <li><a href="index.html#guestbook">留言板</a></li>
+        </ul>
+        <a class="nav-cta" href="index.html#join">
+          加入我们
+          <span aria-hidden="true">↗</span>
+        </a>
+      </nav>
+      <div class="header-actions">
+        <button class="sound-toggle" type="button" data-sound-toggle aria-label="关闭音效" aria-pressed="true" title="关闭音效">
+          <svg class="sound-toggle__icon sound-toggle__icon--on" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 9.4h3L12 5.4v13.2L7 14.6H4z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+            <path d="M16 9.2a4.2 4.2 0 0 1 0 5.6M18.6 6.6a7.6 7.6 0 0 1 0 10.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+          <svg class="sound-toggle__icon sound-toggle__icon--off" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 9.4h3L12 5.4v13.2L7 14.6H4z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+            <path d="m16 9.6 5 4.8m0-4.8-5 4.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button class="fullscreen-toggle" type="button" data-fullscreen-toggle aria-label="全屏显示" aria-pressed="false" title="全屏">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path class="fs-ico fs-ico--in" d="M9 3.6H3.6V9M15 3.6h5.4V9M9 20.4H3.6V15M15 20.4h5.4V15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            <path class="fs-ico fs-ico--out" d="M3.6 9h5.4V3.6M20.4 9H15V3.6M3.6 15h5.4v5.4M20.4 15H15v5.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button class="style-toggle" type="button" data-style-toggle aria-label="切换网页风格" aria-haspopup="dialog" aria-expanded="false" title="切换风格">
+          <span class="style-toggle__grid" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        </button>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="切换到深色模式" aria-pressed="false" title="切换到深色模式">
+          <span class="theme-toggle__flip" aria-hidden="true"></span>
+        </button>
+        <button class="sync-toggle" type="button" data-sync-toggle aria-label="从 GitHub 刷新全部项目数据" title="刷新项目数据">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path class="sync-ico" d="M20.4 11.6a8.4 8.4 0 1 1-2.35-5.7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            <path class="sync-ico" d="M20.5 3.4v5.2h-5.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button class="lite-toggle" type="button" data-lite-toggle aria-pressed="false" aria-label="开启轻量模式（点一下开启，长按直接进入极致模式）" title="轻量模式：关闭 · 点一下开启 · 长按进入极致模式">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M19.4 4.6c.4 6.6-3.4 11.2-8.4 11.2-2.8 0-4.8-1.8-4.8-4.4 0-4.6 5.2-6.8 13.2-6.8Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M4.2 19.8c2.4-4.4 5.8-7.6 10.2-9.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="打开导航菜单" data-nav-toggle>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="section archive" aria-labelledby="archive-title">
+      <div class="container">
+        <div class="archive-head">
+          <p class="eyebrow">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            <span>试玩 · 社团的第 4 个作品</span>
+          </p>
+          <h1 id="archive-title">画一条<br><span class="accent-text">曲线</span></h1>
+          <p class="section-intro">
+            vveyin 给安卓手表写了个函数绘图 App。手表屏幕太小，放不下坐标纸，
+            所以那里只有一块圆——这里把同一件事搬到浏览器：敲式子，看曲线，
+            再裁成圆屏看看戴上手腕是什么样。
+          </p>
+        </div>
+
+        <article class="df" data-drawfunc>
+          <div class="df__bar">
+            <span class="df__dot" aria-hidden="true"></span>
+            <span class="df__name">f(x)</span>
+            <span class="df__bar-flag">Canvas 2D · 无依赖 · 不用 eval</span>
+          </div>
+
+          <div class="df__grid">
+            <div class="df__stage">
+              <canvas class="df__canvas" data-df-canvas aria-label="函数图像" role="img"></canvas>
+              <div class="df__stage-foot">
+                <span class="df__stats" data-df-stats>正在画…</span>
+                <button class="df__btn" type="button" data-df-range="out" aria-label="缩小视野">−</button>
+                <span class="df__zoom" data-df-zoom>×1</span>
+                <button class="df__btn" type="button" data-df-range="in" aria-label="放大视野">+</button>
+                <button class="df__btn" type="button" data-df-reset>复位</button>
+              </div>
+            </div>
+
+            <div class="df__side">
+              <div class="df__modes" role="tablist" aria-label="绘图模式">
+                <button class="df__mode" type="button" role="tab" data-df-mode="fn" aria-selected="true" tabindex="0">显函数</button>
+                <button class="df__mode" type="button" role="tab" data-df-mode="polar" aria-selected="false" tabindex="-1">极坐标</button>
+                <button class="df__mode" type="button" role="tab" data-df-mode="param" aria-selected="false" tabindex="-1">参数方程</button>
+              </div>
+
+              <form class="df__form" data-df-form>
+                <div class="df__row">
+                  <label class="df__label" data-df-label-a for="df-a">y =</label>
+                  <input class="df__input" id="df-a" data-df-input-a type="text" value="sin(x)"
+                         autocomplete="off" autocapitalize="off" spellcheck="false"
+                         enterkeyhint="done" aria-label="第一个式子">
+                </div>
+                <div class="df__row" data-df-row-b hidden>
+                  <label class="df__label" data-df-label-b for="df-b">y =</label>
+                  <input class="df__input" id="df-b" data-df-input-b type="text" value=""
+                         autocomplete="off" autocapitalize="off" spellcheck="false"
+                         enterkeyhint="done" aria-label="第二个式子">
+                </div>
+                <p class="df__error" data-df-error hidden></p>
+                <button class="df__go" type="submit">画出来</button>
+              </form>
+
+              <div class="df__watch-wrap">
+                <canvas class="df__watch" data-df-watch aria-label="手表圆屏预览" role="img"></canvas>
+                <p class="df__watch-note">
+                  <b>圆屏预览</b>
+                  同一块视野裁进表盘。真实的手表上，左右边界是被切掉的。
+                </p>
+              </div>
+
+              <div>
+                <p class="df__presets-label">换一条试试</p>
+                <div class="df__presets" data-df-presets>
+                  <button class="df__preset" type="button" data-df-preset="wave" aria-pressed="true">sin(x)</button>
+                  <button class="df__preset" type="button" data-df-preset="parabola" aria-pressed="false">抛物线</button>
+                  <button class="df__preset" type="button" data-df-preset="bounded" aria-pressed="false">拍频</button>
+                  <button class="df__preset" type="button" data-df-preset="teeth" aria-pressed="false">锯齿</button>
+                  <button class="df__preset" type="button" data-df-preset="rose" aria-pressed="false">三叶玫瑰</button>
+                  <button class="df__preset" type="button" data-df-preset="spiral" aria-pressed="false">阿基米德螺线</button>
+                  <button class="df__preset" type="button" data-df-preset="lissajous" aria-pressed="false">利萨茹</button>
+                  <button class="df__preset" type="button" data-df-preset="heart" aria-pressed="false">心形线</button>
+                </div>
+              </div>
+
+              <ul class="df__tips">
+                <li>拖动平移，滚轮或双指缩放，<code>复位</code> 回到默认视野。</li>
+                <li>隐式乘法可以省：<code>2x</code>、<code>3sin(x)</code>、<code>(x+1)(x-1)</code> 都认得。</li>
+                <li>变量只有 <code>x</code>（显函数）、<code>θ</code>（极坐标）、<code>t</code>（参数方程）。</li>
+              </ul>
+            </div>
+          </div>
+        </article>
+
+        <div class="df-fn">
+          <h2>认得这些</h2>
+          <ul class="df-fn__list">
+            <li class="df-fn__item"><b>sin cos tan</b><span>asin / acos / atan，还有 sinh、cosh、tanh</span></li>
+            <li class="df-fn__item"><b>ln log log2</b><span>ln 是自然对数，log 是常用对数</span></li>
+            <li class="df-fn__item"><b>sqrt cbrt abs</b><span>开方、立方根、绝对值</span></li>
+            <li class="df-fn__item"><b>exp floor ceil round</b><span>指数、向下取整、向上取整、四舍五入</span></li>
+            <li class="df-fn__item"><b>pow min max hypot</b><span>幂、取小、取大、直角三角形斜边</span></li>
+            <li class="df-fn__item"><b>step saw sign</b><span>阶跃、锯齿、符号——做怪图用的</span></li>
+            <li class="df-fn__item"><b>pi e tau</b><span>圆周率、自然常数、2π</span></li>
+            <li class="df-fn__item"><b>^ * / % + −</b><span>幂是右结合：<code>2^3^2</code> 是 2 的 9 次方</span></li>
+            <li class="df-fn__item"><b>( ) 与逗号</b><span><code>atan2(y,x)</code>、<code>max(a,b)</code> 都行</span></li>
+          </ul>
+        </div>
+
+        <div class="archive-actions archive-actions--foot">
+          <a class="button button--primary" href="zaco.html">
+            去猜个数字
+            <span aria-hidden="true">→</span>
+          </a>
+          <a class="button button--secondary" href="index.html#wall">
+            <span aria-hidden="true">←</span>
+            返回首页资源墙
+          </a>
+        </div>
+
+        <div class="archive-foot">
+          <p>这个 App 的真身在 <a href="https://github.com/vveyin/f-x" target="_blank" rel="noopener noreferrer">vveyin/f-x <span aria-hidden="true">↗</span></a>，用 Kotlin 写的，跑在 Wear OS 上。</p>
+          <a href="projects.html">看所有人的项目 <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <a class="brand" href="index.html" aria-label="回到首页">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="m9 6-5 6 5 6M15 6l5 6-5 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="brand-copy">
+            <strong>HNYZ</strong>
+            <span>衡南一中编程社</span>
+          </span>
+        </a>
+        <p>把想法，写成代码。</p>
+      </div>
+
+      <nav class="footer-nav" aria-label="页脚导航">
+        <a href="index.html#about">关于</a>
+        <a href="index.html#projects">项目</a>
+        <a href="projects.html">全部项目</a>
+        <a href="arduino.html">点亮第一颗 LED</a>
+        <a href="zaco.html">猜数字</a>
+        <a href="index.html#wall">资源墙</a>
+        <a href="gallery.html">图集</a>
+        <a href="index.html#guestbook">留言板</a>
+        <a href="index.html#join">加入</a>
+        <a href="#top">回到顶部 ↑</a>
+      </nav>
+
+      <p class="footer-meta">
+        © <span data-year>2026</span> 衡南一中编程社<br>
+        用 HTML / CSS / JavaScript 手工搭建
+      </p>
+    </div>
+  </footer>
+
+  <section class="dino-run" data-dino-run data-mode="auto" aria-labelledby="dino-run-title">
+    <div class="container dino-run__inner">
+      <div class="dino-run__main">
+        <div class="dino-run__bar">
+          <h2 class="dino-run__kicker" id="dino-run-title">
+            <span class="dino-run__led" aria-hidden="true"></span>
+            小恐龙跑道
+            <span class="dino-run__ver">// 08-BIT</span>
+          </h2>
+          <div class="dino-run__hud">
+            <p class="dino-run__score" data-dino-score>HI 00000  00000</p>
+          </div>
+        </div>
+        <div class="dino-run__stage" data-dino-stage tabindex="-1">
+          <canvas class="dino-run__canvas" data-dino-canvas aria-hidden="true"></canvas>
+          <p class="dino-run__hint" data-dino-hint>自动躲避 · 开</p>
+          <p class="dino-run__pop" data-dino-pop aria-live="polite"></p>
+          <p class="dino-run__toast" data-dino-toast hidden>信号中断 · 重新开始</p>
+          <div class="dino-run__extinct" data-dino-extinct role="status" aria-live="polite" hidden>
+            <p class="dino-run__extinct-text">这就是恐龙灭绝的真相</p>
+            <button class="dino-run__rewind" type="button" data-dino-rewind>时间回溯</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 站内校徽：和首页一致的右下角背景板，随页面滚动旋转 -->
+  <div class="hnyz-pet" data-hnyz-pet style="left: auto; right: clamp(8px, 1.6vw, 20px);">
+    <div class="hnyz-pet__board" aria-hidden="true"></div>
+    <button class="hnyz-pet__stage" type="button" data-hnyz-pet-trigger aria-label="和衡南一中校徽打个招呼">
+      <span class="hnyz-pet__badge-wrap" data-hnyz-pet-badge>
+        <img class="hnyz-pet__badge" src="images/pet/badge-school-hd.webp" alt="" loading="lazy" decoding="async" width="140" height="140">
+      </span>
+    </button>
+    <p class="hnyz-pet__speech" data-hnyz-pet-speech role="status"></p>
+  </div>
+
+  <!-- 角色卡：点板子上的人会弹出来 -->
+  <div class="hnyz-avatar" data-hnyz-avatar>
+    <p class="hnyz-avatar__speech" data-hnyz-avatar-speech></p>
+    <button class="hnyz-avatar__button" type="button" data-hnyz-avatar-trigger aria-label="看看这位成员的资料">
+      <img class="hnyz-avatar__img" src="images/pet/ghxiaochi-avatar.webp" alt="" loading="lazy" decoding="async" width="648" height="954">
+      <span class="hnyz-avatar__name">@ghxiaochi</span>
+    </button>
+  </div>
+
+  <p class="sr-only" id="copy-status" role="status" aria-live="polite"></p>
+</body>
+</html>
