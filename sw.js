@@ -34,7 +34,7 @@
    发版时改 VERSION，更老的缓存在 activate 里被清掉。
    ========================================================= */
 
-const VERSION = "20261205f";
+const VERSION = "20261205g";
 const CACHE = `hnyz-v${VERSION}`;
 
 /* 站内根路径：用 "./" 就地解析，
@@ -105,9 +105,6 @@ const CORE = [
   `./js/skin-boot.js${V}`,
   `./js/pwa.js${V}`,
   `./js/sfx.js${V}`,
-  `./js/click-fx.js${V}`,
-  `./js/pet.js${V}`,
-  `./js/avatar-pet.js${V}`,
   `./js/personal.js${V}`,
   `./js/characters.js${V}`,
   `./js/splash-scene.js${V}`,
@@ -116,8 +113,6 @@ const CORE = [
   `./js/member.js${V}`,
   `./js/guestbook.js${V}`,
   `./js/ladder.js${V}`,
-  `./js/ink-slot.js${V}`,
-  `./js/cursor-trail.js${V}`,
   /* 光场是整页 iframe，地址里带同一个版本号；预缓存要连 ?v= 一起写 */
   `./halo.html${V}`,
   "./fonts/anim-title.woff2",
@@ -142,6 +137,13 @@ const EXTRA = [
   `./js/term-tui.js${V}`,
   `./js/matrix.js${V}`,
   `./js/dino.js${V}`,
+  /* 装饰性动效：页面要等 load 之后空闲了才去拉，预缓存也不该在装 SW 时
+     就先抢一趟带宽。放这一批，激活后补，极致档直接跳过 */
+  `./js/click-fx.js${V}`,
+  `./js/pet.js${V}`,
+  `./js/avatar-pet.js${V}`,
+  `./js/ink-slot.js${V}`,
+  `./js/cursor-trail.js${V}`,
   "./images/characters/unit-alpha-hit.webp",
   "./images/characters/unit-alpha.webp",
   "./images/characters/unit-crawler-hit.webp",
@@ -205,7 +207,7 @@ function isCacheName(name) {
   return name.startsWith("hnyz-v");
 }
 
-/* 从缓存名里取版本号：hnyz-v20261205f → 20261205f */
+/* 从缓存名里取版本号：hnyz-v20261205g → 20261205g */
 function versionOf(name) {
   return name.replace(/^hnyz-v/, "");
 }

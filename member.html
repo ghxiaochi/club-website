@@ -133,15 +133,15 @@
     html[data-style="default"]{--bg:#fbfbfd;--bg-deep:#f5f5f7;--panel:#fff;--panel-2:#f5f5f7;--text:#1d1d1f;--border:rgba(0,0,0,.08);--blue:#0071e3}
     html[data-style="default"][data-theme="dark"]{--bg:#000;--bg-deep:#0a0a0a;--panel:#1c1c1e;--panel-2:#2c2c2e;--text:#f5f5f7;--border:rgba(255,255,255,.1);--blue:#0a84ff}
   </style>
-  <link rel="stylesheet" href="css/style.css?v=20261205f">
-  <link rel="stylesheet" href="css/ink-slot.css?v=20261205f">
-  <link rel="stylesheet" href="css/pet.css?v=20261205f">
-  <link rel="stylesheet" href="css/personal.css?v=20261205f">
-  <link rel="stylesheet" href="css/member.css?v=20261205f">
-  <link rel="stylesheet" href="css/avatar-pet.css?v=20261205f">
-  <link rel="stylesheet" href="css/skins.css?v=20261205f">
-  <link rel="stylesheet" href="css/lite.css?v=20261205f">
-  <script src="js/skin-boot.js?v=20261205f"></script>
+  <link rel="stylesheet" href="css/style.css?v=20261205g">
+  <link rel="stylesheet" href="css/ink-slot.css?v=20261205g">
+  <link rel="stylesheet" href="css/pet.css?v=20261205g">
+  <link rel="stylesheet" href="css/personal.css?v=20261205g">
+  <link rel="stylesheet" href="css/member.css?v=20261205g">
+  <link rel="stylesheet" href="css/avatar-pet.css?v=20261205g">
+  <link rel="stylesheet" href="css/skins.css?v=20261205g">
+  <link rel="stylesheet" href="css/lite.css?v=20261205g">
+  <script src="js/skin-boot.js?v=20261205g"></script>
   <script>
     /* 轻量 / 极致预置：弱设备（2G、内存 ≤2G、核心 ≤2）首帧就走低配，
        避免先跑一遍动画再关。手动开过的以 localStorage 为准（1 轻量 / 2 极致）。
@@ -177,32 +177,88 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="css/type.css?v=20261205f">
-  <link rel="stylesheet" href="css/motion.css?v=20261205f">
-  <link rel="stylesheet" href="css/dino.css?v=20261205f">
+  <link rel="stylesheet" href="css/type.css?v=20261205g">
+  <link rel="stylesheet" href="css/motion.css?v=20261205g">
+  <!-- 跑道样式：先当打印样式取回来（不阻塞渲染），到位就切回 all；
+       没有 JS 的人拿到 noscript 里那条正常加载的 -->
+  <link rel="preload" href="css/dino.css?v=20261205g" as="style">
+  <link rel="stylesheet" href="css/dino.css?v=20261205g" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="css/dino.css?v=20261205g"></noscript>
   <!-- 苹果风覆写层：只作用于默认皮肤，放最后才压得住各页自己的样式 -->
-  <link rel="stylesheet" href="css/apple.css?v=20261205f">
-  <link rel="stylesheet" href="css/touch.css?v=20261205f">
+  <link rel="stylesheet" href="css/apple.css?v=20261205g">
+  <link rel="stylesheet" href="css/touch.css?v=20261205g">
   <noscript><style>.loading-state { display: none; }</style></noscript>
 
-  <script src="js/sfx.js?v=20261205f" defer></script>
-  <script src="js/theme.js?v=20261205f" defer></script>
-  <script src="js/theme-icon.js?v=20261205f" defer></script>
-  <script src="js/members.js?v=20261205f" defer></script>
-  <script src="js/main.js?v=20261205f" defer></script>
-  <script src="js/repo-sync.js?v=20261205f" defer></script>
-  <script src="js/pet.js?v=20261205f" defer></script>
-  <script src="js/member.js?v=20261205f" defer></script>
-  <script src="js/avatar-pet.js?v=20261205f" defer></script>
-  <script src="js/personal.js?v=20261205f" defer></script>
-  <script src="js/click-fx.js?v=20261205f" defer></script>
-  <script src="js/ink-slot.js?v=20261205f" defer></script>
-  <script src="js/cursor-trail.js?v=20261205f" defer></script>
-  <script src="js/skins.js?v=20261205f" defer></script>
-  <script src="js/fullscreen.js?v=20261205f" defer></script>
-  <script src="js/lite.js?v=20261205f" defer></script>
-  <script src="js/copy.js?v=20261205f" defer></script>
-  <script src="js/pwa.js?v=20261205f" defer></script>
+  <script src="js/sfx.js?v=20261205g" defer></script>
+  <script src="js/theme.js?v=20261205g" defer></script>
+  <script src="js/theme-icon.js?v=20261205g" defer></script>
+  <script src="js/members.js?v=20261205g" defer></script>
+  <script src="js/main.js?v=20261205g" defer></script>
+  <script src="js/repo-sync.js?v=20261205g" defer></script>
+  <script src="js/member.js?v=20261205g" defer></script>
+  <script src="js/personal.js?v=20261205g" defer></script>
+  <script src="js/skins.js?v=20261205g" defer></script>
+  <script src="js/fullscreen.js?v=20261205g" defer></script>
+  <script src="js/lite.js?v=20261205g" defer></script>
+  <script src="js/copy.js?v=20261205g" defer></script>
+  <script src="js/pwa.js?v=20261205g" defer></script>
+  <script>
+    /* 装饰性动效（校徽、桌宠、点击反馈、墨槽、光标轨迹）跟内容无关，
+       首屏不该为它们抢带宽：等 load 之后、浏览器空闲了再按顺序拉进来。
+       这五个脚本互不依赖初始化顺序，注入后各自 sync()；极致档一律不拉。
+       想立刻用也可以——点一下右侧召唤按钮会马上开始加载。 */
+    (function () {
+      var V = "?v=20261205g";
+      var NAMES = ["pet", "avatar-pet", "click-fx", "ink-slot", "cursor-trail"];
+      var started = false;
+
+      function boot() {
+        if (started) return;
+        started = true;
+        if (document.documentElement.dataset.lite === "2") return;
+        for (var i = 0; i < NAMES.length; i += 1) {
+          var s = document.createElement("script");
+          /* 不用 async：动态插入时 async=false 会保持插入顺序执行 */
+          s.src = "js/" + NAMES[i] + ".js" + V;
+          s.async = false;
+          document.body.appendChild(s);
+        }
+      }
+
+      /* 有人等不及、先点了召唤按钮：那一下 click 还没有人接，
+         记个记号让 avatar-pet.js 加载完补上，别让人点第二下。 */
+      function wake() {
+        document.documentElement.dataset.petWake = "1";
+        boot();
+      }
+
+      /* 召唤按钮在 body 里，这段还在 <head> 时就查不到：等 DOM 就绪再挂 */
+      function armSummon() {
+        var summon = document.querySelector("[data-pet-summon]");
+        if (!summon) return;
+        summon.addEventListener("pointerdown", wake, { once: true, passive: true });
+        /* 只认真正「按下这个按钮」的键：Tab 移走焦点时 keydown 也会
+           在这个元素上冒出来，不能把那种当成召唤 */
+        summon.addEventListener("keydown", function (event) {
+          if (event.key === "Enter" || event.key === " " || event.key === "Spacebar") wake();
+        });
+      }
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", armSummon, { once: true });
+      } else {
+        armSummon();
+      }
+
+      function idle() {
+        if (window.requestIdleCallback) window.requestIdleCallback(boot, { timeout: 2500 });
+        else window.setTimeout(boot, 300);
+      }
+
+      if (document.readyState === "complete") idle();
+      else window.addEventListener("load", idle, { once: true });
+    })();
+  </script>
+
   <script>
     /* 页脚跑道不参与首屏，也不该为「只看了首屏的人」付钱：
        等它进入视口前 600px 再拉脚本。以前 load 完就 idle 注入，
@@ -213,11 +269,13 @@
         if (loaded) return;
         loaded = true;
         var script = document.createElement("script");
-        script.src = "js/dino.js?v=20261205f";
+        script.src = "js/dino.js?v=20261205g";
         script.async = true;
         document.body.appendChild(script);
       }
       function arm() {
+        /* 极致档不养这条跑道，连观察器都不用建 */
+        if (document.documentElement.dataset.lite === "2") return;
         var run = document.querySelector("[data-dino-run]");
         if (!run) return;
         if ("IntersectionObserver" in window) {
@@ -325,7 +383,12 @@
   <main id="main" tabindex="-1">
     <section class="section member-page" data-member-root>
       <div class="container">
-        <div id="member-hero" aria-busy="true"></div>
+        <div id="member-hero" aria-busy="true">
+          <!-- 脚本接手前先有个 h1：爬虫、读屏、无 JS 环境都能读到。
+               下面这个会被 js/member.js 的 buildHero() 整体换掉，
+               所以不会出现两个 h1。 -->
+          <h1 class="sr-only">成员主页｜HNYZ · 衡南一中编程社</h1>
+        </div>
 
         <div class="member-projects-head">
           <!-- 这一行是小号等宽标签，视觉上就是分区标题，但用的是 p。

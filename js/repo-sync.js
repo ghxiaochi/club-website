@@ -545,6 +545,30 @@
   /* ---------------------------------------------------------
      绑定
      --------------------------------------------------------- */
+  /* ---------------------------------------------------------
+     那两条跨域连接只在真要点的时候才值钱。
+     有人把指针移上来、或者键盘聚焦过来，就先握好手
+     （preconnect），点下去直接发请求，省掉 DNS + TCP + TLS。
+     不写进 <head>：绝大多数访客根本不点这个按钮，
+     提前建两条连接纯属替他们买单。 */
+  let warmed = false;
+  function warmUp() {
+    if (warmed) return;
+    warmed = true;
+    [API_BASE, MIRROR_BASE].forEach((base) => {
+      const origin = base.replace(/^(https:\/\/[^/]+).*$/, "$1");
+      if (document.querySelector('link[rel="preconnect"][href="' + origin + '"]')) return;
+      const link = document.createElement("link");
+      link.rel = "preconnect";
+      link.href = origin;
+      link.crossOrigin = "";
+      document.head.appendChild(link);
+    });
+  }
+  ["pointerenter", "focus", "touchstart"].forEach((type) => {
+    button.addEventListener(type, warmUp, { once: true, passive: true });
+  });
+
   button.addEventListener("click", syncAll);
 
   /* 从别的页面回来时把上次同步时间补在 tooltip 上 */

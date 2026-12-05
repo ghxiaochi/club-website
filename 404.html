@@ -29,7 +29,9 @@
   <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="preload" href="fonts/anim-pixel.ttf" as="font" type="font/ttf" crossorigin>
+  <!-- 像素字有五分之一大小的 woff2 版本，preload 先拿它；
+       只认 ttf 的老内核走 @font-face 里的第二条，不算白下 -->
+  <link rel="preload" href="fonts/anim-pixel.woff2" as="font" type="font/woff2" crossorigin>
   <script>
     /* 跟整站一致：首帧前定好深浅色，避免闪一下 */
     (function () {
@@ -48,7 +50,9 @@
   <style>
     @font-face {
       font-family: "AnimPixel";
-      src: url("fonts/anim-pixel.ttf") format("truetype");
+      /* 5KB 的 woff2 顶 26KB 的 ttf；老内核读第二条 */
+      src: url("fonts/anim-pixel.woff2") format("woff2"),
+        url("fonts/anim-pixel.ttf") format("truetype");
       font-display: swap;
     }
 

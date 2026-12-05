@@ -948,6 +948,14 @@
       if (summoned) leaveHome();
       else summonHome();
     });
+
+    /* 这个脚本是等页面空闲才注入的。有人等不及、先按了召唤按钮，
+       那一下 click 当时还没有人接——加载器留了个记号，这里补上，
+       不用让人再点第二下。 */
+    if (document.documentElement.dataset.petWake === "1") {
+      delete document.documentElement.dataset.petWake;
+      summonHome();
+    }
   }
 
   document.addEventListener("keydown", (event) => {

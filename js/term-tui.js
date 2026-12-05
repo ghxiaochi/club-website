@@ -47,6 +47,15 @@
 
   function pad(n) { return ("0" + n).slice(-2); }
 
+  /* 数据文件的版本号跟着「自己这个脚本的 ?v=」走。
+     以前这里写死了一串旧版本号，发版时忘了同步，取回来的是旧快照，
+     还会被 SW 当成「非版本化资源」按另一套缓存策略处理。 */
+  var VER = (function () {
+    var src = document.currentScript && document.currentScript.src;
+    var hit = src && /[?&]v=([^&]+)/.exec(src);
+    return "?v=" + (hit ? hit[1] : "20261205g");
+  })();
+
   var mq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
   function motionOK() { return !(mq && mq.matches); }
 
@@ -170,7 +179,7 @@
   function loadDeepy() {
     if (deepyData || deepyLoading || !window.fetch) return;
     deepyLoading = true;
-    window.fetch("data/deepy.json?v=20261117j")
+    window.fetch("data/deepy.json" + VER)
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
         deepyData = d;
@@ -990,7 +999,7 @@
     var cached = readCachedRepos();
     if (cached) renderRepos(box, { repos: cached.repos });
 
-    window.fetch("data/repos.json?v=20261117j")
+    window.fetch("data/repos.json" + VER)
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (store) {
         if (!store || !store.repos) {

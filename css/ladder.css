@@ -7,7 +7,9 @@
    ========================================================= */
 
 .ladder-page {
+  /* 移动端地址栏收起/展开会让 100vh 跳一下，认得 dvh 就换成 dvh */
   min-height: 100vh;
+  min-height: 100dvh;
   background: var(--bg);
 }
 
