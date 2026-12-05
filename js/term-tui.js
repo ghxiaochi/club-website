@@ -56,7 +56,7 @@
   var VER = (function () {
     var src = document.currentScript && document.currentScript.src;
     var hit = src && /[?&]v=([^&]+)/.exec(src);
-    return "?v=" + (hit ? hit[1] : "20261205i");
+    return "?v=" + (hit ? hit[1] : "20261205j");
   })();
 
   var mq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
@@ -1861,7 +1861,8 @@
 
     /* 极致档只留终端主页：跳页命令没有去处，直接说清楚 */
     if (document.documentElement.dataset.lite === "2" &&
-        (k === "gallery" || k === "member" || k === "members" || k === "projects" || k === "repos")) {
+        (k === "gallery" || k === "member" || k === "members" || k === "projects" || k === "repos" ||
+         k === "arduino" || k === "led")) {
       echo("极致模式：只保留终端主页。项目与作品在这个终端的 <span class='t-cyn'>work</span> 板块。");
       return;
     }
@@ -1874,7 +1875,7 @@
           "　<span class='t-cyn'>0-" + (BLOCKS.length - 1) + "</span>　切板块　<span class='t-cyn'>ls</span>　列出板块<br>" +
           (document.documentElement.dataset.lite === "2"
             ? ""
-            : "　<span class='t-cyn'>gallery member projects</span>　打开对应页面<br>") +
+            : "　<span class='t-cyn'>gallery member projects arduino</span>　打开对应页面<br>") +
           "　<span class='t-cyn'>whoami clear</span>　我是谁 / 清屏");
         return;
       case "ls":
@@ -1899,6 +1900,11 @@
       case "repos":
         echo("→ opening projects.html");
         window.setTimeout(function () { window.location.href = "projects.html"; }, 240);
+        return;
+      case "arduino":
+      case "led":
+        echo("→ opening arduino.html");
+        window.setTimeout(function () { window.location.href = "arduino.html"; }, 240);
         return;
       default:
         echo("tty: command not found: " + esc(k) + "　<span class='t-dim'>(try: help)</span>", true);

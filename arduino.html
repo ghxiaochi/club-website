@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="在浏览器里点亮第一颗 LED：改一改 Arduino 代码，看板子上的灯、蜂鸣器和舵机怎么动。">
+  <meta name="theme-color" content="#fbfbfd">
+  <script>
+    /* 新开/刷新页面固定从顶部开始，不恢复上次的滚动位置 */
+    (function () {
+      try {
+        if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+      } catch (error) { /* 忽略 */ }
+    })();
+  </script>
+  <script>
+    /* 主题预置：首帧前定好深浅色，避免刷新时白闪 */
+    (function () {
+      try {
+        var saved = localStorage.getItem("hnyz:theme");
+        var theme = saved === "light" || saved === "dark"
+          ? saved
+          : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        /* 黑客风没有白天：预置阶段就锁成深色，避免首帧闪浅色 */
+        if (localStorage.getItem("hnyz:style") === "hacker") theme = "dark";
+        document.documentElement.dataset.theme = theme;
+      } catch (error) { /* 隐私模式下忽略 */ }
+    })();
+  </script>
+
+  <link rel="canonical" href="https://hnyzbcs.de5.net/arduino.html">
+  <meta property="og:title" content="点亮第一颗 LED｜HNYZ">
+  <meta property="og:description" content="改几行代码，看板子上的灯怎么亮。浏览器里的假 Arduino。">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://hnyzbcs.de5.net/arduino.html">
+  <meta property="og:site_name" content="HNYZ · 衡南一中编程社">
+  <meta property="og:image" content="https://hnyzbcs.de5.net/images/og-cover.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="点亮第一颗 LED｜HNYZ">
+  <meta name="twitter:description" content="改几行代码，看板子上的灯怎么亮。浏览器里的假 Arduino。">
+  <meta name="twitter:image" content="https://hnyzbcs.de5.net/images/og-cover.jpg">
+  <meta name="twitter:image:alt" content="HNYZ 衡南一中编程社：把想法，写成代码。">
+
+  <title>点亮第一颗 LED｜HNYZ · 衡南一中编程社</title>
+
+  <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="application-name" content="HNYZ">
+
+  <!-- 假板子上的颜色全走变量，五套皮肤都不会跳出去 -->
+  <link rel="stylesheet" href="css/style.min.css?v=20261205j">
+  <link rel="stylesheet" href="css/ink-slot.min.css?v=20261205j">
+  <link rel="stylesheet" href="css/pet.min.css?v=20261205j">
+  <link rel="stylesheet" href="css/avatar-pet.min.css?v=20261205j">
+  <link rel="stylesheet" href="css/personal.min.css?v=20261205j">
+  <link rel="stylesheet" href="css/skins.min.css?v=20261205j">
+  <link rel="stylesheet" href="css/lite.min.css?v=20261205j">
+  <script src="js/skin-boot.min.js?v=20261205j"></script>
+  <script>
+    /* 轻量 / 极致预置：弱设备首帧就走低配，避免先跑一遍动画再关。
+       手动开过的以 localStorage 为准（1 轻量 / 2 极致）。 */
+    (function () {
+      var tier = 0;
+      try {
+        var v = localStorage.getItem("hnyz:lite");
+        if (v === "1") tier = 1;
+        else if (v === "2") tier = 2;
+        else if (v === null) {
+          var c = navigator.connection || {};
+          var mem = navigator.deviceMemory || 0;
+          var cpu = navigator.hardwareConcurrency || 0;
+          var low = !!(c.saveData || /(^|-)2g$/.test(c.effectiveType || "") ||
+            (mem && mem <= 2) || (cpu && cpu <= 2) ||
+            (mem && mem <= 4 && cpu && cpu <= 4) ||
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+          if (low) tier = 1;
+        }
+      } catch (error) { /* 隐私模式下忽略 */ }
+
+      if (!tier) return;
+      document.documentElement.dataset.lite = String(tier);
+      if (tier < 2) return;
+
+      /* 极致只保留终端主页 */
+      if (!/\/$/.test(location.pathname) && !/index\.html?$/i.test(location.pathname)) {
+        location.replace("index.html");
+        return;
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="css/arduino.min.css?v=20261205j">
+  <link rel="stylesheet" href="css/type.min.css?v=20261205j">
+  <link rel="stylesheet" href="css/motion.min.css?v=20261205j">
+  <!-- 跑道样式：不阻塞首屏渲染，先按打印样式取回，到位就切回 all -->
+  <link rel="preload" href="css/dino.min.css?v=20261205j" as="style">
+  <link rel="stylesheet" href="css/dino.min.css?v=20261205j" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="css/dino.min.css?v=20261205j"></noscript>
+  <!-- 苹果风覆写层：只作用于默认皮肤，放最后才压得住各页自己的样式 -->
+  <link rel="stylesheet" href="css/apple.min.css?v=20261205j">
+  <link rel="stylesheet" href="css/touch.min.css?v=20261205j">
+  <noscript><style>.loading-state { display: none; }</style></noscript>
+
+  <script src="js/sfx.min.js?v=20261205j" defer></script>
+  <script src="js/theme.min.js?v=20261205j" defer></script>
+  <script src="js/theme-icon.min.js?v=20261205j" defer></script>
+  <script src="js/members.min.js?v=20261205j" defer></script>
+  <script src="js/main.min.js?v=20261205j" defer></script>
+  <script src="js/repo-sync.min.js?v=20261205j" defer></script>
+  <script src="js/personal.min.js?v=20261205j" defer></script>
+  <!-- 假板子：解析一小段 C，把结果演成动画 -->
+  <script src="js/arduino.min.js?v=20261205j" defer></script>
+  <script src="js/skins.min.js?v=20261205j" defer></script>
+  <script src="js/fullscreen.min.js?v=20261205j" defer></script>
+  <script src="js/lite.min.js?v=20261205j" defer></script>
+  <script src="js/copy.min.js?v=20261205j" defer></script>
+  <script src="js/pwa.min.js?v=20261205j" defer></script>
+  <script>
+    /* 装饰性动效（校徽、桌宠、点击反馈、墨槽、光标轨迹）跟内容无关，
+       首屏不该为它们抢带宽：等 load 之后、浏览器空闲了再按顺序拉进来。
+       想立刻用也可以——点一下右侧召唤按钮会马上开始加载。 */
+    (function () {
+      var V = "?v=20261205j";
+      var NAMES = ["pet", "avatar-pet", "click-fx", "ink-slot", "cursor-trail"];
+      var started = false;
+
+      function boot() {
+        if (started) return;
+        started = true;
+        if (document.documentElement.dataset.lite === "2") return;
+        for (var i = 0; i < NAMES.length; i += 1) {
+          var s = document.createElement("script");
+          s.src = "js/" + NAMES[i] + ".min.js" + V;
+          s.async = false;
+          document.body.appendChild(s);
+        }
+      }
+
+      function wake() {
+        document.documentElement.dataset.petWake = "1";
+        boot();
+      }
+
+      function armSummon() {
+        var summon = document.querySelector("[data-pet-summon]");
+        if (!summon) return;
+        summon.addEventListener("pointerdown", wake, { once: true, passive: true });
+        summon.addEventListener("keydown", function (event) {
+          if (event.key === "Enter" || event.key === " " || event.key === "Spacebar") wake();
+        });
+      }
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", armSummon, { once: true });
+      } else {
+        armSummon();
+      }
+
+      function idle() {
+        if (window.requestIdleCallback) window.requestIdleCallback(boot, { timeout: 2500 });
+        else window.setTimeout(boot, 300);
+      }
+
+      if (document.readyState === "complete") idle();
+      else window.addEventListener("load", idle, { once: true });
+    })();
+  </script>
+
+  <script>
+    /* 页脚跑道不参与首屏：等它进入视口前 600px 再拉脚本 */
+    (function () {
+      var loaded = false;
+      function loadDino() {
+        if (loaded) return;
+        loaded = true;
+        var script = document.createElement("script");
+        script.src = "js/dino.min.js?v=20261205j";
+        script.async = true;
+        document.body.appendChild(script);
+      }
+      function arm() {
+        if (document.documentElement.dataset.lite === "2") return;
+        var run = document.querySelector("[data-dino-run]");
+        if (!run) return;
+        if ("IntersectionObserver" in window) {
+          var io = new IntersectionObserver(function (entries) {
+            for (var i = 0; i < entries.length; i += 1) {
+              if (entries[i].isIntersecting) {
+                io.disconnect();
+                loadDino();
+                return;
+              }
+            }
+          }, { rootMargin: "600px 0px" });
+          io.observe(run);
+        } else {
+          window.addEventListener("scroll", loadDino, { once: true, passive: true });
+        }
+      }
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", arm, { once: true });
+      } else {
+        arm();
+      }
+    })();
+  </script>
+</head>
+<body id="top">
+  <div class="bg-orbs" aria-hidden="true">
+    <span class="bg-orbs__orb bg-orbs__orb--a"></span>
+    <span class="bg-orbs__orb bg-orbs__orb--b"></span>
+    <span class="bg-orbs__orb bg-orbs__orb--c"></span>
+  </div>
+
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="site-header" data-header>
+    <div class="container header-inner">
+      <a class="brand" href="index.html" aria-label="衡南一中编程社首页">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="m9 6-5 6 5 6M15 6l5 6-5 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <strong>HNYZ</strong>
+          <span>衡南一中编程社</span>
+        </span>
+      </a>
+
+      <nav class="site-nav" id="site-nav" aria-label="主导航" data-nav>
+        <ul class="nav-list">
+          <li><a href="index.html#about">关于</a></li>
+          <li><a href="index.html#projects">项目</a></li>
+          <li><a href="index.html#schedule">活动</a></li>
+          <li><a href="index.html#guestbook">留言板</a></li>
+        </ul>
+        <a class="nav-cta" href="index.html#join">
+          加入我们
+          <span aria-hidden="true">↗</span>
+        </a>
+      </nav>
+      <div class="header-actions">
+        <button class="sound-toggle" type="button" data-sound-toggle aria-label="关闭音效" aria-pressed="true" title="关闭音效">
+          <svg class="sound-toggle__icon sound-toggle__icon--on" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 9.4h3L12 5.4v13.2L7 14.6H4z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+            <path d="M16 9.2a4.2 4.2 0 0 1 0 5.6M18.6 6.6a7.6 7.6 0 0 1 0 10.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+          <svg class="sound-toggle__icon sound-toggle__icon--off" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 9.4h3L12 5.4v13.2L7 14.6H4z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+            <path d="m16 9.6 5 4.8m0-4.8-5 4.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button class="fullscreen-toggle" type="button" data-fullscreen-toggle aria-label="全屏显示" aria-pressed="false" title="全屏">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path class="fs-ico fs-ico--in" d="M9 3.6H3.6V9M15 3.6h5.4V9M9 20.4H3.6V15M15 20.4h5.4V15" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            <path class="fs-ico fs-ico--out" d="M3.6 9h5.4V3.6M20.4 9H15V3.6M3.6 15h5.4v5.4M20.4 15H15v5.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button class="style-toggle" type="button" data-style-toggle aria-label="切换网页风格" aria-haspopup="dialog" aria-expanded="false" title="切换风格">
+          <span class="style-toggle__grid" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        </button>
+        <button class="theme-toggle" type="button" data-theme-toggle aria-label="切换到深色模式" aria-pressed="false" title="切换到深色模式">
+          <span class="theme-toggle__flip" aria-hidden="true"></span>
+        </button>
+        <button class="sync-toggle" type="button" data-sync-toggle aria-label="从 GitHub 刷新全部项目数据" title="刷新项目数据">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path class="sync-ico" d="M20.4 11.6a8.4 8.4 0 1 1-2.35-5.7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            <path class="sync-ico" d="M20.5 3.4v5.2h-5.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button class="lite-toggle" type="button" data-lite-toggle aria-pressed="false" aria-label="开启轻量模式（点一下开启，长按直接进入极致模式）" title="轻量模式：关闭 · 点一下开启 · 长按进入极致模式">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M19.4 4.6c.4 6.6-3.4 11.2-8.4 11.2-2.8 0-4.8-1.8-4.8-4.4 0-4.6 5.2-6.8 13.2-6.8Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M4.2 19.8c2.4-4.4 5.8-7.6 10.2-9.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="打开导航菜单" data-nav-toggle>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="section archive" aria-labelledby="archive-title">
+      <div class="container">
+        <div class="archive-head">
+          <p class="eyebrow">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            <span>实验台 · 从一颗灯开始</span>
+          </p>
+          <h1 id="archive-title">点亮<br><span class="accent-text">第一颗 LED</span></h1>
+          <p class="section-intro">
+            社团的主线是 Arduino。第一节课做的事很简单：让一颗灯亮起来。
+            这里的板子是假的——右边那段代码是真的会跑，改一个数字，灯就变了。
+          </p>
+        </div>
+
+        <article class="ard" data-arduino>
+          <div class="ard__tabs" data-arduino-tabs role="tablist" aria-label="示例程序">
+            <button class="ard__tab" type="button" role="tab" data-arduino-tab="0" aria-selected="true" tabindex="0">blink</button>
+            <button class="ard__tab" type="button" role="tab" data-arduino-tab="1" aria-selected="false" tabindex="-1">fade</button>
+            <button class="ard__tab" type="button" role="tab" data-arduino-tab="2" aria-selected="false" tabindex="-1">button</button>
+            <button class="ard__tab" type="button" role="tab" data-arduino-tab="3" aria-selected="false" tabindex="-1">buzzer</button>
+            <button class="ard__tab" type="button" role="tab" data-arduino-tab="4" aria-selected="false" tabindex="-1">servo</button>
+          </div>
+
+          <div class="ard__grid">
+            <div class="ard__stage">
+              <!--
+                板面：俯视的 UNO，右边一小块面包板接着四个元件。
+                元件都带 data-part，切到哪个示例就点亮哪几个；
+                LED 单独带 data-led="引脚号"，由脚本按亮度调不透明度。
+              -->
+              <svg class="ard__board" data-arduino-board viewBox="0 0 760 520" role="img" aria-labelledby="ard-board-title ard-board-desc">
+                <title id="ard-board-title">Arduino UNO 板面示意</title>
+                <desc id="ard-board-desc">一块俯视的 Arduino UNO：上方是数字引脚排针，下方是电源与模拟引脚，右边一小块面包板上接着 LED、按钮、蜂鸣器和舵机。</desc>
+
+                <defs>
+                  <pattern id="ard-holes" width="17" height="17" patternUnits="userSpaceOnUse">
+                    <circle cx="4.5" cy="4.5" r="1.7" fill="#b9c3cc"/>
+                  </pattern>
+                  <linearGradient id="ard-pcb" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#0e8b9e"/>
+                    <stop offset="1" stop-color="#0a6f80"/>
+                  </linearGradient>
+                  <linearGradient id="ard-metal" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#dfe6ec"/>
+                    <stop offset="1" stop-color="#9fadb8"/>
+                  </linearGradient>
+                  <filter id="ard-shade" x="-20%" y="-20%" width="140%" height="150%">
+                    <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#0b2233" flood-opacity="0.18"/>
+                  </filter>
+                </defs>
+
+                <!-- 面包板 -->
+                <rect x="470" y="60" width="274" height="380" rx="10" fill="#eef2f5" stroke="#c8d2da"/>
+                <rect x="470" y="60" width="274" height="380" rx="10" fill="url(#ard-holes)" opacity="0.55"/>
+                <text x="486" y="82" fill="#69747e" font-size="9" letter-spacing="1">BREADBOARD</text>
+
+                <!-- PCB -->
+                <g filter="url(#ard-shade)">
+                  <rect x="24" y="48" width="430" height="352" rx="12" fill="url(#ard-pcb)" stroke="#075b68" stroke-width="1.5"/>
+                  <rect x="34" y="58" width="410" height="332" rx="8" fill="none" stroke="#7fd6e2" stroke-opacity="0.25" stroke-dasharray="4 5"/>
+                </g>
+
+                <!-- 丝印字样 -->
+                <text x="46" y="386" fill="#d8f4f8" font-size="13" letter-spacing="2">ARDUINO UNO</text>
+                <text x="47" y="400" fill="#a9e2ea" font-size="8" letter-spacing="1">HNYZ · 衡南一中编程社 · 教学演示</text>
+                <text x="150" y="46" fill="#d8f4f8" font-size="8" letter-spacing="1">DIGITAL (PWM ~)</text>
+                <text x="150" y="412" fill="#d8f4f8" font-size="8" letter-spacing="1">POWER / ANALOG IN</text>
+
+                <!-- USB 与电源口 -->
+                <rect x="6" y="104" width="56" height="66" rx="3" fill="url(#ard-metal)" stroke="#8794a0"/>
+                <rect x="6" y="296" width="60" height="60" rx="5" fill="#2b3138" stroke="#1a1f24"/>
+                <circle cx="106" cy="330" r="20" fill="#20272e" stroke="#12171b"/>
+                <circle cx="106" cy="330" r="13" fill="#2f373f"/>
+
+                <!-- 主控 -->
+                <rect x="206" y="150" width="112" height="176" rx="4" fill="#23282e" stroke="#14181c"/>
+                <circle cx="222" cy="166" r="4" fill="#4a5560"/>
+                <text x="262" y="146" fill="#d8f4f8" font-size="8" letter-spacing="1" text-anchor="middle">ATmega328P</text>
+
+                <!-- 晶振与复位 -->
+                <rect x="150" y="286" width="52" height="26" rx="6" fill="url(#ard-metal)" stroke="#8d99a4"/>
+                <circle cx="168" cy="112" r="9" fill="#c9d3dc" stroke="#8d99a4"/>
+                <text x="168" y="134" fill="#a9e2ea" font-size="7" text-anchor="middle">RESET</text>
+
+                <!-- 数字排针 16 针 -->
+                <g>
+                  <rect x="148" y="54" width="288" height="18" rx="2" fill="#1d2429"/>
+                  <g fill="#c9a227">
+                    <rect x="150" y="56" width="14" height="14" rx="1"/>
+                    <rect x="168" y="56" width="14" height="14" rx="1"/>
+                    <rect x="186" y="56" width="14" height="14" rx="1"/>
+                    <rect x="204" y="56" width="14" height="14" rx="1"/>
+                    <rect x="222" y="56" width="14" height="14" rx="1"/>
+                    <rect x="240" y="56" width="14" height="14" rx="1"/>
+                    <rect x="258" y="56" width="14" height="14" rx="1"/>
+                    <rect x="276" y="56" width="14" height="14" rx="1"/>
+                    <rect x="294" y="56" width="14" height="14" rx="1"/>
+                    <rect x="312" y="56" width="14" height="14" rx="1"/>
+                    <rect x="330" y="56" width="14" height="14" rx="1"/>
+                    <rect x="348" y="56" width="14" height="14" rx="1"/>
+                    <rect x="366" y="56" width="14" height="14" rx="1"/>
+                    <rect x="384" y="56" width="14" height="14" rx="1"/>
+                    <rect x="402" y="56" width="14" height="14" rx="1"/>
+                    <rect x="420" y="56" width="14" height="14" rx="1"/>
+                  </g>
+                  <!-- 针脚号：AREF GND 13..0 -->
+                  <g fill="#d8f4f8" font-size="7" text-anchor="middle">
+                    <text x="157" y="86">AREF</text>
+                    <text x="175" y="86">GND</text>
+                    <text x="193" y="86">13</text>
+                    <text x="211" y="86">12</text>
+                    <text x="229" y="86">11</text>
+                    <text x="247" y="86">10</text>
+                    <text x="265" y="86">~9</text>
+                    <text x="283" y="86">8</text>
+                    <text x="301" y="86">~7</text>
+                    <text x="319" y="86">~6</text>
+                    <text x="337" y="86">~5</text>
+                    <text x="355" y="86">4</text>
+                    <text x="373" y="86">~3</text>
+                    <text x="391" y="86">2</text>
+                    <text x="409" y="86">~1</text>
+                    <text x="427" y="86">0</text>
+                  </g>
+                </g>
+
+                <!-- 电源 / 模拟排针 14 针 -->
+                <g>
+                  <rect x="194" y="374" width="252" height="18" rx="2" fill="#1d2429"/>
+                  <g fill="#c9a227">
+                    <rect x="196" y="376" width="14" height="14" rx="1"/>
+                    <rect x="214" y="376" width="14" height="14" rx="1"/>
+                    <rect x="232" y="376" width="14" height="14" rx="1"/>
+                    <rect x="250" y="376" width="14" height="14" rx="1"/>
+                    <rect x="268" y="376" width="14" height="14" rx="1"/>
+                    <rect x="286" y="376" width="14" height="14" rx="1"/>
+                    <rect x="304" y="376" width="14" height="14" rx="1"/>
+                    <rect x="322" y="376" width="14" height="14" rx="1"/>
+                    <rect x="340" y="376" width="14" height="14" rx="1"/>
+                    <rect x="358" y="376" width="14" height="14" rx="1"/>
+                    <rect x="376" y="376" width="14" height="14" rx="1"/>
+                    <rect x="394" y="376" width="14" height="14" rx="1"/>
+                    <rect x="412" y="376" width="14" height="14" rx="1"/>
+                    <rect x="430" y="376" width="14" height="14" rx="1"/>
+                  </g>
+                  <g fill="#d8f4f8" font-size="7" text-anchor="middle">
+                    <text x="203" y="406">IOREF</text>
+                    <text x="221" y="406">RST</text>
+                    <text x="239" y="406">3V3</text>
+                    <text x="257" y="406">5V</text>
+                    <text x="275" y="406">GND</text>
+                    <text x="293" y="406">GND</text>
+                    <text x="311" y="406">VIN</text>
+                    <text x="329" y="406">A0</text>
+                    <text x="347" y="406">A1</text>
+                    <text x="365" y="406">A2</text>
+                    <text x="383" y="406">A3</text>
+                    <text x="401" y="406">A4</text>
+                    <text x="419" y="406">A5</text>
+                    <text x="437" y="406">A6</text>
+                  </g>
+                </g>
+
+                <!-- 板载 L 灯（13 脚） -->
+                <g data-part="led13" data-active="0">
+                  <g data-led="13">
+                    <circle class="led-glow" cx="404" cy="118" r="15" fill="#ffd54a" opacity="0"/>
+                    <rect class="led-body" x="398" y="113" width="12" height="9" rx="2" fill="#8a5a12" stroke="#5d3c08"/>
+                  </g>
+                  <text x="404" y="140" fill="#d8f4f8" font-size="8" text-anchor="middle">L</text>
+                </g>
+
+                <!-- 接线端子（板子右缘） -->
+                <g fill="#0a5f6d">
+                  <rect x="446" y="102" width="10" height="12" rx="1"/>
+                  <rect x="446" y="162" width="10" height="12" rx="1"/>
+                  <rect x="446" y="294" width="10" height="12" rx="1"/>
+                  <rect x="446" y="354" width="10" height="12" rx="1"/>
+                </g>
+
+                <!-- 四根杜邦线 -->
+                <g fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M456 108 H492 V132 H516" stroke="#d94a3d"/>
+                  <path d="M456 168 H600 V196 H622" stroke="#e0a13c"/>
+                  <path d="M456 300 H492 V336 H514" stroke="#8b5cf6"/>
+                  <path d="M456 360 H600 V352 H618" stroke="#2f9e6b"/>
+                </g>
+
+                <!-- LED（9 脚，呼吸灯） -->
+                <g data-part="led9" data-active="0">
+                  <g data-led="9">
+                    <circle class="led-glow" cx="536" cy="140" r="18" fill="#63d2ff" opacity="0"/>
+                    <circle class="led-body" cx="536" cy="140" r="11" fill="#1f4f63" stroke="#123540"/>
+                    <path d="M531 132 L541 132 L536 141 Z" fill="#bfe9f7" opacity="0.85"/>
+                  </g>
+                  <path d="M516 132 H526" stroke="#d94a3d" stroke-width="2.4"/>
+                  <path d="M536 151 V166 H566" stroke="#9aa7b2" stroke-width="2"/>
+                  <rect x="566" y="160" width="26" height="11" rx="2" fill="#c8b48a" stroke="#8f7c55"/>
+                  <text x="560" y="188" fill="#69747e" font-size="8" text-anchor="middle">220Ω</text>
+                  <text x="536" y="118" fill="#69747e" font-size="8" text-anchor="middle">D9 · LED</text>
+                </g>
+
+                <!-- 按钮（2 脚，上拉） -->
+                <g data-part="btn2" data-active="0">
+                  <rect x="622" y="178" width="36" height="36" rx="4" fill="#d9dfe5" stroke="#a9b4bf"/>
+                  <g data-btn-cap>
+                    <rect x="629" y="185" width="22" height="22" rx="3" fill="#8d99a4" stroke="#6d7883"/>
+                    <circle cx="640" cy="196" r="5" fill="#b7c2cc"/>
+                  </g>
+                  <text x="640" y="172" fill="#69747e" font-size="8" text-anchor="middle">D2 · 按钮</text>
+                  <text x="640" y="230" fill="#9aa7b2" font-size="7" text-anchor="middle">INPUT_PULLUP</text>
+                </g>
+
+                <!-- 蜂鸣器（8 脚） -->
+                <g data-part="buzzer8" data-active="0">
+                  <circle cx="536" cy="336" r="24" fill="#2b3138" stroke="#14181c"/>
+                  <circle cx="536" cy="336" r="7" fill="#0f1418"/>
+                  <text x="536" y="316" fill="#69747e" font-size="8" text-anchor="middle">D8 · 蜂鸣器</text>
+                  <g data-buzzer-wave fill="none" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round">
+                    <path d="M566 326 a16 16 0 0 1 0 20"/>
+                    <path d="M576 318 a28 28 0 0 1 0 36"/>
+                  </g>
+                </g>
+
+                <!-- 舵机（7 脚） -->
+                <g data-part="servo7" data-active="0">
+                  <rect x="618" y="326" width="62" height="52" rx="4" fill="#3a6ea8" stroke="#274c76"/>
+                  <rect x="636" y="316" width="26" height="12" rx="3" fill="#2f5b8a" stroke="#274c76"/>
+                  <g transform="translate(649,352)">
+                    <g data-part-servo>
+                      <rect x="-4" y="-6" width="8" height="12" rx="2" fill="#e8eef4" stroke="#9aa7b2"/>
+                      <circle cx="0" cy="0" r="3.5" fill="#c9d3dc" stroke="#9aa7b2"/>
+                    </g>
+                  </g>
+                  <text x="649" y="392" fill="#69747e" font-size="8" text-anchor="middle">D7 · 舵机</text>
+                </g>
+              </svg>
+            </div>
+
+            <div class="ard__editor">
+              <div class="ard__bar">
+                <span class="ard__bar-name"><b data-arduino-name>blink.ino</b></span>
+                <span class="ard__bar-flag">可以直接改</span>
+              </div>
+              <textarea class="ard__code" data-arduino-code spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Arduino 代码，可以直接修改">/* 点亮第一颗 LED
+   板载 LED 接在 13 号引脚上 */
+int led = 13;
+
+void setup() {
+  pinMode(led, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(led, HIGH);
+  delay(600);
+  digitalWrite(led, LOW);
+  delay(600);
+}</textarea>
+              <p class="ard__note" data-arduino-note>13 号引脚上有一颗 LED。HIGH 亮、LOW 灭，中间用 delay() 等一会儿。</p>
+            </div>
+          </div>
+
+          <div class="ard__actions">
+            <button class="ard__btn ard__btn--run" type="button" data-arduino-run>▷ 运行</button>
+            <button class="ard__btn" type="button" data-arduino-stop>■ 停止</button>
+            <button class="ard__btn" type="button" data-arduino-reset>↺ 还原</button>
+            <button class="ard__btn" type="button" data-arduino-sound aria-pressed="false" title="打开蜂鸣器声音">🔈 声音</button>
+            <span class="ard__status" data-arduino-status>待运行</span>
+          </div>
+
+          <div class="ard__serial">
+            <p class="ard__serial-label">串口监视器 Serial</p>
+            <pre class="ard__serial-out" data-arduino-serial aria-live="polite"></pre>
+          </div>
+        </article>
+
+        <div class="ard-faq">
+          <h2>这里的板子是真的吗</h2>
+          <ul class="ard-faq__list">
+            <li class="ard-faq__item">
+              <b>不是真的 Arduino</b>
+              <span>页面里跑的是一个很小的 C 解释器，能认 <code>int</code>、<code>for</code>、<code>if</code>、函数和 delay()。它不接任何硬件，也不联网——只是把「灯什么时候亮」算出来再放一遍。</span>
+            </li>
+            <li class="ard-faq__item">
+              <b>为什么 9 号脚能调亮度</b>
+              <span>排针上带 <code>~</code> 的脚支持 PWM。<code>digitalWrite</code> 只有亮和灭，<code>analogWrite</code> 能写 0～255，所以呼吸灯要用它。</span>
+            </li>
+            <li class="ard-faq__item">
+              <b>改坏了怎么办</b>
+              <span>按「还原」回到当前示例的原始代码。写错语法会直接在状态栏报出来，不会把页面搞崩。</span>
+            </li>
+            <li class="ard-faq__item">
+              <b>真的板子在哪</b>
+              <span>在教学楼机房。社团每周两次、一次六十分钟，零基础也能来——第一节课就是把这个 blink 烧进去。</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="archive-actions archive-actions--foot">
+          <a class="button button--primary" href="index.html#join">
+            来机房一起点灯
+            <span aria-hidden="true">→</span>
+          </a>
+          <a class="button button--secondary" href="index.html#wall">
+            <span aria-hidden="true">←</span>
+            返回首页资源墙
+          </a>
+        </div>
+
+        <div class="archive-foot">
+          <p>代码在 <code>js/arduino.js</code>，板面是这个页面里的内联 SVG。想加一个示例，照 <code>SKETCHES</code> 里的样子添一条就行。</p>
+          <a href="projects.html">看所有人的项目 <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <a class="brand" href="index.html" aria-label="回到首页">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="m9 6-5 6 5 6M15 6l5 6-5 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="brand-copy">
+            <strong>HNYZ</strong>
+            <span>衡南一中编程社</span>
+          </span>
+        </a>
+        <p>把想法，写成代码。</p>
+      </div>
+
+      <nav class="footer-nav" aria-label="页脚导航">
+        <a href="index.html#about">关于</a>
+        <a href="index.html#projects">项目</a>
+        <a href="projects.html">全部项目</a>
+        <a href="arduino.html">点亮第一颗 LED</a>
+        <a href="index.html#wall">资源墙</a>
+        <a href="gallery.html">图集</a>
+        <a href="index.html#guestbook">留言板</a>
+        <a href="index.html#join">加入</a>
+        <a href="#top">回到顶部 ↑</a>
+      </nav>
+
+      <p class="footer-meta">
+        © <span data-year>2026</span> 衡南一中编程社<br>
+        用 HTML / CSS / JavaScript 手工搭建
+      </p>
+    </div>
+  </footer>
+
+  <!-- 页脚小恐龙：自动起跳躲仙人掌，画布由 js/dino.js 驱动 -->
+  <section class="dino-run" data-dino-run data-mode="auto" aria-labelledby="dino-run-title">
+    <div class="container dino-run__inner">
+      <div class="dino-run__main">
+        <div class="dino-run__bar">
+          <h2 class="dino-run__kicker" id="dino-run-title">
+            <span class="dino-run__led" aria-hidden="true"></span>
+            小恐龙跑道
+            <span class="dino-run__ver">// 08-BIT</span>
+          </h2>
+          <div class="dino-run__hud">
+            <p class="dino-run__score" data-dino-score>HI 00000  00000</p>
+          </div>
+        </div>
+        <div class="dino-run__stage" data-dino-stage tabindex="-1">
+          <canvas class="dino-run__canvas" data-dino-canvas aria-hidden="true"></canvas>
+          <p class="dino-run__hint" data-dino-hint>自动躲避 · 开</p>
+          <p class="dino-run__pop" data-dino-pop aria-live="polite"></p>
+          <p class="dino-run__toast" data-dino-toast hidden>信号中断 · 重新开始</p>
+          <div class="dino-run__extinct" data-dino-extinct role="status" aria-live="polite" hidden>
+            <p class="dino-run__extinct-text">这就是恐龙灭绝的真相</p>
+            <button class="dino-run__rewind" type="button" data-dino-rewind>时间回溯</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 站内校徽：和首页一致的右下角背景板，随页面滚动旋转 -->
+  <div class="hnyz-pet" data-hnyz-pet style="left: auto; right: clamp(8px, 1.6vw, 20px);">
+    <div class="hnyz-pet__board" aria-hidden="true"></div>
+    <button class="hnyz-pet__stage" type="button" data-hnyz-pet-trigger aria-label="和衡南一中校徽打个招呼">
+      <span class="hnyz-pet__badge-wrap" data-hnyz-pet-badge>
+        <img class="hnyz-pet__badge" src="images/pet/badge-school-hd.webp" alt="" loading="lazy" decoding="async" width="140" height="140">
+      </span>
+    </button>
+    <p class="hnyz-pet__speech" data-hnyz-pet-speech role="status"></p>
+  </div>
+
+  <!-- 角色卡：点板子上的人会弹出来 -->
+  <div class="hnyz-avatar" data-hnyz-avatar>
+    <p class="hnyz-avatar__speech" data-hnyz-avatar-speech></p>
+    <button class="hnyz-avatar__button" type="button" data-hnyz-avatar-trigger aria-label="看看这位成员的资料">
+      <img class="hnyz-avatar__img" src="images/pet/ghxiaochi-avatar.webp" alt="" loading="lazy" decoding="async" width="648" height="954">
+      <span class="hnyz-avatar__name">@ghxiaochi</span>
+    </button>
+  </div>
+
+  <p class="sr-only" id="copy-status" role="status" aria-live="polite"></p>
+</body>
+</html>

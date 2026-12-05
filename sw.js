@@ -34,7 +34,7 @@
    发版时改 VERSION，更老的缓存在 activate 里被清掉。
    ========================================================= */
 
-const VERSION = "20261205i";
+const VERSION = "20261205j";
 const CACHE = `hnyz-v${VERSION}`;
 
 /* 站内根路径：用 "./" 就地解析，
@@ -84,6 +84,7 @@ const CORE = [
   `./css/type.min.css${V}`,
   `./css/motion.min.css${V}`,
   `./css/skins.min.css${V}`,
+  `./css/arduino.min.css${V}`,
   `./css/lite.min.css${V}`,
   `./css/personal.min.css${V}`,
   `./css/pet.min.css${V}`,
@@ -94,6 +95,7 @@ const CORE = [
   `./css/ladder.min.css${V}`,
   `./css/guestbook.min.css${V}`,
   `./js/main.min.js${V}`,
+  `./js/arduino.min.js${V}`,
   `./js/repo-sync.min.js${V}`,
   `./js/members.min.js${V}`,
   `./js/copy.min.js${V}`,
@@ -207,7 +209,7 @@ function isCacheName(name) {
   return name.startsWith("hnyz-v");
 }
 
-/* 从缓存名里取版本号：hnyz-v20261205i → 20261205i */
+/* 从缓存名里取版本号：hnyz-v20261205j → 20261205j */
 function versionOf(name) {
   return name.replace(/^hnyz-v/, "");
 }
