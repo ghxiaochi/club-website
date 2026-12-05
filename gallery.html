@@ -133,14 +133,14 @@
     html[data-style="default"]{--bg:#fbfbfd;--bg-deep:#f5f5f7;--panel:#fff;--panel-2:#f5f5f7;--text:#1d1d1f;--border:rgba(0,0,0,.08);--blue:#0071e3}
     html[data-style="default"][data-theme="dark"]{--bg:#000;--bg-deep:#0a0a0a;--panel:#1c1c1e;--panel-2:#2c2c2e;--text:#f5f5f7;--border:rgba(255,255,255,.1);--blue:#0a84ff}
   </style>
-  <link rel="stylesheet" href="css/style.css?v=20261205g">
-  <link rel="stylesheet" href="css/ink-slot.css?v=20261205g">
-  <link rel="stylesheet" href="css/pet.css?v=20261205g">
-  <link rel="stylesheet" href="css/avatar-pet.css?v=20261205g">
-  <link rel="stylesheet" href="css/personal.css?v=20261205g">
-  <link rel="stylesheet" href="css/skins.css?v=20261205g">
-  <link rel="stylesheet" href="css/lite.css?v=20261205g">
-  <script src="js/skin-boot.js?v=20261205g"></script>
+  <link rel="stylesheet" href="css/style.min.css?v=20261205h">
+  <link rel="stylesheet" href="css/ink-slot.min.css?v=20261205h">
+  <link rel="stylesheet" href="css/pet.min.css?v=20261205h">
+  <link rel="stylesheet" href="css/avatar-pet.min.css?v=20261205h">
+  <link rel="stylesheet" href="css/personal.min.css?v=20261205h">
+  <link rel="stylesheet" href="css/skins.min.css?v=20261205h">
+  <link rel="stylesheet" href="css/lite.min.css?v=20261205h">
+  <script src="js/skin-boot.min.js?v=20261205h"></script>
   <script>
     /* 轻量 / 极致预置：弱设备（2G、内存 ≤2G、核心 ≤2）首帧就走低配，
        避免先跑一遍动画再关。手动开过的以 localStorage 为准（1 轻量 / 2 极致）。
@@ -176,39 +176,39 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="css/type.css?v=20261205g">
-  <link rel="stylesheet" href="css/motion.css?v=20261205g">
+  <link rel="stylesheet" href="css/type.min.css?v=20261205h">
+  <link rel="stylesheet" href="css/motion.min.css?v=20261205h">
   <!-- 跑道样式：不阻塞首屏渲染，先按打印样式取回，到位就切回 all；
        没有 JS 的访客拿到 noscript 里那条正常加载的 -->
-  <link rel="preload" href="css/dino.css?v=20261205g" as="style">
-  <link rel="stylesheet" href="css/dino.css?v=20261205g" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="css/dino.css?v=20261205g"></noscript>
+  <link rel="preload" href="css/dino.min.css?v=20261205h" as="style">
+  <link rel="stylesheet" href="css/dino.min.css?v=20261205h" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="css/dino.min.css?v=20261205h"></noscript>
   <!-- 苹果风覆写层：只作用于默认皮肤，放最后才压得住各页自己的样式 -->
-  <link rel="stylesheet" href="css/apple.css?v=20261205g">
-  <link rel="stylesheet" href="css/touch.css?v=20261205g">
+  <link rel="stylesheet" href="css/apple.min.css?v=20261205h">
+  <link rel="stylesheet" href="css/touch.min.css?v=20261205h">
   <noscript><style>.loading-state { display: none; }</style></noscript>
 
-  <script src="js/sfx.js?v=20261205g" defer></script>
-  <script src="js/theme.js?v=20261205g" defer></script>
-  <script src="js/theme-icon.js?v=20261205g" defer></script>
-  <script src="js/members.js?v=20261205g" defer></script>
-  <script src="js/main.js?v=20261205g" defer></script>
-  <script src="js/repo-sync.js?v=20261205g" defer></script>
-  <script src="js/gallery-data.js?v=20261205g" defer></script>
-  <script src="js/gallery.js?v=20261205g" defer></script>
-  <script src="js/personal.js?v=20261205g" defer></script>
-  <script src="js/skins.js?v=20261205g" defer></script>
-  <script src="js/fullscreen.js?v=20261205g" defer></script>
-  <script src="js/lite.js?v=20261205g" defer></script>
-  <script src="js/copy.js?v=20261205g" defer></script>
-  <script src="js/pwa.js?v=20261205g" defer></script>
+  <script src="js/sfx.min.js?v=20261205h" defer></script>
+  <script src="js/theme.min.js?v=20261205h" defer></script>
+  <script src="js/theme-icon.min.js?v=20261205h" defer></script>
+  <script src="js/members.min.js?v=20261205h" defer></script>
+  <script src="js/main.min.js?v=20261205h" defer></script>
+  <script src="js/repo-sync.min.js?v=20261205h" defer></script>
+  <script src="js/gallery-data.min.js?v=20261205h" defer></script>
+  <script src="js/gallery.min.js?v=20261205h" defer></script>
+  <script src="js/personal.min.js?v=20261205h" defer></script>
+  <script src="js/skins.min.js?v=20261205h" defer></script>
+  <script src="js/fullscreen.min.js?v=20261205h" defer></script>
+  <script src="js/lite.min.js?v=20261205h" defer></script>
+  <script src="js/copy.min.js?v=20261205h" defer></script>
+  <script src="js/pwa.min.js?v=20261205h" defer></script>
   <script>
     /* 装饰性动效（校徽、桌宠、点击反馈、墨槽、光标轨迹）跟内容无关，
        首屏不该为它们抢带宽：等 load 之后、浏览器空闲了再按顺序拉进来。
        这五个脚本互不依赖初始化顺序，注入后各自 sync()；极致档一律不拉。
        想立刻用也可以——点一下右侧召唤按钮会马上开始加载。 */
     (function () {
-      var V = "?v=20261205g";
+      var V = "?v=20261205h";
       var NAMES = ["pet", "avatar-pet", "click-fx", "ink-slot", "cursor-trail"];
       var started = false;
 
@@ -219,7 +219,7 @@
         for (var i = 0; i < NAMES.length; i += 1) {
           var s = document.createElement("script");
           /* 不用 async：动态插入时 async=false 会保持插入顺序执行 */
-          s.src = "js/" + NAMES[i] + ".js" + V;
+          s.src = "js/" + NAMES[i] + ".min.js" + V;
           s.async = false;
           document.body.appendChild(s);
         }
@@ -269,7 +269,7 @@
         if (loaded) return;
         loaded = true;
         var script = document.createElement("script");
-        script.src = "js/dino.js?v=20261205g";
+        script.src = "js/dino.min.js?v=20261205h";
         script.async = true;
         document.body.appendChild(script);
       }

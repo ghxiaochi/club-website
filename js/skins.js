@@ -479,9 +479,9 @@
      以前这里写死 20261103f：站点改版、halo.html 换了，iframe 还在
      请求旧地址，浏览器一直喂缓存里那份旧的。 */
   const HALO_VERSION = (() => {
-    const own = document.querySelector('script[src*="skins.js"]');
+    const own = document.querySelector('script[src*="/skins"]');
     const match = own && own.src.match(/[?&]v=([^&]+)/);
-    return match ? decodeURIComponent(match[1]) : "20261117j";
+    return match ? decodeURIComponent(match[1]) : "20261205h";
   })();
   let haloFrame = null;
 
@@ -524,10 +524,10 @@
   function syncMatrix(on) {
     if (!on || matrixLoaded) return;
     matrixLoaded = true;
-    const own = document.querySelector('script[src*="skins.js"]');
+    const own = document.querySelector('script[src*="/skins"]');
     const query = own && own.src.indexOf("?") > -1 ? own.src.slice(own.src.indexOf("?")) : "";
     const script = document.createElement("script");
-    script.src = "js/matrix.js" + query;
+    script.src = "js/matrix.min.js" + query;
     script.defer = true;
     document.body.appendChild(script);
   }

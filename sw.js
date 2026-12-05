@@ -34,7 +34,7 @@
    发版时改 VERSION，更老的缓存在 activate 里被清掉。
    ========================================================= */
 
-const VERSION = "20261205g";
+const VERSION = "20261205h";
 const CACHE = `hnyz-v${VERSION}`;
 
 /* 站内根路径：用 "./" 就地解析，
@@ -77,42 +77,42 @@ const CORE = [
   "./manifest.webmanifest",
   "./data/repos.json",
   "./data/ladder.json",
-  `./css/style.css${V}`,
-  `./css/ink-slot.css${V}`,
-  `./css/apple.css${V}`,
-  `./css/touch.css${V}`,
-  `./css/type.css${V}`,
-  `./css/motion.css${V}`,
-  `./css/skins.css${V}`,
-  `./css/lite.css${V}`,
-  `./css/personal.css${V}`,
-  `./css/pet.css${V}`,
-  `./css/avatar-pet.css${V}`,
-  `./css/characters.css${V}`,
-  `./css/member.css${V}`,
-  `./css/dino.css${V}`,
-  `./css/ladder.css${V}`,
-  `./css/guestbook.css${V}`,
-  `./js/main.js${V}`,
-  `./js/repo-sync.js${V}`,
-  `./js/members.js${V}`,
-  `./js/copy.js${V}`,
-  `./js/theme.js${V}`,
-  `./js/theme-icon.js${V}`,
-  `./js/skins.js${V}`,
-  `./js/fullscreen.js${V}`,
-  `./js/lite.js${V}`,
-  `./js/skin-boot.js${V}`,
-  `./js/pwa.js${V}`,
-  `./js/sfx.js${V}`,
-  `./js/personal.js${V}`,
-  `./js/characters.js${V}`,
-  `./js/splash-scene.js${V}`,
-  `./js/gallery-data.js${V}`,
-  `./js/gallery.js${V}`,
-  `./js/member.js${V}`,
-  `./js/guestbook.js${V}`,
-  `./js/ladder.js${V}`,
+  `./css/style.min.css${V}`,
+  `./css/ink-slot.min.css${V}`,
+  `./css/apple.min.css${V}`,
+  `./css/touch.min.css${V}`,
+  `./css/type.min.css${V}`,
+  `./css/motion.min.css${V}`,
+  `./css/skins.min.css${V}`,
+  `./css/lite.min.css${V}`,
+  `./css/personal.min.css${V}`,
+  `./css/pet.min.css${V}`,
+  `./css/avatar-pet.min.css${V}`,
+  `./css/characters.min.css${V}`,
+  `./css/member.min.css${V}`,
+  `./css/dino.min.css${V}`,
+  `./css/ladder.min.css${V}`,
+  `./css/guestbook.min.css${V}`,
+  `./js/main.min.js${V}`,
+  `./js/repo-sync.min.js${V}`,
+  `./js/members.min.js${V}`,
+  `./js/copy.min.js${V}`,
+  `./js/theme.min.js${V}`,
+  `./js/theme-icon.min.js${V}`,
+  `./js/skins.min.js${V}`,
+  `./js/fullscreen.min.js${V}`,
+  `./js/lite.min.js${V}`,
+  `./js/skin-boot.min.js${V}`,
+  `./js/pwa.min.js${V}`,
+  `./js/sfx.min.js${V}`,
+  `./js/personal.min.js${V}`,
+  `./js/characters.min.js${V}`,
+  `./js/splash-scene.min.js${V}`,
+  `./js/gallery-data.min.js${V}`,
+  `./js/gallery.min.js${V}`,
+  `./js/member.min.js${V}`,
+  `./js/guestbook.min.js${V}`,
+  `./js/ladder.min.js${V}`,
   /* 光场是整页 iframe，地址里带同一个版本号；预缓存要连 ?v= 一起写 */
   `./halo.html${V}`,
   "./fonts/anim-title.woff2",
@@ -131,19 +131,19 @@ const CORE = [
    访客预付了流量。现在交给 fetch 里的运行时缓存，看过哪张留哪张。 */
 const EXTRA = [
   /* 皮肤与按需脚本：不切这套皮肤就不下载 */
-  `./css/skin-halo.css${V}`,
-  `./css/skin-term.css${V}`,
-  `./css/term-tui.css${V}`,
-  `./js/term-tui.js${V}`,
-  `./js/matrix.js${V}`,
-  `./js/dino.js${V}`,
+  `./css/skin-halo.min.css${V}`,
+  `./css/skin-term.min.css${V}`,
+  `./css/term-tui.min.css${V}`,
+  `./js/term-tui.min.js${V}`,
+  `./js/matrix.min.js${V}`,
+  `./js/dino.min.js${V}`,
   /* 装饰性动效：页面要等 load 之后空闲了才去拉，预缓存也不该在装 SW 时
      就先抢一趟带宽。放这一批，激活后补，极致档直接跳过 */
-  `./js/click-fx.js${V}`,
-  `./js/pet.js${V}`,
-  `./js/avatar-pet.js${V}`,
-  `./js/ink-slot.js${V}`,
-  `./js/cursor-trail.js${V}`,
+  `./js/click-fx.min.js${V}`,
+  `./js/pet.min.js${V}`,
+  `./js/avatar-pet.min.js${V}`,
+  `./js/ink-slot.min.js${V}`,
+  `./js/cursor-trail.min.js${V}`,
   "./images/characters/unit-alpha-hit.webp",
   "./images/characters/unit-alpha.webp",
   "./images/characters/unit-crawler-hit.webp",
@@ -207,7 +207,7 @@ function isCacheName(name) {
   return name.startsWith("hnyz-v");
 }
 
-/* 从缓存名里取版本号：hnyz-v20261205g → 20261205g */
+/* 从缓存名里取版本号：hnyz-v20261205h → 20261205h */
 function versionOf(name) {
   return name.replace(/^hnyz-v/, "");
 }

@@ -14,11 +14,11 @@
 (function () {
   "use strict";
 
-  var V = "?v=20261205g";
+  var V = "?v=20261205h";
 
   var SKINS = {
-    term: ["css/skin-term.css", "css/term-tui.css"],
-    halo: ["css/skin-halo.css"]
+    term: ["css/skin-term.min.css", "css/term-tui.min.css"],
+    halo: ["css/skin-halo.min.css"]
   };
 
   function loadedOf(href) {
@@ -227,7 +227,7 @@
     /* personal.css 里放着主题图标的雪碧图。它整份没到时，按钮里就是
        一个空格子——顺手把 no-sprite 挂上，让兜底那段画个纯 CSS 半月 */
     for (var k = 0; k < sick.length; k += 1) {
-      if ((sick[k].getAttribute("href") || "").indexOf("personal.css") > -1) {
+      if ((sick[k].getAttribute("href") || "").indexOf("personal") > -1) {
         document.documentElement.classList.add("no-sprite");
       }
     }

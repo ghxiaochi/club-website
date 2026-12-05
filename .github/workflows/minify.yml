@@ -1,0 +1,65 @@
+name: minify
+
+# 源码改了但忘了跑 npm run minify 是这套方案唯一的坑：
+# 页面引用的是压缩产物，产物不更新，改动就等于没上线。
+#
+# 这个 workflow 在每次推到 main 时核对一遍。发现产物跟源码不同步，
+# 就地重新生成并提交回去——比让 PR 红着更省事，也比靠人记着靠谱。
+# 顺便：如果产物真的变了，说明这次提交的源码改动会被马上补上，
+# GitHub Pages 随后重新部署，线上拿到的是对的那份。
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "css/**"
+      - "js/**"
+      - "scripts/minify.mjs"
+      - "package.json"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: minify
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install
+        run: npm install --no-audit --no-fund
+
+      - name: Check products are up to date
+        id: check
+        run: |
+          if node scripts/minify.mjs --check; then
+            echo "stale=0" >> "$GITHUB_OUTPUT"
+            echo "产物与源码同步，无需处理"
+          else
+            echo "stale=1" >> "$GITHUB_OUTPUT"
+            echo "产物落后于源码，重新生成"
+          fi
+
+      - name: Rebuild if stale
+        if: steps.check.outputs.stale == '1'
+        run: node scripts/minify.mjs
+
+      - name: Commit
+        if: steps.check.outputs.stale == '1'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add css js
+          git commit -m "chore(min): 同步压缩产物（源码已变，产物落后）"
+          git push
