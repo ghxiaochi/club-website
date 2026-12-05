@@ -1034,10 +1034,9 @@ html[data-style="term"] .hnyz-avatar__button::before {
   display: none;
 }
 
-/* 桌宠：终端风走热敏纸暖褐色，和蓝白科技的素净浅色拉开距离。
-   灰度先压干净原色，再叠足 sepia，出来是琥珀调而不是灰白。 */
+/* 桌宠：终端风保留像素原色（绿发），不加暖褐/灰度滤镜 */
 html[data-style="term"] .hnyz-avatar__img {
-  filter: grayscale(1) sepia(0.62) saturate(1.18) contrast(1.04) brightness(1.02);
+  filter: none;
 }
 
 html[data-style="term"] .hnyz-avatar__speech::after,
