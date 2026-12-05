@@ -1,14 +1,16 @@
 /* =========================================================
    HNYZ · 衡南一中编程社 — 街机厅
    ---------------------------------------------------------
-   一块 576×324 的像素画布，下面配一排触屏按键。
-   配色全部取自 style.css 的变量，六套皮肤下这一页都不会跳出去。
+   一块 16:9 的像素画布，下面配一排触屏按键。
+   配色取自 style.css 的变量，所有皮肤下这一页都不会跳出去。
    游戏里那套青绿/砖红只出现在画布内部，不污染外层。
+
+   触屏按键的尺寸是照「拇指能按准」定的，不是照美观定的：
+   高度不低于 56px，两键之间至少留 10px，左右手分开摆。
    ========================================================= */
 
 .arc {
   --arc-frame: var(--border);
-  --arc-frame-lit: var(--border-strong);
   --arc-stage: #dff6f5;
   --arc-ink: #434a5f;
   margin-top: 8px;
@@ -64,6 +66,7 @@
 .arc__hints {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
 }
 
@@ -79,11 +82,35 @@
   white-space: nowrap;
 }
 
+.arc__mute {
+  min-height: 30px;
+  padding: 3px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 3px;
+  background: var(--panel);
+  font-family: var(--mono);
+  font-size: var(--fs-meta);
+  letter-spacing: 0.04em;
+  color: var(--text-soft);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.arc__mute[aria-pressed="true"] {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+
+.arc__mute:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
 /* ---------- 画布 ---------- */
 .arc__stage {
   position: relative;
   background: var(--arc-stage);
-  /* 画布按 16:9 撑满，像素由 canvas 自己放大，别让 CSS 插值糊掉 */
   aspect-ratio: 16 / 9;
   outline: none;
 }
@@ -104,7 +131,7 @@
   outline-offset: -3px;
 }
 
-/* 加载提示：图集到齐前盖一层，到位后 .arcade--ready 把它收掉 */
+/* 加载提示 */
 .arc__loading {
   position: absolute;
   inset: 0;
@@ -117,13 +144,10 @@
   font-size: var(--fs-caption);
   letter-spacing: 0.2em;
   color: var(--arc-ink);
-  transition: opacity 0.28s ease, visibility 0.28s ease;
 }
 
-.arcade--ready .arc__loading,
 .arcade--failed .arc__loading {
-  opacity: 0;
-  visibility: hidden;
+  display: none;
 }
 
 .arc__loading-dot {
@@ -133,160 +157,71 @@
   animation: arc-blink 0.9s steps(2, end) infinite;
 }
 
-/* 图集加载失败：把画布收掉，只留一句话，别让人对着空白发呆 */
+/* 图集加载失败：把画布收掉，只留一句话和文字版 */
 .arcade--failed .arc__canvas,
 .arcade--failed .arc__pad {
   display: none;
-}
-
-.arcade--failed .arc__stage::after {
-  content: "像素图没取到，刷新一次试试。下面的文字说明照样能看。";
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  text-align: center;
-  font-size: var(--fs-small);
-  color: var(--arc-ink);
-}
-
-/* ---------- 弹层 ---------- */
-.arc__panel {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: clamp(12px, 3vw, 28px);
-  background: rgba(223, 246, 245, 0.88);
-  backdrop-filter: blur(2px);
-  animation: arc-panel-in 0.18s ease-out;
-}
-
-.arc__panel[hidden] {
-  display: none;
-}
-
-@keyframes arc-panel-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-.arc__panel-inner {
-  width: min(100%, 460px);
-  padding: clamp(16px, 3vw, 24px);
-  border: 2px solid var(--arc-ink);
-  background: #ffffff;
-  box-shadow: 4px 4px 0 var(--arc-ink);
-}
-
-.arc__panel-tag {
-  margin: 0 0 6px;
-  font-family: var(--mono);
-  font-size: var(--fs-meta);
-  letter-spacing: 0.16em;
-  color: var(--blue);
-}
-
-.arc__panel-title {
-  margin: 0 0 10px;
-  font-size: clamp(1.15rem, 2.6vw, 1.45rem);
-  line-height: 1.3;
-  color: #1b2438;
-}
-
-.arc__panel-text {
-  margin: 0 0 18px;
-  font-size: var(--fs-small);
-  line-height: 1.8;
-  color: #3a465e;
-}
-
-.arc__panel-actions {
-  display: flex;
-  flex-wrap: wrap;
+  align-items: stretch;
+  justify-content: space-between;
   gap: 10px;
-}
-
-.arc__panel-go,
-.arc__panel-close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  padding: 0 18px;
-  border: 2px solid var(--arc-ink);
-  font-family: var(--mono);
-  font-size: var(--fs-small);
-  text-decoration: none;
-  cursor: pointer;
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
-}
-
-.arc__panel-go {
-  background: var(--blue);
-  border-color: var(--arc-ink);
-  color: #ffffff;
-  box-shadow: 3px 3px 0 var(--arc-ink);
-}
-
-.arc__panel-go:hover {
-  color: #ffffff;
-  transform: translate(-1px, -1px);
-  box-shadow: 4px 4px 0 var(--arc-ink);
-}
-
-.arc__panel-close {
-  background: #ffffff;
-  color: var(--arc-ink);
-  box-shadow: 3px 3px 0 var(--arc-ink);
-}
-
-.arc__panel-close:hover {
-  background: var(--panel-2);
-  transform: translate(-1px, -1px);
-  box-shadow: 4px 4px 0 var(--arc-ink);
-}
-
-.arc__panel-go:focus-visible,
-.arc__panel-close:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 3px;
-}
-
-/* ---------- 触屏方向键 ---------- */
-.arc__pad {
-  display: none;
-  gap: 8px;
-  padding: 12px 16px;
+  padding: 10px 12px;
   border-top: 1px solid var(--border);
   background: var(--panel-2);
+  /* 手指按在按键上不该顺带选中页面文字，也不该触发双击缩放 */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.arc__pad-side {
+  display: flex;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+
+.arc__pad-side--move {
+  flex: 1 1 auto;
+}
+
+.arc__pad-side--act {
+  flex: 0 0 auto;
 }
 
 .arc__key {
-  flex: 1 1 0;
-  min-height: 52px;
-  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 68px;
+  min-height: 60px;
+  padding: 0 10px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
   background: var(--panel);
   color: var(--text);
-  font-size: 1rem;
+  font-size: 1.15rem;
   line-height: 1;
   cursor: pointer;
-  touch-action: manipulation;
+  touch-action: none;
   -webkit-tap-highlight-color: transparent;
   transition: background-color 0.1s ease, transform 0.1s ease;
 }
 
+/* 左右推到底也要能按到，中间留空给拇指歇着 */
+.arc__key--side {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 .arc__key--jump {
-  flex: 1.4 1 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 84px;
+  background: var(--panel-2);
+}
+
+.arc__key--down {
+  min-width: 68px;
 }
 
 .arc__key em {
@@ -315,10 +250,61 @@
   outline-offset: 2px;
 }
 
-/* 触屏才摆方向键：鼠标键盘用户在键盘上更顺手 */
+/* 触屏才摆方向键 */
 @media (hover: none), (pointer: coarse) {
   .arc__pad {
     display: flex;
+  }
+}
+
+/* 竖屏：按键再高一档，两组分列左右，拇指不用跨过半个屏幕 */
+@media (hover: none) and (pointer: coarse) and (orientation: portrait) {
+  .arc__pad {
+    gap: 12px;
+    padding: 12px 12px calc(14px + env(safe-area-inset-bottom));
+  }
+
+  .arc__key {
+    min-height: 68px;
+    font-size: 1.25rem;
+  }
+
+  .arc__key--jump {
+    min-width: 92px;
+    min-height: 68px;
+  }
+}
+
+/* 横屏：画布占满高度，按键贴着两侧下角，别挤在中间 */
+@media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 560px) {
+  .arc__pad {
+    gap: 16px;
+    padding: 8px 20px calc(8px + env(safe-area-inset-bottom));
+  }
+
+  .arc__key {
+    min-width: 78px;
+    min-height: 56px;
+  }
+
+  .arc__key--jump {
+    min-width: 104px;
+  }
+}
+
+/* 超窄屏（360px 一类）：把 em 小字藏掉，只留箭头，别把键压成一条缝 */
+@media (max-width: 400px) {
+  .arc__key em {
+    display: none;
+  }
+
+  .arc__key {
+    min-width: 56px;
+    padding: 0 6px;
+  }
+
+  .arc__key--jump {
+    min-width: 72px;
   }
 }
 
@@ -399,63 +385,17 @@ html[data-theme="dark"] .arc {
   --arc-ink: #dff6f5;
 }
 
-html[data-theme="dark"] .arc__panel {
-  background: rgba(9, 18, 20, 0.9);
-}
-
-html[data-theme="dark"] .arc__panel-inner {
-  background: #101c20;
-  border-color: #2b3f45;
-  box-shadow: 4px 4px 0 #060d0f;
-}
-
-html[data-theme="dark"] .arc__panel-title {
-  color: #eaf6f5;
-}
-
-html[data-theme="dark"] .arc__panel-text {
-  color: #b7c9cc;
-}
-
-html[data-theme="dark"] .arc__panel-close {
-  background: #16262b;
-  color: #dff6f5;
-  box-shadow: 3px 3px 0 #060d0f;
-}
-
-html[data-theme="dark"] .arc__panel-go {
-  box-shadow: 3px 3px 0 #060d0f;
-}
-
-html[data-theme="dark"] .arc__key {
+html[data-theme="dark"] .arc__key,
+html[data-theme="dark"] .arc__mute {
   background: #16262b;
   color: #dff6f5;
 }
 
-/* ---------- 黑客风：整页只剩荧光，画布也压深 ---------- */
+/* ---------- 黑客风 ---------- */
 html[data-style="hacker"] .arc {
   --arc-stage: #02100a;
   --arc-ink: #39ff88;
   border-color: rgba(57, 255, 136, 0.28);
-}
-
-html[data-style="hacker"] .arc__panel-inner {
-  background: #03140c;
-  border-color: #39ff88;
-  box-shadow: 4px 4px 0 rgba(57, 255, 136, 0.45);
-}
-
-html[data-style="hacker"] .arc__panel-title {
-  color: #d6ffe8;
-}
-
-html[data-style="hacker"] .arc__panel-text {
-  color: #9fdcb8;
-}
-
-html[data-style="hacker"] .arc__panel-close {
-  background: #03140c;
-  color: #39ff88;
 }
 
 /* 画布内容本身是固定配色的像素图，黑客风下压一点亮度，
@@ -464,32 +404,29 @@ html[data-style="hacker"] .arc__canvas {
   filter: brightness(0.78) saturate(0.85);
 }
 
-/* ---------- 极致档：不播动画 ---------- */
+/* ---------- 极致档 ---------- */
 html[data-lite="2"] .arc__led,
 html[data-lite="2"] .arc__loading-dot {
   animation: none;
 }
 
-html[data-lite="2"] .arc__panel {
-  animation: none;
-  backdrop-filter: none;
-}
-
 /* ---------- 减少动效 ---------- */
 @media (prefers-reduced-motion: reduce) {
   .arc__led,
-  .arc__loading-dot,
-  .arc__panel {
+  .arc__loading-dot {
     animation: none;
   }
 
-  .arc__panel {
-    backdrop-filter: none;
-  }
-
-  .arc__panel-go,
-  .arc__panel-close,
-  .arc__key {
+  .arc__key,
+  .arc__mute {
     transition: none;
+  }
+}
+
+/* ---------- 打印 ---------- */
+@media print {
+  .arc__pad,
+  .arc__mute {
+    display: none;
   }
 }

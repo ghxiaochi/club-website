@@ -23,7 +23,8 @@
 
 | 文件 | 作用 |
 | --- | --- |
-| `index.html` | 首页：首屏、关于、项目、活动、资源墙、FAQ、留言板、加入 |
+| `index.html` | 首页**就是游戏**：一进去直接落在横版关卡上，撞方块看板块、水管通向三个试玩页 |
+| `home.html` | 长页版首页：首屏、关于、项目、活动、资源墙、FAQ、留言板、加入（极致档与旧链接都来这里） |
 | `projects.html` | 全部项目，按成员折叠 |
 | `member.html` | 成员主页，`?u=<GitHub 用户名>` |
 | `gallery.html` | 图集，筛选 + 灯箱 |
@@ -31,7 +32,6 @@
 | `arduino.html` | 点亮第一颗 LED：浏览器里的假 Arduino，能接线、能按按钮 |
 | `zaco.html` | 猜数字试玩：真跑仓库里那段 `zaco.ino` |
 | `drawfunc.html` | 函数绘图器试玩：显函数 / 极坐标 / 参数方程 |
-| `arcade.html` | 街机厅：能真跑真跳的横版小游戏，撞方块看板块、水管通向三个试玩页 |
 | `halo.html` | 「光场」皮肤的独立页面，被 iframe 嵌入 |
 | `404.html` | 任意错误路径的兜底页 |
 
@@ -55,7 +55,7 @@
 
 ---
 
-### 2. 六套风格（首页默认终端）
+### 2. 五套风格（长页 `home.html` 默认终端）
 
 | 值 | 名称 | 实现 |
 | --- | --- | --- |
@@ -303,32 +303,54 @@ window.HNYZ_MEMBER_EMBEDS = {
 三页都不进 service worker 的预缓存主批次以外的地方，`lite` 极致档下直接隐藏
 （`html[data-lite="2"] .ard{display:none}` 同理）。
 
-### 8.6 街机厅（`arcade.html`）
+### 8.6 首页那关（`index.html`）
 
-一个自己写的横版跳跃，跑在 canvas 上，没有引擎、没有 npm 依赖：
+`index.html` 不再是长页，而是一关能真跑真跳的横版游戏，跑在 canvas 上，没有引擎、
+没有 npm 依赖。原来那一整页内容搬到了 `home.html`，站上每个板块都藏在关卡里。
 
-- 关卡写在 `js/arcade.js` 的 `LEVEL` 常量里：168 格长、四个坑、五段浮空砖台、
-  九个问号方块、二十三枚金币、十六只怪、三根水管，终点旗杆在第 162 格。
-  改关卡只动这张表，不用碰渲染与物理。
-- **九个问号方块对应首页的九个板块**（HOME / ABOUT / DOING / PROJECTS / SCHEDULE /
-  WALL / FAQ / GUESTBOOK / JOIN），撞开后弹一块面板，内容是那个板块的一句话摘要
-  加一个去首页对应位置的链接。**三根水管**分别在 44 / 86 / 150 格，通向
-  `arduino.html` / `zaco.html` / `drawfunc.html`。
-- 手感参数是实测定的，不是拍的：`SPEED=138` / `JUMP=-390` / `GRAVITY=980` →
-  跳高 4.1 格、滞空 0.78 秒、水平够 6 格，正好跨过 4 格宽的坑（72px），
-  头顶能撞到第 10、11 行的砖。**所以砖块只放 10/11 两行、浮空台统一放第 12 行**——
-  放高了一格就只能是「跳上去撞一下、站不住」，落不上去。改这几个数要连砖块行号一起改。
+- 关卡写在 `js/arcade.js` 的 `LEVEL` 常量里：200 格长、五个坑、六段浮空砖台、
+  **十二个问号方块**、三十四枚金币、十四只地面怪、六只飞行怪、三根水管，
+  中途第 100 格有检查点，终点旗杆在第 194 格。改关卡只动这张表，不用碰渲染与物理。
+- **十二个问号方块**里，前九个对应首页原来的九个板块（HOME / ABOUT / DOING /
+  PROJECTS / SCHEDULE / WALL / FAQ / GUESTBOOK / JOIN），后三个是三个试玩页。
+  撞开**不弹窗、不跳页**：画面切成一间用同一套像素语言画的房间，正文逐字打出来，
+  按 Enter / Escape / 空格或点一下回到关卡原地；想去站点那边才按按钮走。
+  **三根水管**在 44 / 86 / 150 格，站上管口按 ↓ 进同一套房间。
+- 手感参数是实测定的，不是拍的：`SPEED=150` / `ACCEL_GROUND=1500` / `JUMP=-392` /
+  `GRAVITY=980` → 跳高 4.13 格（74px）、滞空 0.78 秒、水平 108px（6 格），
+  正好跨过 4 格宽的坑（72px），头顶能撞到第 10、11 行的砖。
+  **所以砖块只放 10/11 两行、浮空台统一放第 12 行**——放高了一格就只能是
+  「跳上去撞一下、站不住」。改这几个数要连砖块行号一起改。
+- 机制：可碎砖（顶碎）、给币砖、**弹簧**（`SPRING_VY=-640`）、**尖刺**（`hazards`，
+  掉一条命）、**带刺怪**（`spikers`，不能踩，只能躲）、**五块摆动踏板**（`movers`，
+  x/y 轴往返）、三段天空色调（`zones`：dawn / day / dusk）、检查点、通关结算。
+- **水管是有碰撞体积的**：`buildWorld()` 里把每根水管的 2×2 格写进 `solid` 网格，
+  所以站得住、左右撞不穿；`tryEnterPipe()` 只负责判定「人踩在管口上并按了 ↓」，
+  不卡 `onGround`（刚落上去那一帧按下去也该进得去）。
+- 动效：粒子池（`MAX_PARTICLES=220`，金币、踩怪、受伤、弹簧、通关各一套颜色）、
+  屏震（`camera.shake`）、起跳挤压（`player.squash`）、方块被顶的正弦位移、
+  三层视差远山 + 像素云、金币浮动、旗帜摆动。
+- 画面性能：整条地面（3024×54）在启动时预渲染进离屏 canvas，每帧一次 `drawImage`；
+  碰撞检测复用同一个 `scratch` 对象。实测 `drawImage` 从 118.8 次/帧降到 23.8 次/帧。
 - 像素素材来自 [Kenney](https://kenney.nl/) 的 *Pixel Platformer*，**CC0**，
   全套放在 `images/arcade/`（图集 7.9 KB），许可证 `LICENSE-Kenney-CC0.txt` 随图提交。
   水管在 Kenney 这套图里没有正对立管，是 `drawPipe()` 按同一套色板程序化画的。
+- 声音：`audio/bgm-loop.mp3`（CC0，NES 风循环，进游戏才起）与 `audio/clear.mp3`
+  （通关小号，播完即弃）。顶栏有一个「声音 开/关」按钮，写 `aria-pressed`；
+  切到后台自动暂停 BGM；通关时 BGM 压低到 0.12 给小号让位，重开复原。
+- 触屏：方向键分成左右两组（左手移动、右手跳与进水管），`pointerdown` 里
+  `setPointerCapture` 让手指滑出按键也不断；按键 ≥56px、竖屏 68px、横屏贴两侧下角，
+  `touch-action:none` + `-webkit-touch-callout:none` 防误触菜单与双击缩放；
+  按下给 8ms 震动（能震才震）。画面上点左/右三成也能移动，中间跳。
 - 无障碍：canvas 是 `role="application"` 带长 `aria-label`；碰撞与得分写进
-  `aria-live` 状态行；`prefers-reduced-motion` 下金币不晃、方块不弹；页面上另有一份
-  九条板块的**纯文字列表**，脚本没跑起来也读得到。
+  `aria-live` 状态行；`prefers-reduced-motion` 下金币不晃、方块不弹、粒子仍留但不抖；
+  页面上另有一份**九条板块的纯文字列表**，脚本没跑起来也读得到。
 - 图集加载失败会加 `.arcade--failed`、收掉画布与方向键、留一句提示，不留半截残骸。
-- `js/arcade.js` 与 `css/arcade.css` 只在这一页加载。`sw.js` 里脚本和图集都放在
-  `EXTRA`（第二批），不切到这一页就不提前下载。
+- `js/arcade.js`、`css/arcade.css`、五张图集、两条音频都在 `sw.js` 的 `CORE` 里
+  ——首页就是它，属于首屏必需，不能懒。
 - 调试口：`window.HNYZ_ARCADE` 有 `press(name,on)` / `tick(dt)` / `place(col,row)` /
-  `state` / `closePanel()`，测试脚本靠它模拟按键与瞬移，不必真跑一场。
+  `restart()` / `closePanel()` / `state`，测试脚本靠它模拟按键与瞬移，不必真跑一场。
+  `state.pipes[].solid` 专门用来断言「水管真的写进了碰撞网格」。
 
 ### 9. PWA 与离线
 
@@ -391,7 +413,7 @@ python3 -m http.server 8080
 # 打开 http://localhost:8080
 ```
 
-直接双击 `index.html` 也能看，但 Service Worker 与相对路径行为不完整，建议起服务器。
+直接双击 `home.html` 也能看，但 Service Worker 与相对路径行为不完整，建议起服务器。
 
 部署：推到 `main`，GitHub Pages 自动发布。自定义域名写在 `CNAME`。两个 Actions：
 
@@ -404,7 +426,7 @@ python3 -m http.server 8080
 
 ```
 .
-├─ index.html / projects.html / member.html / gallery.html / dino.html / 404.html / halo.html
+├─ index.html（游戏） / home.html（长页） / projects.html / member.html / gallery.html / dino.html / halo.html / 404.html
 ├─ css/        style · type · skins · lite · skin-term · skin-halo · term-tui · 各页面样式
 ├─ js/         main · skins · lite · skin-boot · term-tui · cursor-trail · ink-slot · repo-sync …
 ├─ data/       repos.json（仓库快照）· ladder.json（天梯）· deepy.json（鲸鱼帧）

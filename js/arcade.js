@@ -1,27 +1,34 @@
 /* =========================================================
-   HNYZ · 街机厅（arcade.html）
+   HNYZ ARCADE · 街机厅
    ---------------------------------------------------------
-   一个真能跑的横版跳跃：跑、跳、踩怪、顶方块、钻水管。
+   这个文件只有一件事：把首页做成一个能跑能跳的横版关卡。
 
-   · 像素素材来自 Kenney 的 Pixel Platformer（CC0），
-     放在 images/arcade/，许可证随图一起提交。
-   · 关卡是代码里用几张表拼出来的，不读外部数据，
-     改关卡只动下面的 LEVEL 常量。
-   · 9 个问号方块对应首页的 9 个板块；3 根水管通往
-     另外三个试玩页。撞开方块只是弹面板，不打断游戏。
-   · 整个模块自己管生命周期：页面不可见就暂停，
-     没有画布或图片加载失败就整体退出，页面上不会留半截残骸。
+   三条设计约束，改代码时别破坏：
+   1. 关卡数据只在 LEVEL / ROOMS 两张表里。改地形、改内容都只动表，
+      不碰物理与绘制。
+   2. 撞方块、进水管**都不弹窗**。切进一个画在同一块 canvas 上的房间，
+      房间用游戏自己的像素语言展示站上真实内容（社团信息、仓库、课表、
+      资源墙、FAQ…），按 Enter 或点一下就回到关卡原地。不跳页、不中断。
+   3. 素材来自 Kenney 的 CC0 像素包（images/arcade/）。图集里没有正对
+      镜头的立管，所以管子是 drawPipe() 按同一套色板画出来的。
    ========================================================= */
-
-(() => {
+(function () {
   "use strict";
 
   const stage = document.querySelector("[data-arcade]");
-  const canvas = document.querySelector("[data-arcade-canvas]");
-  if (!stage || !canvas) return;
+  if (!stage) return;
+
+  const canvas = stage.querySelector("[data-arcade-canvas]");
+  const ctx = canvas && canvas.getContext("2d");
+  if (!ctx) return;
+
+  const live = document.querySelector("[data-arcade-live]");
+  const statusEl = document.querySelector("[data-arcade-status]");
+  const muteBtn = document.querySelector("[data-arcade-mute]");
+  const ctrlBtns = Array.prototype.slice.call(document.querySelectorAll("[data-arcade-key]"));
 
   /* ---------------------------------------------------------
-     0. 基础常量
+     0. 常量
      --------------------------------------------------------- */
   const TILE = 18;
   const VIEW_W = 576;
@@ -29,249 +36,799 @@
   const GROUND_ROW = 15;
   const ROWS = 18;
 
-  /* 手感：这三个数决定跳起来像不像那么回事，别随手改。
-     实测这套值跳起来 4.3 格高、滞空 0.80 秒、水平 110px，
-     正好够跨过 4 格宽的坑（72px），也够把头顶进第 10、11 行的砖块，
-     但站不上第 10 行——所以浮空台统一放在第 12 行。 */
-  const SPEED = 138;
-  const JUMP = -390;
+  const SPEED = 150;
+  const ACCEL_GROUND = 1500;
+  const ACCEL_AIR = 980;
+  const JUMP = -392;
   const GRAVITY = 980;
-  const FALL_MAX = 460;
+  const FALL_MAX = 470;
   const COYOTE = 0.09;
   const BUFFER = 0.12;
-  const STOMP_BOUNCE = -250;
+  const STOMP_BOUNCE = -258;
+  const SPRING_VY = -640;
+  const MAX_PARTICLES = 220;
 
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const reduce = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
   const lite2 = document.documentElement.dataset.lite === "2";
 
-  const sfx = () => window.HNYZ_SFX || { play() {}, stop() {} };
-  const sound = (name) => {
-    try {
-      sfx().play(name, { volume: 0.24 });
-    } catch (error) { /* 音效坏了不该影响操作 */ }
-  };
-
   /* ---------------------------------------------------------
-     1. 关卡
+     1. 关卡数据
      ---------------------------------------------------------
-     x 都用格坐标。地面在第 15 行，下面两行是土。
-     坑是一段没有地面的 x 区间，掉下去算失误一次。
+     bricks 每项 [行, 列, 种类]：
+       "?" 问号方块（按出现顺序取 ROOMS 里的一条内容）
+       "$" 问号方块（给币，不给内容）
+       "B" 普通砖（撞不碎，只能顶一下）
+       "b" 会碎的砖
      --------------------------------------------------------- */
   const LEVEL = {
-    cols: 168,
-    pits: [[29, 32], [61, 64], [94, 97], [128, 131]],
+    cols: 200,
+    flagX: 194,
 
-    /* 悬空砖块：B 是砖、? 是问号方块。
-       实测过的可撞高度：站在地面起跳，头顶最高到第 10 行，
-       所以砖块只放 10 / 11 两行，再高就撞不到了。 */
+    /* 三段的天空不一样，走过去能感觉到在往前 */
+    zones: [
+      [0, "dawn"],
+      [64, "day"],
+      [132, "dusk"]
+    ],
+
+    pits: [
+      [29, 32],
+      [61, 64],
+      [94, 97],
+      [128, 131],
+      [168, 171]
+    ],
+
+    /* 只放第 10 / 11 行：站在地面起跳，头顶最高到第 10 行
+       再高就只剩「撞一下、站不住」。 */
     bricks: [
       [11, 10, "?"],
       [11, 18, "B"], [11, 19, "?"], [11, 20, "B"], [11, 21, "?"], [11, 22, "B"],
-      [10, 50, "B"], [10, 51, "B"], [10, 52, "?"], [10, 53, "B"], [10, 54, "B"], [10, 55, "B"],
+      [10, 50, "b"], [10, 51, "B"], [10, 52, "?"], [10, 53, "B"], [10, 54, "b"], [10, 55, "B"],
       [11, 71, "?"],
-      [11, 75, "B"], [11, 76, "?"], [11, 77, "?"], [11, 78, "B"],
-      [10, 103, "B"], [10, 104, "B"], [10, 105, "?"], [10, 106, "B"], [10, 107, "B"],
+      [11, 75, "b"], [11, 76, "?"], [11, 77, "$"], [11, 78, "b"],
+      [10, 103, "B"], [10, 104, "b"], [10, 105, "?"], [10, 106, "b"], [10, 107, "B"],
       [11, 112, "?"],
-      [11, 119, "B"], [11, 120, "?"], [11, 121, "B"]
+      [11, 119, "B"], [11, 120, "?"], [11, 121, "B"],
+      [11, 141, "b"], [11, 142, "$"], [11, 143, "b"],
+      [11, 158, "?"],
+      [11, 182, "B"], [11, 183, "?"], [11, 184, "B"],
+      [11, 126, "?"]
     ],
 
-    /* 跨坑用的浮空砖台：只放第 12 行。
-       从地面起跳，脚底最低到 208px，而第 12 行台面在 216px，
-       正好落得上去；再高一行就只能是撞一下、站不住。 */
+    /* 跨坑与登高用的浮空台，统一在第 12 行 */
     floats: [
-      [12, 35, 38], [12, 66, 68], [12, 99, 102], [12, 133, 135], [12, 146, 149]
+      [12, 35, 38],
+      [12, 66, 68],
+      [12, 99, 102],
+      [12, 133, 135],
+      [12, 146, 149],
+      [12, 172, 175]
     ],
 
     coins: [
       [9, 19], [9, 20], [9, 21],
-      [12, 35], [12, 36], [12, 37], [12, 38],
+      [11, 35], [11, 36], [11, 37], [11, 38],
       [9, 52], [9, 53],
       [11, 66], [11, 67], [11, 68],
       [9, 105], [9, 106],
       [11, 99], [11, 100], [11, 101],
       [11, 133], [11, 134], [11, 135],
-      [12, 146], [12, 147], [12, 148]
+      [11, 146], [11, 147], [11, 148],
+      [9, 158], [9, 159],
+      [11, 172], [11, 173], [11, 174], [11, 175],
+      [13, 40], [13, 41], [13, 42],
+      [11, 86], [11, 87]
     ],
 
-    walkers: [24, 25, 45, 57, 80, 81, 90, 108, 124, 142, 143],
-    flyers: [[38, 9], [67, 8], [101, 9], [120, 8], [152, 9]],
+    /* 弹簧：踩上去弹很高，够得着第 8 行的币 */
+    springs: [27, 83, 157],
 
-    /* 水管：x, 通往哪，面板里显示什么 */
+    /* 地面尖刺：一段列区间，踩到就掉一条命 */
+    hazards: [
+      [36, 38],
+      [110, 112]
+    ],
+
+    /* 会动的踏板。axis 决定往哪个方向摆，range 是偏移像素 */
+    movers: [
+      { col: 55, row: 11, w: 54, h: 10, axis: "x", range: 58, speed: 1.15 },
+      { col: 89, row: 8, w: 44, h: 10, axis: "y", range: 62, speed: 1.35 },
+      { col: 121, row: 10, w: 54, h: 10, axis: "x", range: 46, speed: 1.0 },
+      { col: 161, row: 10, w: 44, h: 10, axis: "y", range: 54, speed: 1.25 },
+      { col: 176, row: 11, w: 60, h: 10, axis: "x", range: 38, speed: 1.2 }
+    ],
+
+    walkers: [24, 25, 40, 57, 80, 81, 90, 108, 124, 138, 155, 163, 186, 187],
+    flyers: [[38, 9], [67, 8], [101, 9], [120, 8], [152, 9], [180, 8]],
+    /* 头顶带刺，踩不得，只能绕或从下面过去 */
+    spikers: [47, 113, 144],
+
+    /* 水管：站上去按 ↓ 进去 */
     pipes: [
-      [44, "arduino.html", "Arduino 仿真器", "点这里进去，拿一块真能接线的板子。"],
-      [86, "zaco.html", "杂鱼猜数字", "zaco.ino 那个程序的原文，跑在浏览器里。"],
-      [150, "drawfunc.html", "描点画函数", "圆屏预览，显函数、极坐标、参数方程都能画。"]
+      { col: 44, room: 9 },
+      { col: 86, room: 10 },
+      { col: 150, room: 11 }
     ],
 
-    flagX: 162
+    checkpoint: 100
   };
 
-  /* 9 个问号方块的内容，顺序与关卡里的位置一致 */
-  const CONTENT = [
+  /* ---------------------------------------------------------
+     2. 房间内容
+     ---------------------------------------------------------
+     每个房间是站上真的一段内容，不是占位文字。
+     href 是可选出口：只有玩家自己按 Enter / 点按钮才走，不自动跳。
+     --------------------------------------------------------- */
+  const ROOMS = [
     {
-      tag: "HOME // 00",
+      kicker: "HOME // 00",
       title: "衡南一中编程社",
-      text: "把想法写成代码的地方。主线是 Arduino 硬件：从点亮第一颗 LED 开始，学会接线、写程序、查问题。",
-      href: "index.html#top",
-      label: "回首页看看"
+      lines: [
+        "把想法，写成代码。",
+        "",
+        "全校学生都能参加的社团。主线是 Arduino 硬件：",
+        "从点亮第一颗 LED 开始，学接线、写程序、查问题，",
+        "再组队做一个小装置。零基础也能来。",
+        "",
+        "这个页面本身就是关卡：方块里装着站点内容，",
+        "三根管子通向三个能动手的试玩页。"
+      ],
+      foot: "方向键跑，空格跳。顶上问号方块。"
     },
     {
-      tag: "ABOUT // 01",
+      kicker: "ABOUT // 01",
       title: "关于社团",
-      text: "一个把好奇心变成作品的地方。我们做真东西：校园小工具、硬件程序，或者纯粹好玩的装置。做完比完美重要。",
-      href: "index.html#about",
-      label: "读第一节"
+      lines: [
+        "做完比完美更重要。",
+        "",
+        "社团名称　衡南一中编程社 · HNYZ",
+        "面向对象　衡南一中全体学生",
+        "活动频率　每周 2 次，每次 60 分钟",
+        "加入方式　QQ 群 1098931492",
+        "联系邮箱　483677268@qq.com",
+        "",
+        "不要求你先会写代码，也不要求带着完整项目来。",
+        "每周把手上那件事往前推一点，卡住了就在群里问。"
+      ],
+      foot: "加群请备注「班级 + 姓名」。"
     },
     {
-      tag: "DOING // 02",
+      kicker: "DOING // 02",
       title: "我们做什么",
-      text: "写程序、接电路、做结构、写文档、拍照片，都算参与。会多少都能找到自己的位置。",
-      href: "index.html#what-we-do",
-      label: "看看五个方向"
+      lines: [
+        "会多少都能找到位置。",
+        "",
+        "01  Arduino 入门",
+        "    点亮第一颗 LED，读按钮和传感器。",
+        "02  硬件项目实战",
+        "    组队做小装置、传感器互动、校园工具。",
+        "03  程序与调试",
+        "    变量、循环、函数、状态判断，学会看串口。",
+        "04  分享与协作",
+        "    主题分享、踩坑文档，代码与设计全开放。",
+        "",
+        "写程序、接电路、做结构、写文档、拍照片，都算参与。"
+      ]
     },
     {
-      tag: "PROJECTS // 03",
+      kicker: "PROJECTS // 03",
       title: "从仓库里长出来的作品",
-      text: "这些仓库的描述、语言和 star 都直接从 GitHub 读，每天早上自动更新一次。",
-      href: "index.html#projects",
-      label: "看项目卡片"
+      lines: [
+        "描述、语言和 star 都直接从 GitHub 读，每天早上更新。",
+        "",
+        "club-website      这个站本身，纯静态。",
+        "zaco-guess-number 串口猜数字，恶趣味。",
+        "led               LED 与传感器的入门示例。",
+        "DrawFunc          圆屏描点画函数。",
+        "animdustry        像素工厂，纯好玩。",
+        "",
+        "项目页里每张卡片都能点进去，也能直接试玩。"
+      ],
+      href: "projects.html",
+      label: "打开项目页"
     },
     {
-      tag: "SCHEDULE // 04",
+      kicker: "SCHEDULE // 04",
       title: "每周两次 每次一小时",
-      text: "一次讲一个小主题、讲完就结对动手；一次带来自己的项目、集中解决问题。考试周会减量。",
-      href: "index.html#schedule",
-      label: "看活动安排"
+      lines: [
+        "一次讲一个小主题，讲完就结对动手；",
+        "一次带来自己的项目，集中解决问题。",
+        "",
+        "分享 10'　　自由开发 25'",
+        "进度同步 15'　提问／结对 10'",
+        "",
+        "每月一次 Demo Day，展示这个月做的东西。",
+        "考试周会减量，具体时间以群公告为准。"
+      ]
     },
     {
-      tag: "WALL // 05",
+      kicker: "WALL // 05",
       title: "墙上的学习入口",
-      text: "不知道从哪开始就点这些链接。C++ 语法、ESP32、Arduino 官方文档，都在这儿。",
-      href: "index.html#wall",
+      lines: [
+        "不知道从哪开始，就点这些。",
+        "",
+        "→ C++ 菜鸟教程　　　runoob.com",
+        "→ 微雪 ESP32-S3 Wiki　waveshare.net",
+        "→ Arduino 官方文档　 docs.arduino.cc",
+        "→ 立创开源硬件平台　 oshwhub.com",
+        "→ 本站在 GitHub　　 github.com/ghxiaochi",
+        "",
+        "资源墙在项目页下面，卡片上的链接都可以直接点。"
+      ],
+      href: "projects.html",
       label: "去资源墙"
     },
     {
-      tag: "FAQ // 06",
+      kicker: "FAQ // 06",
       title: "加入之前你可能想知道",
-      text: "零基础可以加入吗？需要自己带电脑吗？答案都写在 FAQ 里，看完还有问题就在群里问。",
-      href: "index.html#faq",
-      label: "看常见问题"
+      lines: [
+        "零基础能来吗？",
+        "  能。第一次活动就是从点亮 LED 开始的。",
+        "",
+        "要自己带电脑吗？",
+        "  带不带都行，机房有机器；接线和板子社团出。",
+        "",
+        "要交作品吗？",
+        "  不强制。但做出来的东西会被放到项目页上。",
+        "",
+        "占多少时间？",
+        "  每周两次、每次一小时，跟自己想推进的程度有关。"
+      ]
     },
     {
-      tag: "GUESTBOOK // 07",
+      kicker: "GUESTBOOK // 07",
       title: "留一句话给下一个人看",
-      text: "留言用 GitHub 账号发表，存在仓库的 Discussions 里。不设匿名，也没有第三方服务器。",
-      href: "index.html#guestbook",
+      lines: [
+        "留言用 GitHub 账号发表，存在仓库的 Discussions 里。",
+        "不设匿名，也没有第三方服务器。",
+        "",
+        "项目页底部就是留言板。第一次打开需要同意",
+        "GitHub 的登录，之后同一台设备不用再登。",
+        "",
+        "写点什么都行：一句话、一个建议、一个想法。"
+      ],
+      href: "projects.html#guestbook",
       label: "去留言板"
     },
     {
-      tag: "JOIN // 08",
+      kicker: "JOIN // 08",
       title: "下一次活动 来坐坐",
-      text: "不限年级和班级，零基础也欢迎。先进群看看大家在做什么，再决定要不要一起做点什么。",
-      href: "index.html#join",
-      label: "看怎么加入"
+      lines: [
+        "不限年级和班级，零基础也欢迎。",
+        "",
+        "QQ 群　1098931492",
+        "备注　班级 + 姓名",
+        "邮箱　483677268@qq.com",
+        "地点　教学楼机房",
+        "",
+        "先进群看看大家在做什么，再决定要不要一起做点什么。"
+      ]
+    },
+    {
+      kicker: "WARP // A",
+      title: "Arduino 仿真器",
+      lines: [
+        "一块能自己接线的板子，不是看图。",
+        "",
+        "37 个焊盘、点两下连一根线，用并查集算连通；",
+        "一端接信号脚、一端接地，元件才会动。",
+        "八个示例，代码真跑在一个 C 子集解释器里，",
+        "按钮要人按，不是它自己按。",
+        "",
+        "接好一桌线可以生成一段接线码，发给同桌，",
+        "对方贴进来点「还原」就连成一模一样的。"
+      ],
+      href: "arduino.html",
+      label: "进仿真器"
+    },
+    {
+      kicker: "WARP // B",
+      title: "杂鱼猜数字",
+      lines: [
+        "ghxiaochi/zaco-guess-number 里的 zaco.ino",
+        "原样嵌在页面里跑，连 while(1) 那个恶搞循环都照旧：",
+        "机会用完以后，每按一次键多一句数落。",
+        "",
+        "十次机会，猜中以后数 3-2-1。",
+        "串口输出是真的从解释器里出来的。"
+      ],
+      href: "zaco.html",
+      label: "去猜一次"
+    },
+    {
+      kicker: "WARP // C",
+      title: "描点画函数",
+      lines: [
+        "圆屏预览，显函数、极坐标、参数方程都能画。",
+        "",
+        "带一个自己写的数学表达式解析器，不用 eval。",
+        "隐式乘法、^ 右结合、sin/cos/ln/log/sqrt 都认。",
+        "",
+        "拖动平移、滚轮缩放、双指捏合也支持。"
+      ],
+      href: "drawfunc.html",
+      label: "去画一条"
     }
   ];
 
   /* ---------------------------------------------------------
-     2. 碰撞世界
+     3. 世界
      --------------------------------------------------------- */
-  const solid = [];
-  const blocks = [];
-  const coins = [];
-  const enemies = [];
-  const pipes = [];
+  const SCALE = 2; /* 内部按 2 倍分辨率画：像素块仍然对齐，文字才不糊 */
 
-  function isPit(x) {
-    for (let i = 0; i < LEVEL.pits.length; i += 1) {
-      const p = LEVEL.pits[i];
-      if (x >= p[0] && x <= p[1]) return true;
+  const solid = new Uint8Array(LEVEL.cols * ROWS);
+  const world = {
+    blocks: [],
+    coins: [],
+    springs: [],
+    hazards: [],
+    movers: [],
+    pipes: [],
+    enemies: [],
+    ground: null
+  };
+
+  function idx(col, row) { return row * LEVEL.cols + col; }
+  function setSolid(col, row, v) {
+    if (col < 0 || col >= LEVEL.cols || row < 0 || row >= ROWS) return;
+    solid[idx(col, row)] = v;
+  }
+  /* 越界左右算实心：防止跑出关卡；上下不算：掉下去就是掉下去 */
+  function isSolid(col, row) {
+    if (col < 0 || col >= LEVEL.cols) return true;
+    if (row < 0 || row >= ROWS) return false;
+    return solid[idx(col, row)] === 1;
+  }
+  function pitAt(col) {
+    for (let i = 0; i < LEVEL.pits.length; i++) {
+      if (col >= LEVEL.pits[i][0] && col <= LEVEL.pits[i][1]) return true;
     }
     return false;
   }
 
-  function setSolid(x, y) {
-    if (x < 0 || x >= LEVEL.cols || y < 0 || y >= ROWS) return;
-    solid[y * LEVEL.cols + x] = 1;
-  }
+  const T = {
+    GROUND: 0,
+    DIRT: 4,
+    BRICK: 12,
+    Q: 10,
+    QUSED: 9,
+    COIN: 151,
+    SPRING: 129,
+    SPIKE: 168
+  };
+  const C = { PLAYER: 0, WALK_A: 4, WALK_B: 5, WALK_C: 2, FLY: 9 };
 
-  function isSolid(x, y) {
-    if (x < 0 || x >= LEVEL.cols) return true;
-    if (y < 0) return false;
-    if (y >= ROWS) return false;
-    return solid[y * LEVEL.cols + x] === 1;
-  }
-
-  (function build() {
-    for (let x = 0; x < LEVEL.cols; x += 1) {
-      if (isPit(x)) continue;
-      setSolid(x, GROUND_ROW);
-      for (let y = GROUND_ROW + 1; y < ROWS; y += 1) setSolid(x, y);
+  function buildWorld() {
+    /* 地面 */
+    for (let col = 0; col < LEVEL.cols; col++) {
+      if (pitAt(col)) continue;
+      for (let row = GROUND_ROW; row < ROWS; row++) setSolid(col, row, 1);
     }
 
-    LEVEL.floats.forEach((row) => {
-      for (let x = row[1]; x <= row[2]; x += 1) {
-        setSolid(x, row[0]);
-        blocks.push({ x, y: row[0], kind: "B", used: false, bump: 0, content: -1 });
+    /* 砖与问号方块 */
+    LEVEL.bricks.forEach(function (item) {
+      const row = item[0], col = item[1], kind = item[2];
+      setSolid(col, row, 1);
+      world.blocks.push({ col: col, row: row, kind: kind, used: false, bump: 0, content: -1 });
+    });
+
+    /* 浮空台：整段都是实心砖，顶面可以站 */
+    LEVEL.floats.forEach(function (f) {
+      const row = f[0];
+      for (let col = f[1]; col <= f[2]; col++) {
+        setSolid(col, row, 1);
+        world.blocks.push({ col: col, row: row, kind: "F", used: true, bump: 0, content: -1 });
       }
     });
 
-    let contentIndex = 0;
-    LEVEL.bricks.forEach((row) => {
-      setSolid(row[1], row[0]);
-      const isQ = row[2] === "?";
-      blocks.push({
-        x: row[1],
-        y: row[0],
-        kind: isQ ? "?" : "B",
-        used: false,
-        bump: 0,
-        content: isQ && contentIndex < CONTENT.length ? contentIndex++ : -1
+    /* 金币 */
+    LEVEL.coins.forEach(function (item) {
+      world.coins.push({ col: item[1], row: item[0], got: false, phase: Math.random() * 6.28 });
+    });
+
+    /* 弹簧 */
+    LEVEL.springs.forEach(function (col) {
+      world.springs.push({ col: col, row: GROUND_ROW - 1, compress: 0 });
+    });
+
+    /* 地面尖刺 */
+    LEVEL.hazards.forEach(function (span) {
+      for (let col = span[0]; col <= span[1]; col++) {
+        world.hazards.push({ col: col, row: GROUND_ROW - 1 });
+      }
+    });
+
+    /* 会动的踏板 */
+    LEVEL.movers.forEach(function (m) {
+      world.movers.push({
+        x: m.col * TILE,
+        y: m.row * TILE,
+        baseX: m.col * TILE,
+        baseY: m.row * TILE,
+        w: m.w,
+        h: m.h,
+        axis: m.axis,
+        range: m.range,
+        speed: m.speed,
+        t: Math.random() * 6.28
       });
     });
 
-    LEVEL.coins.forEach((c) => {
-      coins.push({ x: c[1] * TILE + 3, y: c[0] * TILE + 3, got: false, t: Math.random() * 6 });
+    /* 水管：真的写进 solid，站得上去、撞得到 */
+    LEVEL.pipes.forEach(function (p) {
+      const col = p.col;
+      const top = GROUND_ROW - 2;
+      world.pipes.push({ col: col, top: top, room: p.room });
+      setSolid(col, top, 1);
+      setSolid(col + 1, top, 1);
+      setSolid(col, top + 1, 1);
+      setSolid(col + 1, top + 1, 1);
     });
 
-    LEVEL.walkers.forEach((x) => {
-      enemies.push({
-        type: "walk",
-        x: x * TILE + 3,
-        y: GROUND_ROW * TILE - 20,
-        w: 20,
-        h: 20,
-        dir: -1,
+    /* 怪 */
+    LEVEL.walkers.forEach(function (col) {
+      world.enemies.push({
+        kind: "walker",
+        col: col,
+        x: col * TILE + 2,
+        y: (GROUND_ROW - 1) * TILE + 6,
+        w: 14,
+        h: 18,
+        vx: -34,
         alive: true,
-        t: 0
+        dying: 0,
+        anim: Math.random() * 3
       });
     });
-
-    LEVEL.flyers.forEach((f) => {
-      enemies.push({
-        type: "fly",
-        x: f[0] * TILE,
-        y: f[1] * TILE,
-        homeY: f[1] * TILE,
-        w: 22,
-        h: 22,
-        dir: -1,
+    LEVEL.flyers.forEach(function (item) {
+      world.enemies.push({
+        kind: "flyer",
+        x: item[0] * TILE + 2,
+        y: item[1] * TILE,
+        baseY: item[1] * TILE,
+        w: 18,
+        h: 14,
+        vx: -42,
+        phase: Math.random() * 6.28,
         alive: true,
-        t: Math.random() * 6
+        dying: 0,
+        anim: 0
+      });
+    });
+    LEVEL.spikers.forEach(function (col) {
+      world.enemies.push({
+        kind: "spiker",
+        col: col,
+        x: col * TILE + 2,
+        y: (GROUND_ROW - 1) * TILE + 4,
+        w: 14,
+        h: 18,
+        vx: -26,
+        alive: true,
+        dying: 0,
+        anim: 0
       });
     });
 
-    LEVEL.pipes.forEach((p) => {
-      pipes.push({ x: p[0] * TILE, top: GROUND_ROW * TILE - TILE * 2, w: TILE * 2, href: p[1], title: p[2], text: p[3] });
-    });
-  })();
+    bakeGround();
+  }
+
+  /* 地面整条预渲染：每帧只画一次，省掉上百次 drawImage */
+  function bakeGround() {
+    const w = LEVEL.cols * TILE;
+    const h = (ROWS - GROUND_ROW) * TILE;
+    const off = document.createElement("canvas");
+    off.width = w;
+    off.height = h;
+    const c = off.getContext("2d");
+    if (!c || !atlas.tiles) return;
+    c.imageSmoothingEnabled = false;
+    for (let col = 0; col < LEVEL.cols; col++) {
+      if (pitAt(col)) continue;
+      for (let row = GROUND_ROW; row < ROWS; row++) {
+        const top = row === GROUND_ROW;
+        const t = top ? T.GROUND : T.DIRT;
+        c.drawImage(
+          atlas.tiles,
+          (t % 20) * TILE,
+          Math.floor(t / 20) * TILE,
+          TILE, TILE,
+          col * TILE,
+          (row - GROUND_ROW) * TILE,
+          TILE, TILE
+        );
+      }
+    }
+    world.ground = off;
+  }
 
   /* ---------------------------------------------------------
-     3. 玩家与相机
+     4. 图集
+     --------------------------------------------------------- */
+  const atlas = { tiles: null, chars: null };
+
+  function loadImage(src) {
+    return new Promise(function (resolve) {
+      const img = new Image();
+      img.decoding = "async";
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { resolve(null); };
+      img.src = src;
+    });
+  }
+
+  function drawTile(index, dx, dy) {
+    if (!atlas.tiles) return;
+    ctx.drawImage(
+      atlas.tiles,
+      (index % 20) * TILE,
+      Math.floor(index / 20) * TILE,
+      TILE, TILE,
+      dx, dy, TILE, TILE
+    );
+  }
+
+  function drawChar(index, dx, dy, flip) {
+    if (!atlas.chars) return;
+    const cell = 24;
+    const sx = (index % 9) * cell;
+    const sy = Math.floor(index / 9) * cell;
+    if (flip) {
+      ctx.save();
+      ctx.translate(dx + cell, dy);
+      ctx.scale(-1, 1);
+      ctx.drawImage(atlas.chars, sx, sy, cell, cell, 0, 0, cell, cell);
+      ctx.restore();
+    } else {
+      ctx.drawImage(atlas.chars, sx, sy, cell, cell, dx, dy, cell, cell);
+    }
+  }
+
+  /* 管子：图集里没有正对立管，按同一套色板自己画 */
+  function drawPipe(pipe, camX, rowTop) {
+    const x = pipe.col * TILE - camX;
+    const w = TILE * 2;
+    const topY = pipe.top * TILE;
+    const height = (GROUND_ROW - pipe.top) * TILE;
+
+    ctx.fillStyle = "#434a5f";
+    ctx.fillRect(x - 2, topY, w + 4, height);
+    ctx.fillStyle = "#2cc5f6";
+    ctx.fillRect(x, topY + 4, w, height - 4);
+    ctx.fillStyle = "#8cdefa";
+    ctx.fillRect(x + 3, topY + 8, 4, height - 12);
+
+    /* 管口 */
+    ctx.fillStyle = "#434a5f";
+    ctx.fillRect(x - 4, topY - 2, w + 8, 8);
+    ctx.fillStyle = "#2cc5f6";
+    ctx.fillRect(x - 2, topY, w + 4, 4);
+
+    /* 洞口 */
+    ctx.fillStyle = "#1b2030";
+    ctx.fillRect(x + 2, topY - 4, w - 4, 3);
+  }
+
+  /* ---------------------------------------------------------
+     5. 声音
+     --------------------------------------------------------- */
+  const sound = {
+    bgm: null,
+    muted: false,
+    started: false,
+    play: function (name, options) {
+      if (this.muted) return;
+      if (name === "clear") {
+        this.fanfare();
+        return;
+      }
+      if (window.HNYZ_SFX && window.HNYZ_SFX.play) {
+        window.HNYZ_SFX.play(name, options);
+        return;
+      }
+      const map = { jump: "audio/jump.mp3", coin: "audio/pat.mp3", stomp: "audio/hit.mp3" };
+      const src = map[name] || map.coin;
+      const a = new Audio(src);
+      a.volume = (options && options.volume) || 0.6;
+      var pa = a.play();
+      if (pa && pa.catch) pa.catch(function () {});
+    },
+    /* 通关小号：单独一条音轨，播完即弃 */
+    fanfare: function () {
+      if (this.muted) return;
+      const a = new Audio("audio/clear.mp3");
+      a.volume = 0.55;
+      var pa = a.play();
+      if (pa && pa.catch) pa.catch(function () {});
+    },
+    start: function () {
+      if (this.started || lite2) return;
+      this.started = true;
+      if (!this.bgm) {
+        this.bgm = new Audio("audio/bgm-loop.mp3");
+        this.bgm.loop = true;
+        this.bgm.volume = 0.28;
+        this.bgm.preload = "auto";
+      }
+      var pb = this.bgm.play();
+      if (pb && pb.catch) pb.catch(function () {});
+      this.syncMute();
+    },
+    syncMute: function () {
+      if (this.bgm) this.bgm.muted = this.muted;
+    },
+    toggle: function () {
+      this.muted = !this.muted;
+      this.syncMute();
+      if (muteBtn) {
+        muteBtn.setAttribute("aria-pressed", this.muted ? "true" : "false");
+        muteBtn.textContent = this.muted ? "声音 关" : "声音 开";
+      }
+      if (!this.muted) this.start();
+      return this.muted;
+    }
+  };
+
+  if (muteBtn) {
+    muteBtn.setAttribute("aria-pressed", "false");
+    muteBtn.addEventListener("click", function () { sound.toggle(); });
+  }
+
+  /* ---------------------------------------------------------
+     6. 输入
+     --------------------------------------------------------- */
+  const keys = { left: false, right: false, jump: false, down: false };
+
+  function setKey(name, on) {
+    if (!(name in keys)) return;
+    const was = keys[name];
+    keys[name] = on;
+    if (name === "jump" && on && !was) player.buffer = BUFFER;
+    if (name === "down" && on && !was) tryEnterPipe();
+    if (name === "jump" && on && !was) dismissRoom();
+  }
+
+  const KEYMAP = {
+    ArrowLeft: "left", KeyA: "left",
+    ArrowRight: "right", KeyD: "right",
+    ArrowUp: "jump", KeyW: "jump", Space: "jump",
+    ArrowDown: "down", KeyS: "down"
+  };
+
+  window.addEventListener("keydown", function (event) {
+    const name = KEYMAP[event.code];
+    if (name) {
+      if (scene.mode === "room") {
+        if (event.code === "Escape" || event.code === "Enter" || event.code === "Space") {
+          event.preventDefault();
+          dismissRoom();
+          return;
+        }
+      }
+      event.preventDefault();
+      setKey(name, true);
+      sound.start();
+      return;
+    }
+    if (event.code === "Enter" || event.code === "Escape") {
+      if (scene.mode === "room") { event.preventDefault(); dismissRoom(); }
+    }
+  }, { passive: false });
+
+  window.addEventListener("keyup", function (event) {
+    const name = KEYMAP[event.code];
+    if (name) setKey(name, false);
+  });
+
+  /* 触屏按下给一点点手感（能震才震，桌面静默） */
+  let lastBuzz = 0;
+  function buzz() {
+    if (!navigator.vibrate) return;
+    const now = Date.now();
+    if (now - lastBuzz < 40) return;
+    lastBuzz = now;
+    try { navigator.vibrate(8); } catch (err) {}
+  }
+
+  /* 触屏按键 */
+  ctrlBtns.forEach(function (btn) {
+    const name = btn.getAttribute("data-arcade-key");
+    function down(event) {
+      event.preventDefault();
+      setKey(name, true);
+      sound.start();
+      btn.classList.add("is-down");
+    }
+    function up(event) {
+      if (event) event.preventDefault();
+      setKey(name, false);
+      btn.classList.remove("is-down");
+    }
+    btn.addEventListener("pointerdown", function (event) {
+      /* 按住后手指滑出按键也不断，直到真正抬起 */
+      if (btn.setPointerCapture && event.pointerId !== undefined) {
+        try { btn.setPointerCapture(event.pointerId); } catch (err) {}
+      }
+      buzz();
+      down(event);
+    });
+    btn.addEventListener("pointerup", up);
+    btn.addEventListener("pointercancel", up);
+    btn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  });
+
+  /* canvas 上直接点：左边三成往左，右边三成往右，中间跳 */
+  if (canvas) {
+    canvas.addEventListener("pointerdown", function (event) {
+      if (scene.mode === "room") { dismissRoom(); return; }
+      const rect = canvas.getBoundingClientRect();
+      const x = (event.clientX - rect.left) / rect.width;
+      if (x < 0.3) setKey("left", true);
+      else if (x > 0.7) setKey("right", true);
+      else setKey("jump", true);
+      sound.start();
+    });
+    function clearTouch() {
+      setKey("left", false);
+      setKey("right", false);
+      setKey("jump", false);
+    }
+    canvas.addEventListener("pointerup", clearTouch);
+    canvas.addEventListener("pointercancel", clearTouch);
+    canvas.addEventListener("pointerleave", clearTouch);
+  }
+
+  /* ---------------------------------------------------------
+     7. 粒子
+     --------------------------------------------------------- */
+  const particles = [];
+
+  function spawn(x, y, count, color, spread, life) {
+    for (let i = 0; i < count; i++) {
+      if (particles.length >= MAX_PARTICLES) break;
+      const a = Math.random() * 6.28;
+      const s = Math.random() * (spread || 90) + 20;
+      particles.push({
+        x: x,
+        y: y,
+        vx: Math.cos(a) * s,
+        vy: Math.sin(a) * s - 30,
+        life: life || 0.5,
+        max: life || 0.5,
+        color: color || "#f4b41b",
+        size: Math.random() < 0.4 ? 3 : 2
+      });
+    }
+  }
+
+  function stepParticles(dt) {
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.life -= dt;
+      if (p.life <= 0) { particles.splice(i, 1); continue; }
+      p.vy += 620 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+    }
+  }
+
+  function drawParticles(camX) {
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      ctx.globalAlpha = Math.max(0, Math.min(1, p.life / p.max));
+      ctx.fillStyle = p.color;
+      ctx.fillRect(Math.round(p.x - camX), Math.round(p.y), p.size, p.size);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* ---------------------------------------------------------
+     8. 玩家与场景状态
      --------------------------------------------------------- */
   const player = {
     x: 2 * TILE,
-    y: GROUND_ROW * TILE - 24,
+    y: (GROUND_ROW - 2) * TILE,
     w: 14,
     h: 24,
     vx: 0,
@@ -284,697 +841,1010 @@
     invuln: 0,
     lives: 3,
     coins: 0,
-    dead: false
+    dead: false,
+    respawnX: 2 * TILE,
+    squash: 0,
+    anim: 0
   };
 
-  const camera = { x: 0 };
+  const camera = { x: 0, shake: 0 };
+  const scene = { mode: "play", room: -1, anim: 0, typed: 0, ready: false, failed: false, paused: false };
+  const flags = { checkpoint: false, clear: false, clearAt: 0 };
 
-  /* ---------------------------------------------------------
-     4. 图集
-     --------------------------------------------------------- */
-  const sheet = { tiles: null, chars: null };
-  const T = { GROUND: 0, DIRT: 4, BRICK: 12, Q: 10, QUSED: 9, COIN: 151, HEART: 44, HEART_HALF: 45, HEART_EMPTY: 46 };
-  const C = { PLAYER: 0, WALK_A: 4, WALK_B: 5, FLY: 9 };
-
-  let ready = false;
-  let failed = false;
-
-  function loadImage(src) {
-    return new Promise((resolve) => {
-      const img = new Image();
-      img.decoding = "async";
-      img.onload = () => resolve(img);
-      img.onerror = () => resolve(null);
-      img.src = src;
-    });
+  function resetPlayer(atCheckpoint) {
+    const x = atCheckpoint && flags.checkpoint ? LEVEL.checkpoint * TILE : 2 * TILE;
+    player.x = x;
+    player.respawnX = x;
+    player.y = GROUND_ROW * TILE - player.h - 0.01;
+    player.vx = 0;
+    player.vy = 0;
+    player.dir = 1;
+    player.onGround = true;
+    player.coyote = 0;
+    player.buffer = 0;
+    player.hurt = 0;
+    player.invuln = 1.2;
+    player.dead = false;
+    camera.x = Math.max(0, Math.min(LEVEL.cols * TILE - VIEW_W, player.x - VIEW_W * 0.42));
   }
 
-  Promise.all([loadImage("images/arcade/tiles.png"), loadImage("images/arcade/chars.png")])
-    .then((list) => {
-      if (!list[0] || !list[1]) {
-        failed = true;
-        stage.classList.add("arcade--failed");
-        return;
-      }
-      sheet.tiles = list[0];
-      sheet.chars = list[1];
-      coinBox = tileIndex(sheet.tiles, T.COIN, TILE);
-      groundStrip = bakeGroundStrip();
-      ready = true;
-      stage.classList.add("arcade--ready");
-      requestAnimationFrame(frame);
-    });
-
-  /* 金币的源矩形是固定的，算一次就够；之前每帧每枚都重算一遍 */
-  let coinBox = [0, 0];
-
-  function tileIndex(img, index, cell) {
-    const cols = Math.floor(img.width / cell);
-    return [(index % cols) * cell, Math.floor(index / cols) * cell];
-  }
-
-  function drawTile(index, dx, dy, scale) {
-    const box = tileIndex(sheet.tiles, index, TILE);
-    ctx.drawImage(sheet.tiles, box[0], box[1], TILE, TILE, dx, dy, TILE * (scale || 1), TILE * (scale || 1));
-  }
-
-  function drawChar(index, dx, dy, flip) {
-    const cell = 24;
-    const box = tileIndex(sheet.chars, index, cell);
-    if (flip) {
-      ctx.save();
-      ctx.translate(dx + cell, dy);
-      ctx.scale(-1, 1);
-      ctx.drawImage(sheet.chars, box[0], box[1], cell, cell, 0, 0, cell, cell);
-      ctx.restore();
-    } else {
-      ctx.drawImage(sheet.chars, box[0], box[1], cell, cell, dx, dy, cell, cell);
+  function hurtPlayer(cause) {
+    if (player.invuln > 0 || player.dead) return;
+    player.lives -= 1;
+    player.invuln = 1.6;
+    player.hurt = 0.4;
+    camera.shake = 0.5;
+    sound.play("stomp", { volume: 0.7 });
+    spawn(player.x + player.w / 2, player.y + player.h / 2, 16, "#e2574c", 130, 0.6);
+    if (player.lives <= 0) {
+      player.dead = true;
+      say(cause === "pit" ? "掉下去了。" : "没命了。按 R 重来。");
+      return;
     }
+    say("撞到了，还剩 " + player.lives + " 条命");
+    if (cause === "pit") resetPlayer(true);
   }
 
-  const ctx = canvas.getContext("2d");
-  canvas.width = VIEW_W;
-  canvas.height = VIEW_H;
-  ctx.imageSmoothingEnabled = false;
-
-  /* ---------------------------------------------------------
-     5. 输入
-     --------------------------------------------------------- */
-  const keys = { left: false, right: false, jump: false };
-
-  function setKey(name, on) {
-    if (keys[name] === on) return;
-    keys[name] = on;
-    if (name === "jump" && on) player.buffer = BUFFER;
-  }
-
-  const KEYMAP = {
-    ArrowLeft: "left", KeyA: "left",
-    ArrowRight: "right", KeyD: "right",
-    ArrowUp: "jump", KeyW: "jump", Space: "jump"
-  };
-
-  window.addEventListener("keydown", (event) => {
-    const name = KEYMAP[event.code];
-    if (!name) return;
-    /* 只在焦点落在画布或游戏区内时抢键，别把整页的滚动弄坏 */
-    if (!stage.contains(document.activeElement) && document.activeElement !== document.body) return;
-    event.preventDefault();
-    setKey(name, true);
-  }, { passive: false });
-
-  window.addEventListener("keyup", (event) => {
-    const name = KEYMAP[event.code];
-    if (!name) return;
-    setKey(name, false);
-  });
-
-  canvas.addEventListener("pointerdown", () => {
-    canvas.focus({ preventScroll: true });
-  });
-
-  document.querySelectorAll("[data-arcade-key]").forEach((button) => {
-    const name = button.dataset.arcadeKey;
-    const down = (event) => {
-      event.preventDefault();
-      button.setPointerCapture && event.pointerId !== undefined && button.setPointerCapture(event.pointerId);
-      setKey(name, true);
-      button.classList.add("is-down");
-    };
-    const up = () => {
-      setKey(name, false);
-      button.classList.remove("is-down");
-    };
-    button.addEventListener("pointerdown", down, { passive: false });
-    button.addEventListener("pointerup", up);
-    button.addEventListener("pointercancel", up);
-    button.addEventListener("pointerleave", up);
-  });
-
-  /* ---------------------------------------------------------
-     6. 面板
-     --------------------------------------------------------- */
-  const panel = document.querySelector("[data-arcade-panel]");
-  const panelTag = document.querySelector("[data-arcade-panel-tag]");
-  const panelTitle = document.querySelector("[data-arcade-panel-title]");
-  const panelText = document.querySelector("[data-arcade-panel-text]");
-  const panelGo = document.querySelector("[data-arcade-panel-go]");
-  const live = document.querySelector("[data-arcade-live]");
-  let lastFocus = null;
-
-  function announce(text) {
+  function say(text) {
     if (live) live.textContent = text;
   }
 
-  function openPanel(tag, title, text, href, label) {
-    if (!panel) return;
-    lastFocus = document.activeElement;
-    panelTag.textContent = tag;
-    panelTitle.textContent = title;
-    panelText.textContent = text;
-    panelGo.textContent = label;
-    panelGo.href = href;
-    panel.hidden = false;
-    paused = true;
-    announce(title + "。" + text);
-    const close = panel.querySelector("[data-arcade-panel-close]");
-    if (close) close.focus({ preventScroll: true });
+  /* ---------------------------------------------------------
+     9. 房间（站上内容，不用弹窗）
+     --------------------------------------------------------- */
+  function openRoom(index) {
+    scene.mode = "room";
+    scene.room = index;
+    scene.anim = 0;
+    scene.typed = 0;
+    sound.play("coin", { volume: 0.5 });
+    const room = ROOMS[index];
+    if (room) say(room.title);
   }
 
-  function closePanel() {
-    if (!panel || panel.hidden) return;
-    panel.hidden = true;
-    paused = false;
-    if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
-    else canvas.focus({ preventScroll: true });
+  function dismissRoom() {
+    if (scene.mode !== "room") return;
+    scene.mode = "play";
+    scene.room = -1;
+    player.buffer = 0;
+    say("回到关卡");
   }
 
-  document.querySelectorAll("[data-arcade-panel-close]").forEach((button) => {
-    button.addEventListener("click", closePanel);
-  });
-
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && panel && !panel.hidden) closePanel();
-  });
+  /* 站到管子上按 ↓ */
+  function tryEnterPipe() {
+    if (scene.mode !== "play" || player.dead) return false;
+    const boxX = player.x + player.w / 2;
+    for (let i = 0; i < world.pipes.length; i++) {
+      const pipe = world.pipes[i];
+      const left = pipe.col * TILE;
+      const right = left + TILE * 2;
+      const top = pipe.top * TILE;
+      const feet = player.y + player.h;
+      /* 不卡 onGround：刚落到管口那一帧就按 ↓ 也该进得去，只要人没在往上飞 */
+      const settled = player.onGround || (player.vy >= 0 && feet > top - 2);
+      if (boxX > left - 2 && boxX < right + 2 && feet > top - 6 && feet <= top + 8 && settled) {
+        openRoom(pipe.room);
+        return true;
+      }
+    }
+    return false;
+  }
 
   /* ---------------------------------------------------------
-     7. 主循环
+     10. 碰撞
      --------------------------------------------------------- */
-  let paused = false;
-  let last = 0;
-  let elapsed = 0;
+  const scratch = { x: 0, y: 0, w: 0, h: 0 };
 
-  function resetPlayer(full) {
-    player.x = 2 * TILE;
-    player.y = GROUND_ROW * TILE - player.h;
-    player.vx = 0;
-    player.vy = 0;
-    player.onGround = true;
-    player.hurt = 0;
-    player.invuln = full ? 1.4 : 0;
-    player.dead = false;
-  }
-
-  function hurtPlayer() {
-    if (player.invuln > 0 || player.dead) return;
-    player.lives -= 1;
-    player.hurt = 0.5;
-    sound("locked");
-    announce(player.lives > 0 ? "被撞了一下，还剩 " + player.lives + " 条命。" : "没命了，回到起点。");
-    if (player.lives <= 0) {
-      player.lives = 3;
-      player.coins = 0;
-      coins.forEach((c) => { c.got = false; });
-      enemies.forEach((e) => { e.alive = true; });
-      blocks.forEach((b) => { if (b.kind === "?") { b.used = false; } });
-      resetPlayer(true);
-      return;
-    }
-    player.invuln = 1.1;
-    player.vy = -160;
-  }
-
-  function step(dt) {
-    elapsed += dt;
-
-    /* --- 水平 --- */
-    const left = keys.left ? 1 : 0;
-    const right = keys.right ? 1 : 0;
-    const want = right - left;
-    if (want !== 0) player.dir = want;
-    const target = want * SPEED;
-    const accel = player.onGround ? 1400 : 900;
-    if (player.vx < target) player.vx = Math.min(target, player.vx + accel * dt);
-    else if (player.vx > target) player.vx = Math.max(target, player.vx - accel * dt);
-
-    /* --- 跳 --- */
-    if (player.buffer > 0) player.buffer -= dt;
-    if (player.coyote > 0) player.coyote -= dt;
-    if (player.buffer > 0 && (player.onGround || player.coyote > 0)) {
-      player.vy = JUMP;
-      player.onGround = false;
-      player.coyote = 0;
-      player.buffer = 0;
-      sound("jump");
-    }
-    if (!keys.jump && player.vy < 0) player.vy += GRAVITY * 1.6 * dt;
-
-    player.vy = Math.min(FALL_MAX, player.vy + GRAVITY * dt);
-
-    /* --- 移动：先横后竖，分开解算 --- */
-    player.x += player.vx * dt;
-    resolveX();
-    const wasGround = player.onGround;
-    player.onGround = false;
-    player.y += player.vy * dt;
-    resolveY(wasGround);
-
-    if (player.invuln > 0) player.invuln -= dt;
-    if (player.hurt > 0) player.hurt -= dt;
-
-    /* --- 掉坑 --- */
-    if (player.y > VIEW_H + 40) {
-      sound("locked");
-      if (player.lives > 1) {
-        player.lives -= 1;
-        announce("掉下去了，还剩 " + player.lives + " 条命。");
-        resetPlayer(false);
-      } else {
-        player.lives = 3;
-        player.coins = 0;
-        coins.forEach((c) => { c.got = false; });
-        enemies.forEach((e) => { e.alive = true; });
-        resetPlayer(true);
-        announce("掉下去了。回到起点，重来一次。");
-      }
-    }
-
-    /* --- 金币 --- */
-    coins.forEach((c) => {
-      if (c.got) return;
-      c.t += dt * 5;
-      scratch.x = c.x; scratch.y = c.y; scratch.w = 12; scratch.h = 12;
-      if (hit(player, scratch)) {
-        c.got = true;
-        player.coins += 1;
-        sound("view");
-      }
-    });
-
-    /* --- 敌人 --- */
-    enemies.forEach((e) => {
-      if (!e.alive) return;
-      e.t += dt;
-      if (e.type === "walk") {
-        e.x += e.dir * 34 * dt;
-        const footY = e.y + e.h + 2;
-        const aheadX = e.dir > 0 ? e.x + e.w + 1 : e.x - 1;
-        const wallAhead = isSolid(Math.floor(aheadX / TILE), Math.floor((e.y + e.h * 0.5) / TILE));
-        const floorAhead = isSolid(Math.floor(aheadX / TILE), Math.floor(footY / TILE));
-        if (wallAhead || !floorAhead) e.dir *= -1;
-      } else {
-        e.x += e.dir * 40 * dt;
-        e.y = e.homeY + Math.sin(e.t * 2) * 16;
-        if (e.x < 0 || e.x > LEVEL.cols * TILE - e.w) e.dir *= -1;
-      }
-
-      if (player.dead) return;
-      if (hit(player, e)) {
-        const stomp = player.vy > 0 && player.y + player.h - player.vy * dt <= e.y + 8;
-        if (stomp) {
-          e.alive = false;
-          player.vy = STOMP_BOUNCE;
-          sound("click");
-          announce("踩掉了一只。");
-        } else {
-          hurtPlayer();
-        }
-      }
-    });
-
-    /* --- 水管 --- */
-    pipes.forEach((p) => {
-      scratch.x = p.x + 4; scratch.y = p.top; scratch.w = p.w - 8; scratch.h = TILE * 2;
-      if (hit(player, scratch)) {
-        if (!p.armed) {
-          p.armed = true;
-          openPanel("WARP // 传送", p.title, p.text, p.href, "走进去");
-          sound("back");
-        }
-      } else {
-        p.armed = false;
-      }
-    });
-
-    /* --- 问号方块 --- */
-    blocks.forEach((b) => {
-      if (b.bump > 0) b.bump = Math.max(0, b.bump - dt * 4);
-    });
-
-    /* --- 终点 --- */
-    if (player.x > LEVEL.flagX * TILE && !player.dead) {
-      player.dead = true;
-      sound("view");
-      openPanel(
-        "CLEAR // 通关",
-        "你跑完了这 168 格",
-        "金币 " + player.coins + " 枚。真正的站点在首页，游戏只是它的一个入口。",
-        "index.html",
-        "回首页"
-      );
-    }
-
-    /* --- 相机 --- */
-    const targetCam = player.x + player.w / 2 - VIEW_W * 0.42;
-    const maxCam = LEVEL.cols * TILE - VIEW_W;
-    camera.x += (Math.max(0, Math.min(maxCam, targetCam)) - camera.x) * Math.min(1, dt * 8);
-  }
-
-  function hit(a, b) {
+  function overlap(a, b) {
     return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
   }
 
-  /* 每帧都要拿金币和水管跟玩家比一次碰撞。复用同一个临时对象，
-     免得一秒钟抛出上千个短命对象让 GC 跟着忙。 */
-  const scratch = { x: 0, y: 0, w: 0, h: 0 };
-
-  function resolveX() {
-    const top = Math.floor(player.y / TILE);
-    const bottom = Math.floor((player.y + player.h - 1) / TILE);
-    if (player.vx > 0) {
-      const col = Math.floor((player.x + player.w - 1) / TILE);
-      for (let y = top; y <= bottom; y += 1) {
-        if (isSolid(col, y)) {
-          player.x = col * TILE - player.w;
+  function resolveX(dx) {
+    player.x += dx;
+    const rowTop = Math.floor(player.y / TILE);
+    const rowBottom = Math.floor((player.y + player.h - 1) / TILE);
+    if (dx > 0) {
+      const col = Math.floor((player.x + player.w) / TILE);
+      for (let row = rowTop; row <= rowBottom; row++) {
+        if (isSolid(col, row)) {
+          player.x = col * TILE - player.w - 0.01;
           player.vx = 0;
           break;
         }
       }
-    } else if (player.vx < 0) {
+    } else if (dx < 0) {
       const col = Math.floor(player.x / TILE);
-      for (let y = top; y <= bottom; y += 1) {
-        if (isSolid(col, y)) {
-          player.x = (col + 1) * TILE;
+      for (let row = rowTop; row <= rowBottom; row++) {
+        if (isSolid(col, row)) {
+          player.x = (col + 1) * TILE + 0.01;
           player.vx = 0;
           break;
         }
       }
-    }
-    if (player.x < 0) {
-      player.x = 0;
-      player.vx = 0;
     }
   }
 
-  function resolveY(wasGround) {
-    const left = Math.floor(player.x / TILE);
-    const right = Math.floor((player.x + player.w - 1) / TILE);
-
-    if (player.vy > 0) {
+  function resolveY(dy) {
+    player.y += dy;
+    const colLeft = Math.floor(player.x / TILE);
+    const colRight = Math.floor((player.x + player.w - 1) / TILE);
+    if (dy > 0) {
       const row = Math.floor((player.y + player.h) / TILE);
-      for (let x = left; x <= right; x += 1) {
-        if (isSolid(x, row)) {
-          player.y = row * TILE - player.h;
+      for (let col = colLeft; col <= colRight; col++) {
+        if (isSolid(col, row)) {
+          player.y = row * TILE - player.h - 0.01;
           player.vy = 0;
           player.onGround = true;
-          break;
+          return row;
         }
       }
-    } else if (player.vy < 0) {
+    } else if (dy < 0) {
       const row = Math.floor(player.y / TILE);
-      for (let x = left; x <= right; x += 1) {
-        if (isSolid(x, row)) {
-          player.y = (row + 1) * TILE;
+      for (let col = colLeft; col <= colRight; col++) {
+        if (isSolid(col, row)) {
+          player.y = (row + 1) * TILE + 0.01;
           player.vy = 0;
-          bumpBlock(x, row);
-          break;
+          bumpBlock(col, row);
+          return -row;
         }
       }
     }
-
-    if (player.onGround) {
-      player.coyote = COYOTE;
-    } else if (wasGround) {
-      player.coyote = COYOTE;
-    }
+    return 0;
   }
 
-  function bumpBlock(x, row) {
-    for (let i = 0; i < blocks.length; i += 1) {
-      const b = blocks[i];
-      if (b.x !== x || b.y !== row) continue;
-      b.bump = 1;
-      if (b.used) {
-        sound("click");
+  /* 顶到方块 */
+  function bumpBlock(col, row) {
+    for (let i = 0; i < world.blocks.length; i++) {
+      const b = world.blocks[i];
+      if (b.col !== col || b.row !== row) continue;
+      if (b.used || b.kind === "F") {
+        b.bump = 1;
+        sound.play("stomp", { volume: 0.35 });
         return;
       }
-      if (b.content >= 0) {
+      b.bump = 1;
+      if (b.kind === "b") {
         b.used = true;
-        b.kind = "?";
-        const item = CONTENT[b.content];
-        sound("click");
-        openPanel(item.tag, item.title, item.text, item.href, item.label);
-      } else {
-        b.used = true;
-        player.coins += 1;
-        sound("view");
+        b.dead = true;
+        setSolid(col, row, 0);
+        spawn(col * TILE + TILE / 2, row * TILE + TILE / 2, 12, "#cb815e", 120, 0.55);
+        sound.play("stomp", { volume: 0.5 });
+        return;
       }
+      b.used = true;
+      if (b.kind === "$") {
+        player.coins += 1;
+        sound.play("coin", { volume: 0.5 });
+        spawn(col * TILE + TILE / 2, row * TILE, 8, "#f4b41b", 90, 0.5);
+        return;
+      }
+      /* 问号方块：按出现顺序取一条内容 */
+      const next = world.blocks.filter(function (x) { return x.kind === "?"; });
+      const order = next.indexOf(b);
+      b.content = order >= 0 && order < 9 ? order : 9 + (order % 3);
+      openRoom(b.content);
       return;
     }
   }
 
+  /* 移动踏板：从上方落下才站得住，并随它一起走 */
+  function stepMovers(dt) {
+    for (let i = 0; i < world.movers.length; i++) {
+      const m = world.movers[i];
+      const prevX = m.x;
+      const prevY = m.y;
+      m.t += dt * m.speed;
+      const wave = Math.sin(m.t) * m.range;
+      if (m.axis === "x") m.x = m.baseX + wave;
+      else m.y = m.baseY + wave;
+      const dx = m.x - prevX;
+      const dy = m.y - prevY;
+
+      scratch.x = m.x;
+      scratch.y = m.y;
+      scratch.w = m.w;
+      scratch.h = m.h;
+      if (!overlap(player, scratch)) continue;
+
+      const feet = player.y + player.h;
+      const prevFeet = feet - player.vy * dt;
+      if (player.vy >= 0 && prevFeet <= prevY + 6) {
+        player.y = m.y - player.h;
+        player.vy = 0;
+        player.onGround = true;
+        player.x += dx;
+        player.y += dy;
+      }
+    }
+  }
+
+  /* 水管：站上去按 ↓ 已经处理；这里只做「不能在管口里卡住」 */
+  function stepPipes() {
+    for (let i = 0; i < world.pipes.length; i++) {
+      const p = world.pipes[i];
+      scratch.x = p.col * TILE;
+      scratch.y = p.top * TILE;
+      scratch.w = TILE * 2;
+      scratch.h = (GROUND_ROW - p.top) * TILE;
+      if (!overlap(player, scratch)) continue;
+      /* 在管子上方：站住 */
+      if (player.y + player.h > scratch.y && player.y + player.h < scratch.y + 10) {
+        player.y = scratch.y - player.h;
+        player.vy = 0;
+        player.onGround = true;
+      } else if (player.y + player.h > scratch.y + 10) {
+        /* 从侧面撞进去：推出来 */
+        const center = player.x + player.w / 2;
+        if (center < scratch.x + scratch.w / 2) player.x = scratch.x - player.w - 0.01;
+        else player.x = scratch.x + scratch.w + 0.01;
+        player.vx = 0;
+      }
+    }
+  }
+
+  function stepCoins() {
+    for (let i = 0; i < world.coins.length; i++) {
+      const c = world.coins[i];
+      if (c.got) continue;
+      scratch.x = c.col * TILE + 2;
+      scratch.y = c.row * TILE + 2;
+      scratch.w = TILE - 4;
+      scratch.h = TILE - 4;
+      if (!overlap(player, scratch)) continue;
+      c.got = true;
+      player.coins += 1;
+      sound.play("coin", { volume: 0.55 });
+      spawn(scratch.x + scratch.w / 2, scratch.y + scratch.h / 2, 10, "#f4b41b", 80, 0.45);
+    }
+  }
+
+  function stepSprings() {
+    for (let i = 0; i < world.springs.length; i++) {
+      const s = world.springs[i];
+      s.compress = Math.max(0, s.compress - 0.05);
+      scratch.x = s.col * TILE + 1;
+      scratch.y = s.row * TILE + 6;
+      scratch.w = TILE - 2;
+      scratch.h = TILE - 6;
+      if (!overlap(player, scratch)) continue;
+      if (player.vy < 0) continue;
+      player.vy = SPRING_VY;
+      player.onGround = false;
+      s.compress = 1;
+      sound.play("jump", { volume: 0.6 });
+      spawn(s.col * TILE + TILE / 2, s.row * TILE + 8, 10, "#bedef1", 90, 0.4);
+    }
+  }
+
+  function stepHazards() {
+    for (let i = 0; i < world.hazards.length; i++) {
+      const h = world.hazards[i];
+      scratch.x = h.col * TILE + 2;
+      scratch.y = h.row * TILE + 10;
+      scratch.w = TILE - 4;
+      scratch.h = TILE - 10;
+      if (overlap(player, scratch)) hurtPlayer("spike");
+    }
+  }
+
+  function stepEnemies(dt) {
+    for (let i = 0; i < world.enemies.length; i++) {
+      const e = world.enemies[i];
+      if (!e.alive) {
+        e.dying += dt;
+        continue;
+      }
+      e.anim += dt;
+      if (e.kind === "flyer") {
+        e.x += e.vx * dt;
+        e.phase += dt * 2.2;
+        e.y = e.baseY + Math.sin(e.phase) * 26;
+      } else {
+        e.x += e.vx * dt;
+        const nextCol = Math.floor((e.x + (e.vx < 0 ? 0 : e.w)) / TILE);
+        const row = Math.floor((e.y + e.h + 2) / TILE);
+        const wall = isSolid(nextCol, Math.floor((e.y + e.h / 2) / TILE));
+        const gap = !isSolid(nextCol, row);
+        if (wall || gap) e.vx = -e.vx;
+      }
+      if (e.x < 0) e.x = 0;
+      if (e.x > LEVEL.cols * TILE - e.w) e.x = LEVEL.cols * TILE - e.w;
+
+      scratch.x = e.x;
+      scratch.y = e.y;
+      scratch.w = e.w;
+      scratch.h = e.h;
+      if (!overlap(player, scratch)) continue;
+
+      const prevFeet = player.y + player.h - player.vy * dt;
+      const stomped = player.vy > 0 && prevFeet <= e.y + 6 && e.kind !== "spiker";
+      if (stomped) {
+        e.alive = false;
+        e.dying = 0;
+        player.vy = STOMP_BOUNCE;
+        player.onGround = false;
+        sound.play("stomp", { volume: 0.6 });
+        spawn(e.x + e.w / 2, e.y + e.h / 2, 10, "#f4ac66", 100, 0.45);
+      } else {
+        hurtPlayer("enemy");
+      }
+    }
+  }
+
   /* ---------------------------------------------------------
-     8. 绘制
+     11. 每帧推进
      --------------------------------------------------------- */
-  function drawBackground() {
-    ctx.fillStyle = "#dff6f5";
+  function step(dt) {
+    if (scene.mode === "room") {
+      scene.anim = Math.min(1, scene.anim + dt * 5);
+      scene.typed = Math.min(9999, scene.typed + dt * 620);
+      return;
+    }
+    if (player.dead) {
+      player.invuln = Math.max(0, player.invuln - dt);
+      return;
+    }
+
+    const accel = player.onGround ? ACCEL_GROUND : ACCEL_AIR;
+    let target = 0;
+    if (keys.left) target -= SPEED;
+    if (keys.right) target += SPEED;
+    if (target !== 0) {
+      player.dir = target > 0 ? 1 : -1;
+      player.vx += (target - player.vx) * Math.min(1, accel * dt / SPEED);
+    } else {
+      player.vx += (0 - player.vx) * Math.min(1, (player.onGround ? 12 : 5) * dt);
+    }
+    if (Math.abs(player.vx) < 2) player.vx = 0;
+
+    /* 起跳 */
+    if (player.buffer > 0 && (player.onGround || player.coyote > 0)) {
+      player.vy = JUMP;
+      player.buffer = 0;
+      player.coyote = 0;
+      player.onGround = false;
+      player.squash = 1;
+      sound.play("jump", { volume: 0.5 });
+      spawn(player.x + player.w / 2, player.y + player.h, 6, "#bedef1", 60, 0.3);
+    }
+    player.buffer = Math.max(0, player.buffer - dt);
+    player.coyote = Math.max(0, player.coyote - dt);
+
+    player.vy = Math.min(FALL_MAX, player.vy + GRAVITY * dt);
+
+    const wasGround = player.onGround;
+    player.onGround = false;
+
+    resolveX(player.vx * dt);
+    const hitRow = resolveY(player.vy * dt);
+    if (hitRow === 0 && wasGround) player.coyote = COYOTE;
+
+    stepPipes();
+    stepMovers(dt);
+    stepCoins();
+    stepSprings();
+    stepHazards();
+    stepEnemies(dt);
+
+    /* 掉出画面 */
+    if (player.y > ROWS * TILE + 40) {
+      if (player.lives > 1) {
+        player.lives -= 1;
+        say("掉下去了，还剩 " + player.lives + " 条命");
+        resetPlayer(true);
+      } else {
+        player.lives = 0;
+        player.dead = true;
+        say("掉下去了。按 R 重来。");
+      }
+    }
+
+    player.invuln = Math.max(0, player.invuln - dt);
+    player.hurt = Math.max(0, player.hurt - dt);
+    player.squash = Math.max(0, player.squash - dt * 4);
+    player.anim += Math.abs(player.vx) * dt * 0.09;
+
+    /* 检查点 */
+    if (!flags.checkpoint && player.x > LEVEL.checkpoint * TILE) {
+      flags.checkpoint = true;
+      say("到检查点了");
+      spawn(player.x, player.y, 14, "#71aa34", 90, 0.6);
+    }
+
+    /* 终点 */
+    const flagPx = LEVEL.flagX * TILE;
+    if (!flags.clear && player.x + player.w > flagPx) {
+      flags.clear = true;
+      flags.clearAt = 0;
+      sound.play("clear");
+      if (sound.bgm) sound.bgm.volume = 0.12;
+      spawn(flagPx, (GROUND_ROW - 5) * TILE, 26, "#f4b41b", 150, 0.9);
+    }
+    if (flags.clear) flags.clearAt = Math.min(1, flags.clearAt + dt * 0.8);
+
+    /* 相机 */
+    const want = player.x + player.w / 2 - VIEW_W * 0.42;
+    camera.x += (want - camera.x) * Math.min(1, dt * 8);
+    camera.x = Math.max(0, Math.min(LEVEL.cols * TILE - VIEW_W, camera.x));
+    if (camera.shake > 0) camera.shake = Math.max(0, camera.shake - dt * 2);
+  }
+
+  /* ---------------------------------------------------------
+     12. 绘制
+     --------------------------------------------------------- */
+  const SKY = {
+    dawn: ["#dff6f5", "#bedef1", "#8cdefa"],
+    day: ["#bedef1", "#8cdefa", "#2cc5f6"],
+    dusk: ["#f4ac66", "#cb815e", "#6f3e43"]
+  };
+
+  function zoneAt(col) {
+    let name = "dawn";
+    for (let i = 0; i < LEVEL.zones.length; i++) {
+      if (col >= LEVEL.zones[i][0]) name = LEVEL.zones[i][1];
+    }
+    return name;
+  }
+
+  function drawBackground(camX) {
+    const midCol = Math.floor((camX + VIEW_W / 2) / TILE);
+    const palette = SKY[zoneAt(midCol)] || SKY.day;
+
+    const g = ctx.createLinearGradient(0, 0, 0, VIEW_H);
+    g.addColorStop(0, palette[0]);
+    g.addColorStop(0.62, palette[1]);
+    g.addColorStop(1, palette[2]);
+    ctx.fillStyle = g;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
-    /* 远景三层，视差各不相同 */
-    const layers = [
-      { color: "rgba(190, 222, 241, 0.55)", speed: 0.15, y: GROUND_ROW * TILE - 54, h: 54 },
-      { color: "rgba(160, 205, 232, 0.5)", speed: 0.3, y: GROUND_ROW * TILE - 34, h: 34 }
-    ];
-    layers.forEach((layer) => {
-      const offset = -camera.x * layer.speed;
-      ctx.fillStyle = layer.color;
-      for (let i = -1; i < 14; i += 1) {
-        const bx = Math.floor(offset / 96 + i) * 96;
-        ctx.fillRect(bx, layer.y, 64, layer.h);
-      }
-    });
+    /* 视差远山：两层，速度不同 */
+    const far = -(camX * 0.18) % (VIEW_W + 120);
+    ctx.fillStyle = "rgba(67,74,95,0.16)";
+    for (let i = 0; i < 6; i++) {
+      const bx = far + i * 150 - 60;
+      ctx.beginPath();
+      ctx.moveTo(bx, 232);
+      ctx.lineTo(bx + 58, 150);
+      ctx.lineTo(bx + 96, 196);
+      ctx.lineTo(bx + 140, 168);
+      ctx.lineTo(bx + 190, 232);
+      ctx.closePath();
+      ctx.fill();
+    }
+    const near = -(camX * 0.34) % (VIEW_W + 90);
+    ctx.fillStyle = "rgba(52,85,81,0.22)";
+    for (let i = 0; i < 7; i++) {
+      const bx = near + i * 116 - 40;
+      ctx.beginPath();
+      ctx.moveTo(bx, 262);
+      ctx.lineTo(bx + 44, 196);
+      ctx.lineTo(bx + 78, 232);
+      ctx.lineTo(bx + 116, 262);
+      ctx.closePath();
+      ctx.fill();
+    }
 
-    /* 云 */
-    ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
-    const cloudOffset = -camera.x * 0.12;
-    for (let i = 0; i < 8; i += 1) {
-      const bx = Math.floor(cloudOffset / 180 + i) * 180;
-      const by = 26 + (i % 3) * 22;
-      ctx.fillRect(bx, by, 42, 10);
-      ctx.fillRect(bx + 8, by - 7, 26, 8);
+    /* 云：像素块拼的，跟着最慢一层走 */
+    const cloud = -(camX * 0.1) % 260;
+    ctx.fillStyle = "rgba(255,255,255,0.72)";
+    for (let i = 0; i < 5; i++) {
+      const bx = Math.round(cloud + i * 172 - 40);
+      const by = 34 + (i % 3) * 26;
+      ctx.fillRect(bx, by, 34, 8);
+      ctx.fillRect(bx + 6, by - 6, 22, 8);
+      ctx.fillRect(bx + 12, by - 11, 12, 6);
     }
   }
 
-  /* 地面是整片重复的，只有「这一列有没有地」在变。
-     启动时把每列的地面行数算好，绘制时就不用每帧跑一遍 isSolid。 */
-  const groundDepth = new Array(LEVEL.cols);
-  const groundTop = new Array(LEVEL.cols);
-  (function bakeGround() {
-    for (let x = 0; x < LEVEL.cols; x += 1) {
-      let n = 0;
-      for (let y = GROUND_ROW; y < ROWS; y += 1) {
-        if (isSolid(x, y)) n += 1;
-        else break;
-      }
-      groundDepth[x] = n;
-      groundTop[x] = n ? GROUND_ROW : -1;
-    }
-  })();
-
-  /* 地面整条预渲染成一张离屏画布：3024×54 的小图，一帧只画一次。
-     之前是每列每行各 drawImage 一次，光是地面一帧就要一百来次调用。 */
-  let groundStrip = null;
-
-  function bakeGroundStrip() {
-    const strip = document.createElement("canvas");
-    strip.width = LEVEL.cols * TILE;
-    strip.height = (ROWS - GROUND_ROW) * TILE;
-    const g = strip.getContext("2d");
-    if (!g) return null;
-    g.imageSmoothingEnabled = false;
-    for (let x = 0; x < LEVEL.cols; x += 1) {
-      const depth = groundDepth[x];
-      if (!depth) continue;
-      const box = tileIndex(sheet.tiles, T.GROUND, TILE);
-      g.drawImage(sheet.tiles, box[0], box[1], TILE, TILE, x * TILE, 0, TILE, TILE);
-      const dirt = tileIndex(sheet.tiles, T.DIRT, TILE);
-      for (let i = 1; i < depth; i += 1) {
-        g.drawImage(sheet.tiles, dirt[0], dirt[1], TILE, TILE, x * TILE, i * TILE, TILE, TILE);
-      }
-    }
-    return strip;
-  }
-
-  function drawWorld() {
-    const startCol = Math.max(0, Math.floor(camera.x / TILE) - 1);
-    const endCol = Math.min(LEVEL.cols - 1, Math.ceil((camera.x + VIEW_W) / TILE) + 1);
-
-    if (groundStrip) {
-      const sx = startCol * TILE;
-      const sw = Math.min(groundStrip.width - sx, (endCol - startCol + 3) * TILE);
-      if (sw > 0) {
-        ctx.drawImage(groundStrip, sx, 0, sw, groundStrip.height,
-          sx - camera.x, GROUND_ROW * TILE, sw, groundStrip.height);
-      }
-    } else {
-      /* 离屏画布建不出来（极少数环境）就退回逐格画 */
-      for (let x = startCol; x <= endCol; x += 1) {
-        const depth = groundDepth[x];
-        if (!depth) continue;
-        const dx = Math.round(x * TILE - camera.x);
-        drawTile(T.GROUND, dx, GROUND_ROW * TILE);
-        for (let i = 1; i < depth; i += 1) drawTile(T.DIRT, dx, (GROUND_ROW + i) * TILE);
-      }
-    }
-
-    const calm = reduce.matches;
-    blocks.forEach((b) => {
-      const sx = Math.round(b.x * TILE - camera.x);
-      if (sx < -TILE || sx > VIEW_W) return;
-      /* 减少动效时方块被顶起来也不再弹一下 */
-      const lift = calm ? 0 : b.bump * 6;
-      const index = b.kind === "?" ? (b.used ? T.QUSED : T.Q) : T.BRICK;
-      drawTile(index, sx, b.y * TILE - lift);
-    });
-
-    coins.forEach((c) => {
-      if (c.got) return;
-      const sx = Math.round(c.x - camera.x);
-      if (sx < -TILE || sx > VIEW_W) return;
-      const wobble = calm ? 1 : Math.abs(Math.cos(c.t));
-      ctx.save();
-      ctx.translate(sx + 6, c.y + 6);
-      ctx.scale(0.35 + wobble * 0.65, 1);
-      ctx.drawImage(sheet.tiles, coinBox[0], coinBox[1], TILE, TILE, -9, -9, TILE, TILE);
-      ctx.restore();
-    });
-
-    pipes.forEach((p) => {
-      const sx = Math.round(p.x - camera.x);
-      if (sx < -p.w || sx > VIEW_W) return;
-      drawPipe(sx, p.top, p.w, GROUND_ROW * TILE - p.top);
-    });
-
-    /* 终点旗杆 */
-    const flagX = Math.round(LEVEL.flagX * TILE - camera.x);
-    if (flagX > -40 && flagX < VIEW_W + 40) {
-      ctx.fillStyle = "#6f3e43";
-      ctx.fillRect(flagX, 96, 3, GROUND_ROW * TILE - 96);
-      ctx.fillStyle = "#f4b41b";
-      ctx.fillRect(flagX - 24, 100, 24, 16);
+  function drawMovers(camX) {
+    for (let i = 0; i < world.movers.length; i++) {
+      const m = world.movers[i];
+      const x = Math.round(m.x - camX);
+      const y = Math.round(m.y);
+      ctx.fillStyle = "#434a5f";
+      ctx.fillRect(x, y, m.w, m.h);
       ctx.fillStyle = "#cb815e";
-      ctx.fillRect(flagX - 20, 104, 16, 3);
-    }
-
-    enemies.forEach((e) => {
-      if (!e.alive) return;
-      const sx = Math.round(e.x - camera.x);
-      if (sx < -40 || sx > VIEW_W + 40) return;
-      if (e.type === "walk") {
-        const frame = Math.floor(e.t * 4) % 2 === 0 ? C.WALK_A : C.WALK_B;
-        drawChar(frame, sx - 2, e.y - 2, e.dir > 0);
-      } else {
-        drawChar(C.FLY, sx - 1, e.y - 1, e.dir > 0);
-      }
-    });
-
-    /* 玩家：受击闪烁，跳跃时轻微压扁 */
-    const blink = player.invuln > 0 && Math.floor(elapsed * 16) % 2 === 0;
-    if (!blink) {
-      const sx = Math.round(player.x - camera.x) - 5;
-      const sy = Math.round(player.y) - 0;
-      drawChar(C.PLAYER, sx, sy, player.dir < 0);
+      ctx.fillRect(x + 1, y + 1, m.w - 2, m.h - 3);
+      ctx.fillStyle = "#f4ac66";
+      ctx.fillRect(x + 2, y + 2, m.w - 4, 2);
+      ctx.fillStyle = "#6f3e43";
+      ctx.fillRect(x + 4, y + m.h - 3, 4, 3);
+      ctx.fillRect(x + m.w - 8, y + m.h - 3, 4, 3);
     }
   }
 
-  /* 水管是画出来的：图集里没有正对镜头的立管，
-     照着同一套配色自己拼一个，边缘硬、无圆角。 */
-  function drawPipe(x, y, w, h) {
-    const NAVY = "#434a5f";
-    const BODY = "#2cc5f6";
-    const LITE = "#8cdefa";
+  function drawSpikes(camX) {
+    for (let i = 0; i < world.hazards.length; i++) {
+      const h = world.hazards[i];
+      const x = h.col * TILE - camX;
+      const base = (h.row + 1) * TILE;
+      ctx.fillStyle = "#434a5f";
+      for (let k = 0; k < 3; k++) {
+        ctx.beginPath();
+        ctx.moveTo(x + k * 6, base);
+        ctx.lineTo(x + k * 6 + 3, base - 9);
+        ctx.lineTo(x + k * 6 + 6, base);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.fillStyle = "#bedef1";
+      ctx.fillRect(x + 2, base - 8, 2, 4);
+      ctx.fillRect(x + 8, base - 8, 2, 4);
+      ctx.fillRect(x + 14, base - 8, 2, 4);
+    }
+  }
 
-    ctx.fillStyle = BODY;
-    ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = LITE;
-    ctx.fillRect(x + 3, y, 4, h);
+  function drawSprings(camX) {
+    for (let i = 0; i < world.springs.length; i++) {
+      const s = world.springs[i];
+      const x = s.col * TILE - camX;
+      const base = (s.row + 1) * TILE;
+      const h = 10 - Math.round(s.compress * 6);
+      ctx.fillStyle = "#434a5f";
+      ctx.fillRect(x + 2, base - 3, TILE - 4, 3);
+      ctx.fillStyle = "#e2574c";
+      ctx.fillRect(x + 3, base - h, TILE - 6, 3);
+      ctx.fillStyle = "#f4b41b";
+      ctx.fillRect(x + 4, base - h + 3, TILE - 8, 2);
+      ctx.fillStyle = "#8c8f9c";
+      ctx.fillRect(x + 5, base - h + 5, 2, Math.max(0, h - 5));
+      ctx.fillRect(x + TILE - 7, base - h + 5, 2, Math.max(0, h - 5));
+    }
+  }
 
-    ctx.fillStyle = NAVY;
-    ctx.fillRect(x, y, 2, h);
-    ctx.fillRect(x + w - 2, y, 2, h);
-    ctx.fillRect(x - 2, y, w + 4, 3);
-    ctx.fillRect(x - 2, y + TILE - 3, w + 4, 3);
-    ctx.fillStyle = LITE;
-    ctx.fillRect(x + 3, y + 3, 4, TILE - 6);
-    ctx.fillStyle = NAVY;
-    ctx.fillRect(x, y + TILE, 2, h - TILE);
-    ctx.fillRect(x + w - 2, y + TILE, 2, h - TILE);
+  function drawCoins(camX, now) {
+    for (let i = 0; i < world.coins.length; i++) {
+      const c = world.coins[i];
+      if (c.got) continue;
+      const wob = calm ? 0 : Math.sin(now * 4 + c.phase);
+      const x = c.col * TILE - camX;
+      const y = c.row * TILE + 2 + wob;
+      ctx.globalAlpha = 0.9;
+      drawTile(T.COIN, Math.round(x), Math.round(y));
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function drawBlocks(camX) {
+    for (let i = 0; i < world.blocks.length; i++) {
+      const b = world.blocks[i];
+      if (b.dead) continue;
+      if (b.col * TILE < camX - TILE || b.col * TILE > camX + VIEW_W) continue;
+      const x = b.col * TILE - camX;
+      const lift = b.bump > 0 ? Math.sin(b.bump * Math.PI) * 5 : 0;
+      const y = b.row * TILE - lift;
+      let t = T.BRICK;
+      if (b.kind === "?") t = b.used ? T.QUSED : T.Q;
+      else if (b.kind === "$") t = b.used ? T.QUSED : T.Q;
+      else if (b.kind === "b") t = T.BRICK;
+      else if (b.kind === "F") t = T.GROUND;
+      drawTile(t, Math.round(x), Math.round(y));
+      if (b.bump > 0) b.bump = Math.max(0, b.bump - 0.06);
+    }
+  }
+
+  function drawEnemies(camX) {
+    for (let i = 0; i < world.enemies.length; i++) {
+      const e = world.enemies[i];
+      const x = Math.round(e.x - camX);
+      if (x < -40 || x > VIEW_W + 40) continue;
+      if (!e.alive) {
+        if (e.dying > 0.5) continue;
+        const squash = 1 - e.dying / 0.5;
+        ctx.globalAlpha = Math.max(0, 1 - e.dying / 0.5);
+        ctx.fillStyle = "#f4ac66";
+        ctx.fillRect(x + 2, Math.round(e.y + e.h - 4 * squash), e.w - 4, 4 * squash);
+        ctx.globalAlpha = 1;
+        continue;
+      }
+      const flip = e.vx > 0;
+      if (e.kind === "walker") {
+        const frame = Math.floor(e.anim * 7) % 2 === 0 ? C.WALK_A : C.WALK_B;
+        drawChar(frame, x - 5, Math.round(e.y) - 6, flip);
+      } else if (e.kind === "spiker") {
+        drawChar(C.WALK_C, x - 5, Math.round(e.y) - 6, flip);
+        ctx.fillStyle = "#e2574c";
+        ctx.fillRect(x + 2, Math.round(e.y), e.w - 4, 3);
+        for (let k = 0; k < 3; k++) {
+          ctx.fillRect(x + 2 + k * 5, Math.round(e.y) - 4, 2, 4);
+        }
+      } else {
+        const bob = calm ? 0 : Math.sin(e.anim * 5) * 2;
+        drawChar(C.FLY, x - 3, Math.round(e.y) + bob - 4, flip);
+      }
+    }
+  }
+
+  function drawPlayer(camX) {
+    if (player.dead) return;
+    if (player.invuln > 0 && Math.floor(player.invuln * 14) % 2 === 0) return;
+    const x = Math.round(player.x - camX) - 5;
+    const y = Math.round(player.y) - 6;
+    const flip = player.dir < 0;
+    const moving = Math.abs(player.vx) > 12 && player.onGround;
+    const frame = moving ? (Math.floor(player.anim) % 2 === 0 ? C.PLAYER : C.WALK_C) : C.PLAYER;
+    if (player.squash > 0) {
+      ctx.save();
+      ctx.translate(x + 12, y + 24);
+      ctx.scale(1, 1 - player.squash * 0.12);
+      ctx.translate(-(x + 12), -(y + 24));
+      drawChar(frame, x, y, flip);
+      ctx.restore();
+    } else {
+      drawChar(frame, x, y, flip);
+    }
+  }
+
+  function drawPipes(camX) {
+    for (let i = 0; i < world.pipes.length; i++) drawPipe(world.pipes[i], camX);
+  }
+
+  function drawFlag(camX) {
+    const x = LEVEL.flagX * TILE - camX;
+    if (x < -40 || x > VIEW_W + 40) return;
+    const base = GROUND_ROW * TILE;
+    ctx.fillStyle = "#434a5f";
+    ctx.fillRect(x, base - 130, 4, 130);
+    ctx.fillStyle = "#8c8f9c";
+    ctx.fillRect(x - 2, base - 134, 8, 6);
+    const wave = calm ? 0 : Math.sin(performance.now() / 260) * 3;
+    ctx.fillStyle = flags.clear ? "#71aa34" : "#e2574c";
+    ctx.beginPath();
+    ctx.moveTo(x + 4, base - 128);
+    ctx.lineTo(x + 40 + wave, base - 118);
+    ctx.lineTo(x + 4, base - 104);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawParticlesRoom() {}
+
+  function drawWorld(now) {
+    const camX = Math.round(camera.x);
+    drawBackground(camX);
+
+    if (world.ground) {
+      ctx.drawImage(world.ground, -camX, GROUND_ROW * TILE);
+    }
+    drawPipes(camX);
+    drawBlocks(camX);
+    drawCoins(camX, now);
+    drawSprings(camX);
+    drawSpikes(camX);
+    drawMovers(camX);
+    drawFlag(camX);
+    drawEnemies(camX);
+    drawPlayer(camX);
+    drawParticles(camX);
   }
 
   function drawHud() {
-    const hearts = [T.HEART, T.HEART_HALF, T.HEART_EMPTY];
-    for (let i = 0; i < 3; i += 1) {
-      const index = i < player.lives ? hearts[0] : hearts[2];
-      drawTile(index, 8 + i * 20, 8, 1);
+    /* 命：三颗心，掉了的画空壳 */
+    for (let i = 0; i < 3; i++) {
+      const t = i < player.lives ? T.HEART : T.HEART_EMPTY;
+      drawTile(t, 8 + i * 20, 8);
+    }
+    /* 币 */
+    drawTile(T.COIN, 78, 8);
+    ctx.font = "12px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.fillStyle = "#434a5f";
+    ctx.textBaseline = "top";
+    ctx.fillText(String(player.coins).padStart(2, "0"), 62, 11);
+
+    /* 进度条 */
+    const total = LEVEL.cols * TILE;
+    const barW = 150;
+    const barX = VIEW_W - barW - 12;
+    const p = Math.max(0, Math.min(1, player.x / (LEVEL.flagX * TILE)));
+    ctx.fillStyle = "rgba(67,74,95,0.28)";
+    ctx.fillRect(barX, 12, barW, 5);
+    ctx.fillStyle = "#71aa34";
+    ctx.fillRect(barX, 12, Math.round(barW * p), 5);
+    ctx.fillStyle = "#434a5f";
+    ctx.fillRect(barX + Math.round(barW * p) - 1, 9, 3, 11);
+  }
+
+  function wrap(text, max) {
+    const out = [];
+    let line = "";
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (ch === "\n") { out.push(line); line = ""; continue; }
+      /* 中英混排：中文按 1 格、ASCII 按 0.6 格估宽 */
+      const w = line.length;
+      if (w >= max && ch !== " ") { out.push(line); line = ""; }
+      line += ch;
+    }
+    if (line) out.push(line);
+    return out;
+  }
+
+  function drawRoom(now) {
+    const room = ROOMS[scene.room];
+    if (!room) return;
+
+    const ease = 1 - Math.pow(1 - scene.anim, 3);
+    const panelW = VIEW_W - 64;
+    const panelX = 32;
+    const panelY = 26 + (1 - ease) * 18;
+    const panelH = VIEW_H - 56;
+
+    /* 背景压暗 */
+    ctx.fillStyle = "rgba(24,28,40," + (0.42 * ease).toFixed(3) + ")";
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+
+    /* 框：硬边 + 4px 硬阴影，和站上其它像素块一致 */
+    ctx.fillStyle = "#434a5f";
+    ctx.fillRect(panelX + 5, panelY + 5, panelW, panelH);
+    ctx.fillStyle = "#dff6f5";
+    ctx.fillRect(panelX, panelY, panelW, panelH);
+    ctx.fillStyle = "#f4b41b";
+    ctx.fillRect(panelX, panelY, panelW, 4);
+    ctx.fillStyle = "#434a5f";
+    ctx.fillRect(panelX, panelY, 4, panelH);
+    ctx.fillRect(panelX + panelW - 4, panelY, 4, panelH);
+    ctx.fillRect(panelX, panelY + panelH - 4, panelW, 4);
+
+    const padX = panelX + 18;
+    let y = panelY + 18;
+
+    ctx.textBaseline = "top";
+    ctx.font = "10px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.fillStyle = "#6f3e43";
+    ctx.fillText(room.kicker, padX, y);
+    y += 16;
+
+    ctx.font = "bold 17px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.fillStyle = "#1b2030";
+    ctx.fillText(room.title, padX, y);
+    y += 26;
+
+    ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.fillStyle = "#434a5f";
+    const limit = scene.typed;
+    let budget = limit;
+    for (let i = 0; i < room.lines.length; i++) {
+      if (budget <= 0) break;
+      const raw = room.lines[i];
+      const lines = wrap(raw, 46);
+      for (let k = 0; k < lines.length; k++) {
+        if (budget <= 0) break;
+        const piece = lines[k].slice(0, Math.max(0, Math.round(budget)));
+        if (y < panelY + panelH - 40) ctx.fillText(piece, padX, y);
+        y += 15;
+        budget -= lines[k].length + 1;
+      }
+      if (raw === "") y += 4;
+    }
+
+    /* 底部提示条 */
+    const hintY = panelY + panelH - 26;
+    ctx.fillStyle = "#434a5f";
+    ctx.fillRect(padX, hintY, panelW - 36, 1);
+    ctx.font = "10px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.fillStyle = "#71aa34";
+    const hint = room.href
+      ? "Enter 去 " + room.href + "　Esc 回关卡"
+      : "Esc 或任意方向键回关卡";
+    ctx.fillText(hint, padX, hintY + 8);
+
+    if (room.foot) {
+      ctx.fillStyle = "#8c8f9c";
+      ctx.fillText(room.foot.slice(0, 44), padX, hintY - 16);
+    }
+
+    /* 打开时的一道光带 */
+    if (scene.anim < 1) {
+      ctx.fillStyle = "rgba(255,255,255," + (0.5 * (1 - ease)).toFixed(3) + ")";
+      ctx.fillRect(panelX, panelY + panelH * ease - 8, panelW, 8);
+    }
+  }
+
+  function drawOverlay() {
+    ctx.textBaseline = "top";
+    if (scene.failed) {
+      ctx.fillStyle = "rgba(24,28,40,0.86)";
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+      ctx.font = "bold 16px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = "#dff6f5";
+      ctx.fillText("图集没加载出来。", 120, 130);
+      ctx.font = "12px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = "#8c8f9c";
+      ctx.fillText("下面把整关的内容用文字列出来了。", 120, 156);
+      return;
+    }
+    if (player.dead) {
+      ctx.fillStyle = "rgba(24,28,40,0.82)";
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+      ctx.font = "bold 18px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = "#e2574c";
+      ctx.fillText("GAME OVER", 218, 124);
+      ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = "#dff6f5";
+      ctx.fillText("按 R 从头再来", 236, 152);
+    }
+    if (flags.clear) {
+      const a = flags.clearAt;
+      ctx.fillStyle = "rgba(24,28,40," + (0.7 * a).toFixed(3) + ")";
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+      ctx.globalAlpha = a;
+      ctx.font = "bold 20px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = "#f4b41b";
+      ctx.fillText("关卡通关", 226, 116);
+      ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = "#dff6f5";
+      ctx.fillText("金币 " + player.coins + "　按 R 再跑一次", 208, 148);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  /* ---------------------------------------------------------
+     13. 主循环
+     --------------------------------------------------------- */
+  const calm = !!(reduce && reduce.matches);
+  let last = 0;
+  let raf = 0;
+
+  function frame(now) {
+    raf = window.requestAnimationFrame(frame);
+    if (!last) last = now;
+    let dt = (now - last) / 1000;
+    last = now;
+    if (dt > 0.05) dt = 0.05;
+    if (dt <= 0) return;
+
+    if (!document.hidden && !scene.paused) {
+      step(dt);
+      stepParticles(dt);
     }
 
     ctx.save();
-    ctx.fillStyle = "rgba(67, 74, 95, 0.92)";
-    ctx.font = "bold 13px ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.textBaseline = "top";
-    ctx.fillText("COIN " + String(player.coins).padStart(2, "0"), 76, 10);
-
-    const total = LEVEL.cols * TILE;
-    const pct = Math.min(100, Math.round((player.x / total) * 100));
-    ctx.fillText(pct + "%", VIEW_W - 44, 10);
+    if (camera.shake > 0) {
+      const s = camera.shake * 6;
+      ctx.translate((Math.random() - 0.5) * s, (Math.random() - 0.5) * s);
+    }
+    if (scene.mode === "room") {
+      drawBackground(Math.round(camera.x));
+      drawWorld(now);
+      drawRoom(now);
+    } else {
+      drawWorld(now);
+      drawHud();
+      drawOverlay();
+    }
     ctx.restore();
   }
 
-  function frame(now) {
-    if (!ready || failed) return;
-    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
-    last = now;
-
-    if (!paused && !document.hidden) step(dt);
-
-    drawBackground();
-    drawWorld();
-    drawHud();
-
-    requestAnimationFrame(frame);
-  }
-
-  /* 页面不可见时别空转；回来时重置时间基准，免得一次补上几秒 */
-  document.addEventListener("visibilitychange", () => {
+  document.addEventListener("visibilitychange", function () {
     last = 0;
+    if (!sound.bgm) return;
+    if (document.hidden) sound.bgm.pause();
+    else if (sound.started && !sound.muted) {
+      var pr = sound.bgm.play();
+      if (pr && pr.catch) pr.catch(function () {});
+    }
   });
 
-  /* 给测试和调试留的口子：state 只读，press 用来模拟按键 */
+  /* ---------------------------------------------------------
+     14. 尺寸与启动
+     --------------------------------------------------------- */
+  function fit() {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(320, Math.round(rect.width || VIEW_W));
+    const h = Math.round((w * VIEW_H) / VIEW_W);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(canvas.width / VIEW_W, 0, 0, canvas.width / VIEW_W, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    if (world.ground) bakeGround();
+  }
+
+  function restart() {
+    player.lives = 3;
+    player.coins = 0;
+    player.dead = false;
+    flags.clear = false;
+    if (sound.bgm) sound.bgm.volume = 0.28;
+    flags.clearAt = 0;
+    flags.checkpoint = false;
+    world.coins.forEach(function (c) { c.got = false; });
+    world.blocks.forEach(function (b) {
+      if (b.kind === "?" || b.kind === "$") { b.used = false; b.content = -1; }
+      if (b.kind === "b") { b.dead = false; b.used = false; setSolid(b.col, b.row, 1); }
+    });
+    world.enemies.forEach(function (e) {
+      e.alive = true;
+      e.dying = 0;
+      if (e.col !== undefined) e.x = e.col * TILE + 2;
+    });
+    resetPlayer(false);
+    say("重新开始");
+  }
+
+  window.addEventListener("keydown", function (event) {
+    if (event.code === "KeyR" && (player.dead || flags.clear)) {
+      event.preventDefault();
+      restart();
+    }
+  });
+
+  window.addEventListener("resize", fit);
+
+  function boot() {
+    buildWorld();
+    Promise.all([
+      loadImage("images/arcade/tiles.png"),
+      loadImage("images/arcade/chars.png")
+    ]).then(function (imgs) {
+      atlas.tiles = imgs[0];
+      atlas.chars = imgs[1];
+      if (!atlas.tiles || !atlas.chars) {
+        scene.failed = true;
+        stage.classList.add("arcade--failed");
+        say("图集没加载出来，下面是文字版内容");
+        if (statusEl) statusEl.textContent = "图集没加载出来";
+        return;
+      }
+      scene.ready = true;
+      if (statusEl) statusEl.textContent = "";
+      const loading = document.querySelector("[data-arcade-loading]");
+      if (loading) loading.remove();
+      bakeGround();
+      fit();
+      resetPlayer(false);
+      raf = window.requestAnimationFrame(frame);
+    });
+  }
+
+  /* ---------------------------------------------------------
+     15. 调试口（测试与排错用，不对外承诺）
+     --------------------------------------------------------- */
   window.HNYZ_ARCADE = {
-    press(name, on) { setKey(name, !!on); },
-    /* 测试用：直接把人放到某一格上方，省得为了走到某处写一堆跳跃脚本 */
-    place(col, row) {
-      player.x = col * TILE;
-      player.y = (row === undefined ? GROUND_ROW : row) * TILE - player.h;
+    press: function (name, on) { setKey(name, !!on); },
+    tick: function (dt) {
+      stepParticles(dt);
+      step(dt);
+    },
+    /* 调试口：把脚底放在第 row 行的顶面，水平中心对准 col 这一列
+       place(44.5, 13) → 站在水管顶上；place(6, 15) → 站在地面上 */
+    place: function (col, row) {
+      const r = row === undefined ? GROUND_ROW : row;
+      player.x = Math.round(col * TILE + (TILE - player.w) / 2);
+      player.y = r * TILE - player.h;
       player.vx = 0;
       player.vy = 0;
-      player.onGround = true;
-      player.dead = false;
-      camera.x = 0;
+      player.onGround = false;
+      camera.x = Math.max(0, Math.min(LEVEL.cols * TILE - VIEW_W, player.x - VIEW_W * 0.42));
     },
-    tick(dt) { step(dt); drawBackground(); drawWorld(); drawHud(); },
+    closePanel: dismissRoom,
+    restart: restart,
     get state() {
       return {
-        ready,
-        failed,
-        paused,
+        ready: scene.ready,
+        failed: scene.failed,
+        paused: scene.paused,
+        mode: scene.mode,
         lives: player.lives,
         coins: player.coins,
         x: player.x,
         y: player.y,
-        blocks: blocks.length,
-        contents: blocks.filter((b) => b.content >= 0).length,
-        coinsInLevel: coins.length,
-        enemies: enemies.length,
-        pipes: pipes.length
+        onGround: player.onGround,
+        blocks: world.blocks.length,
+        contents: world.blocks.filter(function (b) { return b.kind === "?"; }).length,
+        coinsInLevel: world.coins.length,
+        enemies: world.enemies.length,
+        pipes: world.pipes.map(function (p) { return { col: p.col, room: p.room, solid: isSolid(p.col, p.top) }; })
       };
-    },
-    closePanel
+    }
   };
 
   if (lite2) {
-    /* 极致档不跑 rAF：这一页在极致档本来就被弹回首页，
-       这里只是兜一层，免得有人手动去掉那段脚本后撞上死循环 */
-    paused = true;
+    scene.paused = true;
+    say("极致模式下不跑游戏，下面是文字版内容");
+    const loading = document.querySelector("[data-arcade-loading]");
+    if (loading) loading.remove();
+  } else {
+    boot();
   }
 })();

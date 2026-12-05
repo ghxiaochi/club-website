@@ -14,12 +14,11 @@
 (function () {
   "use strict";
 
-  var V = "?v=20261205n";
+  var V = "?v=20261205o";
 
   var SKINS = {
     term: ["css/skin-term.min.css", "css/term-tui.min.css"],
-    halo: ["css/skin-halo.min.css"],
-    arcade: ["css/skin-arcade.min.css"]
+    halo: ["css/skin-halo.min.css"]
   };
 
   function loadedOf(href) {

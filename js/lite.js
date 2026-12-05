@@ -15,7 +15,7 @@
      画布像素比也降到 1。
 
    极致（data-lite="2"）—— 超低端：十年前的上网本、512MB 内存
-     不是省流量，是省性能：这一档只保留终端主页（index.html +
+     不是省流量，是省性能：这一档只保留终端长页（home.html +
      term 皮肤 + TUI），其余页面一律跳回来，纸带层整块不绘制，
      动效类脚本全部早退。终端里的四个板块仍是完整文字，
      所以「只留主页」不等于「只剩一屏」。图片照常加载 ——
@@ -76,15 +76,14 @@
     return tier() === 2;
   }
 
-  /* 极致只认首页：根路径或 index.html */
+  /* 极致只认终端长页：home.html。index.html 是游戏，这一档跑不动 */
   function onHome() {
-    var p = location.pathname;
-    return /\/$/.test(p) || /index\.html?$/i.test(p);
+    return /home\.html?$/i.test(location.pathname);
   }
 
   function guard() {
     if (!ultra() || onHome()) return false;
-    location.replace("index.html");
+    location.replace("home.html");
     return true;
   }
 
@@ -248,7 +247,7 @@
     if (!onHome()) {
       /* 先落档位再跳：新页面的 <head> 预置会直接按极致渲染 */
       set(2);
-      location.href = "index.html";
+      location.href = "home.html";
       return;
     }
 

@@ -56,7 +56,7 @@
   var VER = (function () {
     var src = document.currentScript && document.currentScript.src;
     var hit = src && /[?&]v=([^&]+)/.exec(src);
-    return "?v=" + (hit ? hit[1] : "20261205n");
+    return "?v=" + (hit ? hit[1] : "20261205o");
   })();
 
   var mq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
@@ -1040,8 +1040,8 @@
     return tile("2.1", "回首页", 6, "cd ~", function () {
       return L('<span class="t-dim">$</span> cd ~') +
         '<div class="tty-cta">' +
-        '<a class="tty-btn" href="index.html">首页</a>' +
-        '<a class="tty-btn tty-btn--ghost" href="index.html#join">加入我们</a>' +
+        '<a class="tty-btn" href="home.html">首页</a>' +
+        '<a class="tty-btn tty-btn--ghost" href="home.html#join">加入我们</a>' +
         "</div>" +
         L("终端主页里还能敲 <span class=\"t-cyn\">overview / about / work / join</span> 换板块。", "t-dim");
     }) +
@@ -1050,7 +1050,7 @@
       return '<div class="tty-wall">' +
         '<a class="tty-wall__row" href="gallery.html"><b class="t-cyn">GALLERY/</b><span>图集 · 梗图与日常</span><span class="tty-wall__host t-dim">→</span></a>' +
         '<a class="tty-wall__row" href="member.html"><b class="t-cyn">MEMBER/</b><span>成员主页</span><span class="tty-wall__host t-dim">→</span></a>' +
-        '<a class="tty-wall__row" href="index.html#wall"><b class="t-cyn">WALL/</b><span>首页资源墙</span><span class="tty-wall__host t-dim">→</span></a>' +
+        '<a class="tty-wall__row" href="home.html#wall"><b class="t-cyn">WALL/</b><span>首页资源墙</span><span class="tty-wall__host t-dim">→</span></a>' +
         "</div>" +
         L("命令行也能去：<span class=\"t-cyn\">gallery</span> / <span class=\"t-cyn\">member</span>。", "t-dim");
     });
@@ -1097,8 +1097,8 @@
 
     tile("2.2", "出口", 5, "cd ~", function () {
       return '<div class="tty-cta">' +
-        '<a class="tty-btn" href="index.html">回首页</a>' +
-        '<a class="tty-btn tty-btn--ghost" href="index.html#wall">资源墙</a>' +
+        '<a class="tty-btn" href="home.html">回首页</a>' +
+        '<a class="tty-btn tty-btn--ghost" href="home.html#wall">资源墙</a>' +
         "</div>" +
         L("加图、报错、想投稿，都在 QQ 群里说一声。", "t-dim");
     });
@@ -1143,7 +1143,7 @@
     tile("2.2", "出口", 5, "cd ~", function () {
       return '<div class="tty-cta">' +
         '<a class="tty-btn" href="projects.html">全部项目</a>' +
-        '<a class="tty-btn tty-btn--ghost" href="index.html">回首页</a>' +
+        '<a class="tty-btn tty-btn--ghost" href="home.html">回首页</a>' +
         "</div>" +
         L("成员主页的地址带参数：<span class=\"t-cyn\">member.html?u=用户名</span>，可以直接发给别人。", "t-dim");
     });
