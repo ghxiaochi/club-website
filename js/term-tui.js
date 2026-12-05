@@ -736,7 +736,7 @@
       h.push('<div class="tty-hero" style="--i:' + (lineIdx++) + '">' +
         deepyBox(0, "Deepy 像素鲸鱼，点一下它会动", true) + wordmark() + "</div>");
       h.push('<div class="tty-meta" style="--i:' + (lineIdx++) + '">' +
-        "<span>hnyz-tty <b>6.4.0</b> · 雾蓝主题 · 访客登录</span>" +
+        "<span>hnyz-tty <b>7.0.0</b> · 雾蓝主题 · 访客登录</span>" +
         "<span>~/hnyz · 上次登录 " + date + " · 教学楼机房</span>" +
         "<span>提示：输入 <b>help</b> 看命令，<b>0-3</b> 换板块，<b>[ ]</b> 前后翻</span>" +
         "</div>");
@@ -1341,7 +1341,7 @@
     if (!isOpen) return;
     var d = new Date();
     if (clockEl) clockEl.textContent = pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
-    if (upEl) upEl.textContent = "v6.4.0 · UP " + fmtUptime(Date.now() - openedAt);
+    if (upEl) upEl.textContent = "v7.0.0 · UP " + fmtUptime(Date.now() - openedAt);
   }
 
   /* ---------------------------------------------------------

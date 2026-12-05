@@ -108,9 +108,11 @@
 
 ### 3. 首页的终端工作台（`term`）
 
-`js/term-tui.js` + `css/term-tui.css`。只在首页（存在 `section.hero`）启用，内页保持普通排版。
+`js/term-tui.js` + `css/term-tui.css`。终端风下**首页与内页都用它**，其他四套皮肤完全不受影响——开关在 `js/skins.js` 的 `syncTerm()` 里，只在 `data-style="term"` 时拉起。
 
-- **布局**：左栏四个板块（概览 / 关于 / 作品 / 加入），中区 12 列方块矩阵，右栏当前板块的方块索引，底部命令行与状态条。
+- **按页换板块**：首页是「概览 / 关于 / 作品 / 加入」四块；`projects` / `gallery` / `member` 各有一套三板块，由 `PAGES` 按 `location.pathname` 选；不认识的页面（`dino.html`）`usePage()` 返回 `false`，维持原排版。`BLOCKS` / `GRIDS` 是可变的，原值留在 `INDEX_BLOCKS` / `INDEX_GRIDS`，关掉时复位。
+- **内页不重画内容**：`SLOT_SEL` 把 `.archive-head` / `.project-toolbar` / `#project-groups` / `.gallery-filters` / `.gallery-board` / `#member-hero` / `#member-projects` 这些**本来就在被 `main.js` / `gallery.js` / `member.js` 持续更新**的节点整块搬进方块（`fillSlots()`），关掉时按记录的原位（parent + nextSibling）放回（`returnSlots()`）。好处是数据、筛选、灯箱、骨架屏全都照旧工作，不用写第二套渲染。
+- **布局**：左栏板块（首页四块、内页三块），中区 12 列方块矩阵，右栏当前板块的方块索引，底部命令行与状态条。
 - **方块**：`tile(编号, 标题, 列数, 角标, 内容)`，每块用 `--c` 指定占几列（7+5、5+4+3、8+4、4+4+4），行高 `minmax(min-content, 1fr)`。
 - **切换板块（路径动画）**：`js/term-tui.js` 在 `.tty` 上量**一条**带 7px 圆角的折线，起点就落在**新编号本身**——竖排取标签右缘中点、横排取标签底边中点。线从新标签出发，跨出导航栏、拐进中区标题条、贴着下沿横走，末端向下扎进内容区。**旧编号不参与这条线**：换板块的落点始终是新标签，原先「旧标签 → 新标签」那一段已经删掉，不再从旧地方起步绕过来。整条路径一条 ease 曲线走完（`len * (1 - (1-t)³)`）；「新内容什么时候换」由反解 `easeInv(lenNav / len)` 得出，夹在 60–190ms —— 线跨出导航栏的那一刻，矩阵与标题才开始换，「选中」和「换页」分成先后两拍。三层叠画：7px 淡光晕、1.5px 主线、3px 彗尾；8px 方块光标用 `getPointAtLength` 沿路径跑，到终点炸开一个 16px 方框。时长按总长算（320–540ms），`stroke-dashoffset` 由 rAF 逐帧推进而不是 CSS transition。旧矩阵 0.14s 淡出，新方块按 12–14ms 错峰从下方浮起。手机横排标签条时同样从新标签往下走，内容区支持左右滑翻板块。`prefers-reduced-motion` 与轻量模式直接切，不画线。
 - **命令行**：`overview` / `about` / `work` / `join`、`0-3`、`[` `]`、`h` `l`、方向键；别名 `main` `build` `git` `man` `sched` `faq` `msg` `ssh`；还有 `ls` `whoami` `clear` `help`。
@@ -302,7 +304,7 @@ window.HNYZ_MEMBER_EMBEDS = {
 
 ### 11. 性能
 
-- **脚本按需**：`dino.js` 进视口才加载；`matrix.js` 切到黑客风才加载；`term-tui.js` 只在首页；内页不加载终端工作台。
+- **脚本按需**：`dino.js` 进视口才加载；`matrix.js` 切到黑客风才加载；`term-tui.js` 只在需要它的页面（首页 + 三个内页）；装饰脚本（pet / avatar-pet / click-fx / ink-slot / cursor-trail）等 `load` 之后空闲才注入，召唤按钮按下时提前放行。
 - **样式按需**：皮肤 CSS 由 `skin-boot.js` 管理，当前皮肤同步、其余空闲预取。
 - **图片**：图集视口懒加载 + 固定宽高；项目封面与成员头像 `loading="lazy"`；图片统一 WebP。
 - **动画**：只动 `transform` / `opacity`；滚动监听合并到 `requestAnimationFrame`；`prefers-reduced-motion` 关闭非必要动效。
