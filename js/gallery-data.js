@@ -259,5 +259,29 @@ window.HNYZ_GALLERY = [
     tag: "梗图",
     w: 1600,
     h: 1158
+  },
+  {
+    src: "images/gallery/meme-32.webp",
+    thumb: "images/gallery/thumb/meme-32.webp",
+    title: "毛笔 sudo rm -rf",
+    tag: "梗图",
+    w: 320,
+    h: 724
+  },
+  {
+    src: "images/gallery/meme-33.webp",
+    thumb: "images/gallery/thumb/meme-33.webp",
+    title: "Firefox 安全漏洞",
+    tag: "梗图",
+    w: 576,
+    h: 364
+  },
+  {
+    src: "images/gallery/meme-34.webp",
+    thumb: "images/gallery/thumb/meme-34.webp",
+    title: "25 年前的软件",
+    tag: "梗图",
+    w: 720,
+    h: 1600
   }
 ];
