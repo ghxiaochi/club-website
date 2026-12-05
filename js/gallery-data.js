@@ -219,5 +219,45 @@ window.HNYZ_GALLERY = [
     tag: "梗图",
     w: 900,
     h: 508
+  },
+  {
+    src: "images/gallery/meme-27.webp",
+    thumb: "images/gallery/thumb/meme-27.webp",
+    title: "全是首字母",
+    tag: "梗图",
+    w: 720,
+    h: 1600
+  },
+  {
+    src: "images/gallery/meme-28.webp",
+    thumb: "images/gallery/thumb/meme-28.webp",
+    title: "大模型女团",
+    tag: "梗图",
+    w: 665,
+    h: 441
+  },
+  {
+    src: "images/gallery/meme-29.webp",
+    thumb: "images/gallery/thumb/meme-29.webp",
+    title: "父爱缺失的两种长大",
+    tag: "梗图",
+    w: 720,
+    h: 1600
+  },
+  {
+    src: "images/gallery/meme-30.webp",
+    thumb: "images/gallery/thumb/meme-30.webp",
+    title: "全科知识点",
+    tag: "梗图",
+    w: 890,
+    h: 1600
+  },
+  {
+    src: "images/gallery/meme-31.webp",
+    thumb: "images/gallery/thumb/meme-31.webp",
+    title: "Linux 入侵 Windows",
+    tag: "梗图",
+    w: 1600,
+    h: 1158
   }
 ];
