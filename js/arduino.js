@@ -39,6 +39,7 @@
       tab: "blink",
       title: "闪灯",
       parts: ["led13"],
+      wire: [] /* 板载 LED，不用接线 */,
       note: "13 号引脚上有一颗 LED。HIGH 亮、LOW 灭，中间用 delay() 等一会儿。",
       code: [
         "/* 点亮第一颗 LED",
@@ -62,6 +63,7 @@
       tab: "fade",
       title: "呼吸灯",
       parts: ["led9"],
+      wire: [["D:9", "T:led9:a"], ["D:GND1", "T:led9:b"]],
       note: "9 号引脚旁边有个 ~ 号，表示它能输出 PWM。不是开和关，而是 0~255 的亮度。",
       code: [
         "/* 呼吸灯：用 PWM 让亮度慢慢变",
@@ -90,11 +92,12 @@
       tab: "button",
       title: "按键",
       parts: ["led13", "btn2"],
-      note: "2 号引脚接按键。INPUT_PULLUP 让没按的时候读到 HIGH，按下变 LOW。这张演示里按键每 1.2 秒自动按一下。",
+      wire: [["D:2", "T:btn2:a"], ["D:GND1", "T:btn2:b"]],
+      note: "2 号引脚接按键。INPUT_PULLUP 让没按的时候读到 HIGH，按下变 LOW。接好线以后，用手按住板子上那颗按键试试。",
       code: [
         "/* 按键点灯",
         "   INPUT_PULLUP：没按读到 HIGH，按下读到 LOW",
-        "   （演示里每 1.2 秒自动按一下） */",
+        "   （接好线以后按住板子上的按键） */",
         "int btn = 2;",
         "int led = 13;",
         "int state = 0;",
@@ -120,6 +123,7 @@
       tab: "buzzer",
       title: "蜂鸣器",
       parts: ["buzzer8"],
+      wire: [["D:8", "T:buzzer8:a"], ["D:GND1", "T:buzzer8:b"]],
       note: "8 号引脚接蜂鸣器。tone() 给一个频率（Hz）它就响，noTone() 停。右边那个喇叭按钮打开才能听见。",
       code: [
         "/* 蜂鸣器：8 号引脚",
@@ -149,6 +153,7 @@
       tab: "servo",
       title: "舵机",
       parts: ["servo7"],
+      wire: [["D:7", "T:servo7:a"], ["D:GND1", "T:servo7:b"]],
       note: "7 号引脚接舵机。servoWrite() 给 0~180 的角度，它就转到那个位置。",
       code: [
         "/* 舵机扫角：7 号引脚",
@@ -190,20 +195,30 @@
   }
 
   /* ---------------------------------------------------------
-     4. 播放：把事件表按时间摊到动画帧上
+     4. 板子：按虚拟时间实时跑 loop()，事件到了才动
+     ---------------------------------------------------------
+     以前是先把整段程序跑成一张事件表再放动画 —— 那样能看，
+     但它不是「仿真」：按键永远按不动，接线也影响不了任何东西。
+     现在改成一边跑一边放：loop() 跑一遍拿到这段时间里干了什么，
+     按虚拟时间排进队列，帧循环把到点的事件应用到元件上。
+     这样外面的输入（按下按键）才有机会被下一次 loop() 读到。
      --------------------------------------------------------- */
   function Player(svg, opts) {
     this.svg = svg;
     this.opt = opts || {};
     this.els = {};
-    this.state = { leds: {}, tone: 0, servo: 0, pressed: false };
-    this.events = [];
-    this.duration = 1;
-    this.cursor = 0;
-    this.lastT = -1;
+    this.state = { leds: {}, tone: 0, servo: 90, pressed: false };
+    this.wiring = {};
+    this.queue = [];
+    this.vclock = 0;
+    this.lastFrame = 0;
     this.raf = 0;
-    this.startAt = 0;
-    this.playing = false;
+    this.running = false;
+    this.dirty = true;
+    this.stepsThisFrame = 0;
+    this.interp = null;
+    this.onSerial = this.opt.onSerial || function () {};
+    this.onEnd = this.opt.onEnd || function () {};
     this.audio = null;
   }
 
@@ -212,12 +227,10 @@
     return this.els[key];
   };
 
-  Player.prototype.load = function (result) {
-    this.events = result.events;
-    this.duration = result.duration;
-    this.cursor = 0;
-    this.lastT = -1;
-    this.resetHardware();
+  /* 接线变了就重算「哪根线接的是哪个脚」，元件亮不亮看这里 */
+  Player.prototype.setWiring = function (wiring) {
+    this.wiring = wiring || {};
+    this.dirty = true;
   };
 
   Player.prototype.resetHardware = function () {
@@ -225,49 +238,68 @@
     this.state.tone = 0;
     this.state.servo = 90;
     this.state.pressed = false;
+    this.queue = [];
+    this.vclock = 0;
+    this.dirty = true;
   };
 
+  /* 事件按引脚落到元件上。没接过线的元件不会动 —— 跟真板子一样 */
   Player.prototype.apply = function (ev) {
     var st = this.state;
-    if (ev.kind === "digital") st.leds[ev.pin] = ev.v;
-    else if (ev.kind === "pwm") st.leds[ev.pin] = ev.v;
-    else if (ev.kind === "tone") st.tone = ev.v;
-    else if (ev.kind === "servo") st.servo = ev.v;
-    else if (ev.kind === "press") st.pressed = !!ev.v;
+    if (ev.kind === "digital" || ev.kind === "pwm") {
+      st.leds[ev.pin] = ev.v;
+      this.dirty = true;
+    } else if (ev.kind === "tone") {
+      if (this.wiring.buzzer8 === String(ev.pin)) {
+        st.tone = ev.v;
+        this.dirty = true;
+      }
+    } else if (ev.kind === "servo") {
+      if (this.wiring.servo7 === String(ev.pin)) {
+        st.servo = ev.v;
+        this.dirty = true;
+      }
+    }
   };
 
   Player.prototype.paint = function () {
     var st = this.state;
-    var leds = this.svg.querySelectorAll('[data-led]');
+    var wiring = this.wiring;
+    var leds = this.svg.querySelectorAll("[data-led]");
     var i;
     for (i = 0; i < leds.length; i += 1) {
       var pin = leds[i].getAttribute("data-led");
-      var level = st.leds[pin] || 0;
-      var wrap = leds[i];
+      var level = 0;
+      /* 13 号那颗焊在板子上；其余的要真的接到那个脚才认 */
+      if (pin === "13" || wiring.led9 === pin) level = st.leds[pin] || 0;
       var alpha = 0.12 + level * 0.88;
-      wrap.style.opacity = alpha.toFixed(3);
-      var glow = wrap.querySelector(".led-glow");
+      leds[i].style.opacity = alpha.toFixed(3);
+      var glow = leds[i].querySelector(".led-glow");
       if (glow) glow.style.opacity = (level * 0.9).toFixed(3);
     }
+
     var servo = this.svg.querySelector("[data-part-servo]");
-    if (servo) servo.setAttribute("transform", "rotate(" + (this.state.servo - 90) + " 0 0)");
+    if (servo) {
+      var angle = wiring.servo7 ? st.servo : 90;
+      servo.setAttribute("transform", "rotate(" + (angle - 90) + " 0 0)");
+    }
 
     var buz = this.svg.querySelector("[data-buzzer-wave]");
     if (buz) {
-      var on = this.state.tone > 0;
+      var on = st.tone > 0 && !!wiring.buzzer8;
       buz.style.opacity = on ? "1" : "0";
-      if (on) buz.style.animationDuration = Math.max(0.18, Math.min(1.2, 900 / this.state.tone)) + "s";
+      if (on) buz.style.animationDuration = Math.max(0.18, Math.min(1.2, 900 / st.tone)) + "s";
     }
     var btn = this.svg.querySelector("[data-btn-cap]");
-    if (btn) btn.setAttribute("data-pressed", this.state.pressed ? "1" : "0");
+    if (btn) btn.setAttribute("data-pressed", st.pressed ? "1" : "0");
 
     /* 声音：只有用户自己点开喇叭才响 */
-    if (this.opt.audioOn && this.state.tone > 0) this.startTone(this.state.tone);
+    if (this.opt.audioOn && st.tone > 0 && wiring.buzzer8) this.startTone(st.tone);
     else this.stopTone();
   };
 
   Player.prototype.startTone = function (freq) {
-    if (this.state.tone === this.toneFreq && this.audio) return;
+    if (this.toneFreq === freq && this.osc) return;
     this.toneFreq = freq;
     this.stopTone();
     try {
@@ -294,47 +326,86 @@
   Player.prototype.stopTone = function () {
     this.toneFreq = 0;
     if (this.osc) {
-      try {
-        this.osc.stop();
-      } catch (err) { /* 已经停了 */ }
+      try { this.osc.stop(); } catch (err) { /* 已经停了 */ }
       this.osc = null;
     }
   };
 
-  Player.prototype.play = function () {
-    if (this.playing) return;
-    this.playing = true;
-    this.startAt = (window.performance && performance.now ? performance.now() : Date.now());
-    this.cursor = 0;
-    this.lastT = -1;
-    this.resetHardware();
-    this.paint();
-    var self = this;
-    function frame(now) {
-      if (!self.playing) return;
-      var elapsed = now - self.startAt;
-      var t = elapsed % self.duration;
-      if (t < self.lastT) {
-        self.cursor = 0;
-        self.resetHardware();
-      }
-      while (self.cursor < self.events.length && self.events[self.cursor].t <= t) {
-        self.apply(self.events[self.cursor]);
-        self.cursor += 1;
-      }
-      self.lastT = t;
-      self.paint();
-      self.raf = window.requestAnimationFrame(frame);
+  /* 跑一遍 loop()，把这段里发生的事排进队列 */
+  Player.prototype.step = function () {
+    var res;
+    try {
+      res = this.interp.stepLoop();
+    } catch (err) {
+      this.stop();
+      this.onEnd("运行出错：" + err.message, "error");
+      return false;
     }
-    this.raf = window.requestAnimationFrame(frame);
+    if (res.serial && res.serial.length) this.onSerial(res.serial);
+    var base = this.vclock;
+    var i;
+    for (i = 0; i < res.events.length; i += 1) {
+      this.queue.push({ at: base + res.events[i].t, ev: res.events[i] });
+    }
+    if (res.stopped) {
+      this.stop();
+      this.onEnd("已停止", "");
+      return false;
+    }
+    return true;
+  };
+
+  Player.prototype.loop = function (now) {
+    if (!this.running) return;
+    var dt = this.lastFrame ? now - this.lastFrame : 16;
+    this.lastFrame = now;
+    if (dt < 0) dt = 0;
+    if (dt > 120) dt = 120;          /* 切回标签页时别一口气补几十秒 */
+    this.vclock += dt;
+    this.stepsThisFrame = 0;
+
+    var guard = 0;
+    while (guard < 400) {
+      guard += 1;
+      if (this.queue.length && this.queue[0].at <= this.vclock) {
+        this.apply(this.queue.shift().ev);
+        continue;
+      }
+      if (this.queue.length) break;
+      /* 队列空了，补下一遍 loop()。没 delay 的程序要限流，
+         否则一帧能跑好几千遍，页面直接卡死 */
+      if (this.stepsThisFrame >= 4) break;
+      this.stepsThisFrame += 1;
+      if (!this.step()) return;
+    }
+
+    if (this.dirty) {
+      this.paint();
+      this.dirty = false;
+    }
+    this.raf = window.requestAnimationFrame(this.boundLoop);
+  };
+
+  Player.prototype.start = function (interp) {
+    this.interp = interp;
+    this.running = true;
+    this.lastFrame = 0;
+    this.resetHardware();
+    this.boundLoop = this.boundLoop || this.loop.bind(this);
+    if (this.raf) window.cancelAnimationFrame(this.raf);
+    this.raf = window.requestAnimationFrame(this.boundLoop);
   };
 
   Player.prototype.stop = function () {
-    this.playing = false;
+    this.running = false;
     if (this.raf) window.cancelAnimationFrame(this.raf);
     this.raf = 0;
+    this.queue = [];
     this.stopTone();
-    this.resetHardware();
+    this.state.tone = 0;
+    this.state.leds = {};
+    this.state.servo = 90;
+    this.dirty = true;
     this.paint();
   };
 
@@ -355,9 +426,85 @@
 
   if (!codeArea || !svg) return;
 
-  var player = new Player(svg, { audioOn: false });
+  var board = null;
+  var player = new Player(svg, {
+    audioOn: false,
+    onSerial: function (lines) {
+      if (!serialEl) return;
+      var text = serialEl.textContent;
+      if (!text || text === "（这个程序没有往串口写东西）") text = "";
+      serialEl.textContent = text + lines.join("\n") + "\n";
+      serialEl.scrollTop = serialEl.scrollHeight;
+    },
+    onEnd: function (text, cls) { setStatus(text, cls); }
+  });
   var current = 0;
   var soundOn = false;
+
+  /* ---------------------------------------------------------
+     接线板：点两个焊盘连一根线，连对了元件才动
+     --------------------------------------------------------- */
+  var wireHint = root.querySelector("[data-wire-hint]");
+  var autoBtn = root.querySelector("[data-wire-auto]");
+  var clearBtn = root.querySelector("[data-wire-clear]");
+
+  if (window.HNYZ_BOARD && svg.querySelector("[data-pad-layer]")) {
+    board = new window.HNYZ_BOARD.Board(svg, {
+      hint: wireHint,
+      onChange: function (b) {
+        player.setWiring(b.wiring());
+        player.paint();
+      }
+    });
+  }
+
+  /* 手动按下按键：这是「元件可操作」的关键一步 ——
+     以前按钮自己按自己，现在只有指针压下去才会变 LOW */
+  var btnCap = svg.querySelector("[data-btn-cap]");
+  if (btnCap) {
+    btnCap.style.cursor = "pointer";
+    btnCap.style.touchAction = "manipulation";
+    var setBtn = function (down) {
+      if (!player.interp) return;
+      /* 只有接好线、且真的接到了 2 号脚，按键才有意义 */
+      if (player.wiring.btn2 !== "2") return;
+      player.interp.digitalIn["2"] = down ? 0 : 1;
+      player.state.pressed = down;
+      player.dirty = true;
+    };
+    btnCap.addEventListener("pointerdown", function (event) {
+      event.preventDefault();
+      setBtn(true);
+    });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function (type) {
+      btnCap.addEventListener(type, function () { setBtn(false); });
+    });
+    btnCap.addEventListener("keydown", function (event) {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        setBtn(true);
+      }
+    });
+    btnCap.addEventListener("keyup", function (event) {
+      if (event.key === "Enter" || event.key === " ") setBtn(false);
+    });
+    btnCap.setAttribute("tabindex", "0");
+    btnCap.setAttribute("role", "button");
+    btnCap.setAttribute("aria-label", "按下这颗按键");
+  }
+
+  if (autoBtn) {
+    autoBtn.addEventListener("click", function () {
+      if (!board) return;
+      board.set(SKETCHES[current].wire || []);
+    });
+  }
+  if (clearBtn) {
+    clearBtn.addEventListener("click", function () {
+      if (!board) return;
+      board.clear();
+    });
+  }
 
   /* 切到某个示例：换代码、换说明、点亮对应的元件 */
   function select(index, keepCode) {
@@ -384,6 +531,7 @@
         btns[i].setAttribute("tabindex", sel ? "0" : "-1");
       }
     }
+    if (board) board.set(sketch.wire || []);
     setStatus("待运行", "");
     if (serialEl) serialEl.textContent = "";
   }
@@ -403,22 +551,21 @@
       setStatus("语法错误：" + err.message, "error");
       return;
     }
-    var result;
+    player.stop();
+    var interp = new Interpreter({ serialMax: 200 });
+    /* 先把外面已经按下的按键电平喂进去，否则第一遍 loop() 读到的是默认值 */
+    if (player.wiring.btn2 === "2" && btnCap && btnCap.getAttribute("data-pressed") === "1") {
+      interp.digitalIn["2"] = 0;
+    }
     try {
-      var interp = new Interpreter({ serialMax: 80 });
-      result = interp.run(ast);
+      if (!interp.beginRun(ast)) throw new Error("没找到 loop()");
     } catch (err) {
       setStatus("运行出错：" + err.message, "error");
       return;
     }
-    player.load(result);
-    player.play();
+    if (serialEl) serialEl.textContent = "（串口还没输出）";
     setStatus("运行中", "run");
-    if (serialEl) {
-      serialEl.textContent = result.serial.length
-        ? result.serial.join("\n")
-        : "（这个程序没有往串口写东西）";
-    }
+    player.start(interp);
   }
 
   function stop() {

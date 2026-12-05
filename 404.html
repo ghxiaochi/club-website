@@ -424,6 +424,37 @@
       var nodes = document.querySelectorAll("[data-path]");
       for (var i = 0; i < nodes.length; i += 1) nodes[i].textContent = path;
 
+      /* 有几条路径是故意留着的：输错了也该有东西可看。
+         这不是路由，只是查表 —— 一个纯静态站能做的就这么多。
+         别把这些写进文档，写进去它们就只是几个普通的 404。 */
+      var hidden = {
+        "/sandwich": "这里没有三明治。倒是有个猜数字的游戏。",
+        "/zaco": "猜数字不在这层目录：往上退一级，找 zaco.html。",
+        "/flag": "flag{你找到的是一段 if 判断，不是一个漏洞。}",
+        "/admin": "管理员？这个站连后端都没有，管谁呢。",
+        "/.env": "没有 .env。所有的秘密都在 GitHub 上，公开的。",
+        "/secret": "写在 404 页里的东西，本来也算不上秘密。",
+        "/up": "往上？这已经是根了。"
+      };
+
+      var say = hidden[path.toLowerCase()];
+      if (say) {
+        var row = document.createElement("p");
+        row.className = "row";
+        var prompt = document.createElement("span");
+        prompt.className = "prompt";
+        prompt.textContent = "$";
+        var tip = document.createElement("span");
+        tip.className = "dim";
+        tip.textContent = say;
+        row.appendChild(prompt);
+        row.appendChild(document.createTextNode(" "));
+        row.appendChild(tip);
+
+        var note = document.querySelector(".code-note");
+        if (note && note.parentNode) note.parentNode.insertBefore(row, note.nextSibling);
+      }
+
       /* 回车回首页：终端页面的默认动作 */
       document.addEventListener("keydown", function (event) {
         if (event.key === "Enter" && !event.metaKey && !event.ctrlKey) {

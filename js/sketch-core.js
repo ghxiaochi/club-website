@@ -250,6 +250,13 @@
         if (x.v === "false") return { t: "num", v: 0 };
         if (x.v === "HIGH") return { t: "num", v: 1 };
         if (x.v === "LOW") return { t: "num", v: 0 };
+        /* pinMode 的第二个参数在真板子上是 0/1/2 三个宏。
+           这里保留字符串本身 —— digitalRead 要靠它分辨「上拉输入」，
+           落成数字以后就再也分不出来了。 */
+        if (x.v === "INPUT") return { t: "str", v: "INPUT" };
+        if (x.v === "OUTPUT") return { t: "str", v: "OUTPUT" };
+        if (x.v === "INPUT_PULLUP") return { t: "str", v: "INPUT_PULLUP" };
+        if (x.v === "INPUT_PULLDOWN") return { t: "str", v: "INPUT_PULLDOWN" };
         return { t: "id", name: x.v };
       }
       if (x.k === "punc" && x.v === "(") {
@@ -440,6 +447,11 @@
     this.pinModes = Object.create(null);
     this.toneOn = null;
     this.pressed = false;
+    /* 外面来的电平：宿主（那个板子界面）在用户按下按键、拧电位器时写这里。
+       有值就以这里为准，没值就按 pinMode 推一个默认值。
+       有了它，digitalRead() 才是「真的在读」，而不是自己按自己。 */
+    this.digitalIn = Object.create(null);
+    this.analogIn = Object.create(null);
     /* 串口输入：猜数字那类要等键盘的示例把按键塞进 input，
        解释器用 cursor 往下吃；吃空了一次就返回 -1，程序自己会再等 */
     this.input = o.input || null;
@@ -495,6 +507,80 @@
       self.events.push({ t: this.time, pin: -1, kind: "end", v: 0 });
     }
     return { events: this.events, serial: this.serial, duration: Math.max(1, this.time) };
+  };
+
+  /* 读一个数字脚。外面设了电平就用外面的；
+     没设就看 pinMode —— 上拉输入没接地时读到 HIGH，其余读到 LOW。 */
+  Interpreter.prototype.readDigital = function (pin) {
+    var key = String(pin);
+    var v;
+    if (Object.prototype.hasOwnProperty.call(this.digitalIn, key)) {
+      v = this.digitalIn[key] ? 1 : 0;
+    } else {
+      v = this.pinModes[key] === "INPUT_PULLUP" ? 1 : 0;
+    }
+    this.pressed = v === 0;
+    return v;
+  };
+
+  /* 读一个模拟脚：0~1023。外面没接东西就是 0 */
+  Interpreter.prototype.readAnalog = function (pin) {
+    var key = String(pin);
+    var raw = this.analogIn[key];
+    if (typeof raw !== "number") return 0;
+    return Math.max(0, Math.min(1023, Math.round(raw)));
+  };
+
+  /* 实时模式：beginRun() 只跑全局与 setup()，之后由宿主按自己的节奏
+     调 stepLoop()，一次跑一遍 loop() 并把这段时间里发生的事交回去。
+     按键、电位器这类「外面动一下」的输入，只有这样才有意义。 */
+  Interpreter.prototype.beginRun = function (ast) {
+    var i;
+    for (i = 0; i < ast.items.length; i += 1) {
+      var item = ast.items[i];
+      if (item.t === "func") this.funcs[item.name] = item;
+      else this.exec(item, [this.vars]);
+    }
+    if (this.funcs.setup) this.callFunc(this.funcs.setup, []);
+    this.flushSerial();
+    this.time = 0;
+    this.steps = 0;
+    this.cursor = 0;
+    this.park = null;
+    this.events = [];
+    return !!this.funcs.loop;
+  };
+
+  /* 跑一遍 loop()。返回这一遍花了多少虚拟毫秒、期间对引脚做了什么、
+     以及这期间新写出来的串口行（宿主拿走，内部清空）。 */
+  Interpreter.prototype.stepLoop = function () {
+    this.time = 0;
+    this.steps = 0;
+    this.idle = false;
+    this.events = [];
+    var stopped = false;
+    var waiting = false;
+    var park = this.park;
+    this.park = null;
+    try {
+      if (park) this.exec(park.node, park.chain);
+      else this.callFunc(this.funcs.loop, []);
+    } catch (err) {
+      if (err === STOP) stopped = true;
+      else if (err === WAIT) waiting = true;
+      else throw err;
+    }
+    var events = this.events;
+    var serial = this.serial;
+    this.events = [];
+    this.serial = [];
+    return {
+      events: events,
+      serial: serial,
+      duration: Math.max(1, this.time),
+      stopped: stopped,
+      waiting: waiting
+    };
   };
 
   /* 把半行输出收尾。run() 与 cycle() 都要用 */
@@ -847,12 +933,9 @@
       case "delayMicroseconds":
         return 0;
       case "digitalRead":
-        /* 演示用的按键：每 1.2 秒自动按一下 */
-        this.pressed = (this.time % 1200) > 600;
-        if (this.pressed) this.note(args[0], "press", 1);
-        return this.pressed ? 0 : 1;
+        return this.readDigital(args[0]);
       case "analogRead":
-        return 0;
+        return this.readAnalog(args[0]);
       case "millis":
         return this.time;
       case "tone":

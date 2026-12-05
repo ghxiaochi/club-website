@@ -565,6 +565,11 @@
     console.log("%c把想法，写成代码。", `${style}color:#0369a1;font-size:12px;`);
     console.log("%c想加入？QQ 群 1098931492，备注「班级 + 姓名」。", `${style}color:#526b89;font-size:12px;`);
     console.log("%c顺便说一句：按 ↑↑↓↓←→←→BA 有惊喜。", `${style}color:#7c3aed;font-size:12px;`);
+    /* 这条是给愿意翻终端的人留的。别把它写进任何文档。 */
+    console.log(
+      "%c（help 里没列全。有些命令在等你自己想出来。）",
+      `${style}color:#94a3b8;font-size:11px;`
+    );
   }
 
   function initVisitCounter() {
@@ -586,6 +591,51 @@
     note.textContent =
       visits === 1 ? "// 第一次来，欢迎。" : `// 这是你第 ${visits} 次打开这里。`;
     meta.appendChild(note);
+  }
+
+  /* =======================================================
+     九之前、悬停才显的那一行
+     ======================================================= */
+  /* 页脚那句标语人人都会看一眼，但没人会停在那儿。
+     停住 2.4 秒，它换一句话；移开就换回来。
+     用 pointerenter/pointerleave 而不是 mouseover，
+     免得手指划过去也算数 —— 这个彩蛋要靠「停住」。 */
+  function initHoverEgg() {
+    const tagline = document.querySelector(".footer-brand > p");
+    if (!tagline) return;
+
+    const secret = "// 一个没有后端的站，靠的还是有人愿意写。";
+    let timer = 0;
+    /* 每次进来都重新读一遍 —— copy.js 会按皮肤改写这句标语，
+       开局抓的那份到这时候可能已经过期了。 */
+    let original = tagline.textContent;
+
+    function reset() {
+      window.clearTimeout(timer);
+      timer = 0;
+      if (tagline.getAttribute("data-secret") !== "1") return;
+      tagline.textContent = original;
+      tagline.removeAttribute("data-secret");
+    }
+
+    tagline.addEventListener("pointerenter", (event) => {
+      if (event.pointerType === "touch") return;
+      if (tagline.getAttribute("data-secret") !== "1") original = tagline.textContent;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        tagline.textContent = secret;
+        tagline.setAttribute("data-secret", "1");
+      }, 2400);
+    });
+
+    tagline.addEventListener("pointerleave", reset);
+    tagline.addEventListener("blur", reset);
+
+    /* 换皮肤时 copy.js 会重写这句话。它不知道我们插过一句悄悄话，
+       所以这里只把记号摘掉，下次进来时重新抓一份原文。 */
+    document.addEventListener("hnyz:stylechange", () => {
+      tagline.removeAttribute("data-secret");
+    });
   }
 
   /* =======================================================
@@ -619,6 +669,7 @@
     window.setTimeout(initBgIcons, 1200);
   }
   initBrandEgg();
+  initHoverEgg();
   initHackerMode();
   initConsoleSignature();
   initVisitCounter();

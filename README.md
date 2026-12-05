@@ -28,6 +28,9 @@
 | `member.html` | 成员主页，`?u=<GitHub 用户名>` |
 | `gallery.html` | 图集，筛选 + 灯箱 |
 | `dino.html` | 小恐龙天梯榜 |
+| `arduino.html` | 点亮第一颗 LED：浏览器里的假 Arduino，能接线、能按按钮 |
+| `zaco.html` | 猜数字试玩：真跑仓库里那段 `zaco.ino` |
+| `drawfunc.html` | 函数绘图器试玩：显函数 / 极坐标 / 参数方程 |
 | `halo.html` | 「光场」皮肤的独立页面，被 iframe 嵌入 |
 | `404.html` | 任意错误路径的兜底页 |
 
@@ -270,6 +273,30 @@ window.HNYZ_MEMBER_EMBEDS = {
 换仓库或分类：去 [giscus.app](https://giscus.app/zh-CN) 重新生成，替换 `guestbook.js` 顶部的 `data-repo` / `data-category-id`。
 
 ---
+
+### 8.5 三页试玩（`arduino` / `zaco` / `drawfunc`）
+
+这三页共用一个自己写的 C 子集解释器，没有后端、没有编译器、没有 npm 依赖：
+
+- `js/sketch-core.js` 是那台解释器：`tokenize()` → `parse()` → `new Interpreter()`。
+  支持 `setup/loop`、变量与函数、`if/else`、`for/while`、`return/break/continue`，
+  以及 `pinMode/digitalWrite/analogWrite/delay/digitalRead/analogRead/millis/
+  tone/noTone/servoWrite/random/map/constrain` 这些 Arduino 常用函数。
+  它**不**支持指针、结构体、类、模板、数组下标以外的复合类型——写超出范围的
+  语法会抛一句中文报错，页面把它显示在状态栏，不会白屏。
+- `js/breadboard.js` 管接线：37 个焊盘（数字排针、电源排针、两根地轨、四个元件的
+  两端），点两下连一根线，用并查集算连通性。`pinOf()` 要求「一端接信号脚、
+  另一端接地」才算接对——只接一根线，灯不会亮，按钮也读不到。
+- `js/arduino.js` 是那半块板子：把解释器每帧吐出来的事件写进 SVG（LED 亮度、
+  蜂鸣器波纹、舵机角度）。按键**由人按**，代码里 `digitalRead()` 读的是
+  `interp.digitalIn[2]`——不按就是高电平，按下去才变低。
+- `js/zaco.js` 把 `ghxiaochi/zaco-guess-number` 里的 `zaco.ino` 原样嵌进来跑，
+  连 `while(1)` 那个恶搞循环都照旧：机会用完以后每按一次键多一句数落。
+- `js/drawfunc.js` 带一个独立的数学表达式解析器（**不用 `eval`**），支持隐式乘法、
+  `^` 右结合、`sin/cos/ln/log/sqrt/...`，三种模式共用同一套采样与断线处理。
+
+三页都不进 service worker 的预缓存主批次以外的地方，`lite` 极致档下直接隐藏
+（`html[data-lite="2"] .ard{display:none}` 同理）。
 
 ### 9. PWA 与离线
 

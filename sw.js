@@ -34,7 +34,7 @@
    发版时改 VERSION，更老的缓存在 activate 里被清掉。
    ========================================================= */
 
-const VERSION = "20261205k";
+const VERSION = "20261205l";
 const CACHE = `hnyz-v${VERSION}`;
 
 /* 站内根路径：用 "./" 就地解析，
@@ -102,6 +102,7 @@ const CORE = [
   `./js/main.min.js${V}`,
   `./js/arduino.min.js${V}`,
   `./js/sketch-core.min.js${V}`,
+  `./js/breadboard.min.js${V}`,
   `./js/zaco.min.js${V}`,
   `./js/drawfunc.min.js${V}`,
   `./js/repo-sync.min.js${V}`,
@@ -217,7 +218,7 @@ function isCacheName(name) {
   return name.startsWith("hnyz-v");
 }
 
-/* 从缓存名里取版本号：hnyz-v20261205k → 20261205k */
+/* 从缓存名里取版本号：hnyz-v20261205l → 20261205l */
 function versionOf(name) {
   return name.replace(/^hnyz-v/, "");
 }

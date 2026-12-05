@@ -56,7 +56,7 @@
   var VER = (function () {
     var src = document.currentScript && document.currentScript.src;
     var hit = src && /[?&]v=([^&]+)/.exec(src);
-    return "?v=" + (hit ? hit[1] : "20261205k");
+    return "?v=" + (hit ? hit[1] : "20261205l");
   })();
 
   var mq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
@@ -1842,6 +1842,39 @@
     ssh: "join", faq: "join", msg: "join", guestbook: "join"
   };
 
+  /* 「删库」彩蛋：逐行打删除进度，最后揭穿。
+     真删是不存在的 —— 这个站连后端都没有，删哪门子库。 */
+  function rmRf() {
+    var lines = [
+      "rm: 正在删除 / —— 请稍候",
+      "  removing /index.html",
+      "  removing /projects.html",
+      "  removing /gallery.html",
+      "  removing /member.html",
+      "  removing /arduino.html",
+      "  removing /js/term-tui.js",
+      "  removing /css/style.css"
+    ];
+    var i = 0;
+    var timer = window.setInterval(function () {
+      if (i >= lines.length) {
+        window.clearInterval(timer);
+        window.setTimeout(function () {
+          echo("好了，删完了。");
+          window.setTimeout(function () {
+            echo("<span class='t-grn'>骗你的。</span>这是浏览器，文件根本不在你手上。");
+            window.setTimeout(function () {
+              echo("<span class='t-dim'>顺带一句：真想把一个站弄没，不用 rm。把仓库设成私有就够了。</span>");
+            }, 700);
+          }, 800);
+        }, 400);
+        return;
+      }
+      echo("<span class='t-dim'>" + lines[i] + "</span>");
+      i += 1;
+    }, 260);
+  }
+
   function runCommand(raw) {
     /* 按 : 聚焦时个别输入法/合成事件会把冒号留在框里，先剥掉 */
     var c = String(raw || "").trim().replace(/^[:/>]+\s*/, "");
@@ -1918,6 +1951,43 @@
       case "fx":
         echo("→ opening drawfunc.html");
         window.setTimeout(function () { window.location.href = "drawfunc.html"; }, 240);
+        return;
+      /* ---------------------------------------------------
+         没写进 help 的那几个。别在文档里列它们 —— 列出来就不叫彩蛋了。
+         --------------------------------------------------- */
+      case "sudo":
+      case "sudorm-rf/":
+      case "sudorm-rf/*":
+        if (k === "sudo") {
+          echo("guest 不在 sudoers 文件里。此事将被上报。", true);
+          return;
+        }
+        rmRf();
+        return;
+      case "make":
+        echo("make: *** 没有指明目标，也找不到 makefile。停。", true);
+        return;
+      case "sandwich":
+      case "makemesandwich":
+        echo("好的。<br><span class='t-dim'>（你想要一个三明治。你说「做一个三明治」。于是你得到了一个三明治。）</span>");
+        return;
+      case "whale":
+      case "deepy":
+        if (crossWhale(grids[active])) echo("↑ 它游过去了。", "t-dim");
+        else echo("这会儿它不想动（可能是极致档，或者在减少动效）。");
+        return;
+      case "konami":
+        echo("↑↑↓↓←→←→BA —— 在页面上按，不是在终端里按。");
+        return;
+      case "credits":
+        echo("衡南一中编程社 · 2026<br>HTML / CSS / JavaScript，没有构建服务器，没有后端。<br><span class='t-dim'>它只是一堆文件，放在一个会返还文件的服务器上。</span>");
+        return;
+      case "exit":
+      case "logout":
+        echo("退不出去的。这里就是全部了。");
+        return;
+      case "rm":
+        echo("rm: 缺少操作数", true);
         return;
       default:
         echo("tty: command not found: " + esc(k) + "　<span class='t-dim'>(try: help)</span>", true);

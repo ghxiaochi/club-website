@@ -156,6 +156,20 @@ html.tty-on .style-deck__shell {
   color: var(--tty-mut);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  /* 窄屏会把 .tty__sess 藏掉，那时靠这个把时钟和图标顶到右边去 */
+  margin-left: auto;
+}
+
+/* 顶栏右侧那组图标：从站头搬过来的一整块，只负责排齐 */
+.tty__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.tty__actions .header-actions {
+  margin: 0;
 }
 
 /* 原顶栏按钮搬进来之后压成终端味：方角、描边、无光 */

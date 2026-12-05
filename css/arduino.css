@@ -371,6 +371,98 @@
   }
 }
 
+/* ---------- 接线 ---------- */
+/* 焊盘：一个看得见的小圆点 + 一圈看不见的大热区。
+   手指点不中是仿真网站上的老问题，所以热区给到 22px 直径。 */
+.ard-pad__hit {
+  fill: transparent;
+  cursor: crosshair;
+}
+
+.ard-pad__dot {
+  fill: var(--dim);
+  stroke: var(--panel);
+  stroke-width: 1;
+  transition: fill 0.12s ease, r 0.12s ease;
+}
+
+.ard-pad:hover .ard-pad__dot {
+  fill: var(--blue);
+}
+
+.ard-pad.is-pending .ard-pad__dot {
+  fill: var(--blue);
+  r: 5;
+}
+
+.ard-pad:focus-visible .ard-pad__dot {
+  fill: var(--blue);
+  stroke: var(--blue-bright);
+  stroke-width: 2;
+}
+
+.ard-pad:focus {
+  outline: none;
+}
+
+/* 杜邦线：两根弯下去的线头画成一笔带弧的路径 */
+.ard-wire {
+  fill: none;
+  stroke: var(--blue);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.82;
+  pointer-events: none;
+}
+
+.ard__wires,
+.ard__pads {
+  pointer-events: none;
+}
+
+.ard__pads .ard-pad {
+  pointer-events: auto;
+}
+
+/* 接线工具条 */
+.ard__wirebar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+}
+
+.ard__wirehint {
+  flex: 1 1 220px;
+  min-width: 0;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-caption);
+  line-height: 1.6;
+}
+
+.ard__btn--ghost {
+  border-color: var(--border-strong);
+  background: transparent;
+  color: var(--text-soft);
+}
+
+.ard__btn--ghost:hover {
+  border-color: var(--blue);
+  background: rgba(37, 99, 235, 0.07);
+  color: var(--blue-bright);
+}
+
+@media (max-width: 520px) {
+  .ard__wirehint {
+    flex: 1 1 100%;
+  }
+}
+
 /* ---------- 响应式 ---------- */
 @media (max-width: 1020px) {
   .ard__grid {

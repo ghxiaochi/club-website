@@ -2233,6 +2233,12 @@ html[data-theme="dark"] .project-demo {
 }
 
 
+/* 页脚标语被悬停彩蛋改写时的样子：颜色淡一点，像一句注脚 */
+.footer-brand > p[data-secret="1"] {
+  color: var(--dim);
+  letter-spacing: 0.01em;
+}
+
 .footer-meta {
   grid-column: 1 / -1;
   padding-top: 20px;
