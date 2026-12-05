@@ -195,5 +195,29 @@ window.HNYZ_GALLERY = [
     tag: "梗图",
     w: 1080,
     h: 1059
+  },
+  {
+    src: "images/gallery/meme-24.webp",
+    thumb: "images/gallery/thumb/meme-24.webp",
+    title: "这支笔",
+    tag: "梗图",
+    w: 1080,
+    h: 1172
+  },
+  {
+    src: "images/gallery/meme-25.webp",
+    thumb: "images/gallery/thumb/meme-25.webp",
+    title: "三件套",
+    tag: "梗图",
+    w: 1080,
+    h: 428
+  },
+  {
+    src: "images/gallery/meme-26.webp",
+    thumb: "images/gallery/thumb/meme-26.webp",
+    title: "油画里的下午",
+    tag: "梗图",
+    w: 900,
+    h: 508
   }
 ];

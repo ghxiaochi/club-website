@@ -1034,8 +1034,10 @@ html[data-style="term"] .hnyz-avatar__button::before {
   display: none;
 }
 
+/* 桌宠：终端风走热敏纸暖褐色，和蓝白科技的素净浅色拉开距离。
+   灰度先压干净原色，再叠足 sepia，出来是琥珀调而不是灰白。 */
 html[data-style="term"] .hnyz-avatar__img {
-  filter: grayscale(0.82) sepia(0.3) contrast(1.06);
+  filter: grayscale(1) sepia(0.62) saturate(1.18) contrast(1.04) brightness(1.02);
 }
 
 html[data-style="term"] .hnyz-avatar__speech::after,
@@ -1055,7 +1057,7 @@ html[data-style="term"] .hnyz-pet__badge-wrap {
 }
 
 html[data-style="term"] .hnyz-pet__badge {
-  filter: grayscale(0.88) sepia(0.32) contrast(1.05);
+  filter: grayscale(1) sepia(0.55) saturate(1.12) contrast(1.04) brightness(1.02);
 }
 
 /* 成员页横幅：底色不再跟着成员配色走，网格线也换成琥珀 */
