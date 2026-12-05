@@ -544,18 +544,9 @@
      接线板：点两个焊盘连一根线，连对了元件才动
      --------------------------------------------------------- */
   var wireHint = root.querySelector("[data-wire-hint]");
+  var pressCap = null;
   var autoBtn = root.querySelector("[data-wire-auto]");
   var clearBtn = root.querySelector("[data-wire-clear]");
-
-  if (window.HNYZ_BOARD && svg.querySelector("[data-pad-layer]")) {
-    board = new window.HNYZ_BOARD.Board(svg, {
-      hint: wireHint,
-      onChange: function (b) {
-        player.setWiring(b.wiring());
-        player.paint();
-      }
-    });
-  }
 
   /* 手动按下按键：这是「元件可操作」的关键一步 ——
      以前按钮自己按自己，现在只有指针压下去才会变 LOW */
@@ -573,10 +564,17 @@
     };
     btnCap.addEventListener("pointerdown", function (event) {
       event.preventDefault();
+      /* 手指按下去要一直按着才算数：把这次指针接管过来，
+         否则手指稍微划出键帽范围就被判成松手，按了个寂寞。 */
+      try { btnCap.setPointerCapture(event.pointerId); } catch (error) { /* 忽略 */ }
+      btnCap.setAttribute("data-pressed", "1");
       setBtn(true);
     });
-    ["pointerup", "pointercancel", "pointerleave"].forEach(function (type) {
-      btnCap.addEventListener(type, function () { setBtn(false); });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (type) {
+      btnCap.addEventListener(type, function () {
+        btnCap.setAttribute("data-pressed", "0");
+        setBtn(false);
+      });
     });
     btnCap.addEventListener("keydown", function (event) {
       if (event.key === "Enter" || event.key === " ") {
@@ -590,7 +588,30 @@
     btnCap.setAttribute("tabindex", "0");
     btnCap.setAttribute("role", "button");
     btnCap.setAttribute("aria-label", "按下这颗按键");
+    /* 触屏上点哪儿都算「按一下」：面包板那层接收区把落在键帽上的
+       落点转到这里，老实按下去再松开，跟鼠标点一样的效果。 */
+    pressCap = function () {
+      if (btnCap.getAttribute("data-pressed") === "1") return;
+      btnCap.setAttribute("data-tap", "1");
+      setBtn(true);
+      setTimeout(function () {
+        btnCap.setAttribute("data-tap", "0");
+        setBtn(false);
+      }, 140);
+    };
   }
+
+  if (window.HNYZ_BOARD && svg.querySelector("[data-pad-layer]")) {
+    board = new window.HNYZ_BOARD.Board(svg, {
+      hint: wireHint,
+      onCapTap: function () { if (pressCap) pressCap(); },
+      onChange: function (b) {
+        player.setWiring(b.wiring());
+        player.paint();
+      }
+    });
+  }
+
 
   if (autoBtn) {
     autoBtn.addEventListener("click", function () {

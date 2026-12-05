@@ -61,8 +61,8 @@
     /* 元件端子：坐标挨着画出来的元件，接上去线头正好落在上面 */
     { id: "T:led9:a", kind: "term", part: "led9", term: "a", label: "LED 正极", x: 518, y: 140 },
     { id: "T:led9:b", kind: "term", part: "led9", term: "b", label: "LED 负极", x: 536, y: 170 },
-    { id: "T:btn2:a", kind: "term", part: "btn2", term: "a", label: "按钮 1", x: 628, y: 186 },
-    { id: "T:btn2:b", kind: "term", part: "btn2", term: "b", label: "按钮 2", x: 652, y: 208 },
+    { id: "T:btn2:a", kind: "term", part: "btn2", term: "a", label: "按钮 1", x: 610, y: 186 },
+    { id: "T:btn2:b", kind: "term", part: "btn2", term: "b", label: "按钮 2", x: 670, y: 208 },
     { id: "T:buzzer8:a", kind: "term", part: "buzzer8", term: "a", label: "蜂鸣器 +", x: 536, y: 310 },
     { id: "T:buzzer8:b", kind: "term", part: "buzzer8", term: "b", label: "蜂鸣器 −", x: 562, y: 340 },
     { id: "T:servo7:a", kind: "term", part: "servo7", term: "a", label: "舵机 信号", x: 640, y: 320 },
@@ -92,6 +92,7 @@
     this.wires = [];
     this.pending = null;
     this.disabled = false;
+    this.coarse = false;
     this.makePads();
   }
 
@@ -128,19 +129,188 @@
       frag.appendChild(g);
     }
     this.padLayer.appendChild(frag);
+    this.fitHits();
 
-    /* 点焊盘：委托到层上，省得给 36 个点各挂一个监听 */
+    /* 点焊盘：委托到层上，省得给 36 个点各挂一个监听。
+       手指/粗指针时热区是叠着的，按「离落点最近的焊盘」判定，
+       点歪一点也落在你想点的那颗上，不会连到隔壁去。 */
     this.padLayer.addEventListener("click", function (event) {
-      var g = event.target.closest ? event.target.closest("[data-pad]") : null;
-      if (!g || self.disabled) return;
-      self.toggle(g.getAttribute("data-pad"));
+      if (self.disabled) return;
+      var id = null;
+      if (self.coarse && event.clientX) {
+        id = self.nearest(event.clientX, event.clientY, 26);
+      }
+      if (!id) {
+        var g = event.target.closest ? event.target.closest("[data-pad]") : null;
+        if (!g) return;
+        id = g.getAttribute("data-pad");
+      }
+      self.toggle(id);
     });
+    /* 窗口变了、板子被缩放或转屏，热区要跟着重算 */
+    if (!Board.__resizeBound) {
+      Board.__resizeBound = true;
+      var relayout = function () {
+        for (var n = 0; n < Board.__all.length; n += 1) Board.__all[n].fitHits();
+      };
+      if (window.addEventListener) {
+        window.addEventListener("resize", relayout);
+        window.addEventListener("orientationchange", relayout);
+      }
+    }
+    Board.__all.push(this);
+    this.makeCatch();
     this.padLayer.addEventListener("keydown", function (event) {
       if (event.key !== "Enter" && event.key !== " ") return;
       var g = event.target.closest ? event.target.closest("[data-pad]") : null;
       if (!g) return;
       event.preventDefault();
       self.toggle(g.getAttribute("data-pad"));
+    });
+  };
+
+  /* 热区自适应：SVG 是 760 单位宽，被缩到手机屏幕上只剩 350 多个
+     CSS 像素，两个相邻焊盘之间只隔 8~9 个像素 —— 写死的 r=11 到了
+     小屏上几乎点不中，稍微偏一点就点到了隔壁。这里分两种情况：
+
+     · 鼠标（细指针）：焊盘间距够，热区按最近邻的一半给，互不重叠。
+     · 手指（粗指针）：热区按「至少 22 CSS 像素半径」反算回 SVG 单位，
+       必然与邻居重叠 —— 所以点选时改走 nearest() 取最近的那颗，
+       叠着也不会点错。 */
+  Board.prototype.fitHits = function () {
+    if (!this.padLayer) return;
+    var scale = 1;
+    try {
+      var box = this.svg.getBoundingClientRect();
+      if (box && box.width > 0) scale = box.width / 760;
+    } catch (error) { /* 离屏或未布局时按 1 算 */ }
+    if (!(scale > 0)) scale = 1;
+
+    var coarse = false;
+    try {
+      coarse = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+    } catch (error) { coarse = false; }
+    this.coarse = coarse;
+
+    var gs = this.padLayer.querySelectorAll("[data-pad]");
+    for (var j = 0; j < gs.length; j += 1) {
+      var id = gs[j].getAttribute("data-pad");
+      var p = pad(id);
+      if (!p) continue;
+      var near = 1e9;
+      for (var k = 0; k < PADS.length; k += 1) {
+        if (PADS[k].id === id) continue;
+        var dx = PADS[k].x - p.x;
+        var dy = PADS[k].y - p.y;
+        var d = Math.sqrt(dx * dx + dy * dy);
+        if (d < near) near = d;
+      }
+      /* 细指针（鼠标）：热区按最近邻的一半给，互不重叠 ——
+         鼠标本来就点得准，热区只是让「差一两个像素」也能中。 */
+      var r = near * 0.46;
+      if (coarse) {
+        /* 手指：热区放到 26 CSS 像素半径那么大，撑开 52 像素的落点。
+           这种尺寸必然和邻居叠着，所以点选由 nearest() 判最近的那颗 ——
+           叠着也不点错，而「糊一大片」正是手指需要的。 */
+        r = Math.min(Math.max(r, 26 / scale), 46);
+      }
+      if (!(r > 5)) r = 5;
+      var hit = gs[j].querySelector(".ard-pad__hit");
+      if (hit) hit.setAttribute("r", Math.round(r * 10) / 10);
+      /* 看得见的那颗点也跟着放大一点 —— 手机上 3.4 单位画出来不到 2 个
+         像素，光有热区没有「看得见的目标」，还是点不准。 */
+      var dot = gs[j].querySelector(".ard-pad__dot");
+      if (dot) {
+        var dr = coarse ? Math.max(3.4, 4.5 / scale) : 3.4;
+        dot.setAttribute("r", Math.round(dr * 10) / 10);
+      }
+    }
+  };
+
+  /* 把一个屏幕坐标换算成 SVG 里的坐标 */
+  Board.prototype.toLocal = function (clientX, clientY) {
+    var pt = { x: clientX, y: clientY };
+    try {
+      var ctm = this.svg.getScreenCTM();
+      if (ctm && ctm.inverse) {
+        var m = ctm.inverse();
+        return { x: m.a * pt.x + m.c * pt.y + m.e, y: m.b * pt.x + m.d * pt.y + m.f };
+      }
+    } catch (error) { /* 忽略 */ }
+    var box = this.svg.getBoundingClientRect();
+    return { x: ((clientX - box.left) / (box.width || 1)) * 760, y: ((clientY - box.top) / (box.height || 1)) * 520 };
+  };
+
+  /* 找出离这个屏幕点最近的焊盘。手指点下去总会偏一点，
+     直接按「最近的一颗」判定比按图层谁在上面盖着判定可靠得多。 */
+  Board.prototype.nearest = function (clientX, clientY, maxCssPx) {
+    var local = this.toLocal(clientX, clientY);
+    var box = this.svg.getBoundingClientRect();
+    var scale = box && box.width > 0 ? box.width / 760 : 1;
+    if (!(scale > 0)) scale = 1;
+    var limit = (maxCssPx || 26) / scale;
+    var best = null;
+    var bestD = 1e9;
+    for (var j = 0; j < PADS.length; j += 1) {
+      var p = PADS[j];
+      var dx = p.x - local.x;
+      var dy = p.y - local.y;
+      var d = Math.sqrt(dx * dx + dy * dy);
+      if (d <= limit && d < bestD) { bestD = d; best = p.id; }
+    }
+    return best;
+  };
+
+  /* 按键帽占的那一块：手指落在这里是要「按下按钮」，不是要接一根线。
+     两个焊盘现在已经挪到框外，但粗指针下仍然可能挨着，所以再挡一道。 */
+  Board.prototype.capRect = function () {
+    var cap = this.svg.querySelector(".ard-btn-hit");
+    if (!cap) return null;
+    var rect = {
+      x: parseFloat(cap.getAttribute("x")),
+      y: parseFloat(cap.getAttribute("y")),
+      w: parseFloat(cap.getAttribute("width")),
+      h: parseFloat(cap.getAttribute("height"))
+    };
+    if (!(rect.w > 0) || !(rect.h > 0)) return null;
+    return rect;
+  };
+
+  Board.prototype.inCap = function (local) {
+    var r = this.capRect();
+    if (!r) return false;
+    return local.x >= r.x && local.x <= r.x + r.w && local.y >= r.y && local.y <= r.y + r.h;
+  };
+
+  /* 一层盖在整块板子上的透明接收层：只在手指设备上生效。
+     手指按下来基本都会偏，先按「最近的那颗焊盘」判定，
+     落点如果落在按键帽上，就转去按按钮，不去接线。 */
+  Board.prototype.makeCatch = function () {
+    if (this.catchEl || !this.svg) return;
+    var NS = "http://www.w3.org/2000/svg";
+    var self = this;
+    var rect = this.svg.ownerDocument.createElementNS(NS, "rect");
+    rect.setAttribute("class", "ard-pad-catch");
+    rect.setAttribute("data-pad-catch", "");
+    rect.setAttribute("x", "0");
+    rect.setAttribute("y", "0");
+    rect.setAttribute("width", "760");
+    rect.setAttribute("height", "520");
+    rect.setAttribute("fill", "transparent");
+    this.svg.appendChild(rect);
+    this.catchEl = rect;
+
+    rect.addEventListener("click", function (event) {
+      if (self.disabled) return;
+      var local = self.toLocal(event.clientX, event.clientY);
+      if (self.inCap(local)) {
+        /* 落点在按键帽上：交给 arduino.js 去按下按钮。
+           （直接在板上伪造 pointer 事件太脆，这里给一个回调更稳。） */
+        if (typeof self.opt.onCapTap === "function") self.opt.onCapTap();
+        return;
+      }
+      var id = self.nearest(event.clientX, event.clientY, 26);
+      if (id) self.toggle(id);
     });
   };
 
@@ -330,6 +500,9 @@
   Board.prototype.emit = function () {
     if (typeof this.opt.onChange === "function") this.opt.onChange(this);
   };
+
+  Board.__all = [];
+  Board.__resizeBound = false;
 
   global.HNYZ_BOARD = {
     PADS: PADS,

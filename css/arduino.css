@@ -405,6 +405,18 @@
   outline: none;
 }
 
+/* 按键帽上那块看不见的落点：手指要按的是它，不是焊盘 */
+.ard-btn-hit {
+  fill: transparent;
+}
+
+/* 接收层：默认不拦事件（鼠标照旧精确点焊盘）。
+   手指设备上才盖上来，按「离落点最近的焊盘」判定，
+   落在键帽上就转去按按钮 —— 这样小屏上也不会点歪。 */
+.ard-pad-catch {
+  pointer-events: none;
+}
+
 /* 杜邦线：两根弯下去的线头画成一笔带弧的路径 */
 .ard-wire {
   fill: none;
@@ -611,5 +623,36 @@ html[data-lite="2"] .ard {
 @media (max-width: 520px) {
   .ard__share-input {
     font-size: 16px;
+  }
+}
+
+/* ---------- 触屏：接线 ---------- */
+/* 三个问题一起解决：
+   1. 焊盘在手机屏幕上只有几个像素 —— 盖一层接收区，按「最近的一颗」判定；
+   2. 板子被 max-height 压得太小，看不清也点不准 —— 触屏上放开高度；
+   3. 按键帽和焊盘挤在一起 —— 焊盘已挪到框外，落在键帽上的点转去按按钮。 */
+@media (hover: none), (pointer: coarse) {
+  .ard-pad-catch {
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  .ard__stage {
+    padding: 10px 8px;
+  }
+
+  .ard__board {
+    max-height: none;
+  }
+
+  .ard__wirebar .ard__btn {
+    min-height: 40px;
+  }
+}
+
+/* 板子横过来横屏、或者屏幕特别矮时，仍然别让它占满整屏 */
+@media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 460px) {
+  .ard__board {
+    max-height: 300px;
   }
 }
