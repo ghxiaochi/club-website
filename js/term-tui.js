@@ -56,7 +56,7 @@
   var VER = (function () {
     var src = document.currentScript && document.currentScript.src;
     var hit = src && /[?&]v=([^&]+)/.exec(src);
-    return "?v=" + (hit ? hit[1] : "20261205l");
+    return "?v=" + (hit ? hit[1] : "20261205m");
   })();
 
   var mq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
@@ -1864,7 +1864,7 @@
           window.setTimeout(function () {
             echo("<span class='t-grn'>骗你的。</span>这是浏览器，文件根本不在你手上。");
             window.setTimeout(function () {
-              echo("<span class='t-dim'>顺带一句：真想把一个站弄没，不用 rm。把仓库设成私有就够了。</span>");
+              echo("<span class='t-dim'>不过刚才那几秒，你是不是真信了。</span>");
             }, 700);
           }, 800);
         }, 400);
