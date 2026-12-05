@@ -1024,6 +1024,19 @@ body.is-dino-visible .hnyz-pet {
   font-weight: 500;
 }
 
+/* 街机：一块浅青底 + 左上两道硬边，配色取自 images/arcade/ 的像素图。
+   这一格要跟其它五套并列显示，所以放在这个文件里，
+   不随 skin-arcade.css 一起按需加载。 */
+.style-card__glyph--arcade {
+  border-radius: 0;
+  border: 2px solid #434a5f;
+  background:
+    linear-gradient(90deg, #434a5f 0 7px, transparent 7px),
+    linear-gradient(180deg, #434a5f 0 7px, transparent 7px),
+    #dff6f5;
+  box-shadow: 4px 4px 0 #f4b41b;
+}
+
 .style-card__kicker {
   color: rgba(255, 255, 255, 0.4);
   font-family: var(--mono);

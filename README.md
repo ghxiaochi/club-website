@@ -31,6 +31,7 @@
 | `arduino.html` | 点亮第一颗 LED：浏览器里的假 Arduino，能接线、能按按钮 |
 | `zaco.html` | 猜数字试玩：真跑仓库里那段 `zaco.ino` |
 | `drawfunc.html` | 函数绘图器试玩：显函数 / 极坐标 / 参数方程 |
+| `arcade.html` | 街机厅：能真跑真跳的横版小游戏，撞方块看板块、水管通向三个试玩页 |
 | `halo.html` | 「光场」皮肤的独立页面，被 iframe 嵌入 |
 | `404.html` | 任意错误路径的兜底页 |
 
@@ -54,7 +55,7 @@
 
 ---
 
-### 2. 五套风格（首页默认终端）
+### 2. 六套风格（首页默认终端）
 
 | 值 | 名称 | 实现 |
 | --- | --- | --- |
@@ -294,9 +295,40 @@ window.HNYZ_MEMBER_EMBEDS = {
   连 `while(1)` 那个恶搞循环都照旧：机会用完以后每按一次键多一句数落。
 - `js/drawfunc.js` 带一个独立的数学表达式解析器（**不用 `eval`**），支持隐式乘法、
   `^` 右结合、`sin/cos/ln/log/sqrt/...`，三种模式共用同一套采样与断线处理。
+- `js/wiring-share.js` 是接线码：接好一桌线以后点「接线分享」，拿到一段
+  `HNYZ1.D:9-T:led9:a,D:GND1-T:led9:b`。发给同桌，他贴进来点「还原」就连成一模一样的。
+  没有后端、不上传、不写 localStorage——它只是一段字符串。`parse()` 认 `=`、`>`、`~`
+  当分隔符，端点首字母大小写随意，认不出来返回 `null` 让页面说人话，不抛异常。
 
 三页都不进 service worker 的预缓存主批次以外的地方，`lite` 极致档下直接隐藏
 （`html[data-lite="2"] .ard{display:none}` 同理）。
+
+### 8.6 街机厅（`arcade.html`）
+
+一个自己写的横版跳跃，跑在 canvas 上，没有引擎、没有 npm 依赖：
+
+- 关卡写在 `js/arcade.js` 的 `LEVEL` 常量里：168 格长、四个坑、五段浮空砖台、
+  九个问号方块、二十三枚金币、十六只怪、三根水管，终点旗杆在第 162 格。
+  改关卡只动这张表，不用碰渲染与物理。
+- **九个问号方块对应首页的九个板块**（HOME / ABOUT / DOING / PROJECTS / SCHEDULE /
+  WALL / FAQ / GUESTBOOK / JOIN），撞开后弹一块面板，内容是那个板块的一句话摘要
+  加一个去首页对应位置的链接。**三根水管**分别在 44 / 86 / 150 格，通向
+  `arduino.html` / `zaco.html` / `drawfunc.html`。
+- 手感参数是实测定的，不是拍的：`SPEED=138` / `JUMP=-390` / `GRAVITY=980` →
+  跳高 4.1 格、滞空 0.78 秒、水平够 6 格，正好跨过 4 格宽的坑（72px），
+  头顶能撞到第 10、11 行的砖。**所以砖块只放 10/11 两行、浮空台统一放第 12 行**——
+  放高了一格就只能是「跳上去撞一下、站不住」，落不上去。改这几个数要连砖块行号一起改。
+- 像素素材来自 [Kenney](https://kenney.nl/) 的 *Pixel Platformer*，**CC0**，
+  全套放在 `images/arcade/`（图集 7.9 KB），许可证 `LICENSE-Kenney-CC0.txt` 随图提交。
+  水管在 Kenney 这套图里没有正对立管，是 `drawPipe()` 按同一套色板程序化画的。
+- 无障碍：canvas 是 `role="application"` 带长 `aria-label`；碰撞与得分写进
+  `aria-live` 状态行；`prefers-reduced-motion` 下金币不晃、方块不弹；页面上另有一份
+  九条板块的**纯文字列表**，脚本没跑起来也读得到。
+- 图集加载失败会加 `.arcade--failed`、收掉画布与方向键、留一句提示，不留半截残骸。
+- `js/arcade.js` 与 `css/arcade.css` 只在这一页加载。`sw.js` 里脚本和图集都放在
+  `EXTRA`（第二批），不切到这一页就不提前下载。
+- 调试口：`window.HNYZ_ARCADE` 有 `press(name,on)` / `tick(dt)` / `place(col,row)` /
+  `state` / `closePanel()`，测试脚本靠它模拟按键与瞬移，不必真跑一场。
 
 ### 9. PWA 与离线
 

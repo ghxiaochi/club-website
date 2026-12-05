@@ -20,20 +20,22 @@
   /* 主页改成终端前存过 "default" 的人，第一次进来跟新访客一样落到终端；
      落过一次就不再管，之后主动选蓝白会正常记住。 */
   const HOME_KEY = "hnyz:home-term";
-  const STYLES = ["term", "default", "hacker", "halo", "bare"];
+  const STYLES = ["term", "default", "hacker", "halo", "bare", "arcade"];
   const LABELS = {
     term: "TERM",
     default: "DEFAULT",
     hacker: "HACKER",
     halo: "HALO",
-    bare: "BARE"
+    bare: "BARE",
+    arcade: "ARCADE"
   };
   const NAMES = {
     term: "终端",
     default: "蓝白科技",
     hacker: "黑客终端",
     halo: "光场",
-    bare: "棍木"
+    bare: "棍木",
+    arcade: "街机"
   };
 
   const root = document.documentElement;
@@ -215,6 +217,18 @@
           </div>
           <button class="style-card__apply" type="button" data-style-pick="bare">应用此风格</button>
         </article>
+
+        <article class="style-card" data-style-option="arcade">
+          <div class="style-card__top"><span>06 / ARCADE</span><span class="style-card__current">当前风格</span></div>
+          <div class="style-card__glyph style-card__glyph--arcade" aria-hidden="true"></div>
+          <p class="style-card__kicker">GAME</p>
+          <h3 class="style-card__title">街机厅</h3>
+          <p class="style-card__desc">浅青底、硬边方角、四像素实阴影，配色取自站里那批街机像素画。</p>
+          <div class="style-card__swatches" aria-hidden="true">
+            <i style="--c:#dff6f5"></i><i style="--c:#f4b41b"></i><i style="--c:#434a5f"></i>
+          </div>
+          <button class="style-card__apply" type="button" data-style-pick="arcade">应用此风格</button>
+        </article>
       </div>
 
       <div class="style-deck__dots" data-style-dots role="group" aria-label="选择风格">
@@ -223,6 +237,7 @@
         <button class="style-deck__dot" type="button" data-style-dot="2" aria-label="第 3 个：黑客终端"></button>
         <button class="style-deck__dot" type="button" data-style-dot="3" aria-label="第 4 个：光场"></button>
         <button class="style-deck__dot" type="button" data-style-dot="4" aria-label="第 5 个：棍木"></button>
+        <button class="style-deck__dot" type="button" data-style-dot="5" aria-label="第 6 个：街机"></button>
       </div>
 
       <p class="style-deck__hint">上下滑动 / ↑ ↓ 切换 · Esc 关闭</p>
@@ -481,7 +496,7 @@
   const HALO_VERSION = (() => {
     const own = document.querySelector('script[src*="/skins"]');
     const match = own && own.src.match(/[?&]v=([^&]+)/);
-    return match ? decodeURIComponent(match[1]) : "20261205m";
+    return match ? decodeURIComponent(match[1]) : "20261205n";
   })();
   let haloFrame = null;
 
@@ -766,6 +781,11 @@
 
   window.HNYZ_STYLE = {
     apply: applyStyle,
-    current: () => current
+    current: () => current,
+    /* 只读的几个表，给测试用；写它们是没用的，改不到内部状态 */
+    styles: STYLES.slice(),
+    labels: Object.assign({}, LABELS),
+    names: Object.assign({}, NAMES),
+    fixed: Object.assign({}, FIXED_STYLES)
   };
 })();

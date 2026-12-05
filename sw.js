@@ -34,7 +34,7 @@
    发版时改 VERSION，更老的缓存在 activate 里被清掉。
    ========================================================= */
 
-const VERSION = "20261205m";
+const VERSION = "20261205n";
 const CACHE = `hnyz-v${VERSION}`;
 
 /* 站内根路径：用 "./" 就地解析，
@@ -77,6 +77,7 @@ const CORE = [
   "./arduino.html",
   "./zaco.html",
   "./drawfunc.html",
+  "./arcade.html",
   "./manifest.webmanifest",
   "./data/repos.json",
   "./data/ladder.json",
@@ -90,6 +91,7 @@ const CORE = [
   `./css/arduino.min.css${V}`,
   `./css/zaco.min.css${V}`,
   `./css/drawfunc.min.css${V}`,
+  `./css/arcade.min.css${V}`,
   `./css/lite.min.css${V}`,
   `./css/personal.min.css${V}`,
   `./css/pet.min.css${V}`,
@@ -101,6 +103,7 @@ const CORE = [
   `./css/guestbook.min.css${V}`,
   `./js/main.min.js${V}`,
   `./js/arduino.min.js${V}`,
+  `./js/wiring-share.min.js${V}`,
   `./js/sketch-core.min.js${V}`,
   `./js/breadboard.min.js${V}`,
   `./js/zaco.min.js${V}`,
@@ -144,10 +147,19 @@ const EXTRA = [
   /* 皮肤与按需脚本：不切这套皮肤就不下载 */
   `./css/skin-halo.min.css${V}`,
   `./css/skin-term.min.css${V}`,
+  `./css/skin-arcade.min.css${V}`,
   `./css/term-tui.min.css${V}`,
   `./js/term-tui.min.js${V}`,
   `./js/matrix.min.js${V}`,
   `./js/dino.min.js${V}`,
+  /* 街机：和跑道一样，只有玩到那页才拉，别让全站访客替它付费 */
+  `./js/arcade.min.js${V}`,
+  /* 街机图集：只有玩那一页才用得上，进第二批 */
+  "./images/arcade/tiles.png",
+  "./images/arcade/chars.png",
+  "./images/arcade/background_top.png",
+  "./images/arcade/background_middle.png",
+  "./images/arcade/background_bottom.png",
   /* 装饰性动效：页面要等 load 之后空闲了才去拉，预缓存也不该在装 SW 时
      就先抢一趟带宽。放这一批，激活后补，极致档直接跳过 */
   `./js/click-fx.min.js${V}`,
@@ -218,7 +230,7 @@ function isCacheName(name) {
   return name.startsWith("hnyz-v");
 }
 
-/* 从缓存名里取版本号：hnyz-v20261205m → 20261205m */
+/* 从缓存名里取版本号：hnyz-v20261205n → 20261205n */
 function versionOf(name) {
   return name.replace(/^hnyz-v/, "");
 }

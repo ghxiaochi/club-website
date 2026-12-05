@@ -540,3 +540,76 @@
 html[data-lite="2"] .ard {
   display: none;
 }
+
+/* ---------- 接线分享 ---------- */
+.ard__share {
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+}
+
+.ard__share[hidden] {
+  display: none;
+}
+
+.ard__share-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--fs-meta);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ard__share-input {
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  color: var(--text);
+  font-family: var(--mono);
+  /* 触屏下 16px，否则 iOS 聚焦时会放大整页 */
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.ard__share-input:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+
+.ard__share-note {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-caption);
+  line-height: 1.6;
+}
+
+.ard__share-note[data-state="ok"] {
+  color: var(--green);
+}
+
+.ard__share-note[data-state="error"] {
+  color: var(--red);
+}
+
+.ard__share[data-flash="1"] {
+  border-color: var(--blue);
+}
+
+@media (hover: none), (pointer: coarse) {
+  .ard__share-input {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 520px) {
+  .ard__share-input {
+    font-size: 16px;
+  }
+}

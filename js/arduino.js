@@ -9,7 +9,7 @@
    需求其实很小 —— 认清 digitalWrite / analogWrite / delay / 几个
    循环，按虚拟时间排出一条事件表，然后照着表放动画。
 
-   支持的范围（够写这五个示例，也够学生自己改着玩）：
+   支持的范围（够写这八个示例，也够学生自己改着玩）：
      · 变量：int / long / float / byte / bool 声明与赋值
      · 运算：+ - * / %、比较、&& || !
      · 语句：if / else、for、while、break、continue、{}
@@ -31,7 +31,7 @@
   if (document.documentElement.dataset.lite === "2") return;
 
   /* ---------------------------------------------------------
-     五个示例
+     八个示例
      --------------------------------------------------------- */
   var SKETCHES = [
     {
@@ -173,6 +173,105 @@
         "  for (angle = 180; angle >= 0; angle -= 10) {",
         "    servoWrite(servo, angle);",
         "    delay(60);",
+        "  }",
+        "}"
+      ].join("\n")
+    },
+    {
+      id: "police",
+      tab: "police",
+      title: "警灯",
+      parts: ["led9", "led13"],
+      wire: [["D:9", "T:led9:a"], ["D:GND1", "T:led9:b"]],
+      note: "外接一颗红灯在 ~9，板载那颗在 13。两边交替快闪，就是警车顶灯那个节奏。改 delay 里的数字能调快慢。",
+      code: [
+        "/* 警灯：红灯（9 脚）和板载灯（13 脚）交替快闪",
+        "   把 delay 里的 90 改大，闪得就慢；改到 30 就是警笛节奏 */",
+        "int red = 9;",
+        "int onboard = 13;",
+        "",
+        "void setup() {",
+        "  pinMode(red, OUTPUT);",
+        "  pinMode(onboard, OUTPUT);",
+        "}",
+        "",
+        "void loop() {",
+        "  digitalWrite(red, HIGH);",
+        "  digitalWrite(onboard, LOW);",
+        "  delay(90);",
+        "  digitalWrite(red, LOW);",
+        "  digitalWrite(onboard, HIGH);",
+        "  delay(90);",
+        "}"
+      ].join("\n")
+    },
+    {
+      id: "tune",
+      tab: "tune",
+      title: "音阶",
+      parts: ["buzzer8"],
+      wire: [["D:8", "T:buzzer8:a"], ["D:GND1", "T:buzzer8:b"]],
+      note: "一个 for 循环走完八个音。频率从 262（中央 C）按 map() 一路算到 523，升一个八度。右边喇叭按钮打开才听得见。",
+      code: [
+        "/* 音阶：一个八度八个音",
+        "   262 是中央 C，523 是高一个八度的 C",
+        "   用 map() 把 0~7 摊到 262~523 上，就不用抄八行 tone() */",
+        "int buzzer = 8;",
+        "int i = 0;",
+        "int f = 0;",
+        "",
+        "void setup() {",
+        "  pinMode(buzzer, OUTPUT);",
+        "  Serial.begin(9600);",
+        "  Serial.println(\"C D E F G A B C\");",
+        "}",
+        "",
+        "void loop() {",
+        "  for (i = 0; i <= 7; i++) {",
+        "    f = map(i, 0, 7, 262, 523);",
+        "    tone(buzzer, f);",
+        "    Serial.println(f);",
+        "    delay(260);",
+        "  }",
+        "  noTone(buzzer);",
+        "  delay(600);",
+        "}"
+      ].join("\n")
+    },
+    {
+      id: "speed",
+      tab: "speed",
+      title: "按住加速",
+      parts: ["led9", "btn2"],
+      wire: [["D:9", "T:led9:a"], ["D:GND1", "T:led9:b"], ["D:2", "T:btn2:a"], ["P:GND2", "T:btn2:b"]],
+      note: "呼吸灯平时慢慢来；按住 2 脚那颗按键，delay 从 12 降到 2，亮暗就快起来了。松手回到慢的。两处都接好才动。",
+      code: [
+        "/* 按住加速：按键换挡的呼吸灯",
+        "   接好以后按住板子上那颗按键，呼吸就变快 */",
+        "int led = 9;",
+        "int btn = 2;",
+        "int i = 0;",
+        "int step = 0;",
+        "",
+        "void setup() {",
+        "  pinMode(led, OUTPUT);",
+        "  pinMode(btn, INPUT_PULLUP);",
+        "  Serial.begin(9600);",
+        "}",
+        "",
+        "void loop() {",
+        "  if (digitalRead(btn) == LOW) {",
+        "    step = 2;",
+        "  } else {",
+        "    step = 12;",
+        "  }",
+        "  for (i = 0; i <= 255; i += 5) {",
+        "    analogWrite(led, i);",
+        "    delay(step);",
+        "  }",
+        "  for (i = 255; i >= 0; i -= 5) {",
+        "    analogWrite(led, i);",
+        "    delay(step);",
         "  }",
         "}"
       ].join("\n")
@@ -504,6 +603,110 @@
       if (!board) return;
       board.clear();
     });
+  }
+
+  /* ---------------------------------------------------------
+     接线分享：把当前这桌线变成一段能贴给同桌的短码
+     ---------------------------------------------------------
+     没有后端。导出的是 board.wires 本身，还原时走 board.set()，
+     跟点「照示例接好」是同一条路，所以还原出来的线和手接的一模一样。
+     --------------------------------------------------------- */
+  var shareBtn = root.querySelector("[data-wire-share]");
+  var shareBox = root.querySelector("[data-wire-box]");
+  var shareCode = root.querySelector("[data-wire-code]");
+  var shareCopy = root.querySelector("[data-wire-copy]");
+  var shareApply = root.querySelector("[data-wire-apply]");
+  var shareNote = root.querySelector("[data-wire-note]");
+  var share = window.HNYZ_WIRE_SHARE || null;
+
+  function sayShare(text, state) {
+    if (!shareNote) return;
+    shareNote.textContent = text;
+    if (state) shareNote.setAttribute("data-state", state);
+    else shareNote.removeAttribute("data-state");
+  }
+
+  /* 当前接线 -> 码。板子上没线就清空输入框 */
+  function syncShare() {
+    if (!share || !shareCode) return;
+    var code = board ? share.stringify(board.wires) : "";
+    shareCode.value = code;
+    if (!code) sayShare("现在一根线都没接。点两个焊盘连一根，这里就会出码。", "");
+  }
+
+  function openShare(on) {
+    if (!shareBox || !shareBtn) return;
+    shareBox.hidden = !on;
+    shareBtn.setAttribute("aria-expanded", on ? "true" : "false");
+    if (!on) return;
+    syncShare();
+    if (shareCode && shareCode.value) {
+      shareCode.focus();
+      shareCode.select();
+    }
+  }
+
+  if (shareBtn) {
+    shareBtn.addEventListener("click", function () {
+      openShare(shareBox && shareBox.hidden);
+    });
+  }
+
+  if (shareCopy) {
+    shareCopy.addEventListener("click", function () {
+      if (!shareCode) return;
+      if (!shareCode.value) {
+        sayShare("还没有线可以分享。先接两根试试。", "error");
+        return;
+      }
+      /* navigator.clipboard 在非安全上下文和部分内核里没有；
+         退了就用 select + execCommand，两条路都走不通就只选中让人自己复制 */
+      var text = shareCode.value;
+      shareCode.select();
+      var done = function () {
+        sayShare("复制好了。发给同桌，他贴进来点「还原」。", "ok");
+      };
+      var fail = function () {
+        sayShare("这个浏览器不让直接写剪贴板，已经帮你选中了，自己按 Ctrl+C。", "");
+      };
+      if (window.navigator && window.navigator.clipboard && window.navigator.clipboard.writeText) {
+        window.navigator.clipboard.writeText(text).then(done, fail);
+        return;
+      }
+      try {
+        if (document.execCommand("copy")) done();
+        else fail();
+      } catch (err) {
+        fail();
+      }
+    });
+  }
+
+  if (shareApply) {
+    shareApply.addEventListener("click", function () {
+      if (!shareCode || !board) return;
+      if (!share) {
+        sayShare("接线分享的脚本没加载，刷新一下再试。", "error");
+        return;
+      }
+      var wires = share.parse(shareCode.value);
+      if (!wires) {
+        /* 人话提示，不说「解析失败」这种词 */
+        sayShare("这段码看不懂。它应该长这样：HNYZ1.D:9-T:led9:a,D:GND1-T:led9:b", "error");
+        return;
+      }
+      board.set(wires);
+      sayShare("照这个样子接好了，一共 " + wires.length + " 根线。", "ok");
+    });
+  }
+
+  /* 接完线、拔完线都刷新一次码；没打开面板就不动，省一次 DOM 写 */
+  if (board && shareBox) {
+    var onBoardChange = board.opt && board.opt.onChange;
+    board.opt.onChange = function (b) {
+      if (typeof onBoardChange === "function") onBoardChange(b);
+      if (!shareBox.hidden) syncShare();
+    };
   }
 
   /* 切到某个示例：换代码、换说明、点亮对应的元件 */
