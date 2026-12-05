@@ -1056,7 +1056,7 @@ html[data-style="term"] .hnyz-pet__badge-wrap {
 }
 
 html[data-style="term"] .hnyz-pet__badge {
-  filter: grayscale(1) sepia(0.55) saturate(1.12) contrast(1.04) brightness(1.02);
+  filter: none;
 }
 
 /* 成员页横幅：底色不再跟着成员配色走，网格线也换成琥珀 */
