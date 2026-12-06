@@ -115,7 +115,10 @@
           <span class="arc__chip arc__chip--desk">← → 移动</span>
           <span class="arc__chip arc__chip--desk">↑ 空格 跳</span>
           <span class="arc__chip arc__chip--desk">↓ 进水管</span>
+          <span class="arc__chip arc__chip--desk">Shift 冲刺</span>
+          <span class="arc__chip arc__chip--desk">J 斩击</span>
           <button class="arc__mute" type="button" data-arcade-mute aria-pressed="false">声音 开</button>
+          <button class="arc__rotate" type="button" data-arcade-rotate aria-pressed="false">横屏</button>
           <a class="arc__exit" href="index.html">退出机台 ↗</a>
         </div>
       </div>
@@ -123,7 +126,7 @@
       <div class="arc__stage" data-arcade-stage>
         <canvas class="arc__canvas" data-arcade-canvas width="576" height="324"
                 tabindex="0" role="application"
-                aria-label="横版跳跃游戏。方向键左右移动，上方向键或空格跳跃，站在水管上按下方向键进入试玩页。顶到问号方块会在画面里展开对应板块的介绍，按 Escape 回到关卡。"></canvas>
+                aria-label="横版跳跃游戏。方向键左右移动，上方向键或空格跳跃，Shift 冲刺，J 斩击，站在水管上按下方向键进入下一关。顶到问号方块会在方块上方浮出一行字，按 Escape 回到关卡。"></canvas>
         <div class="arc__loading" data-arcade-loading aria-hidden="true">
           <span class="arc__loading-dot"></span>
           <span>LOADING…</span>
@@ -136,6 +139,14 @@
           <span class="arc__stick-nub" data-arcade-nub></span>
         </div>
         <div class="arc__pad-side arc__pad-side--act">
+          <button class="arc__key arc__key--slash" type="button" data-arcade-key="slash" aria-label="斩击，一刀砍掉身前的敌人">
+            <span aria-hidden="true">⚔</span>
+            <em>斩</em>
+          </button>
+          <button class="arc__key arc__key--dash" type="button" data-arcade-key="dash" aria-label="冲刺，空中只能用一次，落地或斩中敌人后恢复">
+            <span aria-hidden="true">»</span>
+            <em>冲</em>
+          </button>
           <button class="arc__key arc__key--down" type="button" data-arcade-key="down" aria-label="向下、进水管">
             <span aria-hidden="true">▼</span>
             <em>进</em>
@@ -153,8 +164,7 @@
       <p class="sr-only" data-arcade-live aria-live="polite"></p>
     </div>
 
-    <p class="cab__credit">
-      像素素材来自 <a href="https://kenney.nl/" rel="noopener">Kenney</a>（CC0）· 关卡写在 <code>js/arcade.js</code> 的 <code>LEVEL</code> 里
+    <p class="cab__credit">      像素素材来自 <a href="https://kenney.nl/" rel="noopener">Kenney</a>（CC0）· 关卡写在 <code>js/arcade.js</code> 的 <code>LEVEL</code> 里
     </p>
   </main>
 

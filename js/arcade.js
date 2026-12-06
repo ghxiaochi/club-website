@@ -25,6 +25,7 @@
   const live = document.querySelector("[data-arcade-live]");
   const statusEl = document.querySelector("[data-arcade-status]");
   const muteBtn = document.querySelector("[data-arcade-mute]");
+  const rotateBtn = document.querySelector("[data-arcade-rotate]");
   const ctrlBtns = Array.prototype.slice.call(document.querySelectorAll("[data-arcade-key]"));
   const stick = document.querySelector("[data-arcade-stick]");
   const nub = document.querySelector("[data-arcade-nub]");
@@ -50,8 +51,25 @@
   const SPRING_VY = -640;
   const MAX_PARTICLES = 220;
 
+  /* 冲刺（dash）：短距离瞬移，期间无敌。
+     落地重置，斩中敌人也重置 —— 所以「冲上去斩掉再冲」是主节奏，
+     但空中只能用一次，不能靠连冲飞越整关。 */
+  const DASH_SPEED = 520;
+  const DASH_TIME = 0.16;
+  const DASH_COOLDOWN = 0.22;
+  /* 斩击（slash）：身前一个判定框，持续时间极短，一刀必杀。
+     玩家自己仍是 3 条命。 */
+  const SLASH_TIME = 0.13;
+  const SLASH_COOLDOWN = 0.3;
+  const SLASH_REACH = 30;
+  const SLASH_HEIGHT = 30;
+
   const reduce = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
   const lite2 = document.documentElement.dataset.lite === "2";
+
+  /* 触屏没有键盘：文案里的「按 R」对它没有意义，得换一套说法。
+     这里的 coarse 只用来挑文案，真正的重开逻辑不看它 —— 两种输入都认。 */
+  const coarse = !!(window.matchMedia && window.matchMedia("(hover: none), (pointer: coarse)").matches);
 
   /* ---------------------------------------------------------
      1. 关卡数据
@@ -678,24 +696,193 @@
   }
 
   /* ---------------------------------------------------------
+     5b. 横屏按钮
+     ---------------------------------------------------------
+     只在这一页做：全屏 + 锁横屏。别的页面不动，锁了方向整个站都跟着转。
+
+     现实里能指望的只有 Android Chrome 和 iPad；
+     iPhone 的 Safari 不支持 orientation.lock()，PC 浏览器也没有可锁的方向。
+     所以任何一步失败都不能报错、不能把按钮卡在「已横屏」上 ——
+     失败就退回到「已经横着了」这个事实本身，按钮照旧给反馈。 */
+  const landscape = {
+    on: false,
+    root: document.documentElement,
+    supported: !!(document.documentElement.requestFullscreen ||
+                  document.documentElement.webkitRequestFullscreen),
+    setLabel: function () {
+      if (!rotateBtn) return;
+      rotateBtn.setAttribute("aria-pressed", this.on ? "true" : "false");
+      rotateBtn.textContent = this.on ? "已横屏" : "横屏";
+    },
+    exit: function () {
+      this.on = false;
+      const doc = document;
+      const fn = doc.exitFullscreen || doc.webkitExitFullscreen;
+      if (fn && (doc.fullscreenElement || doc.webkitFullscreenElement)) {
+        try {
+          const p = fn.call(doc);
+          if (p && p.catch) p.catch(function () {});
+        } catch (error) { /* 已经在外面了，无所谓 */ }
+      }
+      if (screen.orientation && screen.orientation.unlock) {
+        try { screen.orientation.unlock(); } catch (error) { /* 不支持就算了 */ }
+      }
+      this.setLabel();
+    },
+    enter: function () {
+      this.on = true;
+      this.setLabel();
+      const el = this.root;
+      const req = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (!req) return;
+      let p;
+      try {
+        p = req.call(el);
+      } catch (error) {
+        return;
+      }
+      const lock = function () {
+        if (!screen.orientation || !screen.orientation.lock) return;
+        try {
+          const q = screen.orientation.lock("landscape");
+          if (q && q.catch) q.catch(function () {});
+        } catch (error) { /* 锁不了就锁不了 */ }
+      };
+      if (p && p.then) {
+        p.then(lock, function () { /* 全屏被拒：仍按「已横屏」算 */ });
+      } else {
+        lock();
+      }
+    },
+    toggle: function () {
+      if (this.on) this.exit(); else this.enter();
+    }
+  };
+
+  if (rotateBtn) {
+    rotateBtn.setAttribute("aria-pressed", "false");
+    rotateBtn.addEventListener("click", function () { landscape.toggle(); });
+    /* 玩家按系统的返回键 / 侧滑退全屏时，按钮得跟着灭 */
+    const onFs = function () {
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        landscape.on = false;
+        landscape.setLabel();
+      }
+    };
+    document.addEventListener("fullscreenchange", onFs);
+    document.addEventListener("webkitfullscreenchange", onFs);
+  }
+
+  /* ---------------------------------------------------------
      6. 输入
      --------------------------------------------------------- */
-  const keys = { left: false, right: false, jump: false, down: false };
+  const keys = { left: false, right: false, jump: false, down: false, dash: false, slash: false };
+
+  /* 死局 / 通关之后怎么重开。
+     触屏没有 R 键 —— 原来只有 keydown 里的 KeyR 能重开，手机上死了就彻底卡死，
+     得手动刷新页面。所以这里统一成「死局时按跳 / 点画面都算重开」，
+     键盘的 R、Enter、空格照旧也认。isOver 只在真正结束的那一帧之后才放行，
+     免得刚死的那一下跳跃输入被立刻吃掉、玩家连怎么死的都没看见。 */
+  function isOver() {
+    return scene.mode === "play" && (player.dead || flags.clear);
+  }
+
+  function tryRestart() {
+    if (!isOver()) return false;
+    restart();
+    return true;
+  }
 
   function setKey(name, on) {
     if (!(name in keys)) return;
     const was = keys[name];
     keys[name] = on;
+    if (on && !was && tryRestart()) return;
     if (name === "jump" && on && !was) player.buffer = BUFFER;
     if (name === "down" && on && !was) tryEnterPipe();
     if (name === "jump" && on && !was) dismissRoom();
+    /* 冲刺 / 斩击在房间里整个吞掉：玩家正读内容时乱按不该把面板关掉，
+       只有跳 / 方向 / Esc / Enter 才退出。 */
+    if (scene.mode !== "play") return;
+    if (name === "dash" && on && !was) tryDash();
+    if (name === "slash" && on && !was) trySlash();
+  }
+
+  /* 冲刺：朝当前朝向瞬移一小段，期间无敌、忽略重力。
+     空中只能用一次，落地或斩中敌人后恢复。 */
+  function tryDash() {
+    if (scene.mode !== "play" || player.dead) return false;
+    if (player.dashCd > 0 || player.dashT > 0) return false;
+    if (!player.dashReady) return false;
+    player.dashT = DASH_TIME;
+    player.dashCd = DASH_COOLDOWN;
+    player.dashReady = false;
+    player.vy = 0;
+    player.onGround = false;
+    player.invuln = Math.max(player.invuln, DASH_TIME + 0.06);    camera.shake = Math.max(camera.shake, 0.18);
+    sound.play("jump", { volume: 0.35, rate: 1.5 });
+    spawn(player.x + player.w / 2, player.y + player.h / 2, 10, "#f4b41b", 120, 0.35);
+    say("冲刺");
+    return true;
+  }
+
+  /* 斩击：身前一个判定框，一刀必杀。
+     命中后冲刺立刻恢复 —— 冲上去斩掉再冲，是这套动作的主节奏。 */
+  function trySlash() {
+    if (scene.mode !== "play" || player.dead) return false;
+    if (player.slashCd > 0 || player.slashT > 0) return false;
+    player.slashT = SLASH_TIME;
+    player.slashCd = SLASH_COOLDOWN;
+    sound.play("stomp", { volume: 0.45, rate: 1.8 });
+    return true;
+  }
+
+  /* 斩击判定框：贴着身前，上下比人略高一点 */
+  function slashBox() {
+    const reach = SLASH_REACH;
+    const h = SLASH_HEIGHT;
+    const x = player.dir > 0 ? player.x + player.w - 4 : player.x + 4 - reach;
+    return { x: x, y: player.y + player.h / 2 - h / 2, w: reach, h: h };
+  }
+
+  /* 返回这一刀砍掉了几个 */
+  function stepSlash() {
+    if (player.slashT <= 0) return 0;
+    const box = slashBox();
+    let n = 0;
+    for (let i = 0; i < world.enemies.length; i++) {
+      const e = world.enemies[i];
+      if (!e.alive) continue;
+      scratch.x = e.x;
+      scratch.y = e.y;
+      scratch.w = e.w;
+      scratch.h = e.h;
+      if (!overlap(box, scratch)) continue;
+      e.alive = false;
+      e.dying = 0;
+      player.kills += 1;
+      player.coins += 1;
+      n += 1;
+      spawn(e.x + e.w / 2, e.y + e.h / 2, 18, "#e2574c", 160, 0.5);
+      spawn(e.x + e.w / 2, e.y + e.h / 2, 8, "#f4b41b", 90, 0.4);
+    }
+    if (n > 0) {
+      player.dashReady = true;
+      player.dashCd = 0;
+      camera.shake = Math.max(camera.shake, 0.3);
+      sound.play("stomp", { volume: 0.7 });
+      say("斩 " + n + (n > 1 ? " 个" : " 个"));
+    }
+    return n;
   }
 
   const KEYMAP = {
     ArrowLeft: "left", KeyA: "left",
     ArrowRight: "right", KeyD: "right",
     ArrowUp: "jump", KeyW: "jump", Space: "jump",
-    ArrowDown: "down", KeyS: "down"
+    ArrowDown: "down", KeyS: "down",
+    ShiftLeft: "dash", ShiftRight: "dash", KeyK: "dash",
+    KeyJ: "slash", KeyX: "slash"
   };
 
   window.addEventListener("keydown", function (event) {
@@ -734,38 +921,65 @@
   }
 
   /* ---------------------------------------------------------
-     触屏摇杆：只管左右。跳与进还是靠右边两个大键 ——
-     拇指同时又要推摇杆又要按跳键才顺手。
-     摇杆内部不碰 keys 表：它自己算出一个 -1..1 的轴，
+     触屏摇杆：二维。
+     上下左右都能推，握把跟着手指走。左右管移动；下推过阈 = 进水管，
+     上推过阈 = 跳 —— 都走 setKey()，所以死局重开、退房间这些
+     跟键盘共用的逻辑摇杆也自动有份，不用各写一遍。
+     跳与进水管在右边仍各有一个大键：拇指够得着，两种习惯都照顾。
+     摇杆内部不碰 keys 表：左右算出一个 -1..1 的连续轴，
      每帧在 step() 里和键盘左右做「取绝对值大者」合成，
-     这样两边同时按也不会互相覆盖。
+     这样两边同时推也不会互相覆盖。
      --------------------------------------------------------- */
-  const stickAxis = { v: 0, id: null };
+  const stickAxis = { x: 0, y: 0, id: null, up: false, down: false };
 
-  function stickSet(clientX) {
+  /* 上下要到 0.55 才算「推上去 / 推下去」：
+     拇指推斜向时总会带一点纵向漂移，阈值太低就会在只想跑的时候误跳。 */
+  const STICK_V_TRIGGER = 0.55;
+
+  function stickSet(clientX, clientY) {
     if (!stick) return;
     const rect = stick.getBoundingClientRect();
     if (!rect.width) return;
     const half = rect.width / 2;
-    const raw = (clientX - (rect.left + half)) / half;
+    const cx = rect.left + half;
+    const cy = rect.top + (rect.height || rect.width) / 2;
+    const rawX = (clientX - cx) / half;
+    const rawY = (clientY - cy) / half;
     const dead = 0.22;
-    let v = 0;
-    if (Math.abs(raw) > dead) {
+
+    function shape(raw) {
+      if (Math.abs(raw) <= dead) return 0;
       /* 过了死区就线性放大到满量程，推到一半也有反应 */
-      v = Math.max(-1, Math.min(1, (Math.abs(raw) - dead) / (1 - dead))) * (raw < 0 ? -1 : 1);
+      return Math.max(-1, Math.min(1, (Math.abs(raw) - dead) / (1 - dead))) * (raw < 0 ? -1 : 1);
     }
-    stickAxis.v = v;
+
+    stickAxis.x = shape(rawX);
+    stickAxis.y = shape(rawY);
+
+    /* 纵向过阈才动按键，并且只在「刚过阈」那一下触发一次 ——
+       一直按着不会连跳。 */
+    const wantUp = stickAxis.y < -STICK_V_TRIGGER;
+    const wantDown = stickAxis.y > STICK_V_TRIGGER;
+    if (wantUp !== stickAxis.up) { stickAxis.up = wantUp; setKey("jump", wantUp); }
+    if (wantDown !== stickAxis.down) { stickAxis.down = wantDown; setKey("down", wantDown); }
+
     if (nub) {
       const reach = half - 26;
-      nub.style.transform = "translate(" + (v * reach).toFixed(1) + "px, 0)";
+      nub.style.transform =
+        "translate(" + (stickAxis.x * reach).toFixed(1) + "px, " + (stickAxis.y * reach).toFixed(1) + "px)";
     }
   }
 
   function stickRelease() {
-    stickAxis.v = 0;
+    stickAxis.x = 0;
+    stickAxis.y = 0;
     stickAxis.id = null;
+    if (stickAxis.up) { stickAxis.up = false; setKey("jump", false); }
+    if (stickAxis.down) { stickAxis.down = false; setKey("down", false); }
     if (stick) stick.classList.remove("is-live");
-    if (nub) nub.style.transform = "translate(0, 0)";
+    /* 和 stickSet 用同一种写法，别写 translate(0, 0)：
+       有的内核会把它归一化成 translate(0px)，握把复位后和推出时的格式就对不上了。 */
+    if (nub) nub.style.transform = "translate(0.0px, 0.0px)";
   }
 
   if (stick) {
@@ -778,11 +992,11 @@
       }
       buzz();
       sound.start();
-      stickSet(event.clientX);
+      stickSet(event.clientX, event.clientY);
     });
     stick.addEventListener("pointermove", function (event) {
       if (stickAxis.id !== event.pointerId) return;
-      stickSet(event.clientX);
+      stickSet(event.clientX, event.clientY);
     });
     /* 抬起 / 取消 / 被系统抢走：都要归位，否则人物会一直跑 */
     ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (type) {
@@ -828,6 +1042,8 @@
     canvas.addEventListener("pointerdown", function (event) {
       event.preventDefault();
       sound.start();
+      /* 死局时点画面也重开：手指不一定正好落在「跳」键上 */
+      if (tryRestart()) return;
       if (scene.mode === "room") dismissRoom();
     });
   }
@@ -895,7 +1111,14 @@
     lives: 3,
     coins: 0,
     dead: false,
-    respawnX: 2 * TILE
+    respawnX: 2 * TILE,
+    /* 冲刺 / 斩击的计时器。dashReady 落地或斩中时置回 true。 */
+    dashT: 0,
+    dashCd: 0,
+    dashReady: true,
+    slashT: 0,
+    slashCd: 0,
+    kills: 0
   };
 
   const camera = { x: 0, shake: 0 };
@@ -916,6 +1139,11 @@
     player.hurt = 0;
     player.invuln = 1.2;
     player.dead = false;
+    player.dashT = 0;
+    player.dashCd = 0;
+    player.dashReady = true;
+    player.slashT = 0;
+    player.slashCd = 0;
     camera.x = Math.max(0, Math.min(LEVEL.cols * TILE - VIEW_W, player.x - VIEW_W * 0.42));
   }
 
@@ -1212,12 +1440,14 @@
       if (stomped) {
         e.alive = false;
         e.dying = 0;
+        player.kills += 1;
         player.vy = STOMP_BOUNCE;
         player.onGround = false;
         sound.play("stomp", { volume: 0.6 });
         spawn(e.x + e.w / 2, e.y + e.h / 2, 10, "#f4ac66", 100, 0.45);
       } else {
-        hurtPlayer("enemy");
+        /* 冲刺中撞到怪不算受伤 —— 冲刺本来就该是「穿过去」 */
+        if (player.dashT <= 0) hurtPlayer("enemy");
       }
     }
   }
@@ -1240,29 +1470,44 @@
     /* 键盘是开关量，摇杆是连续量：先各取各的，再取绝对值大的那个。
        两边同时推不会互相吃掉，松开一边另一边立刻接管。 */
     const kb = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
-    const axis = Math.abs(stickAxis.v) > Math.abs(kb) ? stickAxis.v : kb;
+    const axis = Math.abs(stickAxis.x) > Math.abs(kb) ? stickAxis.x : kb;
     const target = axis * SPEED;
-    if (axis !== 0) {
-      player.dir = target > 0 ? 1 : -1;
-      player.vx += (target - player.vx) * Math.min(1, accel * dt / SPEED);
+
+    player.dashCd = Math.max(0, player.dashCd - dt);
+    player.slashCd = Math.max(0, player.slashCd - dt);
+    player.slashT = Math.max(0, player.slashT - dt);
+
+    if (player.dashT > 0) {
+      /* 冲刺中：速度恒定、无视重力、不能转向。
+         撞墙由 resolveX 收掉；resolveY 仍然照跑，撞到天花板会停下。 */
+      player.dashT = Math.max(0, player.dashT - dt);
+      /* 冲刺结束那一帧把速度收回到跑速。
+         否则 520px/s 的余速要靠地面摩擦慢慢磨掉，人会不受控地多滑出近 20px。 */
+      player.vx = player.dir * (player.dashT > 0 ? DASH_SPEED : SPEED);
+      player.vy = 0;
     } else {
-      player.vx += (0 - player.vx) * Math.min(1, (player.onGround ? 12 : 5) * dt);
-    }
-    if (Math.abs(player.vx) < 2) player.vx = 0;
+      if (axis !== 0) {
+        player.dir = target > 0 ? 1 : -1;
+        player.vx += (target - player.vx) * Math.min(1, accel * dt / SPEED);
+      } else {
+        player.vx += (0 - player.vx) * Math.min(1, (player.onGround ? 12 : 5) * dt);
+      }
+      if (Math.abs(player.vx) < 2) player.vx = 0;
 
-    /* 起跳 */
-    if (player.buffer > 0 && (player.onGround || player.coyote > 0)) {
-      player.vy = JUMP;
-      player.buffer = 0;
-      player.coyote = 0;
-      player.onGround = false;
-      sound.play("jump", { volume: 0.5 });
-      spawn(player.x + player.w / 2, player.y + player.h, 6, "#bedef1", 60, 0.3);
-    }
-    player.buffer = Math.max(0, player.buffer - dt);
-    player.coyote = Math.max(0, player.coyote - dt);
+      /* 起跳 */
+      if (player.buffer > 0 && (player.onGround || player.coyote > 0)) {
+        player.vy = JUMP;
+        player.buffer = 0;
+        player.coyote = 0;
+        player.onGround = false;
+        sound.play("jump", { volume: 0.5 });
+        spawn(player.x + player.w / 2, player.y + player.h, 6, "#bedef1", 60, 0.3);
+      }
+      player.buffer = Math.max(0, player.buffer - dt);
+      player.coyote = Math.max(0, player.coyote - dt);
 
-    player.vy = Math.min(FALL_MAX, player.vy + GRAVITY * dt);
+      player.vy = Math.min(FALL_MAX, player.vy + GRAVITY * dt);
+    }
 
     const wasGround = player.onGround;
     player.onGround = false;
@@ -1270,12 +1515,15 @@
     resolveX(player.vx * dt);
     const hitRow = resolveY(player.vy * dt);
     if (hitRow === 0 && wasGround) player.coyote = COYOTE;
+    /* 落地恢复冲刺：站在地上就随时能再冲 */
+    if (player.onGround && player.dashT <= 0) player.dashReady = true;
 
     stepPipes();
     stepMovers(dt);
     stepCoins();
     stepSprings();
     stepHazards();
+    stepSlash();
     stepEnemies(dt);
 
     /* 掉出画面 */
@@ -1511,10 +1759,39 @@
      跑动的体感交给速度本身，不靠换图。 */
   function drawPlayer(camX) {
     if (player.dead) return;
-    if (player.invuln > 0 && Math.floor(player.invuln * 14) % 2 === 0) return;
+    if (player.invuln > 0 && player.dashT <= 0 && Math.floor(player.invuln * 14) % 2 === 0) return;
     const x = Math.round(player.x - camX) - 5;
     const y = Math.round(player.y) - 6;
+
+    /* 冲刺残影：三条往身后淡出的剪影，代替换帧 */
+    if (player.dashT > 0) {
+      for (let i = 1; i <= 3; i++) {
+        ctx.globalAlpha = 0.34 - i * 0.08;
+        drawChar(C.PLAYER, x - player.dir * i * 13, y, player.dir < 0);
+      }
+      ctx.globalAlpha = 1;
+    }
     drawChar(C.PLAYER, x, y, player.dir < 0);
+
+    /* 斩击：一道弧形刀光，朝向决定左右 */
+    if (player.slashT > 0) {
+      const k = 1 - player.slashT / SLASH_TIME;
+      const cx = Math.round(player.x - camX) + player.w / 2 + player.dir * 12;
+      const cy = Math.round(player.y) + player.h / 2;
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 4 - k * 3;
+      ctx.beginPath();
+      if (player.dir > 0) ctx.arc(cx - 8, cy, SLASH_REACH - 4, -0.9, 0.9);
+      else ctx.arc(cx + 8, cy, SLASH_REACH - 4, Math.PI - 0.9, Math.PI + 0.9);
+      ctx.stroke();
+      ctx.strokeStyle = "#f4b41b";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      if (player.dir > 0) ctx.arc(cx - 6, cy, SLASH_REACH, -1.1, 1.1);
+      else ctx.arc(cx + 6, cy, SLASH_REACH, Math.PI - 1.1, Math.PI + 1.1);
+      ctx.stroke();
+      ctx.lineWidth = 1;
+    }
   }
 
   function drawPipes(camX) {
@@ -1703,7 +1980,8 @@
       ctx.fillText("GAME OVER", 218, 124);
       ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
       ctx.fillStyle = "#dff6f5";
-      ctx.fillText("按 R 从头再来", 236, 152);
+      /* 文案不能只写「按 R」：触屏没有 R 键 */
+      ctx.fillText(coarse ? "按「跳」或点画面，从头再来" : "按 R / 回车 / 空格，从头再来", coarse ? 190 : 196, 152);
     }
     if (flags.clear) {
       const a = flags.clearAt;
@@ -1715,7 +1993,7 @@
       ctx.fillText("关卡通关", 226, 116);
       ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
       ctx.fillStyle = "#dff6f5";
-      ctx.fillText("金币 " + player.coins + "　按 R 再跑一次", 208, 148);
+      ctx.fillText("金币 " + player.coins + (coarse ? "　按「跳」再跑一次" : "　按 R 再跑一次"), coarse ? 196 : 208, 148);
       ctx.globalAlpha = 1;
     }
   }
@@ -1785,7 +2063,13 @@
   function restart() {
     player.lives = 3;
     player.coins = 0;
+    player.kills = 0;
     player.dead = false;
+    player.dashT = 0;
+    player.dashCd = 0;
+    player.dashReady = true;
+    player.slashT = 0;
+    player.slashCd = 0;
     flags.clear = false;
     if (sound.bgm) sound.bgm.volume = 0.28;
     flags.clearAt = 0;
@@ -1809,6 +2093,7 @@
       event.preventDefault();
       restart();
     }
+    if (event.code === "Enter" && tryRestart()) event.preventDefault();
   });
 
   window.addEventListener("resize", fit);
@@ -1859,14 +2144,26 @@
       player.onGround = false;
       camera.x = Math.max(0, Math.min(LEVEL.cols * TILE - VIEW_W, player.x - VIEW_W * 0.42));
     },
-    /* 调试口：直接给摇杆一个轴值（-1..1），传 null 松手 */
+    /* 调试口：直接给摇杆一个轴值（-1..1），传 null 松手。
+       传数字 = 只推左右；传 [x, y] = 两个轴一起给，y 会真的触发跳 / 进水管。 */
     stick: function (v) {
       if (v === null || v === undefined) { stickRelease(); return; }
-      stickAxis.v = Math.max(-1, Math.min(1, Number(v) || 0));
+      const isPair = Array.isArray(v);
+      const x = isPair ? Number(v[0]) || 0 : Number(v) || 0;
+      const y = isPair ? Number(v[1]) || 0 : 0;
+      const clamp = (n) => Math.max(-1, Math.min(1, n));
+      stickAxis.x = clamp(x);
       stickAxis.id = -1;
+      /* 纵向走和真实摇杆一样的路：过阈才动按键，且只触发一次 */
+      const wantUp = clamp(y) < -STICK_V_TRIGGER;
+      const wantDown = clamp(y) > STICK_V_TRIGGER;
+      if (wantUp !== stickAxis.up) { stickAxis.up = wantUp; setKey("jump", wantUp); }
+      if (wantDown !== stickAxis.down) { stickAxis.down = wantDown; setKey("down", wantDown); }
+      stickAxis.y = clamp(y);
     },
     closePanel: dismissRoom,
     restart: restart,
+    rotate: function () { landscape.toggle(); },
     get state() {
       return {
         ready: scene.ready,
@@ -1878,12 +2175,30 @@
         x: player.x,
         y: player.y,
         onGround: player.onGround,
-        axis: stickAxis.v,
+        axis: stickAxis.x,
+        axisY: stickAxis.y,
+        stickUp: stickAxis.up,
+        stickDown: stickAxis.down,
+        dir: player.dir,
+        dashing: player.dashT > 0,
+        dashReady: player.dashReady,
+        dashCd: player.dashCd,
+        slashing: player.slashT > 0,
+        slashCd: player.slashCd,
+        kills: player.kills,
+        invuln: player.invuln,
+        enemiesAlive: world.enemies.filter(function (e) { return e.alive; }).length,
+        /* 给测试定位用：每只怪的位置与种类 */
+        enemyList: world.enemies.map(function (e) {
+          return { kind: e.kind, x: e.x, y: e.y, w: e.w, h: e.h, alive: e.alive, vx: e.vx };
+        }),
         blocks: world.blocks.length,
         contents: world.blocks.filter(function (b) { return b.kind === "?"; }).length,
         coinsInLevel: world.coins.length,
         enemies: world.enemies.length,
-        pipes: world.pipes.map(function (p) { return { col: p.col, room: p.room, solid: isSolid(p.col, p.top) }; })
+        pipes: world.pipes.map(function (p) { return { col: p.col, room: p.room, solid: isSolid(p.col, p.top) }; }),
+        landscape: landscape.on,
+        rotateSupported: landscape.supported
       };
     }
   };

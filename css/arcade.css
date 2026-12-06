@@ -113,6 +113,7 @@
 }
 
 .arc__mute,
+.arc__rotate,
 .arc__exit {
   display: inline-flex;
   align-items: center;
@@ -131,16 +132,25 @@
   cursor: pointer;
 }
 
-.arc__mute[aria-pressed="true"] {
+.arc__mute[aria-pressed="true"],
+.arc__rotate[aria-pressed="true"] {
   background: var(--blue);
   border-color: var(--blue);
   color: #ffffff;
 }
 
 .arc__mute:focus-visible,
+.arc__rotate:focus-visible,
 .arc__exit:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
+}
+
+/* 有键盘的设备上「横屏」没有意义：桌面浏览器不会锁方向 */
+@media (hover: hover) and (pointer: fine) {
+  .arc__rotate {
+    display: none;
+  }
 }
 
 /* ---------- 画布：吃掉剩下的一切高度 ---------- */
@@ -272,6 +282,14 @@
   gap: 12px;
 }
 
+/* 四键排成两列两行：斩 / 冲 上面，进 / 跳 下面。
+   横排四个在 360px 上会挤到摇杆上，竖屏尤其明显。 */
+.arc__pad-side--act {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 10px;
+}
+
 .arc__key {
   display: flex;
   flex-direction: column;
@@ -301,6 +319,18 @@
 
 .arc__key--down {
   min-width: 72px;
+}
+
+/* 斩 / 冲 是战斗键，底色和「进 / 跳」拉开一层，拇指不用低头认 */
+.arc__key--slash,
+.arc__key--dash {
+  min-width: 72px;
+  min-height: 60px;
+  background: var(--panel-2);
+}
+
+.arc__key--slash {
+  border-color: var(--blue);
 }
 
 .arc__key em {
@@ -374,6 +404,12 @@
     min-width: 100px;
     min-height: 80px;
   }
+
+  .arc__key--slash,
+  .arc__key--dash {
+    min-width: 84px;
+    min-height: 68px;
+  }
 }
 
 /* ---------- 横屏矮屏：操作台压扁，画布优先 ---------- */
@@ -403,6 +439,18 @@
     min-height: 60px;
   }
 
+  /* 矮屏里四个键竖着叠起来比并排更省宽度 */
+  .arc__pad-side--act {
+    grid-template-columns: auto auto;
+    gap: 6px;
+  }
+
+  .arc__key--slash,
+  .arc__key--dash {
+    min-width: 84px;
+    min-height: 46px;
+  }
+
   .arc__status {
     padding: 5px 14px 6px;
   }
@@ -425,6 +473,11 @@
 
   .arc__key--jump {
     min-width: 78px;
+  }
+
+  .arc__key--slash,
+  .arc__key--dash {
+    min-width: 70px;
   }
 
   .arc__stick {
@@ -453,12 +506,14 @@ html[data-theme="dark"] .arc__loading-dot {
 
 html[data-theme="dark"] .arc__key,
 html[data-theme="dark"] .arc__mute,
+html[data-theme="dark"] .arc__rotate,
 html[data-theme="dark"] .arc__exit {
   background: #16262b;
   color: #dff6f5;
 }
 
-html[data-theme="dark"] .arc__mute[aria-pressed="true"] {
+html[data-theme="dark"] .arc__mute[aria-pressed="true"],
+html[data-theme="dark"] .arc__rotate[aria-pressed="true"] {
   background: var(--blue);
   color: #ffffff;
 }
@@ -482,6 +537,7 @@ html[data-lite="2"] .arc__loading-dot {
 
   .arc__key,
   .arc__mute,
+  .arc__rotate,
   .arc__stick-nub {
     transition: none;
   }
@@ -496,6 +552,7 @@ html[data-lite="2"] .arc__loading-dot {
 
   .arc__deck,
   .arc__mute,
+  .arc__rotate,
   .arc__exit {
     display: none;
   }
