@@ -34,6 +34,7 @@
   const exitText = document.querySelector("[data-arcade-exittext]");
   const exitGo = document.querySelector("[data-arcade-exitgo]");
   const exitBack = document.querySelector("[data-arcade-exitback]");
+  const levelLabel = document.querySelector("[data-arcade-ver]");
 
   /* ---------------------------------------------------------
      0. 常量
@@ -1488,7 +1489,17 @@
     flags.clearAt = 0;
     resetPlayer(false);
     syncExitBar();
+    syncLevelLabel();
     return true;
+  }
+
+  /* 机台右上角那行关名。
+     它原来是写死的「// WORLD 1-1」，进了水管去短关也还挂着 1-1，
+     看着像没进去。这里跟着 level 走。 */
+  function syncLevelLabel() {
+    if (!levelLabel) return;
+    const name = String(level.name || "").replace(/^WORLD\s+/i, "").trim();
+    levelLabel.textContent = "// WORLD " + (name || "1-1");
   }
 
   function goBackToMain() {
@@ -2577,6 +2588,7 @@
 
   function boot() {
     buildWorld();
+    syncLevelLabel();
     Promise.all([
       loadImage("images/arcade/tiles.png"),
       loadImage("images/arcade/chars.png")
