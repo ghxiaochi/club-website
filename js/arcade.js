@@ -1248,6 +1248,15 @@
     return loadLevel(0);
   }
 
+  /* 通关时盖在画面上的那行字。
+     主关没有编号（它自己就是 1-1），写「主关通关」；
+     短关按自己的关卡名走，「WORLD 1-A」→「1-A 通关」。 */
+  function clearTitle() {
+    const name = String(level.name || "").replace(/^WORLD\s+/i, "").trim();
+    if (!level.exit && (!name || name === "1-1")) return "主关通关";
+    return (name || "关卡") + " 通关";
+  }
+
   /* 关底出口条：只有带 exit 的短关、且真过了旗杆才亮 */
   function syncExitBar() {
     if (!exitBar) return;
@@ -1969,7 +1978,7 @@
       ctx.globalAlpha = a;
       ctx.font = "bold 20px ui-monospace, SFMono-Regular, Menlo, monospace";
       ctx.fillStyle = "#f4b41b";
-      ctx.fillText("关卡通关", 226, 116);
+      ctx.fillText(clearTitle(), 226, 116);
       ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
       ctx.fillStyle = "#dff6f5";
       ctx.fillText("金币 " + player.coins + (coarse ? "　按「跳」再跑一次" : "　按 R 再跑一次"), coarse ? 196 : 208, 148);
@@ -2196,6 +2205,8 @@
         /* 关卡：index 0 是主关，1~3 是三根水管各通的短关 */
         levelIndex: levelIndex,
         levelName: level.name || "WORLD 1-1",
+        /* 通关横幅上写的字：主关「主关通关」，短关「1-A 通关」 */
+        clearTitle: clearTitle(),
         levelCols: level.cols,
         levelCount: LEVELS.length,
         checkpoint: flags.checkpoint,
