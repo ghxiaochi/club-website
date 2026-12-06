@@ -407,14 +407,36 @@
   }
 }
 
-/* 摇杆：底盘固定，握把跟着手指走 */
-.arc__stick {
+/* 自由摇杆：底盘不预先占位，落指区是一条宽条，
+   底盘由脚本按落点摆 —— 手指按在哪儿，底座就在哪儿冒出来。
+   静止时留一个半透明的底座当提示，告诉人「这块可以推」。 */
+.arc__stickzone {
   position: relative;
-  flex: 0 0 auto;
-  width: 118px;
-  height: 118px;
+  flex: 1 1 auto;
+  align-self: stretch;
+  /* 极窄屏时也别把落指区压成一条缝，给三键留出位置后剩下的都给摇杆 */
+  min-width: 84px;
   touch-action: none;
   cursor: grab;
+}
+
+.arc__stick {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 118px;
+  height: 118px;
+  /* 用负 margin 把自己居中到落点上，不用 transform ——
+     握把的 transform 要留给位移，两处都改 transform 会互相覆盖 */
+  margin: -59px 0 0 -59px;
+  touch-action: none;
+  /* 没按住时淡一点，别抢画布注意力 */
+  opacity: 0.46;
+  transition: opacity 0.12s ease;
+}
+
+.arc__stick.is-live {
+  opacity: 1;
 }
 
 .arc__stick-base {
@@ -460,8 +482,9 @@
   gap: 12px;
 }
 
-/* 四键排成两列两行：斩 / 冲 上面，进 / 跳 下面。
-   横排四个在 360px 上会挤到摇杆上，竖屏尤其明显。 */
+/* 三键：斩 / 冲 在上排，跳在下面横跨两列。
+   跳是最高频的键，做成一条宽键压在右下角，拇指落上去不用瞄；
+   斩和冲是战斗键，缩在上排，食指/拇指上挑就能连上。 */
 .arc__pad-side--act {
   display: grid;
   grid-template-columns: auto auto;
@@ -493,13 +516,11 @@
 }
 
 .arc__key--jump {
-  min-width: 92px;
-  min-height: 76px;
+  /* 横跨两列，做成右下角的一条宽键 */
+  grid-column: 1 / span 2;
+  min-width: 168px;
+  min-height: 62px;
   background: linear-gradient(180deg, #ffffff 0, #e8eef5 100%);
-}
-
-.arc__key--down {
-  min-width: 72px;
 }
 
 /* 斩 / 冲 是战斗键，底色和「进 / 跳」拉开一层，拇指不用低头认 */
@@ -576,6 +597,7 @@
   .arc__stick {
     width: 128px;
     height: 128px;
+    margin: -64px 0 0 -64px;
   }
 
   .arc__key {
@@ -584,8 +606,8 @@
   }
 
   .arc__key--jump {
-    min-width: 100px;
-    min-height: 80px;
+    min-width: 188px;
+    min-height: 70px;
   }
 
   .arc__key--slash,
@@ -613,6 +635,7 @@
   .arc__stick {
     width: 92px;
     height: 92px;
+    margin: -46px 0 0 -46px;
   }
 
   .arc__stick-nub {
@@ -627,11 +650,11 @@
   }
 
   .arc__key--jump {
-    min-width: 104px;
-    min-height: 60px;
+    min-width: 180px;
+    min-height: 52px;
   }
 
-  /* 矮屏里四个键竖着叠起来比并排更省宽度 */
+  /* 矮屏里三键仍然两列：斩 / 冲 一排，跳横跨下面 */
   .arc__pad-side--act {
     grid-template-columns: auto auto;
     gap: 6px;
@@ -664,7 +687,7 @@
   }
 
   .arc__key--jump {
-    min-width: 78px;
+    min-width: 148px;
   }
 
   .arc__key--slash,
@@ -675,6 +698,7 @@
   .arc__stick {
     width: 104px;
     height: 104px;
+    margin: -52px 0 0 -52px;
   }
 
   .arc__chip {

@@ -49,10 +49,10 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="application-name" content="HNYZ">
 
-  <link rel="stylesheet" href="css/style.min.css?v=20261205v">
-  <link rel="stylesheet" href="css/skins.min.css?v=20261205v">
-  <link rel="stylesheet" href="css/lite.min.css?v=20261205v">
-  <script src="js/skin-boot.min.js?v=20261205v"></script>
+  <link rel="stylesheet" href="css/style.min.css?v=20261205w">
+  <link rel="stylesheet" href="css/skins.min.css?v=20261205w">
+  <link rel="stylesheet" href="css/lite.min.css?v=20261205w">
+  <script src="js/skin-boot.min.js?v=20261205w"></script>
   <script>
     /* 轻量 / 极致预置：弱设备首帧就走低配，避免先跑一遍动画再关 */
     (function () {
@@ -80,19 +80,19 @@
       location.replace("index.html");
     })();
   </script>
-  <link rel="stylesheet" href="css/arcade.min.css?v=20261205v">
-  <link rel="stylesheet" href="css/type.min.css?v=20261205v">
-  <link rel="stylesheet" href="css/motion.min.css?v=20261205v">
-  <link rel="stylesheet" href="css/touch.min.css?v=20261205v">
+  <link rel="stylesheet" href="css/arcade.min.css?v=20261205w">
+  <link rel="stylesheet" href="css/type.min.css?v=20261205w">
+  <link rel="stylesheet" href="css/motion.min.css?v=20261205w">
+  <link rel="stylesheet" href="css/touch.min.css?v=20261205w">
 
-  <script src="js/sfx.min.js?v=20261205v" defer></script>
-  <script src="js/theme.min.js?v=20261205v" defer></script>
-  <script src="js/theme-icon.min.js?v=20261205v" defer></script>
+  <script src="js/sfx.min.js?v=20261205w" defer></script>
+  <script src="js/theme.min.js?v=20261205w" defer></script>
+  <script src="js/theme-icon.min.js?v=20261205w" defer></script>
   <!-- 街机：自己一套物理与渲染，不依赖别的东西 -->
-  <script src="js/arcade.min.js?v=20261205v" defer></script>
-  <script src="js/skins.min.js?v=20261205v" defer></script>
-  <script src="js/lite.min.js?v=20261205v" defer></script>
-  <script src="js/pwa.min.js?v=20261205v" defer></script>
+  <script src="js/arcade.min.js?v=20261205w" defer></script>
+  <script src="js/skins.min.js?v=20261205w" defer></script>
+  <script src="js/lite.min.js?v=20261205w" defer></script>
+  <script src="js/pwa.min.js?v=20261205w" defer></script>
 </head>
 <body id="top" class="cab-body">
   <div class="bg-orbs" aria-hidden="true">
@@ -128,7 +128,7 @@
       <div class="arc__stage" data-arcade-stage>
         <canvas class="arc__canvas" data-arcade-canvas width="576" height="324"
                 tabindex="0" role="application"
-                aria-label="横版跳跃游戏。方向键左右移动，上方向键或空格跳跃，Shift 冲刺，J 斩击，站在水管上按下方向键进入下一关。顶到问号方块会在方块上方浮出一行字，不会打断游戏。"></canvas>
+                aria-label="横版动作游戏。方向键左右移动，上方向键或空格跳跃，Shift 冲刺，J 斩击，站在水管上按下方向键进入下一关。触屏左半是自由摇杆，右半是斩、冲、跳三个键。顶到问号方块会在方块上方浮出一行字，不会打断游戏。"></canvas>
         <div class="arc__loading" data-arcade-loading aria-hidden="true">
           <span class="arc__loading-dot"></span>
           <span>LOADING…</span>
@@ -141,10 +141,15 @@
         </div>
       </div>
 
+      <!-- 左半是自由摇杆的落指区：底盘不预先摆在那儿，
+           手指按在哪儿底座就在哪儿冒出来，拖出去多远都还认。
+           右半只有三键：斩 / 冲 / 跳。 -->
       <div class="arc__deck" data-arcade-pad aria-label="触屏操作区">
-        <div class="arc__stick" data-arcade-stick aria-hidden="true">
-          <span class="arc__stick-base"></span>
-          <span class="arc__stick-nub" data-arcade-nub></span>
+        <div class="arc__stickzone" data-arcade-stickzone aria-hidden="true">
+          <div class="arc__stick" data-arcade-stick>
+            <span class="arc__stick-base"></span>
+            <span class="arc__stick-nub" data-arcade-nub></span>
+          </div>
         </div>
         <div class="arc__pad-side arc__pad-side--act">
           <button class="arc__key arc__key--slash" type="button" data-arcade-key="slash" aria-label="斩击，一刀砍掉身前的敌人">
@@ -154,10 +159,6 @@
           <button class="arc__key arc__key--dash" type="button" data-arcade-key="dash" aria-label="冲刺，空中只能用一次，落地或斩中敌人后恢复">
             <span aria-hidden="true">»</span>
             <em>冲</em>
-          </button>
-          <button class="arc__key arc__key--down" type="button" data-arcade-key="down" aria-label="向下、进水管">
-            <span aria-hidden="true">▼</span>
-            <em>进</em>
           </button>
           <button class="arc__key arc__key--jump" type="button" data-arcade-key="jump" aria-label="跳跃">
             <span aria-hidden="true">▲</span>

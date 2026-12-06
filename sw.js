@@ -34,7 +34,7 @@
    发版时改 VERSION，更老的缓存在 activate 里被清掉。
    ========================================================= */
 
-const VERSION = "20261205v";
+const VERSION = "20261205w";
 const CACHE = `hnyz-v${VERSION}`;
 
 /* 站内根路径：用 "./" 就地解析，
@@ -230,7 +230,7 @@ function isCacheName(name) {
   return name.startsWith("hnyz-v");
 }
 
-/* 从缓存名里取版本号：hnyz-v20261205v → 20261205v */
+/* 从缓存名里取版本号：hnyz-v20261205w → 20261205w */
 function versionOf(name) {
   return name.replace(/^hnyz-v/, "");
 }

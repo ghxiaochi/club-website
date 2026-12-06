@@ -27,6 +27,7 @@
   const muteBtn = document.querySelector("[data-arcade-mute]");
   const rotateBtn = document.querySelector("[data-arcade-rotate]");
   const ctrlBtns = Array.prototype.slice.call(document.querySelectorAll("[data-arcade-key]"));
+  const stickzone = document.querySelector("[data-arcade-stickzone]");
   const stick = document.querySelector("[data-arcade-stick]");
   const nub = document.querySelector("[data-arcade-nub]");
   const exitBar = document.querySelector("[data-arcade-exitbar]");
@@ -49,8 +50,8 @@
   const JUMP = -392;
   const GRAVITY = 980;
   const FALL_MAX = 470;
-  const COYOTE = 0.09;
-  const BUFFER = 0.12;
+  const COYOTE = 0.11;
+  const BUFFER = 0.15;
   const STOMP_BOUNCE = -258;
   const SPRING_VY = -640;
   const MAX_PARTICLES = 220;
@@ -58,13 +59,17 @@
   /* 冲刺（dash）：短距离瞬移，期间无敌。
      落地重置，斩中敌人也重置 —— 所以「冲上去斩掉再冲」是主节奏，
      但空中只能用一次，不能靠连冲飞越整关。 */
-  const DASH_SPEED = 520;
-  const DASH_TIME = 0.16;
-  const DASH_COOLDOWN = 0.22;
+  const DASH_SPEED = 560;
+  const DASH_TIME = 0.15;
+  const DASH_COOLDOWN = 0.2;
+  /* 命中顿帧：砍中人的那一瞬把整场冻住几十毫秒。
+     武士零那种「一刀切进去」的手感九成来自这一下，
+     没有它，刀光和掉血就是两张图叠着放。 */
+  const HIT_STOP = 0.052;
   /* 斩击（slash）：身前一个判定框，持续时间极短，一刀必杀。
      玩家自己仍是 3 条命。 */
   const SLASH_TIME = 0.13;
-  const SLASH_COOLDOWN = 0.3;
+  const SLASH_COOLDOWN = 0.22;
   const SLASH_REACH = 30;
   const SLASH_HEIGHT = 30;
 
@@ -442,6 +447,8 @@
     movers: [],
     pipes: [],
     enemies: [],
+    /* 斩线：命中瞬间往身后甩的一道短线，0.2s 内淡掉 */
+    bolts: [],
     ground: null
   };
 
@@ -455,6 +462,7 @@
     world.springs.length = 0;
     world.hazards.length = 0;
     world.movers.length = 0;
+    world.bolts.length = 0;
     world.pipes.length = 0;
     world.enemies.length = 0;
     world.ground = null;
@@ -880,14 +888,20 @@
      空中只能用一次，落地或斩中敌人后恢复。 */
   function tryDash() {
     if (scene.mode !== "play" || player.dead) return false;
-    if (player.dashCd > 0 || player.dashT > 0) return false;
+    /* 斩击后摇里按冲：直接冲出去，冷却不算数 —— 刀光还没散人已经闪走了，
+       这一下是「丝滑」的第一半。但「落地才能再冲」的额度照旧要花，
+       否则空中可以靠斩→冲无限悬停。 */
+    const chaining = player.slashT > 0;
+    if (!chaining && (player.dashCd > 0 || player.dashT > 0)) return false;
     if (!player.dashReady) return false;
+    if (chaining) player.slashT = 0;
     player.dashT = DASH_TIME;
     player.dashCd = DASH_COOLDOWN;
     player.dashReady = false;
     player.vy = 0;
     player.onGround = false;
-    player.invuln = Math.max(player.invuln, DASH_TIME + 0.06);    camera.shake = Math.max(camera.shake, 0.18);
+    player.invuln = Math.max(player.invuln, DASH_TIME + 0.06);
+    camera.shake = Math.max(camera.shake, 0.2);
     sound.play("jump", { volume: 0.35, rate: 1.5 });
     spawn(player.x + player.w / 2, player.y + player.h / 2, 10, "#ffd400", 120, 0.35);
     say("冲刺");
@@ -898,9 +912,18 @@
      命中后冲刺立刻恢复 —— 冲上去斩掉再冲，是这套动作的主节奏。 */
   function trySlash() {
     if (scene.mode !== "play" || player.dead) return false;
-    if (player.slashCd > 0 || player.slashT > 0) return false;
+    /* 冲刺中按斩：斩击直接接上，不等冲刺那 0.15s 走完。
+       冲刺的余速不改写，人物会带着原来的速度出刀 —— 「冲进去一刀」
+       因此只有一下的感觉，不会先刹住再挥。 */
+    const chaining = player.dashT > 0;
+    if (!chaining && (player.slashCd > 0 || player.slashT > 0)) return false;
+    if (chaining) {
+      player.dashT = 0;
+      player.vx = player.dir * DASH_SPEED;
+    }
     player.slashT = SLASH_TIME;
     player.slashCd = SLASH_COOLDOWN;
+    player.slashHit = 0;
     sound.play("stomp", { volume: 0.45, rate: 1.8 });
     return true;
   }
@@ -913,7 +936,9 @@
     return { x: x, y: player.y + player.h / 2 - h / 2, w: reach, h: h };
   }
 
-  /* 返回这一刀砍掉了几个 */
+  /* 返回这一刀砍掉了几个。
+     slashHit 记「这一刀已经砍中过」，所以同一刀不会再对同一批新敌人
+     反复触发顿帧 —— 顿帧是「切进去」那一下，不是持续抖动。 */
   function stepSlash() {
     if (player.slashT <= 0) return 0;
     const box = slashBox();
@@ -931,13 +956,23 @@
       player.kills += 1;
       player.coins += 1;
       n += 1;
-      spawn(e.x + e.w / 2, e.y + e.h / 2, 18, "#ff2e88", 160, 0.5);
-      spawn(e.x + e.w / 2, e.y + e.h / 2, 8, "#ffd400", 90, 0.4);
+      /* 命中：三层粒子 + 一道斩线，红白黄分开飞，看上去才有「断」的感觉 */
+      spawn(e.x + e.w / 2, e.y + e.h / 2, 22, "#ff2e88", 180, 0.5);
+      spawn(e.x + e.w / 2, e.y + e.h / 2, 10, "#ffd400", 110, 0.4);
+      spawn(e.x + e.w / 2, e.y + e.h / 2, 6, "#eafbf5", 60, 0.28);
+      world.bolts.push({
+        x: e.x + e.w / 2, y: e.y + e.h / 2,
+        dir: player.dir, life: 0, max: 0.2,
+        len: 26 + Math.random() * 10
+      });
     }
-    if (n > 0) {
+    if (n > 0 && player.slashHit <= 0) {
+      player.slashHit = 1;
       player.dashReady = true;
       player.dashCd = 0;
-      camera.shake = Math.max(camera.shake, 0.3);
+      camera.shake = Math.max(camera.shake, 0.34);
+      /* 顿帧：把接下来的这一小段挤成近乎静止，一刀的手感全在这里 */
+      player.hitStop = HIT_STOP;
       sound.play("stomp", { volume: 0.7 });
       say("斩 " + n + (n > 1 ? " 个" : " 个"));
     }
@@ -989,20 +1024,42 @@
      --------------------------------------------------------- */
   const stickAxis = { x: 0, y: 0, id: null, up: false, down: false };
 
+  /* 自由摇杆：底座跟着落点走。
+     老做法是底盘固定 118px、手必须按在那一小块里；拇指真正舒服的位置
+     是落指区里的任意一点，所以改成「按在哪儿，底座就在哪儿冒出来」。
+     半径固定，跟手指到原点的距离比，所以底盘挪位置不影响手感。 */
+  const STICK_RADIUS = 46;   /* 摇杆从中心到满量程的像素半径 */
+  const STICK_KNOB = 26;     /* 握把半径：握把最多能偏出去这么远 */
+  let stickOrigin = { x: 0, y: 0 };
+
   /* 上下要到 0.55 才算「推上去 / 推下去」：
      拇指推斜向时总会带一点纵向漂移，阈值太低就会在只想跑的时候误跳。 */
   const STICK_V_TRIGGER = 0.55;
 
+  /* 把底盘摆到 (clientX, clientY)：相对落指区定位，再夹到区内，
+     免得按在边缘时底座有一半跑到外面去。 */
+  function stickPlace(clientX, clientY) {
+    if (!stick || !stickzone) return;
+    const zone = stickzone.getBoundingClientRect();
+    const zx = clientX - zone.left;
+    const zy = clientY - zone.top;
+    const padX = Math.min(STICK_RADIUS, Math.max(0, zone.width - STICK_RADIUS));
+    const padY = Math.min(STICK_RADIUS, Math.max(0, zone.height - STICK_RADIUS));
+    const lx = Math.min(Math.max(zx, padX), Math.max(padX, zone.width - padX));
+    const ly = Math.min(Math.max(zy, padY), Math.max(padY, zone.height - padY));
+    stick.style.left = lx + "px";
+    stick.style.top = ly + "px";
+    /* 原点记在页面坐标系里，后续 pointermove 直接用，不再反复读 rect */
+    stickOrigin.x = zone.left + lx;
+    stickOrigin.y = zone.top + ly;
+  }
+
   function stickSet(clientX, clientY) {
     if (!stick) return;
-    const rect = stick.getBoundingClientRect();
-    if (!rect.width) return;
-    const half = rect.width / 2;
-    const cx = rect.left + half;
-    const cy = rect.top + (rect.height || rect.width) / 2;
-    const rawX = (clientX - cx) / half;
-    const rawY = (clientY - cy) / half;
-    const dead = 0.22;
+    const half = STICK_RADIUS;
+    const rawX = (clientX - stickOrigin.x) / half;
+    const rawY = (clientY - stickOrigin.y) / half;
+    const dead = 0.16;
 
     function shape(raw) {
       if (Math.abs(raw) <= dead) return 0;
@@ -1021,7 +1078,7 @@
     if (wantDown !== stickAxis.down) { stickAxis.down = wantDown; setKey("down", wantDown); }
 
     if (nub) {
-      const reach = half - 26;
+      const reach = STICK_RADIUS - STICK_KNOB / 2;
       nub.style.transform =
         "translate(" + (stickAxis.x * reach).toFixed(1) + "px, " + (stickAxis.y * reach).toFixed(1) + "px)";
     }
@@ -1039,30 +1096,34 @@
     if (nub) nub.style.transform = "translate(0.0px, 0.0px)";
   }
 
-  if (stick) {
-    stick.addEventListener("pointerdown", function (event) {
+  /* 落指区接管 pointerdown：整个左半块都算，
+     不在那 118px 圆里也能起手。 */
+  if (stickzone) {
+    stickzone.addEventListener("pointerdown", function (event) {
       event.preventDefault();
       stickAxis.id = event.pointerId;
-      stick.classList.add("is-live");
-      if (stick.setPointerCapture) {
-        try { stick.setPointerCapture(event.pointerId); } catch (err) {}
+      stickPlace(event.clientX, event.clientY);
+      if (stick) stick.classList.add("is-live");
+      if (stickzone.setPointerCapture) {
+        try { stickzone.setPointerCapture(event.pointerId); } catch (err) {}
       }
       buzz();
       sound.start();
       stickSet(event.clientX, event.clientY);
     });
-    stick.addEventListener("pointermove", function (event) {
+    stickzone.addEventListener("pointermove", function (event) {
       if (stickAxis.id !== event.pointerId) return;
+      event.preventDefault();
       stickSet(event.clientX, event.clientY);
     });
     /* 抬起 / 取消 / 被系统抢走：都要归位，否则人物会一直跑 */
     ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (type) {
-      stick.addEventListener(type, function (event) {
+      stickzone.addEventListener(type, function (event) {
         if (stickAxis.id !== null && event.pointerId !== stickAxis.id) return;
         stickRelease();
       });
     });
-    stick.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    stickzone.addEventListener("contextmenu", function (e) { e.preventDefault(); });
   }
 
   /* 触屏按键 */
@@ -1136,6 +1197,40 @@
       p.x += p.vx * dt;
       p.y += p.vy * dt;
     }
+    /* 斩线只活 0.2s，跟着粒子一起推进 */
+    for (let i = world.bolts.length - 1; i >= 0; i--) {
+      const b = world.bolts[i];
+      b.life += dt;
+      if (b.life >= b.max) world.bolts.splice(i, 1);
+    }
+  }
+
+  /* 斩线：从命中点往角色身后甩的一道短线，越往后越细越淡。
+     一条弧是「挥」，一条线是「切进去」，两种一起才有断的感觉。 */
+  function drawBolts(camX) {
+    for (let i = 0; i < world.bolts.length; i++) {
+      const b = world.bolts[i];
+      const k = b.life / b.max;
+      const len = b.len * (1 - k * 0.5);
+      const x = Math.round(b.x - camX);
+      const y = Math.round(b.y);
+      ctx.globalAlpha = 0.9 * (1 - k);
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 3 * (1 - k) + 1;
+      ctx.beginPath();
+      ctx.moveTo(x - b.dir * 4, y - 14);
+      ctx.lineTo(x - b.dir * (4 + len), y + 14);
+      ctx.stroke();
+      ctx.globalAlpha = 0.7 * (1 - k);
+      ctx.strokeStyle = "#ff2e88";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(x - b.dir * 2, y - 18);
+      ctx.lineTo(x - b.dir * (2 + len * 1.15), y + 18);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = 1;
+    }
   }
 
   function drawParticles(camX) {
@@ -1174,6 +1269,8 @@
     dashReady: true,
     slashT: 0,
     slashCd: 0,
+    slashHit: 0,
+    hitStop: 0,
     kills: 0
   };
 
@@ -1253,6 +1350,7 @@
     player.dashReady = true;
     player.slashT = 0;
     player.slashCd = 0;
+    player.slashHit = 0;
     camera.x = Math.max(0, Math.min(level.cols * TILE - VIEW_W, player.x - VIEW_W * 0.42));
   }
 
@@ -1601,6 +1699,17 @@
   function step(dt) {
     /* 浮字不该被死局冻住：人已经倒了，字照样飘完 */
     stepFloat(dt);
+
+    /* 命中顿帧：这一小段时间里整个世界几乎停住，只把计时器走掉。
+       粒子照常飞（stepParticles 在外面单独跑），所以看上去是
+       「人停住、血花还在炸」—— 一刀切进去的顿挫感就是这么来的。 */
+    if (player.hitStop > 0) {
+      player.hitStop = Math.max(0, player.hitStop - dt);
+      player.slashT = Math.max(0, player.slashT - dt * 0.35);
+      camera.shake = Math.max(camera.shake, 0.12);
+      return;
+    }
+
     if (player.dead) {
       player.invuln = Math.max(0, player.invuln - dt);
       return;
@@ -1906,8 +2015,18 @@
     const x = Math.round(player.x - camX) - 5;
     const y = Math.round(player.y) - 6;
 
-    /* 冲刺残影：三条往身后淡出的剪影，代替换帧 */
+    /* 冲刺残影：三条往身后淡出的剪影 + 一道扫过的色带。
+       色带比剪影拉得更长，人已经停下来了它还在往前收尾，
+       所以冲刺看上去是一次「抽」出去，而不是瞬移一格。 */
     if (player.dashT > 0) {
+      const trail = Math.round(player.dir * (10 + player.dashT / DASH_TIME * 46));
+      const gB = ctx.createLinearGradient(x + 12, 0, x + 12 - trail, 0);
+      gB.addColorStop(0, "rgba(0,240,255,0.42)");
+      gB.addColorStop(0.55, "rgba(255,46,136,0.22)");
+      gB.addColorStop(1, "rgba(255,46,136,0)");
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = gB;
+      ctx.fillRect(x + 12 - (trail > 0 ? trail : 0), y + 6, Math.abs(trail), 14);
       for (let i = 1; i <= 3; i++) {
         ctx.globalAlpha = 0.34 - i * 0.08;
         drawChar(C.PLAYER, x - player.dir * i * 13, y, player.dir < 0);
@@ -1916,23 +2035,48 @@
     }
     drawChar(C.PLAYER, x, y, player.dir < 0);
 
-    /* 斩击：一道弧形刀光，朝向决定左右 */
+    /* 斩击：三层弧叠在一起。
+       最外层是往两边甩开的冷白刃光，中间一道黄边，最里面一道粉色余辉；
+       三层半径、角宽、线宽都随 k 各自变化，所以看着是「一道刃张开」，
+       而不是一根线粗了一下。 */
     if (player.slashT > 0) {
       const k = 1 - player.slashT / SLASH_TIME;
       const cx = Math.round(player.x - camX) + player.w / 2 + player.dir * 12;
       const cy = Math.round(player.y) + player.h / 2;
+      const spread = 0.55 + k * 0.75;
+
+      ctx.globalAlpha = 0.5 * (1 - k * 0.7);
+      ctx.strokeStyle = "#00f0ff";
+      ctx.lineWidth = 6 * (1 - k) + 1;
+      ctx.beginPath();
+      if (player.dir > 0) ctx.arc(cx - 8, cy, SLASH_REACH - 2, -spread, spread);
+      else ctx.arc(cx + 8, cy, SLASH_REACH - 2, Math.PI - spread, Math.PI + spread);
+      ctx.stroke();
+
+      ctx.globalAlpha = 1;
       ctx.strokeStyle = "#eafbf5";
-      ctx.lineWidth = 4 - k * 3;
+      ctx.lineWidth = 5 - k * 3.4;
       ctx.beginPath();
-      if (player.dir > 0) ctx.arc(cx - 8, cy, SLASH_REACH - 4, -0.9, 0.9);
-      else ctx.arc(cx + 8, cy, SLASH_REACH - 4, Math.PI - 0.9, Math.PI + 0.9);
+      if (player.dir > 0) ctx.arc(cx - 8, cy, SLASH_REACH - 6, -spread * 0.95, spread * 0.95);
+      else ctx.arc(cx + 8, cy, SLASH_REACH - 6, Math.PI - spread * 0.95, Math.PI + spread * 0.95);
       ctx.stroke();
+
       ctx.strokeStyle = "#ffd400";
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.5 - k;
       ctx.beginPath();
-      if (player.dir > 0) ctx.arc(cx - 6, cy, SLASH_REACH, -1.1, 1.1);
-      else ctx.arc(cx + 6, cy, SLASH_REACH, Math.PI - 1.1, Math.PI + 1.1);
+      if (player.dir > 0) ctx.arc(cx - 6, cy, SLASH_REACH, -spread * 1.1, spread * 1.1);
+      else ctx.arc(cx + 6, cy, SLASH_REACH, Math.PI - spread * 1.1, Math.PI + spread * 1.1);
       ctx.stroke();
+
+      ctx.globalAlpha = 0.75 * (1 - k);
+      ctx.strokeStyle = "#ff2e88";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      if (player.dir > 0) ctx.arc(cx - 4, cy, SLASH_REACH + 5, -spread * 1.2, spread * 1.2);
+      else ctx.arc(cx + 4, cy, SLASH_REACH + 5, Math.PI - spread * 1.2, Math.PI + spread * 1.2);
+      ctx.stroke();
+
+      ctx.globalAlpha = 1;
       ctx.lineWidth = 1;
     }
   }
@@ -1975,6 +2119,7 @@
     drawFlag(camX);
     drawEnemies(camX);
     drawPlayer(camX);
+    drawBolts(camX);
     drawParticles(camX);
   }
 
@@ -2238,6 +2383,7 @@
     player.dashReady = true;
     player.slashT = 0;
     player.slashCd = 0;
+    player.slashHit = 0;
     flags.clear = false;
     if (sound.bgm) sound.bgm.volume = 0.28;
     flags.clearAt = 0;
