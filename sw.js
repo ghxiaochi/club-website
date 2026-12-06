@@ -34,7 +34,7 @@
    发版时改 VERSION，更老的缓存在 activate 里被清掉。
    ========================================================= */
 
-const VERSION = "20261205p";
+const VERSION = "20261205q";
 const CACHE = `hnyz-v${VERSION}`;
 
 /* 站内根路径：用 "./" 就地解析，
@@ -74,7 +74,6 @@ const CORE = [
   "./member.html",
   "./dino.html",
   "./404.html",
-  "./home.html",
   "./arduino.html",
   "./zaco.html",
   "./drawfunc.html",
@@ -91,14 +90,6 @@ const CORE = [
   `./css/arduino.min.css${V}`,
   `./css/zaco.min.css${V}`,
   `./css/drawfunc.min.css${V}`,
-  `./css/arcade.min.css${V}`,
-  /* 街机：首页就是它，图集也是首屏必需 */
-  `./js/arcade.min.js${V}`,
-  "./images/arcade/tiles.png",
-  "./images/arcade/chars.png",
-  "./images/arcade/background_top.png",
-  "./images/arcade/background_middle.png",
-  "./images/arcade/background_bottom.png",
   `./css/lite.min.css${V}`,
   `./css/personal.min.css${V}`,
   `./css/pet.min.css${V}`,
@@ -202,6 +193,15 @@ const EXTRA = [
   "./images/project-website.svg",
   "./images/project-zaco.svg",
   "./assets/moon-sun-sprite.webp",
+  /* 街机：单独一页，只有真进去玩才用得上，不进首屏预缓存 */
+  "./arcade.html",
+  `./css/arcade.min.css${V}`,
+  `./js/arcade.min.js${V}`,
+  "./images/arcade/tiles.png",
+  "./images/arcade/chars.png",
+  "./images/arcade/background_top.png",
+  "./images/arcade/background_middle.png",
+  "./images/arcade/background_bottom.png",
   "./audio/back.mp3",
   "./audio/hit.mp3",
   "./audio/jump.mp3",
@@ -230,7 +230,7 @@ function isCacheName(name) {
   return name.startsWith("hnyz-v");
 }
 
-/* 从缓存名里取版本号：hnyz-v20261205p → 20261205p */
+/* 从缓存名里取版本号：hnyz-v20261205q → 20261205q */
 function versionOf(name) {
   return name.replace(/^hnyz-v/, "");
 }

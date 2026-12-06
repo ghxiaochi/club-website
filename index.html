@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="description" content="一个能跑的横版跳跃：一关横版跳跃，十二个问号方块里装着社团的全部内容，三根水管通向三个试玩页。">
+  <meta name="description" content="HNYZ · 衡南一中编程社面向全校学生，以 Arduino 硬件为主线。每周两次、每次一小时，从点亮第一颗 LED 到组队做出一个小装置。零基础可以加入。">
   <meta name="theme-color" content="#fbfbfd">
   <script>
-    /* 新开/刷新页面固定从顶部开始，不恢复上次的滚动位置 */
+    /* 禁用浏览器的滚动位置恢复：否则刷新或再次打开会停在上一处（常常是页面底部） */
     (function () {
       try {
         if ("scrollRestoration" in history) history.scrollRestoration = "manual";
@@ -27,38 +27,127 @@
       } catch (error) { /* 隐私模式下忽略 */ }
     })();
   </script>
-
-  <link rel="canonical" href="https://hnyzbcs.de5.net/">
-  <meta property="og:title" content="衡南一中编程社：把整站做成了一关｜HNYZ">
-  <meta property="og:description" content="一关横版跳跃，十二个问号方块里装着社团的全部内容，三根水管通向三个试玩页。">
+  <script>
+    /* 风格预置：首帧前挂上上次选的皮肤，避免先闪一下默认风 */
+    (function () {
+      try {
+        var style = localStorage.getItem("hnyz:style");
+        if (!style) style = "term";
+        /* 主页改成终端之前存过蓝白的人，第一次也落到终端 */
+        if (style === "default" && !localStorage.getItem("hnyz:home-term")) style = "term";
+        /* 默认皮肤也写上去：苹果风的样式都挂在
+           html[data-style="default"] 下面，首帧前不写就来不及，
+           会先按基座渲染一遍再跳一下 */
+        document.documentElement.dataset.style =
+          style === "hacker" || style === "term" || style === "halo" || style === "bare"
+            ? style
+            : "default";
+      } catch (error) { /* 隐私模式下忽略 */ }
+    })();
+  </script>
+  <meta property="og:title" content="HNYZ｜衡南一中编程社">
+  <meta property="og:description" content="把想法，写成代码。">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://hnyzbcs.de5.net/">
   <meta property="og:site_name" content="HNYZ · 衡南一中编程社">
+  <meta property="og:locale" content="zh_CN">
   <meta property="og:image" content="https://hnyzbcs.de5.net/images/og-cover.jpg">
   <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="HNYZ 衡南一中编程社：把想法，写成代码。">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="衡南一中编程社：把整站做成了一关｜HNYZ">
-  <meta name="twitter:description" content="一关横版跳跃，十二个问号方块里装着社团的全部内容，三根水管通向三个试玩页。">
+  <meta name="twitter:title" content="HNYZ｜衡南一中编程社">
+  <meta name="twitter:description" content="把想法，写成代码。">
   <meta name="twitter:image" content="https://hnyzbcs.de5.net/images/og-cover.jpg">
   <meta name="twitter:image:alt" content="HNYZ 衡南一中编程社：把想法，写成代码。">
+  <link rel="canonical" href="https://hnyzbcs.de5.net/">
 
-  <title>HNYZ · 衡南一中编程社</title>
+  <title>HNYZ｜衡南一中编程社 · 把想法写成代码</title>
 
+  <!-- 站点图标与样式。全部使用本地文件，无外部依赖。 -->
   <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
+  <!-- 刷新按钮要连 GitHub；先把域名解析好，点下去省一次 DNS 往返 -->
+  <link rel="dns-prefetch" href="https://api.github.com">
+  <link rel="dns-prefetch" href="https://ungh.cc">
   <meta name="application-name" content="HNYZ">
-
-  <link rel="stylesheet" href="css/style.min.css?v=20261205p">
-  <link rel="stylesheet" href="css/ink-slot.min.css?v=20261205p">
-  <link rel="stylesheet" href="css/pet.min.css?v=20261205p">
-  <link rel="stylesheet" href="css/avatar-pet.min.css?v=20261205p">
-  <link rel="stylesheet" href="css/personal.min.css?v=20261205p">
-  <link rel="stylesheet" href="css/skins.min.css?v=20261205p">
-  <link rel="stylesheet" href="css/lite.min.css?v=20261205p">
-  <script src="js/skin-boot.min.js?v=20261205p"></script>
+  <meta name="apple-mobile-web-app-title" content="HNYZ">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="mobile-web-app-capable" content="yes">
+  <!-- 顶栏兜底样式（内联）
+       弱网、拦截、或 SW 只回来半截的时候，可能有一两张外链表拿不到。
+       缺 style.css 是整页裸奔；缺 skins.css / personal.css 时更像"乱码"：
+       顶栏按钮退回浏览器的灰方块、风格与主题图标变成空白、
+       首屏那句 $ 提示失去字体与间距、被当成正文挤进段落里。
+       2026-11 真机上就是这样。
+       这里只放一套"看起来还算正常"的最小样式；权重压到 0（:where），
+       正式样式一到就全部覆盖，不会和它们打架。 -->
+  <style>
+    :where(.header-inner){display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:10px}
+    :where(.brand){display:inline-flex;align-items:center;gap:10px;min-width:0}
+    :where(.brand-mark){display:grid;place-items:center;width:36px;height:36px;border:1px solid rgba(15,42,80,.14);border-radius:10px;color:#2563eb;background:#fff}
+    :where(.brand-mark svg){width:19px;height:19px}
+    :where(.brand-copy){display:flex;flex-direction:column;line-height:1.25;overflow:hidden}
+    :where(.brand-copy strong){font-size:1rem;letter-spacing:.14em;white-space:nowrap}
+    :where(.site-nav){margin-left:auto}
+    :where(.header-actions){display:flex;align-items:center;gap:4px;flex:0 0 auto}
+    :where(.header-actions > button){display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;padding:0;margin:0;border:1px solid rgba(15,42,80,.14);border-radius:12px;background:#fff;color:#526b89;-webkit-appearance:none;appearance:none;font:inherit;line-height:1;cursor:pointer}
+    :where(.header-actions > button > svg){width:18px;height:18px;display:block}
+    :where(.style-toggle__grid){display:grid;grid-template-columns:repeat(2,5px);grid-template-rows:repeat(2,5px);gap:3px}
+    :where(.style-toggle__grid i){display:block;width:5px;height:5px;border-radius:1px;background:currentColor;opacity:.72}
+    :where(.theme-toggle__flip){display:block;width:18px;height:18px}
+    :where(.nav-toggle span){display:block;width:16px;height:2px;margin:3px auto;border-radius:2px;background:currentColor}
+    :where(.hero-rotator){display:flex;align-items:center;gap:6px;margin:14px 0 0;min-height:1.5em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.85rem;letter-spacing:.01em;color:#526b89}
+    :where(.hero-rotator__prompt){color:#2563eb;font-weight:600}
+    :where(.hero-rotator__caret){display:block;width:7px;height:1.1em;background:#2563eb}
+    /* 主题按钮：雪碧图没确认能解码之前，先用内联 SVG 的太阳/月亮顶上。
+       mask 上色，跟着主题色和皮肤走；skin-boot 探到图真能解码了，
+       才挂 html.sprite-ok 换回那 60 帧雪碧图。弱网、图 404、
+       personal.css 整份没到，这个格子都不会是空白。 */
+    html:not(.sprite-ok) .theme-toggle__flip{
+      background-image:none !important;
+      background-color:currentColor !important;
+      -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4.3'/%3E%3Cpath d='M12 2.2v2.5M12 19.3v2.5M2.2 12h2.5M19.3 12h2.5M5.1 5.1l1.8 1.8M17.1 17.1l1.8 1.8M18.9 5.1 17.1 6.9M6.9 17.1l-1.8 1.8'/%3E%3C/svg%3E");
+      -webkit-mask-repeat:no-repeat;
+      -webkit-mask-position:center;
+      -webkit-mask-size:18px 18px;
+      mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4.3'/%3E%3Cpath d='M12 2.2v2.5M12 19.3v2.5M2.2 12h2.5M19.3 12h2.5M5.1 5.1l1.8 1.8M17.1 17.1l1.8 1.8M18.9 5.1 17.1 6.9M6.9 17.1l-1.8 1.8'/%3E%3C/svg%3E");
+      mask-repeat:no-repeat;
+      mask-position:center;
+      mask-size:18px 18px;
+      opacity:.92;
+    }
+    /* 深色换成月牙，跟雪碧图两帧的语义一致 */
+    html[data-theme="dark"]:not(.sprite-ok) .theme-toggle__flip{
+      -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20.9 13.7A8.8 8.8 0 1 1 10.3 3.1a6.9 6.9 0 0 0 10.6 10.6z' fill='%23000'/%3E%3C/svg%3E");
+      mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20.9 13.7A8.8 8.8 0 1 1 10.3 3.1a6.9 6.9 0 0 0 10.6 10.6z' fill='%23000'/%3E%3C/svg%3E");
+    }
+  </style>
+  <!-- 苹果风的底色先内联一份：apple.css 排在最后，
+       它没到之前页面会先按蓝白风画一遍，底色从蓝跳灰。
+       这里只放几个变量，正式样式一到就接上，重复定义无害。
+       带 html[data-style="default"] 前缀，其它皮肤不受影响。 -->
+  <style>
+    html[data-style="default"]{--bg:#fbfbfd;--bg-deep:#f5f5f7;--panel:#fff;--panel-2:#f5f5f7;--text:#1d1d1f;--border:rgba(0,0,0,.08);--blue:#0071e3}
+    html[data-style="default"][data-theme="dark"]{--bg:#000;--bg-deep:#0a0a0a;--panel:#1c1c1e;--panel-2:#2c2c2e;--text:#f5f5f7;--border:rgba(255,255,255,.1);--blue:#0a84ff}
+  </style>
+  <link rel="stylesheet" href="css/style.min.css?v=20261205q">
+  <link rel="stylesheet" href="css/ink-slot.min.css?v=20261205q">
+  <link rel="stylesheet" href="css/pet.min.css?v=20261205q">
+  <link rel="stylesheet" href="css/personal.min.css?v=20261205q">
+  <link rel="stylesheet" href="css/avatar-pet.min.css?v=20261205q">
+  <link rel="stylesheet" href="css/skins.min.css?v=20261205q">
+  <link rel="stylesheet" href="css/lite.min.css?v=20261205q">
+  <script src="js/skin-boot.min.js?v=20261205q"></script>
   <script>
-    /* 轻量 / 极致预置：弱设备首帧就走低配，避免先跑一遍动画再关 */
+    /* 轻量 / 极致预置：弱设备（2G、内存 ≤2G、核心 ≤2）首帧就走低配，
+       避免先跑一遍动画再关。手动开过的以 localStorage 为准（1 轻量 / 2 极致）。
+
+       极致档只保留终端主页：其余页面在这里首帧就跳回 index.html，
+       根本不会渲染。图片照常加载 —— 省的是动画、模糊与布局，不是图。 */
     (function () {
       var tier = 0;
       try {
@@ -80,36 +169,167 @@
       if (!tier) return;
       document.documentElement.dataset.lite = String(tier);
       if (tier < 2) return;
-      /* 极致跑不动游戏，直接送终端长页 */
-      location.replace("home.html");
+
+      /* 极致只保留终端主页 */
+      if (!/\/$/.test(location.pathname) && !/index\.html?$/i.test(location.pathname)) {
+        location.replace("index.html");
+        return;
+      }
     })();
   </script>
-  <link rel="stylesheet" href="css/arcade.min.css?v=20261205p">
-  <link rel="stylesheet" href="css/type.min.css?v=20261205p">
-  <link rel="stylesheet" href="css/motion.min.css?v=20261205p">
-  <link rel="preload" href="css/dino.min.css?v=20261205p" as="style">
-  <link rel="stylesheet" href="css/dino.min.css?v=20261205p" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="css/dino.min.css?v=20261205p"></noscript>
-  <link rel="stylesheet" href="css/apple.min.css?v=20261205p">
-  <link rel="stylesheet" href="css/touch.min.css?v=20261205p">
+  <link rel="stylesheet" href="css/type.min.css?v=20261205q">
+  <link rel="stylesheet" href="css/motion.min.css?v=20261205q">
+  <!-- 跑道样式：不阻塞首屏渲染，先按打印样式取回，到位就切回 all；
+       没有 JS 的访客拿到 noscript 里那条正常加载的 -->
+  <link rel="preload" href="css/dino.min.css?v=20261205q" as="style">
+  <link rel="stylesheet" href="css/dino.min.css?v=20261205q" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="css/dino.min.css?v=20261205q"></noscript>
+  <link rel="preload" href="css/guestbook.min.css?v=20261205q" as="style">
+  <link rel="stylesheet" href="css/guestbook.min.css?v=20261205q" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="css/guestbook.min.css?v=20261205q"></noscript>
+  <!-- 苹果风覆写层：只作用于默认皮肤，放最后才压得住各页自己的样式 -->
+  <link rel="stylesheet" href="css/apple.min.css?v=20261205q">
+  <link rel="stylesheet" href="css/touch.min.css?v=20261205q">
   <noscript><style>.loading-state { display: none; }</style></noscript>
 
-  <script src="js/sfx.min.js?v=20261205p" defer></script>
-  <script src="js/theme.min.js?v=20261205p" defer></script>
-  <script src="js/theme-icon.min.js?v=20261205p" defer></script>
-  <script src="js/members.min.js?v=20261205p" defer></script>
-  <script src="js/main.min.js?v=20261205p" defer></script>
-  <script src="js/repo-sync.min.js?v=20261205p" defer></script>
-  <script src="js/personal.min.js?v=20261205p" defer></script>
-  <!-- 街机：自己一套物理与渲染，不依赖别的东西 -->
-  <script src="js/arcade.min.js?v=20261205p" defer></script>
-  <script src="js/skins.min.js?v=20261205p" defer></script>
-  <script src="js/fullscreen.min.js?v=20261205p" defer></script>
-  <script src="js/lite.min.js?v=20261205p" defer></script>
-  <script src="js/copy.min.js?v=20261205p" defer></script>
-  <script src="js/pwa.min.js?v=20261205p" defer></script>
+  <!-- 项目卡片、全部项目折叠页和复制按钮由 js/main.js 驱动 -->
+  <script src="js/sfx.min.js?v=20261205q" defer></script>
+  <script src="js/theme.min.js?v=20261205q" defer></script>
+  <script src="js/theme-icon.min.js?v=20261205q" defer></script>
+  <script src="js/members.min.js?v=20261205q" defer></script>
+  <script src="js/main.min.js?v=20261205q" defer></script>
+  <script src="js/repo-sync.min.js?v=20261205q" defer></script>
+  <script src="js/personal.min.js?v=20261205q" defer></script>
+  <script src="js/term-tui.min.js?v=20261205q" defer></script>
+  <script src="js/skins.min.js?v=20261205q" defer></script>
+  <script src="js/fullscreen.min.js?v=20261205q" defer></script>
+  <script src="js/lite.min.js?v=20261205q" defer></script>
+  <script src="js/copy.min.js?v=20261205q" defer></script>
+  <script src="js/pwa.min.js?v=20261205q" defer></script>
+  <script src="js/guestbook.min.js?v=20261205q" defer></script>
+  <script>
+    /* 装饰性动效（校徽、桌宠、点击反馈、墨槽、光标轨迹）跟内容无关，
+       首屏不该为它们抢带宽：等 load 之后、浏览器空闲了再按顺序拉进来。
+       这五个脚本互不依赖初始化顺序，注入后各自 sync()；极致档一律不拉。
+       想立刻用也可以——点一下右侧召唤按钮会马上开始加载。 */
+    (function () {
+      var V = "?v=20261205q";
+      var NAMES = ["pet", "avatar-pet", "click-fx", "ink-slot", "cursor-trail"];
+      var started = false;
+
+      function boot() {
+        if (started) return;
+        started = true;
+        if (document.documentElement.dataset.lite === "2") return;
+        for (var i = 0; i < NAMES.length; i += 1) {
+          var s = document.createElement("script");
+          /* 不用 async：动态插入时 async=false 会保持插入顺序执行 */
+          s.src = "js/" + NAMES[i] + ".min.js" + V;
+          s.async = false;
+          document.body.appendChild(s);
+        }
+      }
+
+      /* 有人等不及、先点了召唤按钮：那一下 click 还没有人接，
+         记个记号让 avatar-pet.js 加载完补上，别让人点第二下。 */
+      function wake() {
+        document.documentElement.dataset.petWake = "1";
+        boot();
+      }
+
+      /* 召唤按钮在 body 里，这段还在 <head> 时就查不到：等 DOM 就绪再挂 */
+      function armSummon() {
+        var summon = document.querySelector("[data-pet-summon]");
+        if (!summon) return;
+        summon.addEventListener("pointerdown", wake, { once: true, passive: true });
+        /* 只认真正「按下这个按钮」的键：Tab 移走焦点时 keydown 也会
+           在这个元素上冒出来，不能把那种当成召唤 */
+        summon.addEventListener("keydown", function (event) {
+          if (event.key === "Enter" || event.key === " " || event.key === "Spacebar") wake();
+        });
+      }
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", armSummon, { once: true });
+      } else {
+        armSummon();
+      }
+
+      function idle() {
+        if (window.requestIdleCallback) window.requestIdleCallback(boot, { timeout: 2500 });
+        else window.setTimeout(boot, 300);
+      }
+
+      if (document.readyState === "complete") idle();
+      else window.addEventListener("load", idle, { once: true });
+    })();
+  </script>
+
+  <script>
+    /* 页脚跑道不参与首屏，也不该为「只看了首屏的人」付钱：
+       等它进入视口前 600px 再拉脚本（样式已在 head 里异步取回）。
+       终端风（TUI）盖住整张纸带时干脆不加载——恐龙在看不见的
+       地方跑就是空转。 */
+    (function () {
+      var loaded = false;
+      var armed = false;
+      function tuiOn() {
+        return document.documentElement.classList.contains("tty-on");
+      }
+      function loadDino() {
+        if (loaded) return;
+        loaded = true;
+        /* 极致档不养这条跑道：一份脚本 + 每帧重绘，不值得 */
+        if (document.documentElement.dataset.lite === "2") return;
+        var script = document.createElement("script");
+        script.src = "js/dino.min.js?v=20261205q";
+        script.async = true;
+        document.body.appendChild(script);
+      }
+      function arm() {
+        if (armed || tuiOn()) return;
+        if (document.documentElement.dataset.lite === "2") return;
+        var run = document.querySelector("[data-dino-run]");
+        if (!run) return;
+        armed = true;
+        if ("IntersectionObserver" in window) {
+          var io = new IntersectionObserver(function (entries) {
+            for (var i = 0; i < entries.length; i += 1) {
+              if (entries[i].isIntersecting) {
+                io.disconnect();
+                loadDino();
+                return;
+              }
+            }
+          }, { rootMargin: "600px 0px" });
+          io.observe(run);
+        } else {
+          window.addEventListener("scroll", loadDino, { once: true, passive: true });
+        }
+      }
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", arm, { once: true });
+      } else {
+        arm();
+      }
+      /* 从终端风切回纸带：补上这次观察 */
+      document.addEventListener("hnyz:stylechange", function () {
+        if (!tuiOn()) arm();
+      });
+    })();
+  </script>
 </head>
-<body id="top">
+<body>
+
+  <!-- 开屏：盖住首帧，等页面定位到「关于」后再淡出 -->
+  <div class="boot" data-boot-screen aria-hidden="true">
+    <div class="boot__inner">
+      <span class="boot__mark">&lt;/&gt;</span>
+      <strong class="boot__brand">HNYZ</strong>
+      <span class="boot__line">把想法，写成代码。</span>
+    </div>
+  </div>
+  <noscript><style>[data-boot-screen]{display:none}</style></noscript>
+
   <div class="bg-orbs" aria-hidden="true">
     <span class="bg-orbs__orb bg-orbs__orb--a"></span>
     <span class="bg-orbs__orb bg-orbs__orb--b"></span>
@@ -120,7 +340,7 @@
 
   <header class="site-header" data-header>
     <div class="container header-inner">
-      <a class="brand" href="index.html" aria-label="衡南一中编程社首页">
+      <a class="brand" href="#top" aria-label="衡南一中编程社首页">
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none">
             <path d="m9 6-5 6 5 6M15 6l5 6-5 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
@@ -132,14 +352,16 @@
         </span>
       </a>
 
+
       <nav class="site-nav" id="site-nav" aria-label="主导航" data-nav>
         <ul class="nav-list">
-          <li><a href="home.html#about">关于</a></li>
-          <li><a href="home.html#projects">项目</a></li>
-          <li><a href="home.html#schedule">活动</a></li>
-          <li><a href="home.html#guestbook">留言板</a></li>
+          <li><a href="#about">关于</a></li>
+          <li><a href="#projects">项目</a></li>
+          <li><a href="#schedule">活动</a></li>
+          <li><a href="#guestbook">留言板</a></li>
+          <li><a class="nav-game" href="arcade.html">街机厅</a></li>
         </ul>
-        <a class="nav-cta" href="home.html#join">
+        <a class="nav-cta" href="#join">
           加入我们
           <span aria-hidden="true">↗</span>
         </a>
@@ -188,106 +410,575 @@
   </header>
 
   <main id="main" tabindex="-1">
-    <section class="section archive" aria-labelledby="archive-title">
-      <div class="container">
-        <div class="archive-head">
+    <!-- ========== 首屏 ========== -->
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="container hero-grid">
+        <div class="hero-copy">
           <p class="eyebrow">
             <span class="eyebrow-dot" aria-hidden="true"></span>
-            <span>街机厅 · 08-BIT</span>
+            <span data-copy="hero-eyebrow">HNYZ · 衡南一中学生编程社团</span>
           </p>
-          <h1 id="archive-title">跑完这<br><span class="accent-text">两百格</span></h1>
-          <p class="section-intro">
-            左右跑、按上跳、踩掉挡路的、顶开问号方块。十二个方块里装的是社团的全部内容，
-            三根水管通向三个能动手的试玩页。掉进坑里不扣分，只是从检查点重来。
+
+          <h1 id="hero-title" data-copy="hero-title">
+            把想法<br>
+            <span class="accent-text">写成代码</span>
+          </h1>
+
+          <p class="hero-lead" data-copy="hero-lead">
+            衡南一中编程社（HNYZ），全校学生都能参加。主线是 Arduino 硬件：从点亮第一颗 LED 开始，
+            学会接线、写程序、查问题，再组队把一个小装置做出来。不需要任何基础。
+          </p>
+
+          <p class="hero-rotator" aria-hidden="true">
+            <span class="hero-rotator__prompt">$</span>
+            <span class="hero-rotator__text" data-rotator>早上好，这里是衡南一中编程社。</span>
+            <span class="hero-rotator__caret"></span>
+          </p>
+
+          <div class="hero-actions">
+            <a class="button button--primary" href="#join" data-copy="cta-primary">
+              加入我们
+              <span aria-hidden="true">→</span>
+            </a>
+            <a class="button button--secondary" href="#projects" data-copy="cta-secondary">看看我们的项目</a>
+          </div>
+
+          <dl class="hero-stats" aria-label="社团概况">
+            <div class="hero-stat">
+              <dt><span data-count="2">2</span><small>次 / 周</small></dt>
+              <dd>常规活动</dd>
+            </div>
+            <div class="hero-stat">
+              <dt>0</dt>
+              <dd>不需要基础</dd>
+            </div>
+            <div class="hero-stat">
+              <dt><span data-count="4">4</span></dt>
+              <dd>可选方向</dd>
+            </div>
+            <div class="hero-stat">
+              <dt>∞</dt>
+              <dd>想法不设限</dd>
+            </div>
+          </dl>
+
+          <div class="hero-tags" aria-hidden="true">
+            <span class="hero-tag">#零基础友好</span>
+            <span class="hero-tag">#Arduino 主线</span>
+            <span class="hero-tag">#每周两小时</span>
+            <span class="hero-tag">#做完比完美更重要</span>
+          </div>
+        </div>
+
+        <div class="quick-card" role="group" aria-labelledby="quick-title">
+          <p class="quick-path"><span class="quick-dots" aria-hidden="true"><i></i><i></i><i></i></span> ~/hnyz/contact.sh</p>
+          <div class="quick-body">
+            <p class="card-label">// 联系方式</p>
+            <h2 id="quick-title" data-copy="quick-title">先加群<br>再一起做点东西</h2>
+
+            <div class="quick-lines">
+              <div class="quick-line">
+                <span class="quick-label">QQ 群</span>
+                <strong class="quick-value">1098931492</strong>
+                <button class="mini-button" type="button" data-copy-value="1098931492" aria-label="复制 QQ 群号 1098931492">
+                  <span data-copy-label>复制</span>
+                </button>
+              </div>
+
+              <div class="quick-line">
+                <span class="quick-label">邮箱</span>
+                <!--email_off--><a class="quick-value quick-value--link" href="mailto:483677268@qq.com">483677268@qq.com</a><!--/email_off-->
+                <button class="mini-button" type="button" data-copy-value="483677268@qq.com" aria-label="复制邮箱 483677268@qq.com">
+                  <span data-copy-label>复制</span>
+                </button>
+              </div>
+            </div>
+
+            <p class="quick-note" data-copy="quick-note">加群请备注「班级 + 姓名」。零基础、非技术方向的同学都欢迎。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 技术关键词跑马灯 -->
+    <div class="hnyz-ticker" aria-hidden="true">
+      <div class="hnyz-ticker__track" data-ticker-track>
+        <div class="hnyz-ticker__group">
+          <span class="hnyz-ticker__item">Arduino</span>
+          <span class="hnyz-ticker__item">C++</span>
+          <span class="hnyz-ticker__item">GPIO</span>
+          <span class="hnyz-ticker__item">传感器</span>
+          <span class="hnyz-ticker__item">串口调试</span>
+          <span class="hnyz-ticker__item">ESP32</span>
+          <span class="hnyz-ticker__item">结对开发</span>
+          <span class="hnyz-ticker__item">DEMO DAY</span>
+          <span class="hnyz-ticker__item">把想法写成代码</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== 关于 ========== -->
+    <section class="section" id="about" aria-labelledby="about-title">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-label">01 / 关于社团</p>
+          <h2 id="about-title" data-copy="about-title">一个把好奇心<br>变成作品的地方</h2>
+          <p class="section-intro" data-copy="about-intro">
+            我们做真东西：一个校园小工具、一段硬件程序，或者纯粹好玩的装置。做完比完美重要。
           </p>
         </div>
 
-        <article class="arc" data-arcade>
-          <div class="arc__bar">
-            <p class="arc__title">
-              <span class="arc__led" aria-hidden="true"></span>
-              HNYZ ARCADE
-              <span class="arc__ver">// WORLD 1-1</span>
+        <div class="about-layout">
+          <div class="about-text">
+            <p data-copy="about-p1">
+              社团围绕 Arduino 展开。成员里有写代码的、接电路的、画界面的，
+              也有刚让第一颗 LED 亮起来的新同学。
             </p>
-            <div class="arc__hints">
-              <span class="arc__chip">← → 移动</span>
-              <span class="arc__chip">↑ 空格 跳</span>
-              <span class="arc__chip">↓ 进水管</span>
-              <button class="arc__mute" type="button" data-arcade-mute aria-pressed="false">声音 开</button>
-            </div>
+            <p data-copy="about-p2">
+              不要求你先会写代码，也不要求带着完整项目来。每周把手上那件事往前推一点，
+              卡住了就在群里问。
+            </p>
+            <blockquote class="about-quote" data-copy="about-quote">
+              先做一个能跑起来的小东西，再慢慢把它做得更好。
+            </blockquote>
           </div>
 
-          <div class="arc__stage" data-arcade-stage>
-            <canvas class="arc__canvas" data-arcade-canvas width="576" height="324"
-                    tabindex="0" role="application"
-                    aria-label="横版跳跃游戏。方向键左右移动，上方向键或空格跳跃，站在水管上按下方向键进入试玩页。顶到问号方块会在画面里展开对应板块的介绍，按 Escape 回到关卡。想只看文字说明，请读本页下方的列表。"></canvas>
-
-            <div class="arc__loading" data-arcade-loading aria-hidden="true">
-              <span class="arc__loading-dot"></span>
-              <span>LOADING…</span>
+          <dl class="fact-list" aria-label="社团基本信息">
+            <div>
+              <dt>社团名称</dt>
+              <dd>衡南一中编程社 · HNYZ</dd>
             </div>
-          </div>
-
-          <div class="arc__pad" data-arcade-pad aria-label="触屏方向键">
-            <div class="arc__pad-side arc__pad-side--move">
-              <button class="arc__key arc__key--side" type="button" data-arcade-key="left" aria-label="向左">
-                <span aria-hidden="true">◀</span>
-              </button>
-              <button class="arc__key arc__key--side" type="button" data-arcade-key="right" aria-label="向右">
-                <span aria-hidden="true">▶</span>
-              </button>
+            <div>
+              <dt>面向对象</dt>
+              <dd>衡南一中全体学生</dd>
             </div>
-            <div class="arc__pad-side arc__pad-side--act">
-              <button class="arc__key arc__key--down" type="button" data-arcade-key="down" aria-label="向下、进水管">
-                <span aria-hidden="true">▼</span>
-                <em>进</em>
-              </button>
-              <button class="arc__key arc__key--jump" type="button" data-arcade-key="jump" aria-label="跳跃">
-                <span aria-hidden="true">▲</span>
-                <em>跳</em>
-              </button>
+            <div>
+              <dt>活动频率</dt>
+              <dd>每周 2 次，每次 1 小时</dd>
             </div>
-          </div>
+            <div>
+              <dt>加入方式</dt>
+              <dd>QQ 群 1098931492</dd>
+            </div>
+            <div>
+              <dt>联系邮箱</dt>
+              <dd><!--email_off--><a href="mailto:483677268@qq.com">483677268@qq.com</a><!--/email_off--></dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </section>
 
-          <p class="arc__status" data-arcade-status role="status" aria-live="polite">
-            点一下画面或按方向键开始。手机横屏手感最好。
-          </p>
-          <p class="sr-only" data-arcade-live aria-live="polite"></p>
-        </article>
-
-        <div class="arc__legend">
-          <h2 class="arc__legend-title">方块里装的是什么</h2>
-          <p class="arc__legend-intro">
-            十二个问号方块躺着同样的十二份内容。下面是文字版，不看游戏也能读。
-          </p>
-          <ol class="arc__list">
-            <li><b>00 HOME</b> 衡南一中编程社 —— 把想法写成代码的地方，主线是 Arduino。</li>
-            <li><b>01 ABOUT</b> 关于社团 —— 做完比完美更重要；每周两次，每次一小时。</li>
-            <li><b>02 DOING</b> 我们做什么 —— 写程序、接电路、做结构、写文档、拍照片都算参与。</li>
-            <li><b>03 PROJECTS</b> 从仓库里长出来的作品 —— 描述、语言、star 每天自动更新。</li>
-            <li><b>04 SCHEDULE</b> 每周两次 每次一小时 —— 一次讲主题，一次带项目。</li>
-            <li><b>05 WALL</b> 墙上的学习入口 —— C++ 语法、ESP32、Arduino 官方文档。</li>
-            <li><b>06 FAQ</b> 加入之前你可能想知道 —— 零基础、带不带电脑，答案都在这儿。</li>
-            <li><b>07 GUESTBOOK</b> 留一句话给下一个人看 —— 用 GitHub 账号留言，不设匿名。</li>
-            <li><b>08 JOIN</b> 下一次活动 来坐坐 —— 不限年级和班级，零基础也欢迎。</li>
-            <li><b>A WARP</b> Arduino 仿真器 —— 37 个焊盘自己接线，代码真跑。</li>
-            <li><b>B WARP</b> 杂鱼猜数字 —— zaco.ino 原样嵌在页面里跑。</li>
-            <li><b>C WARP</b> 描点画函数 —— 圆屏预览，不用 eval 的表达式解析器。</li>
-          </ol>
-
-          <p class="arc__legend-note">
-            最后一根水管在终点前，通向
-            <a href="drawfunc.html">描点画函数</a>。
-            另外两根分别是
-            <a href="arduino.html">Arduino 仿真器</a> 与
-            <a href="zaco.html">杂鱼猜数字</a>。
+    <!-- ========== 我们做什么 ========== -->
+    <section class="section section--soft" id="what-we-do" aria-labelledby="doing-title">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-label">02 / 我们做什么</p>
+          <h2 id="doing-title" data-copy="doing-title">从第一行代码<br>到第一个作品</h2>
+          <p class="section-intro" data-copy="doing-intro">
+            会多少都能找到位置：写程序、接电路、做结构、写文档、拍照片，都算参与。
           </p>
         </div>
 
-        <div class="archive-foot">
-          <p>像素素材来自 <a href="https://kenney.nl/" rel="noopener">Kenney</a> 的 Pixel Platformer，CC0 授权，<code>images/arcade/</code> 里有许可证原文。关卡写在 <code>js/arcade.js</code> 的 <code>LEVEL</code> 里。</p>
-          <a href="home.html">看长页版 <span aria-hidden="true">→</span></a>
+        <div class="do-grid">
+          <article class="do-card">
+            <span class="do-num">01</span>
+            <h3>Arduino 入门</h3>
+            <p>从点亮第一颗 LED、读取按钮和传感器开始，学习数字/模拟输入输出、串口和基础程序结构。先跑通，再理解，最后试着改。</p>
+          </article>
+          <article class="do-card">
+            <span class="do-num">02</span>
+            <h3>硬件项目实战</h3>
+            <p>组队做 Arduino 小装置、传感器互动和校园硬件小工具。有人写程序，也有人做电路、结构、测试和文档。</p>
+          </article>
+          <article class="do-card">
+            <span class="do-num">03</span>
+            <h3>程序与调试</h3>
+            <p>围绕 Arduino 项目练习变量、循环、函数和状态判断，学会看串口输出、定位问题，再把思路延伸到算法与竞赛。</p>
+          </article>
+          <article class="do-card">
+            <span class="do-num">04</span>
+            <h3>分享与协作</h3>
+            <p>每周两次、每次一小时的活动里安排主题分享，把踩过的坑写成文档。代码、设计、文案全部开放，互相看代码，也互相兜底。</p>
+          </article>
         </div>
+      </div>
+    </section>
+
+    <!-- ========== 项目 ========== -->
+    <section class="section" id="projects" aria-labelledby="projects-title">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-label">03 / 项目</p>
+          <h2 id="projects-title" data-copy="projects-title">从仓库里<br>长出来的作品</h2>
+          <p class="section-intro" data-copy="projects-intro">
+            这些仓库的描述、语言和 star 都直接从 GitHub 读，每天早上自动更新一次。
+            想马上看到最新状态，点右上角的刷新按钮；完整列表按成员分组，最后一张卡就是入口。
+          </p>
+        </div>
+
+        <div class="project-toolbar">
+          <p class="code-line"><span class="prompt">$</span> gh repo list ghxiaochi</p>
+          <p class="project-count" id="project-count" role="status" aria-live="polite">读取中…</p>
+        </div>
+
+        <!-- GitHub API 限流、仓库 404 或网络异常时，这里会显示降级提示 -->
+        <p class="render-note" id="render-note" role="status" hidden></p>
+
+        <div class="project-grid" id="project-grid" aria-busy="true">
+          <p class="loading-state"><span class="loading-dot" aria-hidden="true"></span> 正在读取项目数据…</p>
+        </div>
+
+        <noscript>
+          <p class="noscript-note">
+            项目卡片由 JavaScript 从 GitHub 读取，当前没有启用。
+            也可以直接去
+            <a href="https://github.com/ghxiaochi?tab=repositories" target="_blank" rel="noopener noreferrer">GitHub 仓库列表</a>
+            看全部项目。
+          </p>
+        </noscript>
+
+        <div class="projects-foot">
+          <p>有想法？欢迎在群里提出，或者直接开一个自己的仓库。</p>
+          <a href="projects.html">
+            看看成员主页
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 活动节奏 ========== -->
+    <section class="section section--soft" id="schedule" aria-labelledby="schedule-title">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-label">04 / 活动安排</p>
+          <h2 id="schedule-title" data-copy="schedule-title">每周两次<br>每次一小时</h2>
+          <p class="section-intro" data-copy="schedule-intro">
+            每周两次，每次 60 分钟：一次讲一个小主题，讲完就结对动手；一次带来自己的项目，
+            集中解决问题。时间地点在 QQ 群公告，考试周会减量。
+          </p>
+        </div>
+
+        <div class="schedule-layout">
+          <div class="schedule-list">
+            <article class="schedule-item">
+              <p class="schedule-when">每周 · 第一次 · 60 MIN</p>
+              <div>
+                <h3>主题分享 + 结对开发</h3>
+                <p>用一小时从一个具体的小主题开始，讲完就动手。新手可以和学长学姐结对，把环境跑通、把第一个功能写出来。</p>
+              </div>
+            </article>
+            <article class="schedule-item">
+              <p class="schedule-when">每周 · 第二次 · 60 MIN</p>
+              <div>
+                <h3>自由开发 + 问题排查</h3>
+                <p>带来你正在做的项目，或者从零开始一个。遇到报错、卡住思路，就在这一小时里集中解决。</p>
+              </div>
+            </article>
+            <article class="schedule-item">
+              <p class="schedule-when">每月 · 60 MIN</p>
+              <div>
+                <h3>小型 Demo Day</h3>
+                <p>用一小时展示这个月做出来的东西，接受提问，也接受不完美。做完比完美更重要。</p>
+              </div>
+            </article>
+          </div>
+
+          <div class="agenda-card" role="group" aria-labelledby="agenda-title">
+            <p class="card-label">// 一次活动</p>
+            <h3 id="agenda-title">一次活动，通常这样过</h3>
+            <ol class="agenda-list">
+              <li><span>主题分享</span><span class="agenda-time">10 min</span></li>
+              <li><span>自由开发</span><span class="agenda-time">25 min</span></li>
+              <li><span>进度同步</span><span class="agenda-time">15 min</span></li>
+              <li><span>提问 / 结对</span><span class="agenda-time">10 min</span></li>
+            </ol>
+            <p class="agenda-note">每次活动固定 60 分钟；每周两次，具体时间、地点以 QQ 群通知为准，考试周会适当减少。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 资源墙 ========== -->
+    <section class="section" id="wall" aria-labelledby="wall-title">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-label">05 / 资源</p>
+          <h2 id="wall-title" data-copy="wall-title">墙上的<br>学习入口</h2>
+          <p class="section-intro" data-copy="wall-intro">
+            不知道从哪开始，就点下面的链接。C++ 语法看菜鸟教程，ESP32 看微雪 Wiki，
+            Arduino 的函数和示例查官方文档。
+          </p>
+        </div>
+
+        <div class="wall-grid">
+          <a class="wall-card" href="arduino.html">
+            <span class="wall-index">[ 01 ]</span>
+            <div class="wall-body">
+              <p class="wall-kicker">本站 / 动手</p>
+              <h3>点亮第一颗 LED</h3>
+              <p>不用装软件、不用插板子：在这里改几行代码，看灯亮、蜂鸣器响、舵机转。第一节课做的事。</p>
+            </div>
+            <span class="wall-arrow" aria-hidden="true">→</span>
+          </a>
+
+          <a class="wall-card" href="arcade.html">
+            <span class="wall-index">[ 00 ]</span>
+            <div class="wall-body">
+              <p class="wall-kicker">本站 / 街机</p>
+              <h3>跑完这一百六十八格</h3>
+              <p>一个能真跑真跳的横版小游戏。撞开问号方块看看每个板块，三根水管通着三个试玩页。</p>
+            </div>
+            <span class="wall-arrow" aria-hidden="true">→</span>
+          </a>
+
+          <a class="wall-card" href="https://www.runoob.com/cplusplus/cpp-tutorial.html" target="_blank" rel="noopener noreferrer">
+            <span class="wall-index">[ 02 ]</span>
+            <div class="wall-body">
+              <p class="wall-kicker">C++ / 教程</p>
+              <h3>C++ 菜鸟教程</h3>
+              <p>从基础语法、数组、指针到面向对象，适合配合 Arduino 和算法练习一起看。</p>
+            </div>
+            <span class="wall-arrow" aria-hidden="true">↗</span>
+          </a>
+
+          <a class="wall-card" href="https://www.waveshare.net/wiki/ESP32-S3-DEV-KIT-N8R8" target="_blank" rel="noopener noreferrer">
+            <span class="wall-index">[ 03 ]</span>
+            <div class="wall-body">
+              <p class="wall-kicker">微雪 / ESP32</p>
+              <h3>微雪 ESP32 教程</h3>
+              <p>微雪电子 ESP32-S3 开发板 Wiki：环境搭建、GPIO、Wi-Fi、蓝牙、屏幕和示例代码都在这里。</p>
+            </div>
+            <span class="wall-arrow" aria-hidden="true">↗</span>
+          </a>
+        </div>
+
+        <p class="wall-note">资源墙会持续补充。有想推荐给社团的教程、工具或项目，欢迎在 QQ 群里发链接。</p>
+      </div>
+    </section>
+
+    <!-- ========== 常见问题 ========== -->
+    <section class="section section--soft" id="faq" aria-labelledby="faq-title">
+      <div class="container">
+        <div class="section-head faq-head">
+          <p class="section-label">06 / FAQ</p>
+          <h2 id="faq-title" data-copy="faq-title">加入之前<br>你可能想知道</h2>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item">
+            <summary>
+              <span>零基础可以加入吗？</span>
+              <span class="faq-icon" aria-hidden="true"></span>
+            </summary>
+            <div class="faq-answer">
+              <p>可以。社团里有很多人也是从零开始的。你不需要先学完某门课再来，带着问题和兴趣来就够了。</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <span>社团主要教什么？</span>
+              <span class="faq-icon" aria-hidden="true"></span>
+            </summary>
+            <div class="faq-answer">
+              <p>教学内容以 Arduino 为主线：从点亮 LED、读按钮和传感器开始，学习数字/模拟输入输出、串口、简单控制逻辑，再完成一个完整的硬件小项目。ESP32 会作为进阶平台接触。</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <span>需要自己带电脑吗？</span>
+              <span class="faq-icon" aria-hidden="true"></span>
+            </summary>
+            <div class="faq-answer">
+              <p>有电脑会更方便，但不是硬性要求。没有电脑也可以先来听分享、参与讨论和设计，之后再决定怎么参与项目。</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <span>不是技术方向也能加入吗？</span>
+              <span class="faq-icon" aria-hidden="true"></span>
+            </summary>
+            <div class="faq-answer">
+              <p>可以。一个项目除了写代码，还需要设计、文案、测试和活动组织。你可以先认领一件小事，再慢慢找到自己擅长的部分。</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <span>活动时间是什么时候？</span>
+              <span class="faq-icon" aria-hidden="true"></span>
+            </summary>
+            <div class="faq-answer">
+              <p>常规活动每周两次，每次一小时：一次主题分享 + 结对开发，一次自由开发 + 问题排查。具体时间和地点会在 QQ 群公告里通知，考试周会适当调整。</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>
+              <span>项目卡片的数据从哪里来？</span>
+              <span class="faq-icon" aria-hidden="true"></span>
+            </summary>
+            <div class="faq-answer">
+              <p>卡片读的是每天自动生成的一份仓库快照，<strong>不消耗你的 GitHub 额度</strong>。快照里缺某个仓库时，才会去问 GitHub 实时接口；再不行还有本地缓存和降级卡片，页面不会空白。</p>
+              <p>点右上角的圆形箭头，会跳过快照和十分钟缓存，直接向 GitHub 要一次最新数据，并把结果存在本地，打开其它页面也是新值。一次刷新只花「仓库个数」次请求；撞上限流会提示稍后再试，已有数据不会被清掉。</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 留言板 ========== -->
+    <section class="section" id="guestbook" aria-labelledby="guestbook-title">
+      <div class="container">
+        <div class="section-head">
+          <p class="section-label">07 / 留言板</p>
+          <h2 id="guestbook-title" data-copy="guestbook-title">留一句话<br>给下一个人看</h2>
+          <p class="section-intro" data-copy="guestbook-note">
+            留言用 GitHub 账号发表，存在仓库的 Discussions 里。不设匿名，也没有第三方服务器。没有账号也能留，下面写了办法。
+          </p>
+        </div>
+
+        <div class="guestbook">
+          <div class="guestbook__bar">
+            <span class="guestbook__dot" aria-hidden="true"></span>
+            <span class="guestbook__dot" aria-hidden="true"></span>
+            <span class="guestbook__dot" aria-hidden="true"></span>
+            <code class="guestbook__path">~/hnyz/guestbook.log</code>
+            <span class="guestbook__state" data-guestbook-state aria-live="polite">standby</span>
+          </div>
+
+          <div class="guestbook__body" data-guestbook-body>
+            <p class="guestbook__loading">
+              <span>$ tail -f ~/hnyz/guestbook.log</span>
+              <span class="guestbook__caret" aria-hidden="true"></span>
+            </p>
+            <p class="guestbook__hint">滚动到这里才开始连接 GitHub，不拖首屏。</p>
+          </div>
+        </div>
+
+        <noscript>
+          <p class="guestbook__fallback">留言板需要 JavaScript：它只是 GitHub Discussions 的一个壳。</p>
+        </noscript>
+
+        <!-- 不拆 giscus：它有存档、有审核、不要服务器。
+             但 GitHub 账号是一道真实门槛，所以门旁边开一扇小门。 -->
+        <div class="guestbook-alt">
+          <div class="guestbook-alt__copy">
+            <p class="guestbook-alt__q">没有 GitHub 账号？</p>
+            <p class="guestbook-alt__a">
+              不用为了留一句话去注册。进 QQ 群说一声，或者发邮件，我们看到就替你贴到留言板里。
+            </p>
+          </div>
+          <div class="guestbook-alt__actions">
+            <button class="button button--secondary" type="button" data-copy-value="1098931492">
+              复制群号 1098931492
+            </button>
+            <!--email_off--><a class="button button--secondary" href="mailto:483677268@qq.com?subject=%E7%95%99%E8%A8%80%E6%9D%BF%E6%8A%95%E7%A8%BF">
+              发邮件代发
+            </a><!--/email_off-->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 加入 ========== -->
+    <section class="section section--join" id="join" aria-labelledby="join-title">
+      <div class="container">
+        <div class="join-panel">
+          <div class="join-copy">
+            <p class="section-label section-label--light">08 / 加入</p>
+            <h2 id="join-title" data-copy="join-title">下一次活动<br>来坐坐</h2>
+            <p class="join-lead" data-copy="join-lead">
+              不限年级和班级，零基础也欢迎。先进群看看大家在做什么，再决定要不要一起做点什么。
+            </p>
+
+            <ol class="join-steps">
+              <li>
+                <span class="join-step-num" aria-hidden="true">01</span>
+                <div>
+                  <strong>加 QQ 群</strong>
+                  <p>群号 1098931492，备注「班级 + 姓名」。</p>
+                </div>
+              </li>
+              <li>
+                <span class="join-step-num" aria-hidden="true">02</span>
+                <div>
+                  <strong>来一次活动</strong>
+                  <p>先听、先看，找到你感兴趣的项目或方向。</p>
+                </div>
+              </li>
+              <li>
+                <span class="join-step-num" aria-hidden="true">03</span>
+                <div>
+                  <strong>认领一件小事</strong>
+                  <p>从文档、设计、测试或一小段代码开始，先参与进来。</p>
+                </div>
+              </li>
+            </ol>
+          </div>
+
+          <div class="join-contact">
+            <p class="join-contact-label">QQ 群</p>
+            <p class="join-number">1098931492</p>
+            <button class="button button--primary button--full" type="button" data-copy-value="1098931492" aria-label="复制 QQ 群号 1098931492">
+              <span data-copy-label>复制群号</span>
+            </button>
+
+            <div class="join-divider" aria-hidden="true"></div>
+
+            <p class="join-contact-label">邮箱</p>
+            <!--email_off--><a class="join-email" href="mailto:483677268@qq.com">483677268@qq.com</a><!--/email_off-->
+            <button class="button button--secondary button--full" type="button" data-copy-value="483677268@qq.com" aria-label="复制邮箱 483677268@qq.com">
+              <span data-copy-label>复制邮箱</span>
+            </button>
+
+            <p class="join-note">邮件请简单介绍你自己，以及一个想做的小项目。</p>
+          </div>
+        </div>
+
+  <script>
+    /* 开屏：固定停在首屏（顶部），不走平滑滚动，也不恢复到上次的位置。
+       带 #锚点 的链接仍然按锚点落位。 */
+    (function () {
+      var boot = document.querySelector("[data-boot-screen]");
+      var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var root = document.documentElement;
+
+      if (!window.location.hash) {
+        root.style.scrollBehavior = "auto";
+        window.scrollTo(0, 0);
+        window.addEventListener("load", function () {
+          if (!window.location.hash) window.scrollTo(0, 0);
+        });
+        window.setTimeout(function () {
+          if (!window.location.hash) window.scrollTo(0, 0);
+          root.style.scrollBehavior = "";
+        }, 80);
+      }
+
+      window.setTimeout(function () {
+        if (!boot) return;
+        boot.classList.add("is-hidden");
+        window.setTimeout(function () { boot.remove(); }, reduce ? 0 : 500);
+      }, reduce ? 100 : 620);
+    })();
+  </script>
+
+      </div>
+    </section>
+    <!-- 页面最下方：图集入口 -->
+    <section class="gallery-entry-row" aria-labelledby="gallery-entry-title">
+      <div class="container">
+        <a class="gallery-entry" href="gallery.html">
+          <span class="gallery-entry__index">[ 更多 ]</span>
+          <span class="gallery-entry__label" id="gallery-entry-title">图集</span>
+          <span class="gallery-entry__desc">群里传的梗图、社团日常，都收在这里</span>
+          <span class="gallery-entry__arrow" aria-hidden="true">去看看 ↗</span>
+        </a>
       </div>
     </section>
   </main>
@@ -295,7 +986,7 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <div class="footer-brand">
-        <a class="brand" href="index.html" aria-label="回到首页">
+        <a class="brand" href="#top" aria-label="回到首页">
           <span class="brand-mark" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none">
               <path d="m9 6-5 6 5 6M15 6l5 6-5 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
@@ -306,18 +997,23 @@
             <span>衡南一中编程社</span>
           </span>
         </a>
-        <p>把想法，写成代码。</p>
+        <p data-copy="footer-tagline">把想法，写成代码。</p>
       </div>
 
       <nav class="footer-nav" aria-label="页脚导航">
-        <a href="home.html#about">关于</a>
-        <a href="home.html#projects">项目</a>
+        <a href="#about">关于</a>
+        <a href="#projects">项目</a>
         <a href="projects.html">全部项目</a>
         <a href="arduino.html">点亮第一颗 LED</a>
-        <a href="zaco.html">杂鱼猜数字</a>
-        <a href="drawfunc.html">描点画函数</a>
+        <a href="zaco.html">猜个数字</a>
+        <a href="drawfunc.html">画条曲线</a>
+        <a href="arcade.html">街机厅</a>
+        <a href="#schedule">活动</a>
+        <a href="#wall">资源墙</a>
         <a href="gallery.html">图集</a>
-        <a href="home.html#join">加入</a>
+        <a href="#guestbook">留言板</a>
+        <a href="#faq">FAQ</a>
+        <a href="#join">加入</a>
         <a href="#top">回到顶部 ↑</a>
       </nav>
 
@@ -328,6 +1024,68 @@
     </div>
   </footer>
 
+  <!-- 页脚小恐龙：自动起跳躲仙人掌，画布由 js/dino.js 驱动 -->
+  <section class="dino-run" data-dino-run data-mode="auto" aria-labelledby="dino-run-title">
+    <div class="container dino-run__inner">
+      <div class="dino-run__main">
+        <div class="dino-run__bar">
+          <h2 class="dino-run__kicker" id="dino-run-title">
+            <span class="dino-run__led" aria-hidden="true"></span>
+            小恐龙跑道
+            <span class="dino-run__ver">// 08-BIT</span>
+          </h2>
+          <div class="dino-run__hud">
+            <button class="dino-run__time" type="button" data-dino-time title="加速时间" aria-pressed="false">TIME ×1</button>
+            <p class="dino-run__score" data-dino-score>HI 00000  00000</p>
+            <a class="dino-run__ladder" href="dino.html" title="打开天梯榜，自己上手跑一局">
+              天梯 <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        </div>
+        <div class="dino-run__stage" data-dino-stage tabindex="-1">
+          <canvas class="dino-run__canvas" data-dino-canvas aria-hidden="true" style="max-width:100%"></canvas>
+          <p class="dino-run__hint" data-dino-hint>自动躲避 · 开</p>
+          <p class="dino-run__pop" data-dino-pop aria-live="polite"></p>
+          <p class="dino-run__toast" data-dino-toast hidden>信号中断 · 重新开始</p>
+          <div class="dino-run__extinct" data-dino-extinct role="status" aria-live="polite" hidden>
+            <p class="dino-run__extinct-text">这就是恐龙灭绝的真相</p>
+            <button class="dino-run__rewind" type="button" data-dino-rewind>时间回溯</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 站内校徽：使用原版校徽图片，放在右下角背景板里；随页面滚动旋转 -->
+  <div class="hnyz-pet" data-hnyz-pet style="left: auto; right: clamp(8px, 1.6vw, 20px);">
+    <div class="hnyz-pet__board" aria-hidden="true"></div>
+    <button class="hnyz-pet__stage" type="button" data-hnyz-pet-trigger aria-label="和衡南一中校徽打个招呼">
+      <span class="hnyz-pet__badge-wrap" data-hnyz-pet-badge aria-hidden="true">
+        <img class="hnyz-pet__badge" src="images/pet/badge-school-hd.webp" alt="" width="360" height="360" loading="lazy" decoding="async">
+      </span>
+    </button>
+    <p class="hnyz-pet__speech" data-hnyz-pet-speech role="status" aria-live="polite"></p>
+  </div>
+  <!-- 召唤按钮与桌宠必须挂在 body 下：.section 上有 content-visibility:auto，
+       position:fixed 的后代会被那个 section 当成包含块，按钮会跟着滚走并被裁掉 -->
+  <!-- 右侧召唤按钮：点一下把桌宠叫到首页来 -->
+  <button class="pet-summon" type="button" data-pet-summon aria-pressed="false" aria-label="召唤东方马也">
+    <span class="pet-summon__icon" aria-hidden="true">
+      <img src="images/pet/ghxiaochi-avatar.webp" alt="" width="40" height="59" draggable="false" loading="lazy">
+    </span>
+    <span class="pet-summon__label">召唤<br>东方马也</span>
+  </button>
+
+  <!-- 桌宠：召唤后出现在首页，过一会儿自己回「全部项目」页 -->
+  <div class="hnyz-avatar hnyz-avatar--summon" data-hnyz-avatar data-avatar-mode="summon">
+    <p class="hnyz-avatar__speech" data-hnyz-avatar-speech role="status" aria-live="polite"></p>
+    <button class="hnyz-avatar__button" type="button" data-hnyz-avatar-trigger aria-label="和东方马也互动">
+      <img class="hnyz-avatar__img" draggable="false" loading="lazy" decoding="async" src="images/pet/ghxiaochi-avatar.webp" alt="东方马也的像素头像" width="648" height="954">
+      <span class="hnyz-avatar__name" aria-hidden="true">东方马也</span>
+    </button>
+  </div>
+
   <p class="sr-only" id="copy-status" role="status" aria-live="polite"></p>
+
 </body>
 </html>

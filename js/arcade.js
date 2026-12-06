@@ -26,6 +26,8 @@
   const statusEl = document.querySelector("[data-arcade-status]");
   const muteBtn = document.querySelector("[data-arcade-mute]");
   const ctrlBtns = Array.prototype.slice.call(document.querySelectorAll("[data-arcade-key]"));
+  const stick = document.querySelector("[data-arcade-stick]");
+  const nub = document.querySelector("[data-arcade-nub]");
 
   /* ---------------------------------------------------------
      0. 常量
@@ -397,7 +399,7 @@
     SPRING: 129,
     SPIKE: 168
   };
-  const C = { PLAYER: 0, WALK_A: 4, WALK_B: 5, WALK_C: 2, FLY: 9 };
+  const C = { PLAYER: 0, WALK_A: 4, WALK_B: 5, SPIKE: 2, FLY: 9 };
 
   function buildWorld() {
     /* 地面 */
@@ -731,6 +733,67 @@
     try { navigator.vibrate(8); } catch (err) {}
   }
 
+  /* ---------------------------------------------------------
+     触屏摇杆：只管左右。跳与进还是靠右边两个大键 ——
+     拇指同时又要推摇杆又要按跳键才顺手。
+     摇杆内部不碰 keys 表：它自己算出一个 -1..1 的轴，
+     每帧在 step() 里和键盘左右做「取绝对值大者」合成，
+     这样两边同时按也不会互相覆盖。
+     --------------------------------------------------------- */
+  const stickAxis = { v: 0, id: null };
+
+  function stickSet(clientX) {
+    if (!stick) return;
+    const rect = stick.getBoundingClientRect();
+    if (!rect.width) return;
+    const half = rect.width / 2;
+    const raw = (clientX - (rect.left + half)) / half;
+    const dead = 0.22;
+    let v = 0;
+    if (Math.abs(raw) > dead) {
+      /* 过了死区就线性放大到满量程，推到一半也有反应 */
+      v = Math.max(-1, Math.min(1, (Math.abs(raw) - dead) / (1 - dead))) * (raw < 0 ? -1 : 1);
+    }
+    stickAxis.v = v;
+    if (nub) {
+      const reach = half - 26;
+      nub.style.transform = "translate(" + (v * reach).toFixed(1) + "px, 0)";
+    }
+  }
+
+  function stickRelease() {
+    stickAxis.v = 0;
+    stickAxis.id = null;
+    if (stick) stick.classList.remove("is-live");
+    if (nub) nub.style.transform = "translate(0, 0)";
+  }
+
+  if (stick) {
+    stick.addEventListener("pointerdown", function (event) {
+      event.preventDefault();
+      stickAxis.id = event.pointerId;
+      stick.classList.add("is-live");
+      if (stick.setPointerCapture) {
+        try { stick.setPointerCapture(event.pointerId); } catch (err) {}
+      }
+      buzz();
+      sound.start();
+      stickSet(event.clientX);
+    });
+    stick.addEventListener("pointermove", function (event) {
+      if (stickAxis.id !== event.pointerId) return;
+      stickSet(event.clientX);
+    });
+    /* 抬起 / 取消 / 被系统抢走：都要归位，否则人物会一直跑 */
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (type) {
+      stick.addEventListener(type, function (event) {
+        if (stickAxis.id !== null && event.pointerId !== stickAxis.id) return;
+        stickRelease();
+      });
+    });
+    stick.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  }
+
   /* 触屏按键 */
   ctrlBtns.forEach(function (btn) {
     const name = btn.getAttribute("data-arcade-key");
@@ -758,25 +821,15 @@
     btn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
   });
 
-  /* canvas 上直接点：左边三成往左，右边三成往右，中间跳 */
+  /* 画布上点一下只负责「从房间里出来」。
+     以前画布左三成往左、右三成往右、中间跳 —— 现在有摇杆和两个大键了，
+     再留这个反而会跟摇杆抢方向（手指推着摇杆另只手点画布，人物就乱走）。 */
   if (canvas) {
     canvas.addEventListener("pointerdown", function (event) {
-      if (scene.mode === "room") { dismissRoom(); return; }
-      const rect = canvas.getBoundingClientRect();
-      const x = (event.clientX - rect.left) / rect.width;
-      if (x < 0.3) setKey("left", true);
-      else if (x > 0.7) setKey("right", true);
-      else setKey("jump", true);
+      event.preventDefault();
       sound.start();
+      if (scene.mode === "room") dismissRoom();
     });
-    function clearTouch() {
-      setKey("left", false);
-      setKey("right", false);
-      setKey("jump", false);
-    }
-    canvas.addEventListener("pointerup", clearTouch);
-    canvas.addEventListener("pointercancel", clearTouch);
-    canvas.addEventListener("pointerleave", clearTouch);
   }
 
   /* ---------------------------------------------------------
@@ -842,9 +895,7 @@
     lives: 3,
     coins: 0,
     dead: false,
-    respawnX: 2 * TILE,
-    squash: 0,
-    anim: 0
+    respawnX: 2 * TILE
   };
 
   const camera = { x: 0, shake: 0 };
@@ -1186,10 +1237,12 @@
     }
 
     const accel = player.onGround ? ACCEL_GROUND : ACCEL_AIR;
-    let target = 0;
-    if (keys.left) target -= SPEED;
-    if (keys.right) target += SPEED;
-    if (target !== 0) {
+    /* 键盘是开关量，摇杆是连续量：先各取各的，再取绝对值大的那个。
+       两边同时推不会互相吃掉，松开一边另一边立刻接管。 */
+    const kb = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    const axis = Math.abs(stickAxis.v) > Math.abs(kb) ? stickAxis.v : kb;
+    const target = axis * SPEED;
+    if (axis !== 0) {
       player.dir = target > 0 ? 1 : -1;
       player.vx += (target - player.vx) * Math.min(1, accel * dt / SPEED);
     } else {
@@ -1203,7 +1256,6 @@
       player.buffer = 0;
       player.coyote = 0;
       player.onGround = false;
-      player.squash = 1;
       sound.play("jump", { volume: 0.5 });
       spawn(player.x + player.w / 2, player.y + player.h, 6, "#bedef1", 60, 0.3);
     }
@@ -1241,8 +1293,6 @@
 
     player.invuln = Math.max(0, player.invuln - dt);
     player.hurt = Math.max(0, player.hurt - dt);
-    player.squash = Math.max(0, player.squash - dt * 4);
-    player.anim += Math.abs(player.vx) * dt * 0.09;
 
     /* 检查点 */
     if (!flags.checkpoint && player.x > LEVEL.checkpoint * TILE) {
@@ -1442,7 +1492,7 @@
         const frame = Math.floor(e.anim * 7) % 2 === 0 ? C.WALK_A : C.WALK_B;
         drawChar(frame, x - 5, Math.round(e.y) - 6, flip);
       } else if (e.kind === "spiker") {
-        drawChar(C.WALK_C, x - 5, Math.round(e.y) - 6, flip);
+        drawChar(C.SPIKE, x - 5, Math.round(e.y) - 6, flip);
         ctx.fillStyle = "#e2574c";
         ctx.fillRect(x + 2, Math.round(e.y), e.w - 4, 3);
         for (let k = 0; k < 3; k++) {
@@ -1455,24 +1505,16 @@
     }
   }
 
+  /* 玩家：永远是同一帧，只翻方向。
+     图集里 index 0 是绿宇航员、index 2 是橙色小人 —— 换成两帧交替
+     看起来不是「跑步」，是「两个人在闪」，所以不换帧。
+     跑动的体感交给速度本身，不靠换图。 */
   function drawPlayer(camX) {
     if (player.dead) return;
     if (player.invuln > 0 && Math.floor(player.invuln * 14) % 2 === 0) return;
     const x = Math.round(player.x - camX) - 5;
     const y = Math.round(player.y) - 6;
-    const flip = player.dir < 0;
-    const moving = Math.abs(player.vx) > 12 && player.onGround;
-    const frame = moving ? (Math.floor(player.anim) % 2 === 0 ? C.PLAYER : C.WALK_C) : C.PLAYER;
-    if (player.squash > 0) {
-      ctx.save();
-      ctx.translate(x + 12, y + 24);
-      ctx.scale(1, 1 - player.squash * 0.12);
-      ctx.translate(-(x + 12), -(y + 24));
-      drawChar(frame, x, y, flip);
-      ctx.restore();
-    } else {
-      drawChar(frame, x, y, flip);
-    }
+    drawChar(C.PLAYER, x, y, player.dir < 0);
   }
 
   function drawPipes(camX) {
@@ -1817,6 +1859,12 @@
       player.onGround = false;
       camera.x = Math.max(0, Math.min(LEVEL.cols * TILE - VIEW_W, player.x - VIEW_W * 0.42));
     },
+    /* 调试口：直接给摇杆一个轴值（-1..1），传 null 松手 */
+    stick: function (v) {
+      if (v === null || v === undefined) { stickRelease(); return; }
+      stickAxis.v = Math.max(-1, Math.min(1, Number(v) || 0));
+      stickAxis.id = -1;
+    },
     closePanel: dismissRoom,
     restart: restart,
     get state() {
@@ -1830,6 +1878,7 @@
         x: player.x,
         y: player.y,
         onGround: player.onGround,
+        axis: stickAxis.v,
         blocks: world.blocks.length,
         contents: world.blocks.filter(function (b) { return b.kind === "?"; }).length,
         coinsInLevel: world.coins.length,
@@ -1841,7 +1890,7 @@
 
   if (lite2) {
     scene.paused = true;
-    say("极致模式下不跑游戏，下面是文字版内容");
+    say("极致模式下不跑游戏。右上角可以退出机台，回到长页版。");
     const loading = document.querySelector("[data-arcade-loading]");
     if (loading) loading.remove();
   } else {

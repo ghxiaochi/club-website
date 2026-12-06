@@ -216,6 +216,18 @@
           <button class="style-card__apply" type="button" data-style-pick="bare">应用此风格</button>
         </article>
 
+        <article class="style-card style-card--jump" data-style-option="arcade" data-style-jump="arcade.html">
+          <div class="style-card__top"><span>06 / ARCADE</span><span class="style-card__current">当前风格</span></div>
+          <div class="style-card__glyph style-card__glyph--arcade" aria-hidden="true"><span class="arc-glyph"><i></i><i></i><i></i><i></i></span></div>
+          <p class="style-card__kicker">WORLD 1-1</p>
+          <h3 class="style-card__title">街机厅</h3>
+          <p class="style-card__desc">不是配色，是一整台游戏机。两百格横版跳跃，十二个问号方块里装着社团的全部内容。</p>
+          <div class="style-card__swatches" aria-hidden="true">
+            <i style="--c:#dff6f5"></i><i style="--c:#434a5f"></i><i style="--c:#f4b41b"></i>
+          </div>
+          <a class="style-card__apply style-card__apply--jump" href="arcade.html" data-style-pick="arcade">进入机台 ↗</a>
+        </article>
+
       </div>
 
       <div class="style-deck__dots" data-style-dots role="group" aria-label="选择风格">
@@ -224,6 +236,7 @@
         <button class="style-deck__dot" type="button" data-style-dot="2" aria-label="第 3 个：黑客终端"></button>
         <button class="style-deck__dot" type="button" data-style-dot="3" aria-label="第 4 个：光场"></button>
         <button class="style-deck__dot" type="button" data-style-dot="4" aria-label="第 5 个：棍木"></button>
+        <button class="style-deck__dot" type="button" data-style-dot="5" aria-label="第 6 个：街机厅"></button>
       </div>
 
       <p class="style-deck__hint">上下滑动 / ↑ ↓ 切换 · Esc 关闭</p>
@@ -248,6 +261,11 @@
     cards.forEach((card) => {
       const isCurrent = card.dataset.styleOption === current;
       card.dataset.current = String(isCurrent);
+      /* 跳转卡永远不是「当前风格」，按钮也永远保持「进入机台」 */
+      if (card.dataset.styleJump) {
+        card.dataset.current = "false";
+        return;
+      }
       const button = card.querySelector("[data-style-pick]");
       if (button) {
         button.disabled = isCurrent;
@@ -345,8 +363,18 @@
   });
 
   pickButtons.forEach((button) => {
-    button.addEventListener("click", () => {
+    button.addEventListener("click", (event) => {
       const next = button.dataset.stylePick;
+      /* 跳转卡不是皮肤：它只是把访客送到另一页，链接本身就能走 */
+      const card = button.closest("[data-style-jump]");
+      if (card) {
+        const href = card.dataset.styleJump;
+        if (href) {
+          event.preventDefault();
+          window.location.href = href;
+        }
+        return;
+      }
       applyStyle(next);
     });
   });
@@ -482,7 +510,7 @@
   const HALO_VERSION = (() => {
     const own = document.querySelector('script[src*="/skins"]');
     const match = own && own.src.match(/[?&]v=([^&]+)/);
-    return match ? decodeURIComponent(match[1]) : "20261205p";
+    return match ? decodeURIComponent(match[1]) : "20261205q";
   })();
   let haloFrame = null;
 

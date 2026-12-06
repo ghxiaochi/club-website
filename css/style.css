@@ -399,6 +399,35 @@ body.nav-locked {
 }
 
 
+/* 街机厅入口：导航里唯一一条「不是本页锚点」的链接，给它一个像素方点
+   标出来，让人一眼看出这是个另外的地方，而不是又一个锚点。
+   只用 --muted / --border / --blue 这几个每套皮肤都有的变量，
+   所以五套风格下都是同一套样子，不会因为加这一条而动到别的规则。 */
+.nav-list a.nav-game {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text);
+}
+
+.nav-list a.nav-game::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  background: var(--blue);
+  box-shadow: 0 0 0 2px var(--border);
+}
+
+@media (hover: hover), (pointer: fine) {
+
+.nav-list a.nav-game:hover::before {
+  background: var(--blue);
+  box-shadow: 0 0 0 2px var(--blue);
+}
+}
+
+
 .nav-cta {
   display: inline-flex;
   align-items: center;

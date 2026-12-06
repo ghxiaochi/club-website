@@ -23,8 +23,8 @@
 
 | 文件 | 作用 |
 | --- | --- |
-| `index.html` | 首页**就是游戏**：一进去直接落在横版关卡上，撞方块看板块、水管通向三个试玩页 |
-| `home.html` | 长页版首页：首屏、关于、项目、活动、资源墙、FAQ、留言板、加入（极致档与旧链接都来这里） |
+| `index.html` | 首页长页：首屏、关于、项目、活动、资源墙、FAQ、留言板、加入 |
+| `arcade.html` | 街机厅：一台不滚动的机台，里面是一关能真跑真跳的横版游戏，撞方块看板块、水管通向三个试玩页 |
 | `projects.html` | 全部项目，按成员折叠 |
 | `member.html` | 成员主页，`?u=<GitHub 用户名>` |
 | `gallery.html` | 图集，筛选 + 灯箱 |
@@ -55,7 +55,7 @@
 
 ---
 
-### 2. 五套风格（长页 `home.html` 默认终端）
+### 2. 五套风格（长页 `index.html` 默认终端）
 
 | 值 | 名称 | 实现 |
 | --- | --- | --- |
@@ -303,10 +303,12 @@ window.HNYZ_MEMBER_EMBEDS = {
 三页都不进 service worker 的预缓存主批次以外的地方，`lite` 极致档下直接隐藏
 （`html[data-lite="2"] .ard{display:none}` 同理）。
 
-### 8.6 首页那关（`index.html`）
+### 8.6 街机厅（`arcade.html`）
 
-`index.html` 不再是长页，而是一关能真跑真跳的横版游戏，跑在 canvas 上，没有引擎、
-没有 npm 依赖。原来那一整页内容搬到了 `home.html`，站上每个板块都藏在关卡里。
+`arcade.html` 是**单独一页**，整屏不滚动，一台机台：上面是灯箱，中间一块 16:9 画布，
+下面是操作台。它不占首页，也不进任何一套皮肤 —— 长页 `index.html` 与五套风格照旧。
+游戏跑在 canvas 上，没有引擎、没有 npm 依赖；长页上的每个板块都藏在关卡里。
+入口有两个：导航栏的「街机厅」，以及风格面板里第六张卡（点了直接跳过去，不是第六套皮肤）。
 
 - 关卡写在 `js/arcade.js` 的 `LEVEL` 常量里：200 格长、五个坑、六段浮空砖台、
   **十二个问号方块**、三十四枚金币、十四只地面怪、六只飞行怪、三根水管，
@@ -328,8 +330,11 @@ window.HNYZ_MEMBER_EMBEDS = {
   所以站得住、左右撞不穿；`tryEnterPipe()` 只负责判定「人踩在管口上并按了 ↓」，
   不卡 `onGround`（刚落上去那一帧按下去也该进得去）。
 - 动效：粒子池（`MAX_PARTICLES=220`，金币、踩怪、受伤、弹簧、通关各一套颜色）、
-  屏震（`camera.shake`）、起跳挤压（`player.squash`）、方块被顶的正弦位移、
-  三层视差远山 + 像素云、金币浮动、旗帜摆动。
+  屏震（`camera.shake`）、方块被顶的正弦位移、三层视差远山 + 像素云、
+  金币浮动、旗帜摆动。
+  **人物不做帧动画**：Kenney 那张图集里 index 0 是绿宇航员、index 2 是橙色小人，
+  两帧交替看起来不是跑步，是两个人在闪 —— 所以玩家只用 `C.PLAYER` 一帧，
+  靠 `player.dir` 翻转方向。尖刺怪用的 `C.SPIKE` 就是原来那个 index 2。
 - 画面性能：整条地面（3024×54）在启动时预渲染进离屏 canvas，每帧一次 `drawImage`；
   碰撞检测复用同一个 `scratch` 对象。实测 `drawImage` 从 118.8 次/帧降到 23.8 次/帧。
 - 像素素材来自 [Kenney](https://kenney.nl/) 的 *Pixel Platformer*，**CC0**，
@@ -338,25 +343,35 @@ window.HNYZ_MEMBER_EMBEDS = {
 - 声音：`audio/bgm-loop.mp3`（CC0，NES 风循环，进游戏才起）与 `audio/clear.mp3`
   （通关小号，播完即弃）。顶栏有一个「声音 开/关」按钮，写 `aria-pressed`；
   切到后台自动暂停 BGM；通关时 BGM 压低到 0.12 给小号让位，重开复原。
-- 触屏：方向键分成左右两组（左手移动、右手跳与进水管），`pointerdown` 里
-  `setPointerCapture` 让手指滑出按键也不断；按键 ≥56px、竖屏 68px、横屏贴两侧下角，
-  `touch-action:none` + `-webkit-touch-callout:none` 防误触菜单与双击缩放；
-  按下给 8ms 震动（能震才震）。画面上点左/右三成也能移动，中间跳。
+- 触屏：操作台**只在 `pointer: coarse` 下出现**（桌面不摆）。左手是**摇杆**
+  （`[data-arcade-stick]`，118px 底盘 + 52px 握把，死区 0.22，过死区线性放大到满量程），
+  右手两个大键：跳（92×76）与进水管（72×64）。`pointerdown` 里 `setPointerCapture`
+  让手指滑出按键也不断；松手靠 `pointerup` / `pointercancel` / `lostpointercapture`
+  三个事件一起兜（少一个，人物就会一直跑）。摇杆是连续量、键盘是开关量，
+  `step()` 里取绝对值大的那个，两边同时推不互相覆盖。
+  按键 `touch-action:none` + `-webkit-touch-callout:none` 防误触菜单与双击缩放；
+  按下给 8ms 震动（能震才震）。画布上点一下只负责「退房间 / 起声音」，不再抢方向。
+  整机台 `.cab-body` 是 `100dvh` + `overflow:hidden`，画布高度由 flex 吃掉剩余空间、
+  宽度按 16:9 反推并封顶，所以横屏矮屏、竖屏、超窄屏都是一屏装下、不出滚动条。
 - 无障碍：canvas 是 `role="application"` 带长 `aria-label`；碰撞与得分写进
-  `aria-live` 状态行；`prefers-reduced-motion` 下金币不晃、方块不弹、粒子仍留但不抖；
-  页面上另有一份**九条板块的纯文字列表**，脚本没跑起来也读得到。
-- 图集加载失败会加 `.arcade--failed`、收掉画布与方向键、留一句提示，不留半截残骸。
-- `js/arcade.js`、`css/arcade.css`、五张图集、两条音频都在 `sw.js` 的 `CORE` 里
-  ——首页就是它，属于首屏必需，不能懒。
+  `aria-live` 状态行；`prefers-reduced-motion` 下金币不晃、方块不弹、粒子仍留但不抖。
+  机台页不放长文说明：`arcade.html` 里的 `.arc__legend` 已删，原来的十二块内容
+  全部只在关卡房间里出现（撞开方块或钻进水管才看得到）。
+- 图集加载失败会加 `.arcade--failed`、收掉画布与操作台、留一句提示，不留半截残骸。
+- `arcade.html`、`css/arcade.min.css`、`js/arcade.min.js`、五张图集、两条音频
+  （`bgm-loop.mp3` / `clear.mp3`）**全在 `sw.js` 的 `EXTRA`** —— 街机是单独一页，
+  从导航或风格面板跳进去才用得上；没进去玩的人不该为它在装 SW 时先占一趟带宽。
+  真进去了会被运行时缓存接住，第二次秒开。
 - 调试口：`window.HNYZ_ARCADE` 有 `press(name,on)` / `tick(dt)` / `place(col,row)` /
-  `restart()` / `closePanel()` / `state`，测试脚本靠它模拟按键与瞬移，不必真跑一场。
+  `restart()` / `closePanel()` / `stick(v)` / `state`（含 `axis`），测试脚本靠它模拟按键、
+  推摇杆与瞬移，不必真跑一场。
   `state.pipes[].solid` 专门用来断言「水管真的写进了碰撞网格」。
 
 ### 9. PWA 与离线
 
 - `manifest.webmanifest`：名称、图标、主题色、`display: standalone`。
 - `sw.js`：`VERSION` 控制缓存名，发版必须改。
-  - 安装时分两批：`CORE`（页面、基础 CSS/JS、字体、图标、数据）与 `EXTRA`（皮肤、按需脚本、角色图、图集、音频）。`EXTRA` 串行补，失败不影响安装。
+  - 安装时分两批：`CORE`（页面、基础 CSS/JS、字体、图标、数据）与 `EXTRA`（皮肤、按需脚本、角色图、图集、音频、**街机厅整页**）。`EXTRA` 串行补，失败不影响安装。
   - 页面网络优先，4.5 秒超时回缓存；带 `?v=` 的资源缓存优先；其余静态资源 stale-while-revalidate。
   - 带 `?v=` 的资源，缓存里没有这个版本号时**先问网络（3.5 秒）**，问不到才跨版本捞旧文件救急。顺序不能反：先捞旧文件会让「新 HTML + 上一版 CSS」凑一起，顶栏按钮还是旧尺寸，菜单键被挤出屏幕——版本号就是内容指纹，借用别的版本等于借错。
   - 换版只清更老的，保留最近两版：旧页面问旧 `?v=` 时按同路径借上一版顶一下，不会退成裸 HTML。
@@ -413,7 +428,7 @@ python3 -m http.server 8080
 # 打开 http://localhost:8080
 ```
 
-直接双击 `home.html` 也能看，但 Service Worker 与相对路径行为不完整，建议起服务器。
+直接双击 `index.html` 也能看，但 Service Worker 与相对路径行为不完整，建议起服务器。
 
 部署：推到 `main`，GitHub Pages 自动发布。自定义域名写在 `CNAME`。两个 Actions：
 
@@ -426,7 +441,7 @@ python3 -m http.server 8080
 
 ```
 .
-├─ index.html（游戏） / home.html（长页） / projects.html / member.html / gallery.html / dino.html / halo.html / 404.html
+├─ index.html / arcade.html（街机厅） / projects.html / member.html / gallery.html / dino.html / halo.html / 404.html
 ├─ css/        style · type · skins · lite · skin-term · skin-halo · term-tui · 各页面样式
 ├─ js/         main · skins · lite · skin-boot · term-tui · cursor-trail · ink-slot · repo-sync …
 ├─ data/       repos.json（仓库快照）· ladder.json（天梯）· deepy.json（鲸鱼帧）

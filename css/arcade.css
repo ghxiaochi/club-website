@@ -1,38 +1,66 @@
 /* =========================================================
-   HNYZ · 衡南一中编程社 — 街机厅
+   HNYZ · 衡南一中编程社 — 街机厅（机台样式）
    ---------------------------------------------------------
-   一块 16:9 的像素画布，下面配一排触屏按键。
-   配色取自 style.css 的变量，所有皮肤下这一页都不会跳出去。
-   游戏里那套青绿/砖红只出现在画布内部，不污染外层。
+   这一页是「一台机器」，不是「一篇文章」：
+   整屏不滚动，中间一块 16:9 画布，下面是操作台。
+   画布的宽高由 CSS 变量 --cab-h 决定 —— 先扣掉顶条、
+   操作台和状态行的高度，剩下的才给画布，所以横竖屏、
+   小屏、矮屏都能一屏装下而不出现滚动条。
 
-   触屏按键的尺寸是照「拇指能按准」定的，不是照美观定的：
-   高度不低于 56px，两键之间至少留 10px，左右手分开摆。
+   触屏操作台：左手摇杆管左右，右手两个大键管跳与进。
+   摇杆和按键的尺寸照「拇指能按准」定，不是照美观定。
+
+   配色只影响机台外壳。画布内部是固定配色的像素图，
+   任何皮肤下都不跟着变。
    ========================================================= */
 
-.arc {
-  --arc-frame: var(--border);
-  --arc-stage: #dff6f5;
-  --arc-ink: #434a5f;
-  margin-top: 8px;
-  border: 1px solid var(--arc-frame);
+/* ---------- 整屏不滚 ---------- */
+.cab-body {
+  margin: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg, #f5f9ff);
+  /* 手指在机台上怎么滑都不该滚页面、选文字、长按出菜单 */
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cab {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  box-sizing: border-box;
+  outline: none;
+}
+
+.cab__frame {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--panel);
   overflow: hidden;
 }
 
-/* ---------- 顶部条 ---------- */
-.arc__bar {
+/* ---------- 顶部灯箱 ---------- */
+.cab__marquee {
   display: flex;
+  flex: 0 0 auto;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 16px;
-  padding: 12px 16px;
+  gap: 8px 16px;
+  padding: 10px 14px;
   border-bottom: 1px solid var(--border);
   background: var(--panel-2);
 }
 
-.arc__title {
+.cab__title {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -42,6 +70,13 @@
   letter-spacing: 0.12em;
   color: var(--text);
   text-transform: uppercase;
+}
+
+.cab__hints {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
 .arc__led {
@@ -58,22 +93,10 @@
   color: var(--muted);
 }
 
-@keyframes arc-blink {
-  0%, 60% { opacity: 1; }
-  61%, 100% { opacity: 0.28; }
-}
-
-.arc__hints {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-
 .arc__chip {
-  padding: 3px 8px;
+  padding: 4px 8px;
   border: 1px solid var(--border);
-  border-radius: 3px;
+  border-radius: var(--radius);
   background: var(--panel);
   font-family: var(--mono);
   font-size: var(--fs-meta);
@@ -82,43 +105,64 @@
   white-space: nowrap;
 }
 
-.arc__mute {
-  min-height: 30px;
-  padding: 3px 10px;
+/* 触屏没有键盘：这三个提示只在有键盘的设备上给 */
+@media (hover: none), (pointer: coarse) {
+  .arc__chip--desk {
+    display: none;
+  }
+}
+
+.arc__mute,
+.arc__exit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0 12px;
   border: 1px solid var(--border-strong);
-  border-radius: 3px;
+  border-radius: var(--radius);
   background: var(--panel);
+  color: var(--text);
   font-family: var(--mono);
   font-size: var(--fs-meta);
-  letter-spacing: 0.04em;
-  color: var(--text-soft);
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
 }
 
 .arc__mute[aria-pressed="true"] {
+  background: var(--blue);
   border-color: var(--blue);
-  color: var(--blue);
+  color: #ffffff;
 }
 
-.arc__mute:focus-visible {
+.arc__mute:focus-visible,
+.arc__exit:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
 
-/* ---------- 画布 ---------- */
+/* ---------- 画布：吃掉剩下的一切高度 ---------- */
 .arc__stage {
   position: relative;
-  background: var(--arc-stage);
-  aspect-ratio: 16 / 9;
+  flex: 1 1 auto;
+  min-height: 0;
+  background: #dff6f5;
+  /* 高度由 flex 决定；宽度跟着 16:9 走，宽了就靠 max-width 收 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
   outline: none;
 }
 
 .arc__canvas {
   display: block;
-  width: 100%;
+  /* 关键：高度撑满舞台，宽度按 16:9 反推，封顶到舞台宽度 */
   height: 100%;
+  width: auto;
+  max-width: 100%;
+  aspect-ratio: 16 / 9;
   image-rendering: pixelated;
   /* 手指在画布上左右滑不该带着页面一起滚 */
   touch-action: none;
@@ -139,32 +183,35 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  background: var(--arc-stage);
+  background: #dff6f5;
   font-family: var(--mono);
   font-size: var(--fs-caption);
   letter-spacing: 0.2em;
-  color: var(--arc-ink);
-}
-
-.arcade--failed .arc__loading {
-  display: none;
+  color: #434a5f;
 }
 
 .arc__loading-dot {
   width: 7px;
   height: 7px;
-  background: var(--arc-ink);
+  background: #434a5f;
   animation: arc-blink 0.9s steps(2, end) infinite;
 }
 
-/* 图集加载失败：把画布收掉，只留一句话和文字版 */
+/* 图集加载失败：画布和操作台都收掉，只留状态行里那句话 */
+.arcade--failed .arc__loading,
 .arcade--failed .arc__canvas,
-.arcade--failed .arc__pad {
+.arcade--failed .arc__deck {
   display: none;
-  align-items: stretch;
+}
+
+/* ---------- 操作台 ---------- */
+.arc__deck {
+  display: none;
+  flex: 0 0 auto;
+  align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  padding: 10px 12px;
+  gap: 16px;
+  padding: 10px 14px;
   border-top: 1px solid var(--border);
   background: var(--panel-2);
   /* 手指按在按键上不该顺带选中页面文字，也不该触发双击缩放 */
@@ -173,18 +220,56 @@
   -webkit-touch-callout: none;
 }
 
+/* 触屏才摆操作台 */
+@media (hover: none), (pointer: coarse) {
+  .arc__deck {
+    display: flex;
+  }
+}
+
+/* 摇杆：底盘固定，握把跟着手指走 */
+.arc__stick {
+  position: relative;
+  flex: 0 0 auto;
+  width: 118px;
+  height: 118px;
+  touch-action: none;
+  cursor: grab;
+}
+
+.arc__stick-base {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 6px var(--panel-2);
+}
+
+.arc__stick-nub {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 52px;
+  height: 52px;
+  margin: -26px 0 0 -26px;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--blue);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.32);
+  transition: transform 0.08s ease-out;
+  will-change: transform;
+}
+
+/* 手指离开时不要那一下回弹动画，跟手要紧 */
+.arc__stick.is-live .arc__stick-nub {
+  transition: none;
+}
+
 .arc__pad-side {
   display: flex;
-  gap: 10px;
   flex: 0 0 auto;
-}
-
-.arc__pad-side--move {
-  flex: 1 1 auto;
-}
-
-.arc__pad-side--act {
-  flex: 0 0 auto;
+  gap: 12px;
 }
 
 .arc__key {
@@ -193,9 +278,9 @@
   align-items: center;
   justify-content: center;
   gap: 2px;
-  min-width: 68px;
-  min-height: 60px;
-  padding: 0 10px;
+  min-width: 72px;
+  min-height: 64px;
+  padding: 0 12px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
   background: var(--panel);
@@ -208,20 +293,14 @@
   transition: background-color 0.1s ease, transform 0.1s ease;
 }
 
-/* 左右推到底也要能按到，中间留空给拇指歇着 */
-.arc__key--side {
-  flex: 1 1 0;
-  min-width: 0;
-}
-
 .arc__key--jump {
-  flex: 1 1 auto;
-  min-width: 84px;
+  min-width: 92px;
+  min-height: 76px;
   background: var(--panel-2);
 }
 
 .arc__key--down {
-  min-width: 68px;
+  min-width: 72px;
 }
 
 .arc__key em {
@@ -250,68 +329,11 @@
   outline-offset: 2px;
 }
 
-/* 触屏才摆方向键 */
-@media (hover: none), (pointer: coarse) {
-  .arc__pad {
-    display: flex;
-  }
-}
-
-/* 竖屏：按键再高一档，两组分列左右，拇指不用跨过半个屏幕 */
-@media (hover: none) and (pointer: coarse) and (orientation: portrait) {
-  .arc__pad {
-    gap: 12px;
-    padding: 12px 12px calc(14px + env(safe-area-inset-bottom));
-  }
-
-  .arc__key {
-    min-height: 68px;
-    font-size: 1.25rem;
-  }
-
-  .arc__key--jump {
-    min-width: 92px;
-    min-height: 68px;
-  }
-}
-
-/* 横屏：画布占满高度，按键贴着两侧下角，别挤在中间 */
-@media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 560px) {
-  .arc__pad {
-    gap: 16px;
-    padding: 8px 20px calc(8px + env(safe-area-inset-bottom));
-  }
-
-  .arc__key {
-    min-width: 78px;
-    min-height: 56px;
-  }
-
-  .arc__key--jump {
-    min-width: 104px;
-  }
-}
-
-/* 超窄屏（360px 一类）：把 em 小字藏掉，只留箭头，别把键压成一条缝 */
-@media (max-width: 400px) {
-  .arc__key em {
-    display: none;
-  }
-
-  .arc__key {
-    min-width: 56px;
-    padding: 0 6px;
-  }
-
-  .arc__key--jump {
-    min-width: 72px;
-  }
-}
-
 /* ---------- 状态行 ---------- */
 .arc__status {
+  flex: 0 0 auto;
   margin: 0;
-  padding: 10px 16px 12px;
+  padding: 8px 14px 10px;
   border-top: 1px solid var(--border);
   font-family: var(--mono);
   font-size: var(--fs-meta);
@@ -319,98 +341,139 @@
   color: var(--muted);
 }
 
-/* ---------- 方块清单 ---------- */
-.arc__legend {
-  margin-top: var(--space-6);
-  padding: 20px 22px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--panel);
-}
-
-.arc__legend-title {
-  margin: 0 0 8px;
-  font-size: var(--fs-subhead);
-  line-height: 1.35;
-}
-
-.arc__legend-intro,
-.arc__legend-note {
-  margin: 0 0 14px;
-  max-width: var(--measure);
-  font-size: var(--fs-small);
-  color: var(--muted);
-  line-height: 1.8;
-}
-
-.arc__legend-note {
-  margin: 14px 0 0;
-}
-
-.arc__list {
-  display: grid;
-  gap: 8px;
+/* 底下一行小字：署名 */
+.cab__credit {
+  flex: 0 0 auto;
   margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.arc__list li {
-  padding: 10px 12px;
-  border-left: 2px solid var(--border-strong);
-  background: var(--panel-2);
-  font-size: var(--fs-small);
-  line-height: 1.75;
-  color: var(--text-soft);
-}
-
-.arc__list b {
-  display: inline-block;
-  margin-right: 8px;
-  font-family: var(--mono);
+  padding: 6px 4px 0;
   font-size: var(--fs-meta);
-  letter-spacing: 0.1em;
-  color: var(--blue);
+  color: var(--muted);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-@media (min-width: 760px) {
-  .arc__list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+.cab__credit code {
+  font-family: var(--mono);
+}
+
+/* ---------- 竖屏：摇杆和键都再大一档 ---------- */
+@media (hover: none) and (pointer: coarse) and (orientation: portrait) {
+  .arc__stick {
+    width: 128px;
+    height: 128px;
+  }
+
+  .arc__key {
+    min-height: 72px;
+    font-size: 1.25rem;
+  }
+
+  .arc__key--jump {
+    min-width: 100px;
+    min-height: 80px;
+  }
+}
+
+/* ---------- 横屏矮屏：操作台压扁，画布优先 ---------- */
+@media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 560px) {
+  .arc__deck {
+    padding: 6px 18px;
+  }
+
+  .arc__stick {
+    width: 92px;
+    height: 92px;
+  }
+
+  .arc__stick-nub {
+    width: 42px;
+    height: 42px;
+    margin: -21px 0 0 -21px;
+  }
+
+  .arc__key {
+    min-width: 76px;
+    min-height: 54px;
+  }
+
+  .arc__key--jump {
+    min-width: 104px;
+    min-height: 60px;
+  }
+
+  .arc__status {
+    padding: 5px 14px 6px;
+  }
+
+  .cab__credit {
+    display: none;
+  }
+}
+
+/* ---------- 超窄屏（360px 一类）：把 em 小字藏掉，只留箭头 ---------- */
+@media (max-width: 400px) {
+  .arc__key em {
+    display: none;
+  }
+
+  .arc__key {
+    min-width: 62px;
+    padding: 0 8px;
+  }
+
+  .arc__key--jump {
+    min-width: 78px;
+  }
+
+  .arc__stick {
+    width: 104px;
+    height: 104px;
+  }
+
+  .arc__chip {
+    display: none;
   }
 }
 
 /* ---------- 深色主题 ---------- */
-html[data-theme="dark"] .arc {
-  --arc-stage: #0d1a1c;
-  --arc-ink: #dff6f5;
+html[data-theme="dark"] .arc__stage {
+  background: #0d1a1c;
+}
+
+html[data-theme="dark"] .arc__loading {
+  background: #0d1a1c;
+  color: #dff6f5;
+}
+
+html[data-theme="dark"] .arc__loading-dot {
+  background: #dff6f5;
 }
 
 html[data-theme="dark"] .arc__key,
-html[data-theme="dark"] .arc__mute {
+html[data-theme="dark"] .arc__mute,
+html[data-theme="dark"] .arc__exit {
   background: #16262b;
   color: #dff6f5;
 }
 
-/* ---------- 黑客风 ---------- */
-html[data-style="hacker"] .arc {
-  --arc-stage: #02100a;
-  --arc-ink: #39ff88;
-  border-color: rgba(57, 255, 136, 0.28);
+html[data-theme="dark"] .arc__mute[aria-pressed="true"] {
+  background: var(--blue);
+  color: #ffffff;
 }
 
-/* 画布内容本身是固定配色的像素图，黑客风下压一点亮度，
-   让荧光绿描边的外壳不被中间的浅青底色抢走 */
+/* ---------- 黑客风：画布压一点亮度，别让浅青底抢走荧光绿外壳 ---------- */
 html[data-style="hacker"] .arc__canvas {
   filter: brightness(0.78) saturate(0.85);
 }
 
-/* ---------- 极致档 ---------- */
+/* ---------- 极致档 / 减少动效 ---------- */
 html[data-lite="2"] .arc__led,
 html[data-lite="2"] .arc__loading-dot {
   animation: none;
 }
 
-/* ---------- 减少动效 ---------- */
 @media (prefers-reduced-motion: reduce) {
   .arc__led,
   .arc__loading-dot {
@@ -418,15 +481,27 @@ html[data-lite="2"] .arc__loading-dot {
   }
 
   .arc__key,
-  .arc__mute {
+  .arc__mute,
+  .arc__stick-nub {
     transition: none;
   }
 }
 
-/* ---------- 打印 ---------- */
+/* ---------- 打印：机台没法打印，只留文字 ---------- */
 @media print {
-  .arc__pad,
-  .arc__mute {
+  .cab-body {
+    height: auto;
+    overflow: visible;
+  }
+
+  .arc__deck,
+  .arc__mute,
+  .arc__exit {
     display: none;
   }
+}
+
+@keyframes arc-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0.25; }
 }
