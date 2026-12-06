@@ -83,9 +83,42 @@
     return PREFIX + out.join(",");
   }
 
+  /* 线对数组 -> 一行一根的中文清单，给人看、给人抄。
+     焊盘的中文名在 js/breadboard.js 的 PADS 里（label + kind），
+     这里只负责排版，不认识 id 就原样吐回去，别让清单变成空白。 */
+  function describe(wires) {
+    if (!wires || !wires.length) return "";
+    var pads = global.HNYZ_BOARD && global.HNYZ_BOARD.PADS;
+    var byId = Object.create(null);
+    if (pads) {
+      for (var i = 0; i < pads.length; i += 1) byId[pads[i].id] = pads[i];
+    }
+    function name(id) {
+      var p = byId[id];
+      if (!p) return String(id);
+      /* 端子上本来就有中文名（LED 正极），引脚就写「9 号脚」这种 */
+      if (p.kind === "term") return p.label;
+      if (p.kind === "rail") return "面包板 " + p.label + " 轨";
+      if (p.kind === "pin") {
+        if (p.gnd) return "GND";
+        if (p.vcc) return p.label;
+        return p.key + " 号脚";
+      }
+      return p.label || String(id);
+    }
+    var out = [];
+    for (var j = 0; j < wires.length; j += 1) {
+      var w = wires[j];
+      if (!w || w.length < 2) continue;
+      out.push(name(w[0]) + " → " + name(w[1]));
+    }
+    return out.join("\n");
+  }
+
   global.HNYZ_WIRE_SHARE = {
     PREFIX: PREFIX,
     parse: parse,
-    stringify: stringify
+    stringify: stringify,
+    describe: describe
   };
 })(window);

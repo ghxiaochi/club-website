@@ -275,6 +275,199 @@
         "  }",
         "}"
       ].join("\n")
+    },
+    {
+      id: "heartbeat",
+      tab: "heartbeat",
+      title: "心跳灯",
+      parts: ["led9"],
+      wire: [["D:9", "T:led9:a"], ["D:GND1", "T:led9:b"]],
+      note: "两下快、一下慢。心跳的节奏不在亮的过程里，在两段之间的停顿上。把最后的 delay(700) 改小，心跳就变急。",
+      code: [
+        "/* 心跳灯：两下快，一下慢",
+        "   节奏不在亮的过程里，在两段之间的停顿上 */",
+        "int led = 9;",
+        "int i = 0;",
+        "",
+        "void setup() {",
+        "  pinMode(led, OUTPUT);",
+        "}",
+        "",
+        "void loop() {",
+        "  /* 第一下 */",
+        "  for (i = 0; i <= 200; i += 20) {",
+        "    analogWrite(led, i);",
+        "    delay(4);",
+        "  }",
+        "  for (i = 200; i >= 0; i -= 20) {",
+        "    analogWrite(led, i);",
+        "    delay(4);",
+        "  }",
+        "  delay(120);",
+        "  /* 第二下 */",
+        "  for (i = 0; i <= 200; i += 20) {",
+        "    analogWrite(led, i);",
+        "    delay(4);",
+        "  }",
+        "  for (i = 200; i >= 0; i -= 20) {",
+        "    analogWrite(led, i);",
+        "    delay(4);",
+        "  }",
+        "  /* 长歇 */",
+        "  delay(700);",
+        "}"
+      ].join("\n")
+    },
+    {
+      id: "sos",
+      tab: "sos",
+      title: "求救信号",
+      parts: ["led9", "buzzer8"],
+      wire: [["D:9", "T:led9:a"], ["D:GND1", "T:led9:b"], ["D:8", "T:buzzer8:a"], ["D:GND1", "T:buzzer8:b"]],
+      note: "三个短的、三个长的、三个短的，就是 SOS。灯和蜂鸣器一起发，远处也看得见。短和长各写成一个函数，主循环里就只剩九个调用。",
+      code: [
+        "/* SOS：三个短、三个长、三个短",
+        "   长短各写成一个函数，主循环里就只剩九个调用 */",
+        "int led = 9;",
+        "int buzzer = 8;",
+        "",
+        "void dot() {",
+        "  digitalWrite(led, HIGH);",
+        "  tone(buzzer, 880);",
+        "  delay(120);",
+        "  digitalWrite(led, LOW);",
+        "  noTone(buzzer);",
+        "  delay(120);",
+        "}",
+        "",
+        "void dash() {",
+        "  digitalWrite(led, HIGH);",
+        "  tone(buzzer, 880);",
+        "  delay(360);",
+        "  digitalWrite(led, LOW);",
+        "  noTone(buzzer);",
+        "  delay(120);",
+        "}",
+        "",
+        "void setup() {",
+        "  pinMode(led, OUTPUT);",
+        "  pinMode(buzzer, OUTPUT);",
+        "}",
+        "",
+        "void loop() {",
+        "  dot();",
+        "  dot();",
+        "  dot();",
+        "  delay(240);",
+        "  dash();",
+        "  dash();",
+        "  dash();",
+        "  delay(240);",
+        "  dot();",
+        "  dot();",
+        "  dot();",
+        "  delay(900);",
+        "}"
+      ].join("\n")
+    },
+    {
+      id: "dimmer",
+      tab: "dimmer",
+      title: "按键调光",
+      parts: ["led9", "btn2"],
+      wire: [["D:9", "T:led9:a"], ["D:GND1", "T:led9:b"], ["D:2", "T:btn2:a"], ["P:GND2", "T:btn2:b"]],
+      note: "每按一下换一档：灭、微亮、半亮、全亮，第四下转回灭。这里靠 last 记住上一圈按键的电平，只在「刚按下去」那一刻换档，否则按住不放会一路刷到底。亮度每圈都重写一次，跟真板一样一直保持着。",
+      code: [
+        "/* 按键调光：按一下换一档，四档循环",
+        "   last 记住上一圈的电平，只在刚按下去那一刻换档 */",
+        "int led = 9;",
+        "int btn = 2;",
+        "int level = 0;",
+        "int last = 1;",
+        "int now = 0;",
+        "",
+        "void setup() {",
+        "  pinMode(led, OUTPUT);",
+        "  pinMode(btn, INPUT_PULLUP);",
+        "  Serial.begin(9600);",
+        "}",
+        "",
+        "void loop() {",
+        "  now = digitalRead(btn);",
+        "  /* 只在刚按下去那一刻换档，按住不放不会一路刷过去 */",
+        "  if (now == LOW && last == HIGH) {",
+        "    level = level + 1;",
+        "    if (level > 3) {",
+        "      level = 0;",
+        "    }",
+        "    Serial.println(level);",
+        "  }",
+        "  /* 每圈都按当前档位写一次，跟真板一样一直保持着 */",
+        "  if (level == 0) {",
+        "    analogWrite(led, 0);",
+        "  }",
+        "  if (level == 1) {",
+        "    analogWrite(led, 60);",
+        "  }",
+        "  if (level == 2) {",
+        "    analogWrite(led, 150);",
+        "  }",
+        "  if (level == 3) {",
+        "    analogWrite(led, 255);",
+        "  }",
+        "  last = now;",
+        "  delay(40);",
+        "}"
+      ].join("\n")
+    },
+    {
+      id: "march",
+      tab: "march",
+      title: "两只老虎",
+      parts: ["buzzer8"],
+      wire: [["D:8", "T:buzzer8:a"], ["D:GND1", "T:buzzer8:b"]],
+      note: "给 tone() 一个频率和一段时长，就能弹曲子。写成一个 note(频率, 时长) 函数以后，整首曲子只剩一串调用。频率对照：262 是中央 C，294 是 D，330 是 E，349 是 F，392 是 G。右边喇叭按钮打开才听得见。",
+      code: [
+        "/* 两只老虎：一个 note() 函数弹完整首",
+        "   262 中央 C，294 D，330 E，349 F，392 G",
+        "   右边喇叭按钮打开才听得见 */",
+        "int buzzer = 8;",
+        "",
+        "void note(int f, int ms) {",
+        "  tone(buzzer, f);",
+        "  delay(ms);",
+        "  noTone(buzzer);",
+        "  delay(40);",
+        "}",
+        "",
+        "void setup() {",
+        "  pinMode(buzzer, OUTPUT);",
+        "}",
+        "",
+        "void loop() {",
+        "  note(262, 300);",
+        "  note(294, 300);",
+        "  note(330, 300);",
+        "  note(262, 300);",
+        "  delay(120);",
+        "",
+        "  note(262, 300);",
+        "  note(294, 300);",
+        "  note(330, 300);",
+        "  note(262, 300);",
+        "  delay(120);",
+        "",
+        "  note(330, 300);",
+        "  note(349, 300);",
+        "  note(392, 600);",
+        "  delay(120);",
+        "",
+        "  note(330, 300);",
+        "  note(349, 300);",
+        "  note(392, 600);",
+        "  delay(700);",
+        "}"
+      ].join("\n")
     }
   ];
 
@@ -635,6 +828,8 @@
   var shareBtn = root.querySelector("[data-wire-share]");
   var shareBox = root.querySelector("[data-wire-box]");
   var shareCode = root.querySelector("[data-wire-code]");
+  var shareList = root.querySelector("[data-wire-list]");
+  var shareListCopy = root.querySelector("[data-wire-list-copy]");
   var shareCopy = root.querySelector("[data-wire-copy]");
   var shareApply = root.querySelector("[data-wire-apply]");
   var shareNote = root.querySelector("[data-wire-note]");
@@ -652,6 +847,9 @@
     if (!share || !shareCode) return;
     var code = board ? share.stringify(board.wires) : "";
     shareCode.value = code;
+    if (shareList) {
+      shareList.textContent = board ? share.describe(board.wires) : "";
+    }
     if (!code) sayShare("现在一根线都没接。点两个焊盘连一根，这里就会出码。", "");
   }
 
@@ -694,6 +892,47 @@
         window.navigator.clipboard.writeText(text).then(done, fail);
         return;
       }
+      try {
+        if (document.execCommand("copy")) done();
+        else fail();
+      } catch (err) {
+        fail();
+      }
+    });
+  }
+
+  if (shareListCopy) {
+    shareListCopy.addEventListener("click", function () {
+      if (!shareList || !shareList.textContent) {
+        sayShare("还没有线可以列出来。先照着示例接两根。", "error");
+        return;
+      }
+      /* 跟上面分享码一样的两条路：先试 clipboard，再退 execCommand */
+      var text = shareList.textContent;
+      var done = function () {
+        sayShare("清单复制好了，直接粘到聊天框里就行。", "ok");
+      };
+      var fail = function () {
+        sayShare("这个浏览器不让直接写剪贴板，已经帮你选中了，自己按 Ctrl+C。", "");
+      };
+      var mark = function () {
+        try {
+          var r = document.createRange();
+          r.selectNodeContents(shareList);
+          var sel = window.getSelection();
+          if (sel) {
+            sel.removeAllRanges();
+            sel.addRange(r);
+          }
+        } catch (err) {
+          /* 选不中也无所谓，复制已经成功了 */
+        }
+      };
+      if (window.navigator && window.navigator.clipboard && window.navigator.clipboard.writeText) {
+        window.navigator.clipboard.writeText(text).then(function () { mark(); done(); }, function () { mark(); fail(); });
+        return;
+      }
+      mark();
       try {
         if (document.execCommand("copy")) done();
         else fail();

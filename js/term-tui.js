@@ -56,7 +56,7 @@
   var VER = (function () {
     var src = document.currentScript && document.currentScript.src;
     var hit = src && /[?&]v=([^&]+)/.exec(src);
-    return "?v=" + (hit ? hit[1] : "20261205u");
+    return "?v=" + (hit ? hit[1] : "20261205v");
   })();
 
   var mq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;

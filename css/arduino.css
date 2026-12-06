@@ -614,6 +614,39 @@ html[data-lite="2"] .ard {
   border-color: var(--blue);
 }
 
+/* 接线清单：一行一根，中文，给人和纸抄。
+   跟上面那段机器码视觉上分开——码是给程序读的，清单是给人读的。 */
+.ard__list {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
+}
+
+.ard__list-body {
+  margin: 0 0 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: var(--fs-caption);
+  line-height: 1.8;
+  /* 清单可能比框高，让它自己滚，别把整个面板撑开 */
+  max-height: 220px;
+  overflow: auto;
+  /* 复制按钮不好使时人得能自己选，这里不禁用选择 */
+  -webkit-user-select: text;
+  user-select: text;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.ard__list-body:empty::before {
+  content: "照示例接好线，这里会一行一根列出来。";
+  color: var(--muted);
+}
+
 @media (hover: none), (pointer: coarse) {
   .ard__share-input {
     font-size: 16px;

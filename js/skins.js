@@ -510,7 +510,7 @@
   const HALO_VERSION = (() => {
     const own = document.querySelector('script[src*="/skins"]');
     const match = own && own.src.match(/[?&]v=([^&]+)/);
-    return match ? decodeURIComponent(match[1]) : "20261205u";
+    return match ? decodeURIComponent(match[1]) : "20261205v";
   })();
   let haloFrame = null;
 
