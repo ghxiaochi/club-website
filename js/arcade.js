@@ -175,8 +175,10 @@
 
     /* 水管：站上去按 ↓ 进去 */
     pipes: [
+      { col: 79, level: 4 },
       { col: 44, level: 1 },
       { col: 86, level: 2 },
+      { col: 116, level: 5 },
       { col: 150, level: 3 }
     ],
 
@@ -254,14 +256,14 @@
     /* 硬边小标签：深底浅字，和机台其它像素块一致 */
     ctx.fillStyle = "#080c14";
     ctx.fillRect(bx, by, w, h);
-    ctx.fillStyle = "#ffd400";
+    ctx.fillStyle = "#ffc233";
     ctx.fillRect(bx, by, w, 2);
     /* 指向方块的小尖角 */
     const tipX = Math.max(bx + 6, Math.min(bx + w - 6, floatText.x - camX));
     ctx.fillStyle = "#080c14";
     ctx.fillRect(tipX - 3, by + h, 6, 3);
 
-    ctx.fillStyle = "#b6f5ff";
+    ctx.fillStyle = "#bfb8c9";
     ctx.fillText(shown, bx + 9, by + h / 2 + 1);
     ctx.restore();
   }
@@ -433,11 +435,98 @@
     ]
   });
 
-  /* 关卡表。第 0 关是主关（原来的 LEVEL），1~3 是三根水管各通的短关。
-     短关比主关短：cols 60 出头，够放一段路 + 一个关底。 */
+  /* 关 D：光场 —— 灯与硬件那一面 */
+  const SUB_D = makeSub({
+    name: "WORLD 1-D",
+    zone: "day",
+    cols: 60,
+    flagX: 56,
+    pits: [[16, 18], [30, 32], [44, 46]],
+    bricks: [
+      [11, 10, "?"], [11, 11, "b"],
+      [10, 22, "B"], [10, 23, "?"], [10, 24, "B"],
+      [11, 38, "?"], [11, 39, "$"],
+      [11, 50, "?"],
+      [12, 33, "b"], [12, 49, "b"]
+    ],
+    floats: [[12, 15, 19]],
+    coins: [
+      [10, 10], [9, 11],
+      [11, 15], [11, 16], [11, 17], [11, 18], [11, 19],
+      [9, 22], [9, 24], [9, 26],
+      [11, 33],
+      [10, 38],
+      [11, 41], [11, 42],
+      [10, 50], [10, 55]
+    ],
+    springs: [22, 48],
+    hazards: [[35, 36], [42, 43]],
+    movers: [
+      { col: 20, row: 9, w: 44, h: 10, axis: "x", range: 40, speed: 1.1 }
+    ],
+    walkers: [8, 9, 24, 25, 38, 39, 52, 53],
+    flyers: [[20, 8], [36, 9], [50, 8]],
+    spikers: [12, 26, 40],
+    checkpoint: 28,
+    exit: { href: "halo.html", label: "去看光场" },
+    lines: [
+      "这一关通向一块光场",
+      "灯是编程里最直观的输出",
+      "一根线，一个亮度，一次呼吸",
+      "硬件那一面，从这里开始看",
+      "光场里的灯是社团自己点的"
+    ]
+  });
+
+  /* 关 E：小恐龙天梯 —— 跑和跳的手感，跟这一关是通的 */
+  const SUB_E = makeSub({
+    name: "WORLD 1-E",
+    zone: "dusk",
+    cols: 68,
+    flagX: 64,
+    pits: [[14, 17], [28, 31], [42, 45], [56, 59]],
+    bricks: [
+      [11, 9, "?"],
+      [11, 22, "B"], [11, 23, "?"], [11, 24, "B"],
+      [10, 36, "b"], [10, 37, "?"], [10, 38, "b"],
+      [11, 50, "$"], [11, 51, "?"],
+      [12, 62, "b"]
+    ],
+    floats: [[12, 13, 18], [12, 41, 46]],
+    coins: [
+      [10, 9],
+      [11, 13], [11, 14], [11, 15], [11, 16], [11, 17], [11, 18],
+      [9, 22], [9, 24],
+      [11, 28], [11, 29], [11, 30], [11, 31],
+      [9, 37],
+      [11, 41], [11, 42], [11, 43], [11, 44], [11, 45], [11, 46],
+      [10, 50],
+      [10, 62]
+    ],
+    springs: [20, 47],
+    hazards: [[23, 24], [37, 38]],
+    movers: [
+      { col: 33, row: 9, w: 44, h: 10, axis: "y", range: 56, speed: 1.3 }
+    ],
+    walkers: [6, 7, 21, 22, 36, 37, 50, 51],
+    flyers: [[20, 8], [34, 9], [48, 8], [62, 9]],
+    spikers: [10, 25, 39, 53],
+    checkpoint: 32,
+    exit: { href: "dino.html", label: "去爬小恐龙天梯" },
+    lines: [
+      "这一关通向小恐龙天梯",
+      "跑一局，看你能排到第几",
+      "分数存在浏览器里，不用登录",
+      "手感跟这一关是通的",
+      "再往上就是别人的记录了"
+    ]
+  });
+
+  /* 关卡表。第 0 关是主关（原来的 LEVEL），1~5 是五根水管各通的短关。
+     短关比主关短：cols 60 上下，够放一段路 + 一个关底。 */
   let level = MAIN;
   let levelIndex = 0;
-  const LEVELS = [MAIN, SUB_A, SUB_B, SUB_C];
+  const LEVELS = [MAIN, SUB_A, SUB_B, SUB_C, SUB_D, SUB_E];
   let solid = new Uint8Array(level.cols * ROWS);
   const world = {
     blocks: [],
@@ -638,6 +727,12 @@
           (row - GROUND_ROW) * TILE,
           TILE, TILE
         );
+        /* 往下每一层压一档暗：地表只留一条亮边，越深越黑。
+           不压的话整块地都是同一个亮度，画面下半张会糊成一片。 */
+        if (!top) {
+          c.fillStyle = "rgba(4,3,8," + Math.min(0.62, (row - GROUND_ROW) * 0.3) + ")";
+          c.fillRect(col * TILE, (row - GROUND_ROW) * TILE, TILE, TILE);
+        }
       }
     }
     world.ground = off;
@@ -692,17 +787,17 @@
     const topY = pipe.top * TILE;
     const height = (GROUND_ROW - pipe.top) * TILE;
 
-    ctx.fillStyle = "#273345";
+    ctx.fillStyle = "#2a243c";
     ctx.fillRect(x - 2, topY, w + 4, height);
-    ctx.fillStyle = "#00f0ff";
+    ctx.fillStyle = "#22e3e8";
     ctx.fillRect(x, topY + 4, w, height - 4);
-    ctx.fillStyle = "#7dfdff";
+    ctx.fillStyle = "#8ff5f7";
     ctx.fillRect(x + 3, topY + 8, 4, height - 12);
 
     /* 管口 */
-    ctx.fillStyle = "#273345";
+    ctx.fillStyle = "#2a243c";
     ctx.fillRect(x - 4, topY - 2, w + 8, 8);
-    ctx.fillStyle = "#00f0ff";
+    ctx.fillStyle = "#22e3e8";
     ctx.fillRect(x - 2, topY, w + 4, 4);
 
     /* 洞口 */
@@ -903,7 +998,7 @@
     player.invuln = Math.max(player.invuln, DASH_TIME + 0.06);
     camera.shake = Math.max(camera.shake, 0.2);
     sound.play("jump", { volume: 0.35, rate: 1.5 });
-    spawn(player.x + player.w / 2, player.y + player.h / 2, 10, "#ffd400", 120, 0.35);
+    spawn(player.x + player.w / 2, player.y + player.h / 2, 10, "#ffc233", 120, 0.35);
     say("冲刺");
     return true;
   }
@@ -957,9 +1052,9 @@
       player.coins += 1;
       n += 1;
       /* 命中：三层粒子 + 一道斩线，红白黄分开飞，看上去才有「断」的感觉 */
-      spawn(e.x + e.w / 2, e.y + e.h / 2, 22, "#ff2e88", 180, 0.5);
-      spawn(e.x + e.w / 2, e.y + e.h / 2, 10, "#ffd400", 110, 0.4);
-      spawn(e.x + e.w / 2, e.y + e.h / 2, 6, "#eafbf5", 60, 0.28);
+      spawn(e.x + e.w / 2, e.y + e.h / 2, 22, "#ff2e63", 180, 0.5);
+      spawn(e.x + e.w / 2, e.y + e.h / 2, 10, "#ffc233", 110, 0.4);
+      spawn(e.x + e.w / 2, e.y + e.h / 2, 6, "#ece6dc", 60, 0.28);
       world.bolts.push({
         x: e.x + e.w / 2, y: e.y + e.h / 2,
         dir: player.dir, life: 0, max: 0.2,
@@ -1182,7 +1277,7 @@
         vy: Math.sin(a) * s - 30,
         life: life || 0.5,
         max: life || 0.5,
-        color: color || "#ffd400",
+        color: color || "#ffc233",
         size: Math.random() < 0.4 ? 3 : 2
       });
     }
@@ -1222,7 +1317,7 @@
       ctx.lineTo(x - b.dir * (4 + len), y + 14);
       ctx.stroke();
       ctx.globalAlpha = 0.7 * (1 - k);
-      ctx.strokeStyle = "#ff2e88";
+      ctx.strokeStyle = "#ff2e63";
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(x - b.dir * 2, y - 18);
@@ -1361,7 +1456,7 @@
     player.hurt = 0.4;
     camera.shake = 0.5;
     sound.play("stomp", { volume: 0.7 });
-    spawn(player.x + player.w / 2, player.y + player.h / 2, 16, "#ff2e88", 130, 0.6);
+    spawn(player.x + player.w / 2, player.y + player.h / 2, 16, "#ff2e63", 130, 0.6);
     if (player.lives <= 0) {
       player.dead = true;
       say(cause === "pit" ? "掉下去了。" : "没命了。按 R 重来。");
@@ -1525,7 +1620,7 @@
         b.used = true;
         b.dead = true;
         setSolid(col, row, 0);
-        spawn(col * TILE + TILE / 2, row * TILE + TILE / 2, 12, "#ff2e88", 120, 0.55);
+        spawn(col * TILE + TILE / 2, row * TILE + TILE / 2, 12, "#ff2e63", 120, 0.55);
         sound.play("stomp", { volume: 0.5 });
         return;
       }
@@ -1533,7 +1628,7 @@
       if (b.kind === "$") {
         player.coins += 1;
         sound.play("coin", { volume: 0.5 });
-        spawn(col * TILE + TILE / 2, row * TILE, 8, "#ffd400", 90, 0.5);
+        spawn(col * TILE + TILE / 2, row * TILE, 8, "#ffc233", 90, 0.5);
         return;
       }
       /* 问号方块：按出现顺序取一句，浮在方块上方 —— 不暂停、不弹窗 */
@@ -1614,7 +1709,7 @@
       c.got = true;
       player.coins += 1;
       sound.play("coin", { volume: 0.55 });
-      spawn(scratch.x + scratch.w / 2, scratch.y + scratch.h / 2, 10, "#ffd400", 80, 0.45);
+      spawn(scratch.x + scratch.w / 2, scratch.y + scratch.h / 2, 10, "#ffc233", 80, 0.45);
     }
   }
 
@@ -1632,7 +1727,7 @@
       player.onGround = false;
       s.compress = 1;
       sound.play("jump", { volume: 0.6 });
-      spawn(s.col * TILE + TILE / 2, s.row * TILE + 8, 10, "#8af7ff", 90, 0.4);
+      spawn(s.col * TILE + TILE / 2, s.row * TILE + 8, 10, "#8ff5f7", 90, 0.4);
     }
   }
 
@@ -1685,7 +1780,7 @@
         player.vy = STOMP_BOUNCE;
         player.onGround = false;
         sound.play("stomp", { volume: 0.6 });
-        spawn(e.x + e.w / 2, e.y + e.h / 2, 10, "#2f4256", 100, 0.45);
+        spawn(e.x + e.w / 2, e.y + e.h / 2, 10, "#221b30", 100, 0.45);
       } else {
         /* 冲刺中撞到怪不算受伤 —— 冲刺本来就该是「穿过去」 */
         if (player.dashT <= 0) hurtPlayer("enemy");
@@ -1750,7 +1845,7 @@
         player.coyote = 0;
         player.onGround = false;
         sound.play("jump", { volume: 0.5 });
-        spawn(player.x + player.w / 2, player.y + player.h, 6, "#8af7ff", 60, 0.3);
+        spawn(player.x + player.w / 2, player.y + player.h, 6, "#8ff5f7", 60, 0.3);
       }
       player.buffer = Math.max(0, player.buffer - dt);
       player.coyote = Math.max(0, player.coyote - dt);
@@ -1795,7 +1890,7 @@
     if (!flags.checkpoint && player.x > level.checkpoint * TILE) {
       flags.checkpoint = true;
       say("到检查点了");
-      spawn(player.x, player.y, 14, "#39ff14", 90, 0.6);
+      spawn(player.x, player.y, 14, "#22e3e8", 90, 0.6);
     }
 
     /* 终点 */
@@ -1805,7 +1900,7 @@
       flags.clearAt = 0;
       sound.play("clear");
       if (sound.bgm) sound.bgm.volume = 0.12;
-      spawn(flagPx, (GROUND_ROW - 5) * TILE, 26, "#ffd400", 150, 0.9);
+      spawn(flagPx, (GROUND_ROW - 5) * TILE, 26, "#ffc233", 150, 0.9);
     }
     if (flags.clear) flags.clearAt = Math.min(1, flags.clearAt + dt * 0.8);
     syncExitBar();
@@ -1822,10 +1917,13 @@
      --------------------------------------------------------- */
   /* 黑底霓虹：三段天色都不再是「白天」，而是三种夜。
      dawn = 破晓前的冷青，day = 深蓝夜深，dusk = 紫罗兰夜。 */
+  /* 三种天都压到近乎全黑，差别只在最后一档的偏色：
+     清晨偏冷青、白天偏蓝紫、黄昏偏血红 —— 武士零那种「天是黑的，
+     颜色只从灯和血里来」的调子。 */
   const SKY = {
-    dawn: ["#050810", "#0a1a24", "#0d3b40"],
-    day: ["#04060c", "#0a1220", "#123744"],
-    dusk: ["#0a0612", "#1a0b2e", "#3d0f3a"]
+    dawn: ["#040309", "#080b14", "#0d1622"],
+    day: ["#03030a", "#070714", "#12102a"],
+    dusk: ["#08040c", "#150719", "#2e0a1c"]
   };
 
   function zoneAt(col) {
@@ -1847,9 +1945,10 @@
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
-    /* 视差远山：两层，速度不同 */
+    /* 视差远山：两层，速度不同。
+       压得很暗 —— 武士零的背景不抢人，山只是地上方的一道轮廓。 */
     const far = -(camX * 0.18) % (VIEW_W + 120);
-    ctx.fillStyle = "rgba(39,51,69,0.34)";
+    ctx.fillStyle = "rgba(30,24,46,0.55)";
     for (let i = 0; i < 6; i++) {
       const bx = far + i * 150 - 60;
       ctx.beginPath();
@@ -1862,7 +1961,7 @@
       ctx.fill();
     }
     const near = -(camX * 0.34) % (VIEW_W + 90);
-    ctx.fillStyle = "rgba(13,63,56,0.40)";
+    ctx.fillStyle = "rgba(14,26,30,0.65)";
     for (let i = 0; i < 7; i++) {
       const bx = near + i * 116 - 40;
       ctx.beginPath();
@@ -1876,13 +1975,44 @@
 
     /* 云：像素块拼的，跟着最慢一层走 */
     const cloud = -(camX * 0.1) % 260;
-    ctx.fillStyle = "rgba(110,190,215,0.20)";
+    ctx.fillStyle = "rgba(120,150,175,0.10)";
     for (let i = 0; i < 5; i++) {
       const bx = Math.round(cloud + i * 172 - 40);
       const by = 34 + (i % 3) * 26;
       ctx.fillRect(bx, by, 34, 8);
       ctx.fillRect(bx + 6, by - 6, 22, 8);
       ctx.fillRect(bx + 12, by - 11, 12, 6);
+    }
+
+    /* 地平线霓虹：贴着地面那一条淡光。
+       武士零的夜景里，城里所有的灯最后都在地面附近糊成一条亮线。 */
+    const hg = ctx.createLinearGradient(0, 190, 0, 240);
+    hg.addColorStop(0, "rgba(255,46,99,0)");
+    hg.addColorStop(0.7, "rgba(255,46,99,0.10)");
+    hg.addColorStop(1, "rgba(34,227,232,0.16)");
+    ctx.fillStyle = hg;
+    ctx.fillRect(0, 190, VIEW_W, 50);
+
+    /* 雨：不许用随机数 —— 每帧重掷会让雨点抽搐。
+       位置全部由「下标 + 时间」算出来，斜着往下落，落到地面高度就重来。
+       雨是武士零最认得出的背景元素，成本只有几十条短线。 */
+    if (false && !calm) {
+      const t = performance.now() / 1000;
+      ctx.strokeStyle = "rgba(150,190,215,0.30)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let i = 0; i < 46; i++) {
+        /* 用两个互质的步长铺开，避免雨点排成一条条竖线 */
+        const seedX = (i * 137.5) % VIEW_W;
+        const speed = 210 + (i % 5) * 26;
+        const span = VIEW_H + 40;
+        const ry = (i * 53.3 + t * speed) % span - 20;
+        const rx = seedX - camX * 0.12;
+        const x = ((rx % VIEW_W) + VIEW_W) % VIEW_W;
+        ctx.moveTo(x, ry);
+        ctx.lineTo(x - 3, ry + 11 + (i % 3) * 3);
+      }
+      ctx.stroke();
     }
   }
 
@@ -1891,11 +2021,11 @@
       const m = world.movers[i];
       const x = Math.round(m.x - camX);
       const y = Math.round(m.y);
-      ctx.fillStyle = "#273345";
+      ctx.fillStyle = "#2a243c";
       ctx.fillRect(x, y, m.w, m.h);
-      ctx.fillStyle = "#1b2433";
+      ctx.fillStyle = "#1f1a2b";
       ctx.fillRect(x + 1, y + 1, m.w - 2, m.h - 3);
-      ctx.fillStyle = "#2f4256";
+      ctx.fillStyle = "#221b30";
       ctx.fillRect(x + 2, y + 2, m.w - 4, 2);
       ctx.fillStyle = "#24182c";
       ctx.fillRect(x + 4, y + m.h - 3, 4, 3);
@@ -1908,7 +2038,7 @@
       const h = world.hazards[i];
       const x = h.col * TILE - camX;
       const base = (h.row + 1) * TILE;
-      ctx.fillStyle = "#273345";
+      ctx.fillStyle = "#2a243c";
       for (let k = 0; k < 3; k++) {
         ctx.beginPath();
         ctx.moveTo(x + k * 6, base);
@@ -1917,7 +2047,7 @@
         ctx.closePath();
         ctx.fill();
       }
-      ctx.fillStyle = "#8af7ff";
+      ctx.fillStyle = "#8ff5f7";
       ctx.fillRect(x + 2, base - 8, 2, 4);
       ctx.fillRect(x + 8, base - 8, 2, 4);
       ctx.fillRect(x + 14, base - 8, 2, 4);
@@ -1930,13 +2060,13 @@
       const x = s.col * TILE - camX;
       const base = (s.row + 1) * TILE;
       const h = 10 - Math.round(s.compress * 6);
-      ctx.fillStyle = "#273345";
+      ctx.fillStyle = "#2a243c";
       ctx.fillRect(x + 2, base - 3, TILE - 4, 3);
-      ctx.fillStyle = "#ff2e88";
+      ctx.fillStyle = "#ff2e63";
       ctx.fillRect(x + 3, base - h, TILE - 6, 3);
-      ctx.fillStyle = "#ffd400";
+      ctx.fillStyle = "#ffc233";
       ctx.fillRect(x + 4, base - h + 3, TILE - 8, 2);
-      ctx.fillStyle = "#6b7f99";
+      ctx.fillStyle = "#3d3553";
       ctx.fillRect(x + 5, base - h + 5, 2, Math.max(0, h - 5));
       ctx.fillRect(x + TILE - 7, base - h + 5, 2, Math.max(0, h - 5));
     }
@@ -1982,7 +2112,7 @@
         if (e.dying > 0.5) continue;
         const squash = 1 - e.dying / 0.5;
         ctx.globalAlpha = Math.max(0, 1 - e.dying / 0.5);
-        ctx.fillStyle = "#2f4256";
+        ctx.fillStyle = "#221b30";
         ctx.fillRect(x + 2, Math.round(e.y + e.h - 4 * squash), e.w - 4, 4 * squash);
         ctx.globalAlpha = 1;
         continue;
@@ -1993,7 +2123,7 @@
         drawChar(frame, x - 5, Math.round(e.y) - 6, flip);
       } else if (e.kind === "spiker") {
         drawChar(C.SPIKE, x - 5, Math.round(e.y) - 6, flip);
-        ctx.fillStyle = "#ff2e88";
+        ctx.fillStyle = "#ff2e63";
         ctx.fillRect(x + 2, Math.round(e.y), e.w - 4, 3);
         for (let k = 0; k < 3; k++) {
           ctx.fillRect(x + 2 + k * 5, Math.round(e.y) - 4, 2, 4);
@@ -2046,7 +2176,7 @@
       const spread = 0.55 + k * 0.75;
 
       ctx.globalAlpha = 0.5 * (1 - k * 0.7);
-      ctx.strokeStyle = "#00f0ff";
+      ctx.strokeStyle = "#22e3e8";
       ctx.lineWidth = 6 * (1 - k) + 1;
       ctx.beginPath();
       if (player.dir > 0) ctx.arc(cx - 8, cy, SLASH_REACH - 2, -spread, spread);
@@ -2054,14 +2184,14 @@
       ctx.stroke();
 
       ctx.globalAlpha = 1;
-      ctx.strokeStyle = "#eafbf5";
+      ctx.strokeStyle = "#ece6dc";
       ctx.lineWidth = 5 - k * 3.4;
       ctx.beginPath();
       if (player.dir > 0) ctx.arc(cx - 8, cy, SLASH_REACH - 6, -spread * 0.95, spread * 0.95);
       else ctx.arc(cx + 8, cy, SLASH_REACH - 6, Math.PI - spread * 0.95, Math.PI + spread * 0.95);
       ctx.stroke();
 
-      ctx.strokeStyle = "#ffd400";
+      ctx.strokeStyle = "#ffc233";
       ctx.lineWidth = 2.5 - k;
       ctx.beginPath();
       if (player.dir > 0) ctx.arc(cx - 6, cy, SLASH_REACH, -spread * 1.1, spread * 1.1);
@@ -2069,7 +2199,7 @@
       ctx.stroke();
 
       ctx.globalAlpha = 0.75 * (1 - k);
-      ctx.strokeStyle = "#ff2e88";
+      ctx.strokeStyle = "#ff2e63";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       if (player.dir > 0) ctx.arc(cx - 4, cy, SLASH_REACH + 5, -spread * 1.2, spread * 1.2);
@@ -2089,12 +2219,12 @@
     const x = level.flagX * TILE - camX;
     if (x < -40 || x > VIEW_W + 40) return;
     const base = GROUND_ROW * TILE;
-    ctx.fillStyle = "#273345";
+    ctx.fillStyle = "#2a243c";
     ctx.fillRect(x, base - 130, 4, 130);
-    ctx.fillStyle = "#6b7f99";
+    ctx.fillStyle = "#3d3553";
     ctx.fillRect(x - 2, base - 134, 8, 6);
     const wave = calm ? 0 : Math.sin(performance.now() / 260) * 3;
-    ctx.fillStyle = flags.clear ? "#39ff14" : "#ff2e88";
+    ctx.fillStyle = flags.clear ? "#22e3e8" : "#ff2e63";
     ctx.beginPath();
     ctx.moveTo(x + 4, base - 128);
     ctx.lineTo(x + 40 + wave, base - 118);
@@ -2133,7 +2263,7 @@
     drawTile(T.COIN, 78, 8);
     ctx.font = "12px ui-monospace, SFMono-Regular, Menlo, monospace";
     /* 黑底上不能用暗描边色写数字，那样等于没写 */
-    ctx.fillStyle = "#b6f5ff";
+    ctx.fillStyle = "#bfb8c9";
     ctx.textBaseline = "top";
     ctx.fillText(String(player.coins).padStart(2, "0"), 62, 11);
 
@@ -2144,10 +2274,10 @@
     const p = Math.max(0, Math.min(1, player.x / (level.flagX * TILE)));
     ctx.fillStyle = "rgba(39,51,69,0.72)";
     ctx.fillRect(barX, 12, barW, 5);
-    ctx.fillStyle = "#39ff14";
+    ctx.fillStyle = "#22e3e8";
     ctx.fillRect(barX, 12, Math.round(barW * p), 5);
     /* 游标跟着进度走，用亮青：暗色在黑底上看不见 */
-    ctx.fillStyle = "#7dfdff";
+    ctx.fillStyle = "#8ff5f7";
     ctx.fillRect(barX + Math.round(barW * p) - 1, 9, 3, 11);
   }
 
@@ -2157,10 +2287,10 @@
       ctx.fillStyle = "rgba(4,6,10,0.92)";
       ctx.fillRect(0, 0, VIEW_W, VIEW_H);
       ctx.font = "bold 16px ui-monospace, SFMono-Regular, Menlo, monospace";
-      ctx.fillStyle = "#b6f5ff";
+      ctx.fillStyle = "#bfb8c9";
       ctx.fillText("图集没加载出来。", 120, 130);
       ctx.font = "12px ui-monospace, SFMono-Regular, Menlo, monospace";
-      ctx.fillStyle = "#6b7f99";
+      ctx.fillStyle = "#3d3553";
       ctx.fillText("下面把整关的内容用文字列出来了。", 120, 156);
       return;
     }
@@ -2168,10 +2298,10 @@
       ctx.fillStyle = "rgba(4,6,10,0.90)";
       ctx.fillRect(0, 0, VIEW_W, VIEW_H);
       ctx.font = "bold 18px ui-monospace, SFMono-Regular, Menlo, monospace";
-      ctx.fillStyle = "#ff2e88";
+      ctx.fillStyle = "#ff2e63";
       ctx.fillText("GAME OVER", 218, 124);
       ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
-      ctx.fillStyle = "#b6f5ff";
+      ctx.fillStyle = "#bfb8c9";
       /* 文案不能只写「按 R」：触屏没有 R 键 */
       ctx.fillText(coarse ? "按「跳」或点画面，从头再来" : "按 R / 回车 / 空格，从头再来", coarse ? 190 : 196, 152);
     }
@@ -2181,10 +2311,10 @@
       ctx.fillRect(0, 0, VIEW_W, VIEW_H);
       ctx.globalAlpha = a;
       ctx.font = "bold 20px ui-monospace, SFMono-Regular, Menlo, monospace";
-      ctx.fillStyle = "#ffd400";
+      ctx.fillStyle = "#ffc233";
       ctx.fillText(clearTitle(), 226, 116);
       ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
-      ctx.fillStyle = "#b6f5ff";
+      ctx.fillStyle = "#bfb8c9";
       ctx.fillText("金币 " + player.coins + (coarse ? "　按「跳」再跑一次" : "　按 R 再跑一次"), coarse ? 196 : 208, 148);
       ctx.globalAlpha = 1;
     }
@@ -2194,6 +2324,7 @@
      13. 主循环
      --------------------------------------------------------- */
   const calm = !!(reduce && reduce.matches);
+  let frameCount = 0;
   let last = 0;
   let raf = 0;
 
@@ -2265,14 +2396,18 @@
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
 
-    /* 1) 色差重影：品红往左、青往右，各偏 1px。alpha 压得很低，
-          平铺色块几乎不变，边缘才会泛光。 */
+    /* 1) 色差重影：品红往左、青往右。
+          tintCopy 给的是整帧的剪影，用 lighter 叠上去等于给每个像素
+          都加一份同样的亮度 —— 大面积平色会被整体抬灰，黑底就不黑了。
+          所以强度压到 0.055、偏移给到 2px：只在边缘留一道彩边，
+          平铺块几乎不动。 */
     ctx.globalCompositeOperation = "lighter";
-    ctx.globalAlpha = 0.16;
-    const pink = tintCopy("#ff2e88");
-    if (pink) ctx.drawImage(pink, -Math.round(dpr), 0);
-    const cyan = tintCopy("#00f0ff");
-    if (cyan) ctx.drawImage(cyan, Math.round(dpr), 0);
+    ctx.globalAlpha = 0.055;
+    const off = Math.round(dpr * 2);
+    const pink = tintCopy("#ff2e63");
+    if (pink) ctx.drawImage(pink, -off, 0);
+    const cyan = tintCopy("#22e3e8");
+    if (cyan) ctx.drawImage(cyan, off, 0);
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = "source-over";
 
@@ -2327,19 +2462,32 @@
 
   function frame(now) {
     raf = window.requestAnimationFrame(frame);
-    if (!last) last = now;
-    let dt = (now - last) / 1000;
-    last = now;
-    if (dt > 0.05) dt = 0.05;
-    if (dt <= 0) return;
+    try {
+      if (!last) last = now;
+      let dt = (now - last) / 1000;
+      last = now;
+      if (dt > 0.05) dt = 0.05;
+      if (dt <= 0) return;
 
-    if (!document.hidden && !scene.paused) {
-      step(dt);
-      stepParticles(dt);
+      if (!document.hidden && !scene.paused) {
+        step(dt);
+        stepParticles(dt);
+      }
+
+      /* 计数放在最后：走到这儿说明这一帧真的跑完了。
+         以前放在 step 之前，step 一炸就永远是 frames=0，还看不到原因。 */
+      frameCount += 1;
+      renderScene(now);
+      applyPost(dt);
+    } catch (err) {
+      frameErrNote("frame", err);
     }
+  }
 
-    renderScene(now);
-    applyPost(dt);
+  function frameErrNote(where, err) {
+    if (window.__frameErr) return;
+    var text = err && err.stack ? err.stack : String(err);
+    window.__frameErr = where + ": " + text.slice(0, 400);
   }
 
   document.addEventListener("visibilitychange", function () {
@@ -2450,6 +2598,13 @@
       fit();
       resetPlayer(false);
       raf = window.requestAnimationFrame(frame);
+    }).catch(function (err) {
+      /* boot 里的异常原本会被 Promise 静默吞掉：页面停在 LOADING、画布全黑、
+         控制台一句都不报。这里显式接住并写进状态，排错时一眼能看到。 */
+      scene.failed = true;
+      stage.classList.add("arcade--failed");
+      frameErrNote("boot", err);
+      if (statusEl) statusEl.textContent = "启动失败：" + (err && err.message ? err.message : String(err));
     });
   }
 
@@ -2461,6 +2616,15 @@
     tick: function (dt) {
       stepParticles(dt);
       step(dt);
+    },
+    /* 调试口：手动画一帧。
+       页面被切到后台时浏览器会暂停 requestAnimationFrame，
+       frames 永远是 0、画布全黑，截图和排错都没法做。
+       这个口子不依赖 rAF，直接从外部推一帧画出来。 */
+    paint: function (now) {
+      renderScene(typeof now === "number" ? now : performance.now());
+      applyPost(1 / 60);
+      frameCount += 1;
     },
     /* 调试口：把脚底放在第 row 行的顶面，水平中心对准 col 这一列
        place(44.5, 13) → 站在水管顶上；place(6, 15) → 站在地面上 */
@@ -2540,6 +2704,7 @@
         heartEmptyTile: T.HEART_EMPTY,
         /* 后期效果：默认开，lite2 下恒为关 */
         crt: crt.on,
+        frames: frameCount,
         crtAvailable: !lite2,
         /* 通关横幅上写的字：主关「主关通关」，短关「1-A 通关」 */
         clearTitle: clearTitle(),
