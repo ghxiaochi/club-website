@@ -158,7 +158,7 @@
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
-  background: #dff6f5;
+  background: #050810;
   /* 高度由 flex 决定；宽度跟着 16:9 走，宽了就靠 max-width 收 */
   display: flex;
   align-items: center;
@@ -193,17 +193,17 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  background: #dff6f5;
+  background: #050810;
   font-family: var(--mono);
   font-size: var(--fs-caption);
   letter-spacing: 0.2em;
-  color: #434a5f;
+  color: #273345;
 }
 
 .arc__loading-dot {
   width: 7px;
   height: 7px;
-  background: #434a5f;
+  background: #273345;
   animation: arc-blink 0.9s steps(2, end) infinite;
 }
 
@@ -231,12 +231,12 @@
   gap: 8px;
   max-width: calc(100% - 20px);
   padding: 7px 8px 7px 12px;
-  background: #1b2030;
-  border: 2px solid #434a5f;
+  background: #080c14;
+  border: 2px solid #273345;
   box-shadow: 4px 4px 0 rgba(27, 32, 48, 0.45);
   font-family: var(--mono);
   font-size: var(--fs-caption);
-  color: #dff6f5;
+  color: #b6f5ff;
   white-space: nowrap;
 }
 
@@ -256,7 +256,7 @@
   flex: none;
   min-height: 32px;
   padding: 4px 10px;
-  border: 2px solid #434a5f;
+  border: 2px solid #273345;
   font-family: var(--mono);
   font-size: var(--fs-caption);
   line-height: 1.2;
@@ -265,15 +265,15 @@
 }
 
 .arc__exitbar-go {
-  background: #f4b41b;
-  border-color: #f4b41b;
-  color: #1b2030;
+  background: #ffd400;
+  border-color: #ffd400;
+  color: #080c14;
   font-weight: 700;
 }
 
 .arc__exitbar-back {
   background: transparent;
-  color: #dff6f5;
+  color: #b6f5ff;
 }
 
 .arc__exitbar-go:hover,
@@ -288,7 +288,7 @@
 
 .arc__exitbar-go:focus-visible,
 .arc__exitbar-back:focus-visible {
-  outline: 2px solid #dff6f5;
+  outline: 2px solid #b6f5ff;
   outline-offset: 2px;
 }
 
@@ -589,33 +589,33 @@
 
 /* ---------- 深色主题 ---------- */
 html[data-theme="dark"] .arc__stage {
-  background: #0d1a1c;
+  background: #05080d;
 }
 
 /* 出口条本身就是深底，深色主题下只把描边提亮一点 */
 html[data-theme="dark"] .arc__exitbar {
-  border-color: #8c8f9c;
+  border-color: #3b4f6b;
 }
 
 html[data-theme="dark"] .arc__exitbar-back {
-  border-color: #8c8f9c;
+  border-color: #3b4f6b;
 }
 
 html[data-theme="dark"] .arc__loading {
-  background: #0d1a1c;
-  color: #dff6f5;
+  background: #05080d;
+  color: #b6f5ff;
 }
 
 html[data-theme="dark"] .arc__loading-dot {
-  background: #dff6f5;
+  background: #050810;
 }
 
 html[data-theme="dark"] .arc__key,
 html[data-theme="dark"] .arc__mute,
 html[data-theme="dark"] .arc__rotate,
 html[data-theme="dark"] .arc__exit {
-  background: #16262b;
-  color: #dff6f5;
+  background: #0b121c;
+  color: #b6f5ff;
 }
 
 html[data-theme="dark"] .arc__mute[aria-pressed="true"],
