@@ -36,18 +36,40 @@
   outline: none;
 }
 
+/* ---------- 机身：立式街机柜 ----------
+   侧板用固定的暗色，不跟界面底色走：它是机柜的实木/塑料侧板，
+   是「一台机器」的物理材质，不是 UI 表面。浅色皮肤下这块暗边
+   正好把机台从页面里框出来；深色皮肤下它自己就融进去了。
+   两侧靠 padding 让出来 —— 不用伪元素叠着，免得压到画布和按键。
+   圆角不对称：上沿是机台平面（小），下沿收进去（大）。 */
 .cab__frame {
+  position: relative;
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
   min-height: 0;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--panel);
+  padding: 0 14px;
+  border: 1px solid #05080d;
+  border-radius: 5px 5px 20px 13px;
+  background-color: #0b111a;
+  background-image: linear-gradient(
+    90deg,
+    #05080d 0,
+    #101a26 3px,
+    #243244 10px,
+    #33465c 12px,
+    #0d1520 14px,
+    #0d1520 calc(100% - 14px),
+    #33465c calc(100% - 12px),
+    #243244 calc(100% - 10px),
+    #101a26 calc(100% - 3px),
+    #05080d 100%
+  );
+  /* 4px 硬阴影：机台压在地上，不是浮着 */
+  box-shadow: 4px 4px 0 0 rgba(4, 6, 10, 0.55);
   overflow: hidden;
 }
 
-/* ---------- 顶部灯箱 ---------- */
 .cab__marquee {
   display: flex;
   flex: 0 0 auto;
@@ -56,8 +78,16 @@
   justify-content: space-between;
   gap: 8px 16px;
   padding: 10px 14px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 2px solid #05080d;
+  border-radius: 4px 4px 0 0;
   background: var(--panel-2);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 -6px 12px rgba(0, 0, 0, 0.06);
+}
+
+.cab__title {
+  text-shadow: 0 0 14px rgba(37, 99, 235, 0.5);
 }
 
 .cab__title {
@@ -161,7 +191,13 @@
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
+  /* 屏幕凹进去：6px 边框就是机箱的屏幕内沿，和侧板同一块暗色材料 */
+  border: 6px solid #0b111a;
+  border-radius: 2px;
   background: #050810;
+  box-shadow:
+    inset 0 0 0 1px rgba(110, 190, 215, 0.14),
+    inset 0 0 22px rgba(0, 0, 0, 0.55);
   /* 高度由 flex 决定；宽度跟着 16:9 走，宽了就靠 max-width 收 */
   display: flex;
   align-items: center;
@@ -171,7 +207,8 @@
 
 .arc__canvas {
   display: block;
-  /* 关键：高度撑满舞台，宽度按 16:9 反推，封顶到舞台宽度 */
+  /* 高度撑满舞台、宽度按 16:9 反推；舞台比 16:9 更宽时用 max-width 收住，
+     剩下的部分就是机箱两侧的屏幕边框 —— 和真机一样，屏幕本来就不铺满外壳 */
   height: 100%;
   width: auto;
   max-width: 100%;
@@ -314,23 +351,56 @@
   }
 }
 
-/* ---------- 操作台 ---------- */
+/* ---------- 操作台 = 控制台面板 ----------
+   按键要「坐」在面板上：面板比上面一块宽、有斜面高光和一条压边，
+   按键本身带 3px 硬阴影，像从面板里凸出来。
+   下面是两种色温：面板顶面亮、前沿暗，中间一道分界。 */
 .arc__deck {
   display: none;
   flex: 0 0 auto;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 10px 14px;
-  border-top: 1px solid var(--border);
-  background: var(--panel-2);
+  padding: 12px 18px;
+  border-top: 2px solid #05080d;
+  /* 面板前沿收进去一档，和下面的收口圆角对上 */
+  border-radius: 0 0 11px 11px;
+  /* 控制台和侧板是同一块暗色材料：顶面偏亮（受光），前沿更暗（阴影） */
+  background: linear-gradient(180deg, #1a2432 0, #141d29 58%, #0b111a 58%, #080d15 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(140, 190, 220, 0.22),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.5);
   /* 手指按在按键上不该顺带选中页面文字，也不该触发双击缩放 */
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
 
-/* 触屏才摆操作台 */
+/* ---------- 触屏：侧板收窄 ----------
+   竖屏 390px 上一对 14px 侧板要吃掉 28px，等于画面的 7%。
+   收到 9px，仍然读得出「两侧有板」，但把宽度让给画面。 */
+@media (hover: none), (pointer: coarse) {
+  .cab__frame {
+    padding: 0 9px;
+    background-image: linear-gradient(
+      90deg,
+      #05080d 0,
+      #101a26 2px,
+      #243244 7px,
+      #33465c 8px,
+      #0d1520 9px,
+      #0d1520 calc(100% - 9px),
+      #33465c calc(100% - 8px),
+      #243244 calc(100% - 7px),
+      #101a26 calc(100% - 2px),
+      #05080d 100%
+    );
+  }
+}
+
+/* 只有触屏摆操作台。
+   桌面保持原样：键盘玩，不占画布高度 —— 待办 4 只要求「触屏四键坐在
+   控制台上」，不是要求把桌面也改成手柄布局。 */
 @media (hover: none), (pointer: coarse) {
   .arc__deck {
     display: flex;
@@ -350,10 +420,14 @@
 .arc__stick-base {
   position: absolute;
   inset: 0;
-  border: 1px solid var(--border-strong);
+  border: 2px solid #05080d;
   border-radius: 50%;
-  background: var(--panel);
-  box-shadow: inset 0 0 0 6px var(--panel-2);
+  background: #0d1520;
+  /* 凹进去的球面：外圈暗、内圈亮一圈，再往下压一层阴影 */
+  box-shadow:
+    inset 0 3px 10px rgba(0, 0, 0, 0.7),
+    inset 0 0 0 5px #141d29,
+    0 1px 0 rgba(160, 200, 225, 0.3);
 }
 
 .arc__stick-nub {
@@ -366,7 +440,11 @@
   border: 1px solid var(--border-strong);
   border-radius: 50%;
   background: var(--blue);
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.32);
+  /* 球头上亮下暗，像一颗真的摇杆球顶 */
+  box-shadow:
+    0 4px 12px rgba(37, 99, 235, 0.32),
+    inset 0 3px 6px rgba(255, 255, 255, 0.4),
+    inset 0 -4px 8px rgba(0, 0, 0, 0.28);
   transition: transform 0.08s ease-out;
   will-change: transform;
 }
@@ -399,22 +477,25 @@
   min-width: 72px;
   min-height: 64px;
   padding: 0 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  background: var(--panel);
-  color: var(--text);
+  border: 1px solid #05080d;
+  border-radius: 8px;
+  /* 键帽是不透明的浅色塑料，不跟界面底色走 —— 暗面板上要有实体感 */
+  background: linear-gradient(180deg, #f0f4f8 0, #dbe3ec 100%);
+  color: #0b111a;
   font-size: 1.15rem;
   line-height: 1;
   cursor: pointer;
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color 0.1s ease, transform 0.1s ease;
+  /* 3px 硬阴影 = 键帽的厚度；按下时压掉，位移正好对上 */
+  box-shadow: 0 3px 0 0 rgba(0, 0, 0, 0.35);
+  transition: background-color 0.1s ease, transform 0.1s ease, box-shadow 0.1s ease;
 }
 
 .arc__key--jump {
   min-width: 92px;
   min-height: 76px;
-  background: var(--panel-2);
+  background: linear-gradient(180deg, #ffffff 0, #e8eef5 100%);
 }
 
 .arc__key--down {
@@ -426,7 +507,7 @@
 .arc__key--dash {
   min-width: 72px;
   min-height: 60px;
-  background: var(--panel-2);
+  background: linear-gradient(180deg, #dbe3ec 0, #c4d0dd 100%);
 }
 
 .arc__key--slash {
@@ -438,7 +519,7 @@
   font-size: var(--fs-meta);
   font-style: normal;
   letter-spacing: 0.08em;
-  color: var(--muted);
+  color: #4a5b70;
 }
 
 .arc__key.is-down,
@@ -446,7 +527,9 @@
   background: var(--blue);
   border-color: var(--blue);
   color: #ffffff;
-  transform: translateY(1px);
+  /* 键帽被按到底：位移和阴影一起收 */
+  transform: translateY(3px);
+  box-shadow: 0 0 0 0 rgba(0, 0, 0, 0.35);
 }
 
 .arc__key.is-down em,
@@ -516,6 +599,15 @@
 @media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 560px) {
   .arc__deck {
     padding: 6px 18px;
+  }
+
+  /* 矮屏横屏本来就没高度，侧板再占掉 28px 就分不到了 */
+  .cab__frame {
+    padding: 0 8px;
+  }
+
+  .arc__stage {
+    border-width: 4px;
   }
 
   .arc__stick {
@@ -593,6 +685,20 @@
 /* ---------- 深色主题 ---------- */
 html[data-theme="dark"] .arc__stage {
   background: #05080d;
+}
+
+/* 侧板在深色皮肤下本来就是暗的，不用另做一套 */
+
+html[data-theme="dark"] .cab__marquee {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -6px 12px rgba(0, 0, 0, 0.24);
+}
+
+html[data-theme="dark"] .arc__deck {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.4);
 }
 
 /* 出口条本身就是深底，深色主题下只把描边提亮一点 */
