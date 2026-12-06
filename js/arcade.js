@@ -29,6 +29,10 @@
   const ctrlBtns = Array.prototype.slice.call(document.querySelectorAll("[data-arcade-key]"));
   const stick = document.querySelector("[data-arcade-stick]");
   const nub = document.querySelector("[data-arcade-nub]");
+  const exitBar = document.querySelector("[data-arcade-exitbar]");
+  const exitText = document.querySelector("[data-arcade-exittext]");
+  const exitGo = document.querySelector("[data-arcade-exitgo]");
+  const exitBack = document.querySelector("[data-arcade-exitback]");
 
   /* ---------------------------------------------------------
      0. 常量
@@ -80,7 +84,7 @@
        "B" 普通砖（撞不碎，只能顶一下）
        "b" 会碎的砖
      --------------------------------------------------------- */
-  const LEVEL = {
+  const MAIN = {
     cols: 200,
     flagX: 194,
 
@@ -166,218 +170,270 @@
 
     /* 水管：站上去按 ↓ 进去 */
     pipes: [
-      { col: 44, room: 9 },
-      { col: 86, room: 10 },
-      { col: 150, room: 11 }
+      { col: 44, level: 1 },
+      { col: 86, level: 2 },
+      { col: 150, level: 3 }
     ],
 
     checkpoint: 100
   };
 
   /* ---------------------------------------------------------
-     2. 房间内容
+     2. 方块里的一行字
      ---------------------------------------------------------
-     每个房间是站上真的一段内容，不是占位文字。
-     href 是可选出口：只有玩家自己按 Enter / 点按钮才走，不自动跳。
+     撞开问号方块，不弹窗、不暂停，只在方块上方浮出一行字。
+     玩家可以接着跑、接着跳 —— 介绍不该把人钉在原地。
+     按出现顺序对应，12 个问号方块各拿一句。
      --------------------------------------------------------- */
-  const ROOMS = [
-    {
-      kicker: "HOME // 00",
-      title: "衡南一中编程社",
-      lines: [
-        "把想法，写成代码。",
-        "",
-        "全校学生都能参加的社团。主线是 Arduino 硬件：",
-        "从点亮第一颗 LED 开始，学接线、写程序、查问题，",
-        "再组队做一个小装置。零基础也能来。",
-        "",
-        "这个页面本身就是关卡：方块里装着站点内容，",
-        "三根管子通向三个能动手的试玩页。"
-      ],
-      foot: "方向键跑，空格跳。顶上问号方块。"
-    },
-    {
-      kicker: "ABOUT // 01",
-      title: "关于社团",
-      lines: [
-        "做完比完美更重要。",
-        "",
-        "社团名称　衡南一中编程社 · HNYZ",
-        "面向对象　衡南一中全体学生",
-        "活动频率　每周 2 次，每次 60 分钟",
-        "加入方式　QQ 群 1098931492",
-        "联系邮箱　483677268@qq.com",
-        "",
-        "不要求你先会写代码，也不要求带着完整项目来。",
-        "每周把手上那件事往前推一点，卡住了就在群里问。"
-      ],
-      foot: "加群请备注「班级 + 姓名」。"
-    },
-    {
-      kicker: "DOING // 02",
-      title: "我们做什么",
-      lines: [
-        "会多少都能找到位置。",
-        "",
-        "01  Arduino 入门",
-        "    点亮第一颗 LED，读按钮和传感器。",
-        "02  硬件项目实战",
-        "    组队做小装置、传感器互动、校园工具。",
-        "03  程序与调试",
-        "    变量、循环、函数、状态判断，学会看串口。",
-        "04  分享与协作",
-        "    主题分享、踩坑文档，代码与设计全开放。",
-        "",
-        "写程序、接电路、做结构、写文档、拍照片，都算参与。"
-      ]
-    },
-    {
-      kicker: "PROJECTS // 03",
-      title: "从仓库里长出来的作品",
-      lines: [
-        "描述、语言和 star 都直接从 GitHub 读，每天早上更新。",
-        "",
-        "club-website      这个站本身，纯静态。",
-        "zaco-guess-number 串口猜数字，恶趣味。",
-        "led               LED 与传感器的入门示例。",
-        "DrawFunc          圆屏描点画函数。",
-        "animdustry        像素工厂，纯好玩。",
-        "",
-        "项目页里每张卡片都能点进去，也能直接试玩。"
-      ],
-      href: "projects.html",
-      label: "打开项目页"
-    },
-    {
-      kicker: "SCHEDULE // 04",
-      title: "每周两次 每次一小时",
-      lines: [
-        "一次讲一个小主题，讲完就结对动手；",
-        "一次带来自己的项目，集中解决问题。",
-        "",
-        "分享 10'　　自由开发 25'",
-        "进度同步 15'　提问／结对 10'",
-        "",
-        "每月一次 Demo Day，展示这个月做的东西。",
-        "考试周会减量，具体时间以群公告为准。"
-      ]
-    },
-    {
-      kicker: "WALL // 05",
-      title: "墙上的学习入口",
-      lines: [
-        "不知道从哪开始，就点这些。",
-        "",
-        "→ C++ 菜鸟教程　　　runoob.com",
-        "→ 微雪 ESP32-S3 Wiki　waveshare.net",
-        "→ Arduino 官方文档　 docs.arduino.cc",
-        "→ 立创开源硬件平台　 oshwhub.com",
-        "→ 本站在 GitHub　　 github.com/ghxiaochi",
-        "",
-        "资源墙在项目页下面，卡片上的链接都可以直接点。"
-      ],
-      href: "projects.html",
-      label: "去资源墙"
-    },
-    {
-      kicker: "FAQ // 06",
-      title: "加入之前你可能想知道",
-      lines: [
-        "零基础能来吗？",
-        "  能。第一次活动就是从点亮 LED 开始的。",
-        "",
-        "要自己带电脑吗？",
-        "  带不带都行，机房有机器；接线和板子社团出。",
-        "",
-        "要交作品吗？",
-        "  不强制。但做出来的东西会被放到项目页上。",
-        "",
-        "占多少时间？",
-        "  每周两次、每次一小时，跟自己想推进的程度有关。"
-      ]
-    },
-    {
-      kicker: "GUESTBOOK // 07",
-      title: "留一句话给下一个人看",
-      lines: [
-        "留言用 GitHub 账号发表，存在仓库的 Discussions 里。",
-        "不设匿名，也没有第三方服务器。",
-        "",
-        "项目页底部就是留言板。第一次打开需要同意",
-        "GitHub 的登录，之后同一台设备不用再登。",
-        "",
-        "写点什么都行：一句话、一个建议、一个想法。"
-      ],
-      href: "projects.html#guestbook",
-      label: "去留言板"
-    },
-    {
-      kicker: "JOIN // 08",
-      title: "下一次活动 来坐坐",
-      lines: [
-        "不限年级和班级，零基础也欢迎。",
-        "",
-        "QQ 群　1098931492",
-        "备注　班级 + 姓名",
-        "邮箱　483677268@qq.com",
-        "地点　教学楼机房",
-        "",
-        "先进群看看大家在做什么，再决定要不要一起做点什么。"
-      ]
-    },
-    {
-      kicker: "WARP // A",
-      title: "Arduino 仿真器",
-      lines: [
-        "一块能自己接线的板子，不是看图。",
-        "",
-        "37 个焊盘、点两下连一根线，用并查集算连通；",
-        "一端接信号脚、一端接地，元件才会动。",
-        "八个示例，代码真跑在一个 C 子集解释器里，",
-        "按钮要人按，不是它自己按。",
-        "",
-        "接好一桌线可以生成一段接线码，发给同桌，",
-        "对方贴进来点「还原」就连成一模一样的。"
-      ],
-      href: "arduino.html",
-      label: "进仿真器"
-    },
-    {
-      kicker: "WARP // B",
-      title: "杂鱼猜数字",
-      lines: [
-        "ghxiaochi/zaco-guess-number 里的 zaco.ino",
-        "原样嵌在页面里跑，连 while(1) 那个恶搞循环都照旧：",
-        "机会用完以后，每按一次键多一句数落。",
-        "",
-        "十次机会，猜中以后数 3-2-1。",
-        "串口输出是真的从解释器里出来的。"
-      ],
-      href: "zaco.html",
-      label: "去猜一次"
-    },
-    {
-      kicker: "WARP // C",
-      title: "描点画函数",
-      lines: [
-        "圆屏预览，显函数、极坐标、参数方程都能画。",
-        "",
-        "带一个自己写的数学表达式解析器，不用 eval。",
-        "隐式乘法、^ 右结合、sin/cos/ln/log/sqrt 都认。",
-        "",
-        "拖动平移、滚轮缩放、双指捏合也支持。"
-      ],
-      href: "drawfunc.html",
-      label: "去画一条"
-    }
+  const LINES = [
+    "欢迎来到衡南一中编程社官网",
+    "做完比完美更重要",
+    "零基础也能来，从点亮第一颗 LED 开始",
+    "作品都在 GitHub 上，每天早上更新",
+    "每周两次，每次一小时",
+    "不知道从哪开始，就去资源墙",
+    "零基础能来，也不用自己带电脑",
+    "留一句话给下一个人看",
+    "QQ 群 1098931492，来坐坐",
+    "一块能自己接线的板子",
+    "十次机会，猜中以后数 3-2-1",
+    "圆屏描点画函数"
   ];
+
+  /* 浮字：一次只留一条，新的顶掉旧的。
+     打字机慢慢浮出来，停一会儿，再淡掉 —— 全程不暂停游戏。 */
+  const FLOAT_LIFE = 3.2;
+  const FLOAT_CHARS_PER_SEC = 30;
+  const floatText = { text: "", life: 0, total: FLOAT_LIFE, x: 0, y: 0, shown: 0, len: 0 };
+
+  function showFloat(text, col, row) {
+    floatText.text = text;
+    floatText.len = text.length;
+    floatText.shown = 0;
+    floatText.life = FLOAT_LIFE;
+    floatText.total = FLOAT_LIFE;
+    floatText.x = col * TILE + TILE / 2;
+    floatText.y = row * TILE - 10;
+    say(text);
+  }
+
+  function stepFloat(dt) {
+    if (floatText.life <= 0) return;
+    floatText.life = Math.max(0, floatText.life - dt);
+    floatText.shown = Math.min(floatText.len, floatText.shown + dt * FLOAT_CHARS_PER_SEC);
+  }
+
+  function drawFloatText(camX) {
+    if (floatText.life <= 0 || !floatText.text) return;
+    const age = floatText.total - floatText.life;
+    /* 慢慢浮现：前 0.3s 淡入并上浮，末 0.6s 淡出 */
+    const fadeIn = Math.min(1, age / 0.3);
+    const fadeOut = Math.min(1, floatText.life / 0.6);
+    const alpha = Math.min(fadeIn, fadeOut);
+    const lift = (1 - Math.min(1, age / 0.45)) * 8;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+
+    const shown = floatText.text.slice(0, Math.round(floatText.shown));
+    const full = ctx.measureText ? ctx.measureText(floatText.text).width : floatText.len * 11;
+    const w = Math.ceil(full) + 18;
+    const h = 22;
+    let bx = floatText.x - camX - w / 2;
+    bx = Math.max(4, Math.min(VIEW_W - w - 4, bx));
+    const by = Math.max(4, floatText.y - h - lift);
+
+    /* 硬边小标签：深底浅字，和机台其它像素块一致 */
+    ctx.fillStyle = "#1b2030";
+    ctx.fillRect(bx, by, w, h);
+    ctx.fillStyle = "#f4b41b";
+    ctx.fillRect(bx, by, w, 2);
+    /* 指向方块的小尖角 */
+    const tipX = Math.max(bx + 6, Math.min(bx + w - 6, floatText.x - camX));
+    ctx.fillStyle = "#1b2030";
+    ctx.fillRect(tipX - 3, by + h, 6, 3);
+
+    ctx.fillStyle = "#dff6f5";
+    ctx.fillText(shown, bx + 9, by + h / 2 + 1);
+    ctx.restore();
+  }
 
   /* ---------------------------------------------------------
      3. 世界
      --------------------------------------------------------- */
   const SCALE = 2; /* 内部按 2 倍分辨率画：像素块仍然对齐，文字才不糊 */
 
-  const solid = new Uint8Array(LEVEL.cols * ROWS);
+  /* ---------------------------------------------------------
+     1b. 三根水管各通的短关
+     ---------------------------------------------------------
+     每关 60~64 格：够放一段路、一个坑、几只怪、几枚币，
+     关底是旗杆 —— 到了旗杆，这一关的出口链接才出现。
+     短关里没有水管（不会套娃），pipes 留空数组。
+
+     exit 是关底给出的出口：点它或按 Enter 走人，指向该关对应的试玩页。
+     --------------------------------------------------------- */
+  function makeSub(opts) {
+    return {
+      cols: opts.cols,
+      flagX: opts.flagX,
+      zones: [[0, opts.zone || "day"]],
+      pits: opts.pits || [],
+      bricks: opts.bricks || [],
+      floats: opts.floats || [],
+      coins: opts.coins || [],
+      springs: opts.springs || [],
+      hazards: opts.hazards || [],
+      movers: opts.movers || [],
+      walkers: opts.walkers || [],
+      flyers: opts.flyers || [],
+      spikers: opts.spikers || [],
+      pipes: [],
+      checkpoint: opts.checkpoint || Math.floor(opts.cols / 2),
+      name: opts.name,
+      exit: opts.exit,
+      /* 这一关的问号块说这一关的话；不给就用主页那十二句 */
+      lines: opts.lines || null
+    };
+  }
+
+  /* 关 A：Arduino 仿真器 —— 入门难度，宽路、少怪 */
+  const SUB_A = makeSub({
+    name: "WORLD 1-A",
+    zone: "dawn",
+    cols: 62,
+    flagX: 58,
+    pits: [[24, 26]],
+    bricks: [
+      [11, 8, "?"], [11, 9, "B"],
+      [11, 16, "$"], [11, 17, "B"], [11, 18, "?"],
+      [10, 30, "b"], [10, 31, "B"], [10, 32, "?"], [10, 33, "B"], [10, 34, "b"],
+      [11, 44, "?"], [11, 45, "$"],
+      [11, 52, "B"], [11, 53, "?"]
+    ],
+    floats: [[12, 23, 27], [12, 38, 41]],
+    coins: [
+      [9, 8], [9, 9],
+      [10, 16], [10, 17], [10, 18],
+      [11, 23], [11, 24], [11, 25], [11, 26], [11, 27],
+      [9, 31], [9, 32],
+      [11, 38], [11, 39], [11, 40], [11, 41],
+      [10, 44], [10, 45],
+      [9, 53]
+    ],
+    springs: [],
+    hazards: [],
+    movers: [],
+    walkers: [14, 36, 48],
+    flyers: [[40, 9]],
+    spikers: [],
+    checkpoint: 30,
+    exit: { href: "arduino.html", label: "进 Arduino 仿真器" },
+    lines: [
+      "这一关通向一块能自己接线的板子",
+      "线要接对：信号脚一头，地一头",
+      "按钮按下是低电平，松开才是高",
+      "示例改改就能跑，不用怕弄坏",
+      "仿真器里跑通了，再烧进真板子"
+    ]
+  });
+
+  /* 关 B：杂鱼猜数字 —— 中等难度，坑多一格、有移动踏板 */
+  const SUB_B = makeSub({
+    name: "WORLD 1-B",
+    zone: "day",
+    cols: 64,
+    flagX: 60,
+    pits: [[20, 22], [34, 37]],
+    bricks: [
+      [11, 7, "?"],
+      [11, 13, "B"], [11, 14, "$"], [11, 15, "?"],
+      [10, 26, "b"], [10, 27, "?"], [10, 28, "b"],
+      [11, 42, "?"], [11, 43, "B"], [11, 44, "$"],
+      [11, 52, "?"], [11, 53, "b"]
+    ],
+    floats: [[12, 19, 23], [12, 33, 38]],
+    coins: [
+      [10, 7],
+      [10, 14], [10, 15],
+      [11, 19], [11, 20], [11, 21], [11, 22], [11, 23],
+      [9, 27],
+      [11, 33], [11, 34], [11, 35], [11, 36], [11, 37], [11, 38],
+      [10, 42], [10, 43], [10, 44],
+      [10, 52]
+    ],
+    springs: [47],
+    hazards: [[30, 32]],
+    movers: [
+      { col: 56, row: 11, w: 54, h: 10, axis: "x", range: 42, speed: 1.1 }
+    ],
+    walkers: [11, 29, 41, 51],
+    flyers: [[24, 9], [45, 8]],
+    spikers: [38],
+    checkpoint: 32,
+    exit: { href: "zaco.html", label: "去猜一次数字" },
+    lines: [
+      "这一关通向一个猜数字的小游戏",
+      "只有十次机会，猜中会数 3-2-1",
+      "它是用真的 Arduino 代码跑的",
+      "杂鱼～猜不中会一直笑你",
+      "机会用完了，它就不让你再猜了"
+    ]
+  });
+
+  /* 关 C：描点画函数 —— 最难，尖刺 + 弹簧 + 窄台 */
+  const SUB_C = makeSub({
+    name: "WORLD 1-C",
+    zone: "dusk",
+    cols: 66,
+    flagX: 62,
+    pits: [[18, 20], [31, 34], [48, 51]],
+    bricks: [
+      [11, 6, "?"],
+      [10, 12, "b"], [10, 13, "?"], [10, 14, "b"],
+      [11, 24, "?"], [11, 25, "$"],
+      [10, 38, "B"], [10, 39, "?"], [10, 40, "B"],
+      [11, 55, "?"], [11, 56, "b"],
+      [11, 45, "$"]
+    ],
+    floats: [[12, 17, 21], [12, 30, 35], [12, 47, 52]],
+    coins: [
+      [10, 6],
+      [9, 13],
+      [11, 17], [11, 18], [11, 19], [11, 20], [11, 21],
+      [10, 24], [10, 25],
+      [11, 30], [11, 31], [11, 32], [11, 33], [11, 34], [11, 35],
+      [9, 39],
+      [11, 47], [11, 48], [11, 49], [11, 50], [11, 51], [11, 52],
+      [10, 55], [10, 56]
+    ],
+    springs: [27, 43],
+    hazards: [[22, 23], [36, 38]],
+    movers: [
+      { col: 42, row: 10, w: 44, h: 10, axis: "y", range: 50, speed: 1.3 }
+    ],
+    walkers: [10, 26, 37, 54],
+    flyers: [[28, 9], [44, 8], [58, 9]],
+    spikers: [16, 46],
+    checkpoint: 33,
+    exit: { href: "drawfunc.html", label: "去画一条函数" },
+    lines: [
+      "这一关通向一块圆屏",
+      "写一条式子，它就照着描点",
+      "显函数、极坐标、参数方程都行",
+      "sin 和 cos 在圆上最好看",
+      "拖一下能平移，滚一下能缩放"
+    ]
+  });
+
+  /* 关卡表。第 0 关是主关（原来的 LEVEL），1~3 是三根水管各通的短关。
+     短关比主关短：cols 60 出头，够放一段路 + 一个关底。 */
+  let level = MAIN;
+  let levelIndex = 0;
+  const LEVELS = [MAIN, SUB_A, SUB_B, SUB_C];
+  let solid = new Uint8Array(level.cols * ROWS);
   const world = {
     blocks: [],
     coins: [],
@@ -389,20 +445,33 @@
     ground: null
   };
 
-  function idx(col, row) { return row * LEVEL.cols + col; }
+  function idx(col, row) { return row * level.cols + col; }
+
+  /* 换关：solid 数组长度随 cols 变，不能沿用旧的 */
+  function resetWorld() {
+    solid = new Uint8Array(level.cols * ROWS);
+    world.blocks.length = 0;
+    world.coins.length = 0;
+    world.springs.length = 0;
+    world.hazards.length = 0;
+    world.movers.length = 0;
+    world.pipes.length = 0;
+    world.enemies.length = 0;
+    world.ground = null;
+  }
   function setSolid(col, row, v) {
-    if (col < 0 || col >= LEVEL.cols || row < 0 || row >= ROWS) return;
+    if (col < 0 || col >= level.cols || row < 0 || row >= ROWS) return;
     solid[idx(col, row)] = v;
   }
   /* 越界左右算实心：防止跑出关卡；上下不算：掉下去就是掉下去 */
   function isSolid(col, row) {
-    if (col < 0 || col >= LEVEL.cols) return true;
+    if (col < 0 || col >= level.cols) return true;
     if (row < 0 || row >= ROWS) return false;
     return solid[idx(col, row)] === 1;
   }
   function pitAt(col) {
-    for (let i = 0; i < LEVEL.pits.length; i++) {
-      if (col >= LEVEL.pits[i][0] && col <= LEVEL.pits[i][1]) return true;
+    for (let i = 0; i < level.pits.length; i++) {
+      if (col >= level.pits[i][0] && col <= level.pits[i][1]) return true;
     }
     return false;
   }
@@ -420,21 +489,22 @@
   const C = { PLAYER: 0, WALK_A: 4, WALK_B: 5, SPIKE: 2, FLY: 9 };
 
   function buildWorld() {
+    resetWorld();
     /* 地面 */
-    for (let col = 0; col < LEVEL.cols; col++) {
+    for (let col = 0; col < level.cols; col++) {
       if (pitAt(col)) continue;
       for (let row = GROUND_ROW; row < ROWS; row++) setSolid(col, row, 1);
     }
 
     /* 砖与问号方块 */
-    LEVEL.bricks.forEach(function (item) {
+    level.bricks.forEach(function (item) {
       const row = item[0], col = item[1], kind = item[2];
       setSolid(col, row, 1);
       world.blocks.push({ col: col, row: row, kind: kind, used: false, bump: 0, content: -1 });
     });
 
     /* 浮空台：整段都是实心砖，顶面可以站 */
-    LEVEL.floats.forEach(function (f) {
+    level.floats.forEach(function (f) {
       const row = f[0];
       for (let col = f[1]; col <= f[2]; col++) {
         setSolid(col, row, 1);
@@ -443,24 +513,24 @@
     });
 
     /* 金币 */
-    LEVEL.coins.forEach(function (item) {
+    level.coins.forEach(function (item) {
       world.coins.push({ col: item[1], row: item[0], got: false, phase: Math.random() * 6.28 });
     });
 
     /* 弹簧 */
-    LEVEL.springs.forEach(function (col) {
+    level.springs.forEach(function (col) {
       world.springs.push({ col: col, row: GROUND_ROW - 1, compress: 0 });
     });
 
     /* 地面尖刺 */
-    LEVEL.hazards.forEach(function (span) {
+    level.hazards.forEach(function (span) {
       for (let col = span[0]; col <= span[1]; col++) {
         world.hazards.push({ col: col, row: GROUND_ROW - 1 });
       }
     });
 
     /* 会动的踏板 */
-    LEVEL.movers.forEach(function (m) {
+    level.movers.forEach(function (m) {
       world.movers.push({
         x: m.col * TILE,
         y: m.row * TILE,
@@ -476,10 +546,10 @@
     });
 
     /* 水管：真的写进 solid，站得上去、撞得到 */
-    LEVEL.pipes.forEach(function (p) {
+    level.pipes.forEach(function (p) {
       const col = p.col;
       const top = GROUND_ROW - 2;
-      world.pipes.push({ col: col, top: top, room: p.room });
+      world.pipes.push({ col: col, top: top, level: p.level });
       setSolid(col, top, 1);
       setSolid(col + 1, top, 1);
       setSolid(col, top + 1, 1);
@@ -487,7 +557,7 @@
     });
 
     /* 怪 */
-    LEVEL.walkers.forEach(function (col) {
+    level.walkers.forEach(function (col) {
       world.enemies.push({
         kind: "walker",
         col: col,
@@ -501,7 +571,7 @@
         anim: Math.random() * 3
       });
     });
-    LEVEL.flyers.forEach(function (item) {
+    level.flyers.forEach(function (item) {
       world.enemies.push({
         kind: "flyer",
         x: item[0] * TILE + 2,
@@ -516,7 +586,7 @@
         anim: 0
       });
     });
-    LEVEL.spikers.forEach(function (col) {
+    level.spikers.forEach(function (col) {
       world.enemies.push({
         kind: "spiker",
         col: col,
@@ -536,7 +606,7 @@
 
   /* 地面整条预渲染：每帧只画一次，省掉上百次 drawImage */
   function bakeGround() {
-    const w = LEVEL.cols * TILE;
+    const w = level.cols * TILE;
     const h = (ROWS - GROUND_ROW) * TILE;
     const off = document.createElement("canvas");
     off.width = w;
@@ -544,7 +614,7 @@
     const c = off.getContext("2d");
     if (!c || !atlas.tiles) return;
     c.imageSmoothingEnabled = false;
-    for (let col = 0; col < LEVEL.cols; col++) {
+    for (let col = 0; col < level.cols; col++) {
       if (pitAt(col)) continue;
       for (let row = GROUND_ROW; row < ROWS; row++) {
         const top = row === GROUND_ROW;
@@ -800,10 +870,6 @@
     if (on && !was && tryRestart()) return;
     if (name === "jump" && on && !was) player.buffer = BUFFER;
     if (name === "down" && on && !was) tryEnterPipe();
-    if (name === "jump" && on && !was) dismissRoom();
-    /* 冲刺 / 斩击在房间里整个吞掉：玩家正读内容时乱按不该把面板关掉，
-       只有跳 / 方向 / Esc / Enter 才退出。 */
-    if (scene.mode !== "play") return;
     if (name === "dash" && on && !was) tryDash();
     if (name === "slash" && on && !was) trySlash();
   }
@@ -888,20 +954,9 @@
   window.addEventListener("keydown", function (event) {
     const name = KEYMAP[event.code];
     if (name) {
-      if (scene.mode === "room") {
-        if (event.code === "Escape" || event.code === "Enter" || event.code === "Space") {
-          event.preventDefault();
-          dismissRoom();
-          return;
-        }
-      }
       event.preventDefault();
       setKey(name, true);
       sound.start();
-      return;
-    }
-    if (event.code === "Enter" || event.code === "Escape") {
-      if (scene.mode === "room") { event.preventDefault(); dismissRoom(); }
     }
   }, { passive: false });
 
@@ -1043,8 +1098,7 @@
       event.preventDefault();
       sound.start();
       /* 死局时点画面也重开：手指不一定正好落在「跳」键上 */
-      if (tryRestart()) return;
-      if (scene.mode === "room") dismissRoom();
+      tryRestart();
     });
   }
 
@@ -1122,11 +1176,11 @@
   };
 
   const camera = { x: 0, shake: 0 };
-  const scene = { mode: "play", room: -1, anim: 0, typed: 0, ready: false, failed: false, paused: false };
+  const scene = { mode: "play", ready: false, failed: false, paused: false };
   const flags = { checkpoint: false, clear: false, clearAt: 0 };
 
   function resetPlayer(atCheckpoint) {
-    const x = atCheckpoint && flags.checkpoint ? LEVEL.checkpoint * TILE : 2 * TILE;
+    const x = atCheckpoint && flags.checkpoint ? level.checkpoint * TILE : 2 * TILE;
     player.x = x;
     player.respawnX = x;
     player.y = GROUND_ROW * TILE - player.h - 0.01;
@@ -1144,7 +1198,7 @@
     player.dashReady = true;
     player.slashT = 0;
     player.slashCd = 0;
-    camera.x = Math.max(0, Math.min(LEVEL.cols * TILE - VIEW_W, player.x - VIEW_W * 0.42));
+    camera.x = Math.max(0, Math.min(level.cols * TILE - VIEW_W, player.x - VIEW_W * 0.42));
   }
 
   function hurtPlayer(cause) {
@@ -1169,27 +1223,46 @@
   }
 
   /* ---------------------------------------------------------
-     9. 房间（站上内容，不用弹窗）
+     9. 切关
      --------------------------------------------------------- */
-  function openRoom(index) {
-    scene.mode = "room";
-    scene.room = index;
-    scene.anim = 0;
-    scene.typed = 0;
-    sound.play("coin", { volume: 0.5 });
-    const room = ROOMS[index];
-    if (room) say(room.title);
+  function loadLevel(index) {
+    const next = LEVELS[index];
+    if (!next) return false;
+    level = next;
+    levelIndex = index;
+    buildWorld();
+    if (atlas.tiles) bakeGround();
+    /* 浮字别带到新关去 */
+    floatText.life = 0;
+    /* 切关时把命和币原样带过去：短关是奖励关，不是重新投胎 */
+    flags.checkpoint = false;
+    flags.clear = false;
+    flags.clearAt = 0;
+    resetPlayer(false);
+    syncExitBar();
+    return true;
   }
 
-  function dismissRoom() {
-    if (scene.mode !== "room") return;
-    scene.mode = "play";
-    scene.room = -1;
-    player.buffer = 0;
-    say("回到关卡");
+  function goBackToMain() {
+    if (levelIndex === 0) return false;
+    return loadLevel(0);
   }
 
-  /* 站到管子上按 ↓ */
+  /* 关底出口条：只有带 exit 的短关、且真过了旗杆才亮 */
+  function syncExitBar() {
+    if (!exitBar) return;
+    const exit = level.exit;
+    const show = !!(exit && flags.clear && !player.dead);
+    exitBar.hidden = !show;
+    if (!show) return;
+    if (exitText) exitText.textContent = level.name + " 通关 · 出口在这儿";
+    if (exitGo) {
+      exitGo.setAttribute("href", exit.href);
+      exitGo.textContent = exit.label;
+    }
+  }
+
+  /* 站到管子上按 ↓：进这根管子通向的那一关 */
   function tryEnterPipe() {
     if (scene.mode !== "play" || player.dead) return false;
     const boxX = player.x + player.w / 2;
@@ -1202,7 +1275,11 @@
       /* 不卡 onGround：刚落到管口那一帧就按 ↓ 也该进得去，只要人没在往上飞 */
       const settled = player.onGround || (player.vy >= 0 && feet > top - 2);
       if (boxX > left - 2 && boxX < right + 2 && feet > top - 6 && feet <= top + 8 && settled) {
-        openRoom(pipe.room);
+        const target = typeof pipe.level === "number" ? pipe.level : 0;
+        if (target === levelIndex) continue;
+        sound.play("coin", { volume: 0.5 });
+        loadLevel(target);
+        say("进了水管 —— " + (level.name || "新的一关"));
         return true;
       }
     }
@@ -1297,11 +1374,13 @@
         spawn(col * TILE + TILE / 2, row * TILE, 8, "#f4b41b", 90, 0.5);
         return;
       }
-      /* 问号方块：按出现顺序取一条内容 */
+      /* 问号方块：按出现顺序取一句，浮在方块上方 —— 不暂停、不弹窗 */
       const next = world.blocks.filter(function (x) { return x.kind === "?"; });
       const order = next.indexOf(b);
-      b.content = order >= 0 && order < 9 ? order : 9 + (order % 3);
-      openRoom(b.content);
+      const pool = level.lines && level.lines.length ? level.lines : LINES;
+      const line = pool[order >= 0 ? order % pool.length : 0];
+      sound.play("coin", { volume: 0.5 });
+      showFloat(line, col, row);
       return;
     }
   }
@@ -1427,7 +1506,7 @@
         if (wall || gap) e.vx = -e.vx;
       }
       if (e.x < 0) e.x = 0;
-      if (e.x > LEVEL.cols * TILE - e.w) e.x = LEVEL.cols * TILE - e.w;
+      if (e.x > level.cols * TILE - e.w) e.x = level.cols * TILE - e.w;
 
       scratch.x = e.x;
       scratch.y = e.y;
@@ -1456,11 +1535,8 @@
      11. 每帧推进
      --------------------------------------------------------- */
   function step(dt) {
-    if (scene.mode === "room") {
-      scene.anim = Math.min(1, scene.anim + dt * 5);
-      scene.typed = Math.min(9999, scene.typed + dt * 620);
-      return;
-    }
+    /* 浮字不该被死局冻住：人已经倒了，字照样飘完 */
+    stepFloat(dt);
     if (player.dead) {
       player.invuln = Math.max(0, player.invuln - dt);
       return;
@@ -1543,14 +1619,14 @@
     player.hurt = Math.max(0, player.hurt - dt);
 
     /* 检查点 */
-    if (!flags.checkpoint && player.x > LEVEL.checkpoint * TILE) {
+    if (!flags.checkpoint && player.x > level.checkpoint * TILE) {
       flags.checkpoint = true;
       say("到检查点了");
       spawn(player.x, player.y, 14, "#71aa34", 90, 0.6);
     }
 
     /* 终点 */
-    const flagPx = LEVEL.flagX * TILE;
+    const flagPx = level.flagX * TILE;
     if (!flags.clear && player.x + player.w > flagPx) {
       flags.clear = true;
       flags.clearAt = 0;
@@ -1559,11 +1635,12 @@
       spawn(flagPx, (GROUND_ROW - 5) * TILE, 26, "#f4b41b", 150, 0.9);
     }
     if (flags.clear) flags.clearAt = Math.min(1, flags.clearAt + dt * 0.8);
+    syncExitBar();
 
     /* 相机 */
     const want = player.x + player.w / 2 - VIEW_W * 0.42;
     camera.x += (want - camera.x) * Math.min(1, dt * 8);
-    camera.x = Math.max(0, Math.min(LEVEL.cols * TILE - VIEW_W, camera.x));
+    camera.x = Math.max(0, Math.min(level.cols * TILE - VIEW_W, camera.x));
     if (camera.shake > 0) camera.shake = Math.max(0, camera.shake - dt * 2);
   }
 
@@ -1578,8 +1655,8 @@
 
   function zoneAt(col) {
     let name = "dawn";
-    for (let i = 0; i < LEVEL.zones.length; i++) {
-      if (col >= LEVEL.zones[i][0]) name = LEVEL.zones[i][1];
+    for (let i = 0; i < level.zones.length; i++) {
+      if (col >= level.zones[i][0]) name = level.zones[i][1];
     }
     return name;
   }
@@ -1799,7 +1876,7 @@
   }
 
   function drawFlag(camX) {
-    const x = LEVEL.flagX * TILE - camX;
+    const x = level.flagX * TILE - camX;
     if (x < -40 || x > VIEW_W + 40) return;
     const base = GROUND_ROW * TILE;
     ctx.fillStyle = "#434a5f";
@@ -1815,8 +1892,6 @@
     ctx.closePath();
     ctx.fill();
   }
-
-  function drawParticlesRoom() {}
 
   function drawWorld(now) {
     const camX = Math.round(camera.x);
@@ -1851,112 +1926,16 @@
     ctx.fillText(String(player.coins).padStart(2, "0"), 62, 11);
 
     /* 进度条 */
-    const total = LEVEL.cols * TILE;
+    const total = level.cols * TILE;
     const barW = 150;
     const barX = VIEW_W - barW - 12;
-    const p = Math.max(0, Math.min(1, player.x / (LEVEL.flagX * TILE)));
+    const p = Math.max(0, Math.min(1, player.x / (level.flagX * TILE)));
     ctx.fillStyle = "rgba(67,74,95,0.28)";
     ctx.fillRect(barX, 12, barW, 5);
     ctx.fillStyle = "#71aa34";
     ctx.fillRect(barX, 12, Math.round(barW * p), 5);
     ctx.fillStyle = "#434a5f";
     ctx.fillRect(barX + Math.round(barW * p) - 1, 9, 3, 11);
-  }
-
-  function wrap(text, max) {
-    const out = [];
-    let line = "";
-    for (let i = 0; i < text.length; i++) {
-      const ch = text[i];
-      if (ch === "\n") { out.push(line); line = ""; continue; }
-      /* 中英混排：中文按 1 格、ASCII 按 0.6 格估宽 */
-      const w = line.length;
-      if (w >= max && ch !== " ") { out.push(line); line = ""; }
-      line += ch;
-    }
-    if (line) out.push(line);
-    return out;
-  }
-
-  function drawRoom(now) {
-    const room = ROOMS[scene.room];
-    if (!room) return;
-
-    const ease = 1 - Math.pow(1 - scene.anim, 3);
-    const panelW = VIEW_W - 64;
-    const panelX = 32;
-    const panelY = 26 + (1 - ease) * 18;
-    const panelH = VIEW_H - 56;
-
-    /* 背景压暗 */
-    ctx.fillStyle = "rgba(24,28,40," + (0.42 * ease).toFixed(3) + ")";
-    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-
-    /* 框：硬边 + 4px 硬阴影，和站上其它像素块一致 */
-    ctx.fillStyle = "#434a5f";
-    ctx.fillRect(panelX + 5, panelY + 5, panelW, panelH);
-    ctx.fillStyle = "#dff6f5";
-    ctx.fillRect(panelX, panelY, panelW, panelH);
-    ctx.fillStyle = "#f4b41b";
-    ctx.fillRect(panelX, panelY, panelW, 4);
-    ctx.fillStyle = "#434a5f";
-    ctx.fillRect(panelX, panelY, 4, panelH);
-    ctx.fillRect(panelX + panelW - 4, panelY, 4, panelH);
-    ctx.fillRect(panelX, panelY + panelH - 4, panelW, 4);
-
-    const padX = panelX + 18;
-    let y = panelY + 18;
-
-    ctx.textBaseline = "top";
-    ctx.font = "10px ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.fillStyle = "#6f3e43";
-    ctx.fillText(room.kicker, padX, y);
-    y += 16;
-
-    ctx.font = "bold 17px ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.fillStyle = "#1b2030";
-    ctx.fillText(room.title, padX, y);
-    y += 26;
-
-    ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.fillStyle = "#434a5f";
-    const limit = scene.typed;
-    let budget = limit;
-    for (let i = 0; i < room.lines.length; i++) {
-      if (budget <= 0) break;
-      const raw = room.lines[i];
-      const lines = wrap(raw, 46);
-      for (let k = 0; k < lines.length; k++) {
-        if (budget <= 0) break;
-        const piece = lines[k].slice(0, Math.max(0, Math.round(budget)));
-        if (y < panelY + panelH - 40) ctx.fillText(piece, padX, y);
-        y += 15;
-        budget -= lines[k].length + 1;
-      }
-      if (raw === "") y += 4;
-    }
-
-    /* 底部提示条 */
-    const hintY = panelY + panelH - 26;
-    ctx.fillStyle = "#434a5f";
-    ctx.fillRect(padX, hintY, panelW - 36, 1);
-    ctx.font = "10px ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.fillStyle = "#71aa34";
-    const hint = room.href
-      ? "Enter 去 " + room.href + "　Esc 回关卡"
-      : "Esc 或任意方向键回关卡";
-    ctx.fillText(hint, padX, hintY + 8);
-
-    if (room.foot) {
-      ctx.fillStyle = "#8c8f9c";
-      ctx.fillText(room.foot.slice(0, 44), padX, hintY - 16);
-    }
-
-    /* 打开时的一道光带 */
-    if (scene.anim < 1) {
-      ctx.fillStyle = "rgba(255,255,255," + (0.5 * (1 - ease)).toFixed(3) + ")";
-      ctx.fillRect(panelX, panelY + panelH * ease - 8, panelW, 8);
-    }
   }
 
   function drawOverlay() {
@@ -2023,15 +2002,11 @@
       const s = camera.shake * 6;
       ctx.translate((Math.random() - 0.5) * s, (Math.random() - 0.5) * s);
     }
-    if (scene.mode === "room") {
-      drawBackground(Math.round(camera.x));
-      drawWorld(now);
-      drawRoom(now);
-    } else {
-      drawWorld(now);
-      drawHud();
-      drawOverlay();
-    }
+    drawWorld(now);
+    /* 浮字画在 HUD 之上：方块头顶的字不该被金币数压住 */
+    drawFloatText(Math.round(camera.x));
+    drawHud();
+    drawOverlay();
     ctx.restore();
   }
 
@@ -2085,7 +2060,22 @@
       if (e.col !== undefined) e.x = e.col * TILE + 2;
     });
     resetPlayer(false);
+    syncExitBar();
     say("重新开始");
+  }
+
+  if (exitBack) {
+    exitBack.addEventListener("click", function () {
+      if (goBackToMain()) {
+        if (canvas && canvas.focus) canvas.focus();
+      }
+    });
+  }
+  if (exitGo) {
+    exitGo.addEventListener("click", function () {
+      /* 走之前把 BGM 收掉，别让新页面还响着 */
+      if (sound.bgm && sound.bgm.pause) sound.bgm.pause();
+    });
   }
 
   window.addEventListener("keydown", function (event) {
@@ -2142,7 +2132,7 @@
       player.vx = 0;
       player.vy = 0;
       player.onGround = false;
-      camera.x = Math.max(0, Math.min(LEVEL.cols * TILE - VIEW_W, player.x - VIEW_W * 0.42));
+      camera.x = Math.max(0, Math.min(level.cols * TILE - VIEW_W, player.x - VIEW_W * 0.42));
     },
     /* 调试口：直接给摇杆一个轴值（-1..1），传 null 松手。
        传数字 = 只推左右；传 [x, y] = 两个轴一起给，y 会真的触发跳 / 进水管。 */
@@ -2161,7 +2151,8 @@
       if (wantDown !== stickAxis.down) { stickAxis.down = wantDown; setKey("down", wantDown); }
       stickAxis.y = clamp(y);
     },
-    closePanel: dismissRoom,
+    loadLevel: loadLevel,
+    backToMain: goBackToMain,
     restart: restart,
     rotate: function () { landscape.toggle(); },
     get state() {
@@ -2196,9 +2187,21 @@
         contents: world.blocks.filter(function (b) { return b.kind === "?"; }).length,
         coinsInLevel: world.coins.length,
         enemies: world.enemies.length,
-        pipes: world.pipes.map(function (p) { return { col: p.col, room: p.room, solid: isSolid(p.col, p.top) }; }),
+        pipes: world.pipes.map(function (p) { return { col: p.col, level: p.level, solid: isSolid(p.col, p.top) }; }),
+        floatText: floatText.life > 0
+          ? { text: floatText.text, life: floatText.life, shown: floatText.shown, len: floatText.len }
+          : null,
         landscape: landscape.on,
-        rotateSupported: landscape.supported
+        rotateSupported: landscape.supported,
+        /* 关卡：index 0 是主关，1~3 是三根水管各通的短关 */
+        levelIndex: levelIndex,
+        levelName: level.name || "WORLD 1-1",
+        levelCols: level.cols,
+        levelCount: LEVELS.length,
+        checkpoint: flags.checkpoint,
+        clear: flags.clear,
+        exit: level.exit ? { href: level.exit.href, label: level.exit.label } : null,
+        exitBarShown: !!(exitBar && !exitBar.hidden)
       };
     }
   };

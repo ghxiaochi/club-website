@@ -49,10 +49,10 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="application-name" content="HNYZ">
 
-  <link rel="stylesheet" href="css/style.min.css?v=20261205q">
-  <link rel="stylesheet" href="css/skins.min.css?v=20261205q">
-  <link rel="stylesheet" href="css/lite.min.css?v=20261205q">
-  <script src="js/skin-boot.min.js?v=20261205q"></script>
+  <link rel="stylesheet" href="css/style.min.css?v=20261205r">
+  <link rel="stylesheet" href="css/skins.min.css?v=20261205r">
+  <link rel="stylesheet" href="css/lite.min.css?v=20261205r">
+  <script src="js/skin-boot.min.js?v=20261205r"></script>
   <script>
     /* 轻量 / 极致预置：弱设备首帧就走低配，避免先跑一遍动画再关 */
     (function () {
@@ -80,19 +80,19 @@
       location.replace("index.html");
     })();
   </script>
-  <link rel="stylesheet" href="css/arcade.min.css?v=20261205q">
-  <link rel="stylesheet" href="css/type.min.css?v=20261205q">
-  <link rel="stylesheet" href="css/motion.min.css?v=20261205q">
-  <link rel="stylesheet" href="css/touch.min.css?v=20261205q">
+  <link rel="stylesheet" href="css/arcade.min.css?v=20261205r">
+  <link rel="stylesheet" href="css/type.min.css?v=20261205r">
+  <link rel="stylesheet" href="css/motion.min.css?v=20261205r">
+  <link rel="stylesheet" href="css/touch.min.css?v=20261205r">
 
-  <script src="js/sfx.min.js?v=20261205q" defer></script>
-  <script src="js/theme.min.js?v=20261205q" defer></script>
-  <script src="js/theme-icon.min.js?v=20261205q" defer></script>
+  <script src="js/sfx.min.js?v=20261205r" defer></script>
+  <script src="js/theme.min.js?v=20261205r" defer></script>
+  <script src="js/theme-icon.min.js?v=20261205r" defer></script>
   <!-- 街机：自己一套物理与渲染，不依赖别的东西 -->
-  <script src="js/arcade.min.js?v=20261205q" defer></script>
-  <script src="js/skins.min.js?v=20261205q" defer></script>
-  <script src="js/lite.min.js?v=20261205q" defer></script>
-  <script src="js/pwa.min.js?v=20261205q" defer></script>
+  <script src="js/arcade.min.js?v=20261205r" defer></script>
+  <script src="js/skins.min.js?v=20261205r" defer></script>
+  <script src="js/lite.min.js?v=20261205r" defer></script>
+  <script src="js/pwa.min.js?v=20261205r" defer></script>
 </head>
 <body id="top" class="cab-body">
   <div class="bg-orbs" aria-hidden="true">
@@ -126,10 +126,16 @@
       <div class="arc__stage" data-arcade-stage>
         <canvas class="arc__canvas" data-arcade-canvas width="576" height="324"
                 tabindex="0" role="application"
-                aria-label="横版跳跃游戏。方向键左右移动，上方向键或空格跳跃，Shift 冲刺，J 斩击，站在水管上按下方向键进入下一关。顶到问号方块会在方块上方浮出一行字，按 Escape 回到关卡。"></canvas>
+                aria-label="横版跳跃游戏。方向键左右移动，上方向键或空格跳跃，Shift 冲刺，J 斩击，站在水管上按下方向键进入下一关。顶到问号方块会在方块上方浮出一行字，不会打断游戏。"></canvas>
         <div class="arc__loading" data-arcade-loading aria-hidden="true">
           <span class="arc__loading-dot"></span>
           <span>LOADING…</span>
+        </div>
+        <!-- 关底出口：只有过了短关的旗杆才出现，指向这一关对应的试玩页 -->
+        <div class="arc__exitbar" data-arcade-exitbar hidden>
+          <p class="arc__exitbar-text" data-arcade-exittext></p>
+          <a class="arc__exitbar-go" data-arcade-exitgo href="index.html">走过去</a>
+          <button class="arc__exitbar-back" type="button" data-arcade-exitback>回主关</button>
         </div>
       </div>
 
@@ -164,7 +170,7 @@
       <p class="sr-only" data-arcade-live aria-live="polite"></p>
     </div>
 
-    <p class="cab__credit">      像素素材来自 <a href="https://kenney.nl/" rel="noopener">Kenney</a>（CC0）· 关卡写在 <code>js/arcade.js</code> 的 <code>LEVEL</code> 里
+    <p class="cab__credit">      像素素材来自 <a href="https://kenney.nl/" rel="noopener">Kenney</a>（CC0）· 关卡写在 <code>js/arcade.js</code> 的 <code>LEVELS</code> 里
     </p>
   </main>
 

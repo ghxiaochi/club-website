@@ -210,8 +210,105 @@
 /* 图集加载失败：画布和操作台都收掉，只留状态行里那句话 */
 .arcade--failed .arc__loading,
 .arcade--failed .arc__canvas,
-.arcade--failed .arc__deck {
+.arcade--failed .arc__deck,
+.arcade--failed .arc__exitbar {
   display: none;
+}
+
+/* ---------------------------------------------------------
+   关底出口条
+   ---------------------------------------------------------
+   贴在画面下沿，不盖住人（人在地面，条在画面底部 30% 里的上方）。
+   只有短关过了旗杆才显示；主关没有 exit，永远 hidden。
+   --------------------------------------------------------- */
+.arc__exitbar {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 20px);
+  padding: 7px 8px 7px 12px;
+  background: #1b2030;
+  border: 2px solid #434a5f;
+  box-shadow: 4px 4px 0 rgba(27, 32, 48, 0.45);
+  font-family: var(--mono);
+  font-size: var(--fs-caption);
+  color: #dff6f5;
+  white-space: nowrap;
+}
+
+.arc__exitbar[hidden] {
+  display: none;
+}
+
+.arc__exitbar-text {
+  margin: 0;
+  letter-spacing: 0.04em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.arc__exitbar-go,
+.arc__exitbar-back {
+  flex: none;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 2px solid #434a5f;
+  font-family: var(--mono);
+  font-size: var(--fs-caption);
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.arc__exitbar-go {
+  background: #f4b41b;
+  border-color: #f4b41b;
+  color: #1b2030;
+  font-weight: 700;
+}
+
+.arc__exitbar-back {
+  background: transparent;
+  color: #dff6f5;
+}
+
+.arc__exitbar-go:hover,
+.arc__exitbar-back:hover {
+  transform: translate(1px, 1px);
+}
+
+.arc__exitbar-go:active,
+.arc__exitbar-back:active {
+  transform: translate(2px, 2px);
+}
+
+.arc__exitbar-go:focus-visible,
+.arc__exitbar-back:focus-visible {
+  outline: 2px solid #dff6f5;
+  outline-offset: 2px;
+}
+
+/* 窄屏：说明文字太长就收掉，只留两个按钮 */
+@media (max-width: 520px) {
+  .arc__exitbar-text {
+    display: none;
+  }
+  .arc__exitbar {
+    bottom: 8px;
+  }
+}
+
+/* 触屏：按钮抬到 40px 以上，别让人点不中 */
+@media (hover: none), (pointer: coarse) {
+  .arc__exitbar-go,
+  .arc__exitbar-back {
+    min-height: 40px;
+    padding: 6px 14px;
+  }
 }
 
 /* ---------- 操作台 ---------- */
@@ -493,6 +590,15 @@
 /* ---------- 深色主题 ---------- */
 html[data-theme="dark"] .arc__stage {
   background: #0d1a1c;
+}
+
+/* 出口条本身就是深底，深色主题下只把描边提亮一点 */
+html[data-theme="dark"] .arc__exitbar {
+  border-color: #8c8f9c;
+}
+
+html[data-theme="dark"] .arc__exitbar-back {
+  border-color: #8c8f9c;
 }
 
 html[data-theme="dark"] .arc__loading {
