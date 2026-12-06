@@ -1179,6 +1179,59 @@
 
   const camera = { x: 0, shake: 0 };
   const scene = { mode: "play", ready: false, failed: false, paused: false };
+
+  /* ---------------------------------------------------------
+     10b. 武士零式画面后期（扫描线 / 故障带 / 色差）
+     ---------------------------------------------------------
+     三层都叠在「已经画完的整帧」上，所以要在离屏画布上先合成，
+     再一次性盖回可见画布 —— 直接对可见画布 getImageData 会每帧
+     拷贝 576×324×4 字节，手机上必掉帧。
+
+     降级：document.documentElement.dataset.lite === "2" 时整层不生效
+     （和站内其它「极致档」同一套开关）；用户也能用机台上的
+     [data-arcade-crt] 按钮单独关掉。 */
+  const crt = {
+    on: !lite2,
+    /* 故障带只在「有时候」出现：一直抖就成了噪声，看不出是故障 */
+    glitchT: 0,
+    nextGlitch: 2.4,
+    bands: []
+  };
+
+  let post = null;      /* 离屏合成画布 */
+  let postCtx = null;
+  let scanCache = null; /* 扫描线图案：按当前画布分辨率生成一次，之后只贴 */
+
+  function postInit() {
+    if (post || !canvas) return;
+    post = document.createElement("canvas");
+    post.width = canvas.width;
+    post.height = canvas.height;
+    postCtx = post.getContext("2d");
+    if (postCtx) postCtx.imageSmoothingEnabled = false;
+    scanCache = null;
+  }
+
+  /* 扫描线：每 SCAN_EVERY 个设备像素一条 SCAN_THICK 像素的黑线。
+     用一张 1×n 的图案平铺，比每帧画几百条 fillRect 便宜得多。 */
+  const SCAN_EVERY = 3;
+  function scanPattern() {
+    if (scanCache) return scanCache;
+    const h = SCAN_EVERY;
+    const c = document.createElement("canvas");
+    c.width = 1;
+    c.height = h;
+    const g = c.getContext("2d");
+    if (!g) return null;
+    g.fillStyle = "rgba(0,0,0,0.38)";
+    g.fillRect(0, 0, 1, 1);
+    try {
+      scanCache = ctx.createPattern(c, "repeat");
+    } catch (e) {
+      scanCache = null;
+    }
+    return scanCache;
+  }
   const flags = { checkpoint: false, clear: false, clearAt: 0 };
 
   function resetPlayer(atCheckpoint) {
@@ -1999,6 +2052,134 @@
   let last = 0;
   let raf = 0;
 
+  /* 把一整帧画到可见画布上（逻辑坐标 576×324）。 */
+  function renderScene(now) {
+    ctx.save();
+    if (camera.shake > 0) {
+      const s = camera.shake * 6;
+      ctx.translate((Math.random() - 0.5) * s, (Math.random() - 0.5) * s);
+    }
+    drawWorld(now);
+    /* 浮字画在 HUD 之上：方块头顶的字不该被金币数压住 */
+    drawFloatText(Math.round(camera.x));
+    drawHud();
+    drawOverlay();
+    ctx.restore();
+  }
+
+  /* 色差：把整帧染成一种颜色当剪影，再用 lighter 偏移叠回去。
+     亮度低的底不会被推爆，只有边缘和亮部会泛出色边 —— 正是想要的效果。 */
+  function tintCopy(color) {
+    if (!postCtx) return null;
+    postCtx.save();
+    postCtx.setTransform(1, 0, 0, 1, 0, 0);
+    postCtx.globalCompositeOperation = "source-over";
+    postCtx.clearRect(0, 0, post.width, post.height);
+    postCtx.drawImage(canvas, 0, 0);
+    postCtx.globalCompositeOperation = "source-in";
+    postCtx.fillStyle = color;
+    postCtx.fillRect(0, 0, post.width, post.height);
+    postCtx.restore();
+    return post;
+  }
+
+  /* 故障带：几帧之内把画面横着切成几条，每条整体错位一点点。
+     条数、位置、位移都随机，但幅度压在 ±4px，不至于认不出画面。 */
+  function rollGlitch(dt) {
+    if (crt.glitchT > 0) {
+      crt.glitchT -= dt;
+      return;
+    }
+    crt.nextGlitch -= dt;
+    if (crt.nextGlitch > 0) return;
+    crt.nextGlitch = 2.2 + Math.random() * 4.5;
+    crt.glitchT = 0.06 + Math.random() * 0.12;
+    const n = 3 + Math.floor(Math.random() * 3);
+    crt.bands = [];
+    for (let i = 0; i < n; i++) {
+      crt.bands.push({
+        y: Math.random(),
+        h: 0.02 + Math.random() * 0.05,
+        dx: (Math.random() * 8 - 4) | 0
+      });
+    }
+  }
+
+  function applyPost(dt) {
+    if (!crt.on || lite2) return;
+    postInit();
+    if (!post || !postCtx) return;
+    if (post.width !== canvas.width || post.height !== canvas.height) {
+      post.width = canvas.width;
+      post.height = canvas.height;
+      scanCache = null;
+    }
+
+    const W = canvas.width, H = canvas.height;
+    const dpr = W / VIEW_W;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+
+    /* 1) 色差重影：品红往左、青往右，各偏 1px。alpha 压得很低，
+          平铺色块几乎不变，边缘才会泛光。 */
+    ctx.globalCompositeOperation = "lighter";
+    ctx.globalAlpha = 0.16;
+    const pink = tintCopy("#ff2e88");
+    if (pink) ctx.drawImage(pink, -Math.round(dpr), 0);
+    const cyan = tintCopy("#00f0ff");
+    if (cyan) ctx.drawImage(cyan, Math.round(dpr), 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = "source-over";
+
+    /* 2) 故障带：从干净帧上抠一条贴回去，只改横坐标 */
+    rollGlitch(dt);
+    if (crt.glitchT > 0 && postCtx) {
+      postCtx.save();
+      postCtx.setTransform(1, 0, 0, 1, 0, 0);
+      postCtx.globalCompositeOperation = "source-over";
+      postCtx.clearRect(0, 0, W, H);
+      postCtx.drawImage(canvas, 0, 0);
+      postCtx.restore();
+      crt.bands.forEach(function (b) {
+        const y = Math.round(b.y * H);
+        const h = Math.max(2, Math.round(b.h * H));
+        ctx.drawImage(post, 0, y, W, h, b.dx, y, W, h);
+      });
+    }
+
+    /* 3) 扫描线压在最上面，每 3 个设备像素一条 */
+    const pat = scanPattern();
+    if (pat) {
+      ctx.globalAlpha = 0.42;
+      ctx.fillStyle = pat;
+      ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.restore();
+  }
+
+  /* 画面效果开关：默认开；lite2 下没有效果可关，按钮也不摆出来 */
+  const crtBtn = document.querySelector("[data-arcade-crt]");
+  if (crtBtn) {
+    crtBtn.hidden = !!lite2;
+    crtBtn.setAttribute("aria-pressed", crt.on ? "true" : "false");
+    crtBtn.textContent = crt.on ? "画面 开" : "画面 关";
+    crtBtn.addEventListener("click", function () {
+      crt.on = !crt.on;
+      crtBtn.setAttribute("aria-pressed", crt.on ? "true" : "false");
+      crtBtn.textContent = crt.on ? "画面 开" : "画面 关";
+      if (!crt.on) {
+        /* 关掉时把上一帧的残留擦干净，不然扫描线会留在屏幕上 */
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.restore();
+        renderScene(last || 0);
+      }
+    });
+  }
+
   function frame(now) {
     raf = window.requestAnimationFrame(frame);
     if (!last) last = now;
@@ -2012,17 +2193,8 @@
       stepParticles(dt);
     }
 
-    ctx.save();
-    if (camera.shake > 0) {
-      const s = camera.shake * 6;
-      ctx.translate((Math.random() - 0.5) * s, (Math.random() - 0.5) * s);
-    }
-    drawWorld(now);
-    /* 浮字画在 HUD 之上：方块头顶的字不该被金币数压住 */
-    drawFloatText(Math.round(camera.x));
-    drawHud();
-    drawOverlay();
-    ctx.restore();
+    renderScene(now);
+    applyPost(dt);
   }
 
   document.addEventListener("visibilitychange", function () {
@@ -2047,6 +2219,12 @@
     canvas.height = Math.round(h * dpr);
     ctx.setTransform(canvas.width / VIEW_W, 0, 0, canvas.width / VIEW_W, 0, 0);
     ctx.imageSmoothingEnabled = false;
+    if (post) {
+      post.width = canvas.width;
+      post.height = canvas.height;
+      if (postCtx) postCtx.imageSmoothingEnabled = false;
+    }
+    scanCache = null;
     if (world.ground) bakeGround();
   }
 
@@ -2214,6 +2392,9 @@
         /* HUD 画的那一格图集下标：给测试核对「心真的画得出来」 */
         heartTile: T.HEART,
         heartEmptyTile: T.HEART_EMPTY,
+        /* 后期效果：默认开，lite2 下恒为关 */
+        crt: crt.on,
+        crtAvailable: !lite2,
         /* 通关横幅上写的字：主关「主关通关」，短关「1-A 通关」 */
         clearTitle: clearTitle(),
         levelCols: level.cols,

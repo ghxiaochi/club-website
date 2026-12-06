@@ -49,10 +49,10 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="application-name" content="HNYZ">
 
-  <link rel="stylesheet" href="css/style.min.css?v=20261205s">
-  <link rel="stylesheet" href="css/skins.min.css?v=20261205s">
-  <link rel="stylesheet" href="css/lite.min.css?v=20261205s">
-  <script src="js/skin-boot.min.js?v=20261205s"></script>
+  <link rel="stylesheet" href="css/style.min.css?v=20261205t">
+  <link rel="stylesheet" href="css/skins.min.css?v=20261205t">
+  <link rel="stylesheet" href="css/lite.min.css?v=20261205t">
+  <script src="js/skin-boot.min.js?v=20261205t"></script>
   <script>
     /* 轻量 / 极致预置：弱设备首帧就走低配，避免先跑一遍动画再关 */
     (function () {
@@ -80,19 +80,19 @@
       location.replace("index.html");
     })();
   </script>
-  <link rel="stylesheet" href="css/arcade.min.css?v=20261205s">
-  <link rel="stylesheet" href="css/type.min.css?v=20261205s">
-  <link rel="stylesheet" href="css/motion.min.css?v=20261205s">
-  <link rel="stylesheet" href="css/touch.min.css?v=20261205s">
+  <link rel="stylesheet" href="css/arcade.min.css?v=20261205t">
+  <link rel="stylesheet" href="css/type.min.css?v=20261205t">
+  <link rel="stylesheet" href="css/motion.min.css?v=20261205t">
+  <link rel="stylesheet" href="css/touch.min.css?v=20261205t">
 
-  <script src="js/sfx.min.js?v=20261205s" defer></script>
-  <script src="js/theme.min.js?v=20261205s" defer></script>
-  <script src="js/theme-icon.min.js?v=20261205s" defer></script>
+  <script src="js/sfx.min.js?v=20261205t" defer></script>
+  <script src="js/theme.min.js?v=20261205t" defer></script>
+  <script src="js/theme-icon.min.js?v=20261205t" defer></script>
   <!-- 街机：自己一套物理与渲染，不依赖别的东西 -->
-  <script src="js/arcade.min.js?v=20261205s" defer></script>
-  <script src="js/skins.min.js?v=20261205s" defer></script>
-  <script src="js/lite.min.js?v=20261205s" defer></script>
-  <script src="js/pwa.min.js?v=20261205s" defer></script>
+  <script src="js/arcade.min.js?v=20261205t" defer></script>
+  <script src="js/skins.min.js?v=20261205t" defer></script>
+  <script src="js/lite.min.js?v=20261205t" defer></script>
+  <script src="js/pwa.min.js?v=20261205t" defer></script>
 </head>
 <body id="top" class="cab-body">
   <div class="bg-orbs" aria-hidden="true">
@@ -119,6 +119,8 @@
           <span class="arc__chip arc__chip--desk">J 斩击</span>
           <button class="arc__mute" type="button" data-arcade-mute aria-pressed="false">声音 开</button>
           <button class="arc__rotate" type="button" data-arcade-rotate aria-pressed="false">横屏</button>
+          <button class="arc__crt" type="button" data-arcade-crt aria-pressed="true"
+                  title="扫描线、色差与故障抖动；觉得晃眼可以关掉">画面 开</button>
           <a class="arc__exit" href="index.html">退出机台 ↗</a>
         </div>
       </div>

@@ -114,6 +114,7 @@
 
 .arc__mute,
 .arc__rotate,
+.arc__crt,
 .arc__exit {
   display: inline-flex;
   align-items: center;
@@ -133,7 +134,8 @@
 }
 
 .arc__mute[aria-pressed="true"],
-.arc__rotate[aria-pressed="true"] {
+.arc__rotate[aria-pressed="true"],
+.arc__crt[aria-pressed="true"] {
   background: var(--blue);
   border-color: var(--blue);
   color: #ffffff;
@@ -141,6 +143,7 @@
 
 .arc__mute:focus-visible,
 .arc__rotate:focus-visible,
+.arc__crt:focus-visible,
 .arc__exit:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
