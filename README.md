@@ -310,14 +310,20 @@ window.HNYZ_MEMBER_EMBEDS = {
 游戏跑在 canvas 上，没有引擎、没有 npm 依赖；长页上的每个板块都藏在关卡里。
 入口有两个：导航栏的「街机厅」，以及风格面板里第六张卡（点了直接跳过去，不是第六套皮肤）。
 
-- 关卡写在 `js/arcade.js` 的 `LEVEL` 常量里：200 格长、五个坑、六段浮空砖台、
+- 关卡写在 `js/arcade.js` 的 `LEVELS` 表里：主关 200 格长、五个坑、六段浮空砖台、
   **十二个问号方块**、三十四枚金币、十四只地面怪、六只飞行怪、三根水管，
   中途第 100 格有检查点，终点旗杆在第 194 格。改关卡只动这张表，不用碰渲染与物理。
-- **十二个问号方块**里，前九个对应首页原来的九个板块（HOME / ABOUT / DOING /
-  PROJECTS / SCHEDULE / WALL / FAQ / GUESTBOOK / JOIN），后三个是三个试玩页。
-  撞开**不弹窗、不跳页**：画面切成一间用同一套像素语言画的房间，正文逐字打出来，
-  按 Enter / Escape / 空格或点一下回到关卡原地；想去站点那边才按按钮走。
-  **三根水管**在 44 / 86 / 150 格，站上管口按 ↓ 进同一套房间。
+- **三根水管各通向一段短关**（`LEVELS` 里的 1-A / 1-B / 1-C，62 / 64 / 66 格）：站上管口
+  按 ↓ 进短关（1-A 宽路入门、1-B 有摆动踏板、1-C 坑多），短关尽头有一根出口水管，
+  站上去按 ↓ 回到主关原地。这三段短关同时是三个试玩页的入口
+  （arduino / zaco / drawfunc），关底给出一个按钮直接跳过去。
+- **十二个问号方块撞开只浮一行字**，不弹窗、不暂停、不跳页：方块上方飘出一句
+  该板块的摘要（前九个对应首页原本的九个板块 HOME / ABOUT / DOING / PROJECTS /
+  SCHEDULE / WALL / FAQ / GUESTBOOK / JOIN），人照旧站在关卡里、照旧能动。
+  原来那套「切进房间、正文逐字打出、按键回原处」的 `ROOMS` / `openRoom` /
+  `dismissRoom` / `drawRoom` 已经整个删掉 —— 玩的人只想跑，不想被一段话拦住。
+- 通关横幅按关区分：主关写「主关通关」，三个短关各写「1-A 通关」这种，
+  由 `clearTitle()` 取 `level.name` 去掉 `WORLD ` 前缀拼出来。
 - 手感参数是实测定的，不是拍的：`SPEED=150` / `ACCEL_GROUND=1500` / `JUMP=-392` /
   `GRAVITY=980` → 跳高 4.13 格（74px）、滞空 0.78 秒、水平 108px（6 格），
   正好跨过 4 格宽的坑（72px），头顶能撞到第 10、11 行的砖。
@@ -340,23 +346,54 @@ window.HNYZ_MEMBER_EMBEDS = {
 - 像素素材来自 [Kenney](https://kenney.nl/) 的 *Pixel Platformer*，**CC0**，
   全套放在 `images/arcade/`（图集 7.9 KB），许可证 `LICENSE-Kenney-CC0.txt` 随图提交。
   水管在 Kenney 这套图里没有正对立管，是 `drawPipe()` 按同一套色板程序化画的。
+- **配色换成了黑底霓虹**（原来那套是白天草原）。做法是**只换 RGB、不动尺寸和形状**：
+  `images/arcade/*.png` 是线上用的，`*.orig.png` 是换色前的原件（页面不引用、
+  SW 不预缓存），重新生成跑 `python3 tools/recolor-neon.py`，`--check` 只校验不写、
+  有像素没映射到就返回 1。因为网格坐标一个像素都没动，`T` / `C` 两张下标表不用改。
+  工具链是纯标准库：`tools/pngio.py` 读写 PNG（支持 1/2/4/8 位深），不依赖 PIL。
+  画布内自绘的东西也跟着换了：三段天空改成三套夜色（dawn / day / dusk）、
+  远山与云改成冷色半透明、碎砖粒子用 `#ff2e88`（否则跟地面同色看不见）、
+  HUD 数字改 `#b6f5ff`。
 - 声音：`audio/bgm-loop.mp3`（CC0，NES 风循环，进游戏才起）与 `audio/clear.mp3`
   （通关小号，播完即弃）。顶栏有一个「声音 开/关」按钮，写 `aria-pressed`；
   切到后台自动暂停 BGM；通关时 BGM 压低到 0.12 给小号让位，重开复原。
 - 触屏：操作台**只在 `pointer: coarse` 下出现**（桌面不摆）。左手是**摇杆**
   （`[data-arcade-stick]`，118px 底盘 + 52px 握把，死区 0.22，过死区线性放大到满量程），
-  右手两个大键：跳（92×76）与进水管（72×64）。`pointerdown` 里 `setPointerCapture`
-  让手指滑出按键也不断；松手靠 `pointerup` / `pointercancel` / `lostpointercapture`
-  三个事件一起兜（少一个，人物就会一直跑）。摇杆是连续量、键盘是开关量，
-  `step()` 里取绝对值大的那个，两边同时推不互相覆盖。
+  右手**四键**：斩（slash）、冲刺（dash）、进（下）、跳（上）。`pointerdown` 里
+  `setPointerCapture` 让手指滑出按键也不断；松手靠 `pointerup` / `pointercancel` /
+  `lostpointercapture` 三个事件一起兜（少一个，人物就会一直跑）。摇杆是连续量、
+  键盘是开关量，`step()` 里取绝对值大的那个，两边同时推不互相覆盖。
   按键 `touch-action:none` + `-webkit-touch-callout:none` 防误触菜单与双击缩放；
-  按下给 8ms 震动（能震才震）。画布上点一下只负责「退房间 / 起声音」，不再抢方向。
+  按下给 8ms 震动（能震才震）。画布上点一下只负责「起声音」，不再抢方向。
   整机台 `.cab-body` 是 `100dvh` + `overflow:hidden`，画布高度由 flex 吃掉剩余空间、
   宽度按 16:9 反推并封顶，所以横屏矮屏、竖屏、超窄屏都是一屏装下、不出滚动条。
+- **外框是纯 CSS 的街机柜**（js 一行没碰）：顶部 marquee 灯箱（`text-shadow` 做灯管）、
+  两侧深色侧板（10 段横向渐变，外缘 `#05080d` 收进 `#33465c` 高光条再回到 `#0d1520`）、
+  底部控制台面板把摇杆和四键托住（`linear-gradient` 顶面受光、前沿更暗、
+  `inset` 高光压边），整体 `border-radius: 5px 5px 20px 13px` 的不对称圆角 +
+  `box-shadow: 4px 4px 0` 的硬阴影。侧板用**固定暗色不跟主题走**——它是机柜的物理材质，
+  不是 UI 表面；浅色皮肤下这块暗边正好把机台从页面里框出来。
+  键帽是**浅色不透明塑料**（`#f0f4f8` → `#dbe3ec`）配 3px 硬阴影当厚度，
+  按下去 `translateY(3px)` 且阴影收掉，像真按到底。
+  触屏下侧板收到 9px（竖屏 390px 上 14px×2 等于画面的 7%），矮屏横屏再收到 8px
+  并把屏幕边框从 6px 减到 4px。
+- **CRT 三层后期**，全都每帧现算、**不用 `getImageData`**（那条路太慢）：扫描线是
+  一张 1×3 的离屏图案 `createPattern` 平铺（`rgba(0,0,0,0.38)` 只占 1/3 高度，
+  整幅铺的时候 `globalAlpha=0.42`，等效约 0.13）；色差是把整帧用
+  `globalCompositeOperation="source-in"` 剪影染成 `#ff2e88` / `#00f0ff`
+  各画一张、`lighter` 叠在 ±1 设备像素上（`globalAlpha=0.16`）；
+  故障抖动每 2.2~6.7 秒抽一次、持续 0.06~0.18 秒，把当前帧拷进离屏 canvas
+  再横切 3~5 条各偏移 −4~4px。
+  这里要在 `renderScene()` 和 `applyPost()` 之间来回画，所以 `frame()` 被拆成
+  `renderScene(now)`（原来那套 save/shake/drawWorld/drawFloatText/drawHud/drawOverlay/restore）
+  加 `applyPost(dt)`，`frame()` 里顺序调用。
+- 后期**可关**：顶栏「画面 开/关」按钮（`[data-arcade-crt]`）翻 `crt.on`，写
+  `aria-pressed`；`lite` 极致档（`html[data-lite="2"]`）下 `applyPost()` 第一行就 return，
+  按钮自己也 `hidden`。关掉时会把画布清一次再重画，否则扫描线残留在屏上。
 - 无障碍：canvas 是 `role="application"` 带长 `aria-label`；碰撞与得分写进
   `aria-live` 状态行；`prefers-reduced-motion` 下金币不晃、方块不弹、粒子仍留但不抖。
   机台页不放长文说明：`arcade.html` 里的 `.arc__legend` 已删，原来的十二块内容
-  全部只在关卡房间里出现（撞开方块或钻进水管才看得到）。
+  现在只以「撞开方块浮一行字」的形式出现。
 - 图集加载失败会加 `.arcade--failed`、收掉画布与操作台、留一句提示，不留半截残骸。
 - `arcade.html`、`css/arcade.min.css`、`js/arcade.min.js`、五张图集、两条音频
   （`bgm-loop.mp3` / `clear.mp3`）**全在 `sw.js` 的 `EXTRA`** —— 街机是单独一页，
