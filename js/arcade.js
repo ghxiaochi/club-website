@@ -74,6 +74,10 @@ const CHAR_FOOT = 3;
   const ROLL_TIME = 0.34;
   const ROLL_COOLDOWN = 0.16;
   const ROLL_SQUASH = 0.55;
+  /* 空中翻滚的重力倍率：1 = 和平常下落一样重。
+     打过折（0.55）的话空中滚起来是飘的，滚完一圈人还悬在半空，
+     看着像「空中二段跳」而不是「团起身往下掉」。 */
+  const ROLL_AIR_GRAVITY = 1;
   /* 命中顿帧：砍中人的那一瞬把整场冻住几十毫秒。
      武士零那种「一刀切进去」的手感九成来自这一下，
      没有它，刀光和掉血就是两张图叠着放。 */
@@ -1232,6 +1236,7 @@ const CHAR_FOOT = 3;
     /* 翻滚吃重力：地上滚贴地走，空中滚会往下掉。
        起跳的那股上升速度只留一小截 —— 翻滚不该变成「二段跳」。 */
     player.vy = Math.max(player.vy, -120);
+    player.rollAir = !player.onGround;
     /* 全程无敌：比动作本身长一点点，收尾那两帧也不该被蹭到 */
     player.invuln = Math.max(player.invuln, ROLL_TIME + 0.05);
     camera.shake = Math.max(camera.shake, 0.16);
@@ -2223,6 +2228,8 @@ const CHAR_FOOT = 3;
     /* 这一刀往哪个方向砍（弧度，0 = 正右，π/2 = 正下）与刀光形状的种子 */
     slashAng: 0,
     slashSeed: 0,
+    /* 这次翻滚是在空中起的：落地那一下要扬尘，也用来画下落速度线 */
+    rollAir: false,
     /* 拔刀起手还剩多少时间 */
     drawT: 0,
     hitStop: 0,
@@ -2320,6 +2327,7 @@ const CHAR_FOOT = 3;
     player.slashHit = 0;
     player.slashAng = 0;
     player.drawT = 0;
+    player.rollAir = false;
     player.chain = 0;
     player.chainT = 0;
     player.plowT = 0;
@@ -2795,8 +2803,11 @@ const CHAR_FOOT = 3;
       /* 翻滚结束那一帧把速度收回到跑速。
          否则 430px/s 的余速要靠地面摩擦慢慢磨掉，人会不受控地多滑出十几 px。 */
       player.vx = player.dir * (player.rollT > 0 ? ROLL_SPEED : SPEED);
-      /* 翻滚中照样吃重力（打个折），所以空中滚会往下掉、落地就接着滚。 */
-      player.vy = Math.min(FALL_MAX, player.vy + GRAVITY * dt * 0.55);
+      /* 翻滚中照样吃重力：空中是全额（和普通下落一样重），
+         地上不累加 —— 贴地滚的时候垂直速度该一直是 0。
+         所以空中滚会明显往下掉，落地就接着滚。 */
+      if (player.onGround) player.vy = 0;
+      else player.vy = Math.min(FALL_MAX, player.vy + GRAVITY * dt * ROLL_AIR_GRAVITY);
     } else {
       if (axis !== 0) {
         player.dir = target > 0 ? 1 : -1;
@@ -2827,6 +2838,16 @@ const CHAR_FOOT = 3;
     resolveX(player.vx * dt);
     const hitRow = resolveY(player.vy * dt);
     if (hitRow === 0 && wasGround) player.coyote = COYOTE;
+    /* 空中翻滚落地：砸起一圈尘，告诉人「这一下是有重量的」 */
+    if (player.onGround && player.rollAir) {
+      player.rollAir = false;
+      for (let i = 0; i < 10; i += 1) {
+        spawn(player.x + player.w / 2 + (i - 5) * 3, player.y + player.h - 2,
+          1, i % 3 === 0 ? "#22e3e8" : "#3d3553", 70, 0.32);
+      }
+      camera.shake = Math.max(camera.shake, 0.12);
+      sound.play("stomp", { volume: 0.3, rate: 1.5 });
+    }
     /* 落地恢复冲刺：站在地上就随时能再冲 */
     if (player.onGround && player.rollT <= 0) player.rollReady = true;
 
@@ -3189,6 +3210,19 @@ const CHAR_FOOT = 3;
         });
       }
       ctx.globalAlpha = 1;
+      /* 空中翻滚的下落速度线：只在真的在往下掉时画，
+         线越长说明掉得越快 —— 重力是看得见的。 */
+      if (player.rollAir && player.vy > 40) {
+        const fall = Math.min(1, player.vy / FALL_MAX);
+        const lineLen = Math.round(6 + fall * 16);
+        ctx.globalAlpha = 0.35 + fall * 0.4;
+        ctx.fillStyle = "#8ff5f7";
+        for (let i = 0; i < 3; i += 1) {
+          const lx = x + 3 + i * 6;
+          ctx.fillRect(lx, y - 4 - lineLen, 1, lineLen);
+        }
+        ctx.globalAlpha = 1;
+      }
       /* 翻滚全程无敌，给一层贴地光环当作「现在打不到我」的明确提示 */
       const ringA = 0.28 * (1 - Math.abs(rk - 0.5) * 1.2);
       ctx.globalAlpha = Math.max(0, ringA);
@@ -3384,44 +3418,82 @@ const CHAR_FOOT = 3;
         }
       }
 
-      ctx.lineCap = "round";
-      ctx.globalAlpha = 0.5 * (1 - k * 0.7);
-      ctx.strokeStyle = "#22e3e8";
-      ctx.lineWidth = 6 * (1 - k) + 1;
-      ctx.beginPath();
-      ctx.arc(cx, cy, SLASH_REACH - 2, aStart, a1, ccw);
-      ctx.stroke();
-
-      ctx.globalAlpha = 1;
-      ctx.strokeStyle = "#ece6dc";
-      ctx.lineWidth = 5 - k * 3.4;
-      ctx.beginPath();
-      ctx.arc(cx, cy, SLASH_REACH - 6, aStart, a1, ccw);
-      ctx.stroke();
-
-      ctx.strokeStyle = "#ffc233";
-      ctx.lineWidth = 2.5 - k;
-      ctx.beginPath();
-      ctx.arc(cx, cy, SLASH_REACH, aStart, a1, ccw);
-      ctx.stroke();
-
-      /* 外圈不是规整的弧：带锯齿，每刀按种子算形状（一刀之内不抖）。 */
-      ctx.globalAlpha = 0.75 * (1 - k);
-      ctx.strokeStyle = "#ff2e63";
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      for (let i = 0; i <= 9; i++) {
-        const t = i / 9;
-        const a = aStart + (a1 - aStart) * t;
+      /* 刀光不是规整的圆弧，是一道抛物线月牙：
+         两端收尖、中段外鼓，外缘按种子一节一节抖出缺口，
+         所以每一刀的形状都不一样（一刀之内不抖）。
+         画法：外缘走一遍抛物线，内缘收回来填成一片。 */
+      const SEG = 12;
+      const env = function (t) { const d = t * 2 - 1; return 1 - d * d; };
+      const jit = function (i) {
         const j = Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453;
-        const r = SLASH_REACH + 4 + Math.abs(j % 1) * 6;
-        const px = cx + Math.cos(a) * r;
-        const py = cy + Math.sin(a) * r;
+        return Math.abs(j % 1);
+      };
+      /* 月牙：base 是内缘半径，bulge 是中段比两端多出去多少，thick 是最厚处的宽度 */
+      const crescent = function (base, bulge, thick, wob) {
+        ctx.beginPath();
+        for (let i = 0; i <= SEG; i += 1) {
+          const t = i / SEG;
+          const ang2 = aStart + (a1 - aStart) * t;
+          const e = env(t);
+          const r = base + bulge * e + jit(i) * wob * e;
+          const px = cx + Math.cos(ang2) * r;
+          const py = cy + Math.sin(ang2) * r;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        for (let i = SEG; i >= 0; i -= 1) {
+          const t = i / SEG;
+          const ang2 = aStart + (a1 - aStart) * t;
+          const r = base + bulge * env(t) - thick * env(t);
+          ctx.lineTo(cx + Math.cos(ang2) * r, cy + Math.sin(ang2) * r);
+        }
+        ctx.closePath();
+      };
+
+      /* 外辉：一圈发虚的青，比刀身宽一圈 */
+      ctx.globalAlpha = 0.42 * (1 - k * 0.7);
+      ctx.fillStyle = "#22e3e8";
+      crescent(SLASH_REACH - 12, 14, 16, 5);
+      ctx.fill();
+
+      /* 主刃：骨白，中段最厚 */
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = "#ece6dc";
+      crescent(SLASH_REACH - 9, 12, 10 * (1 - k * 0.6), 3);
+      ctx.fill();
+
+      /* 刃口：琥珀色的一道细边，沿着外缘走 */
+      ctx.globalAlpha = 0.9;
+      ctx.strokeStyle = "#ffc233";
+      ctx.lineWidth = 2.2 - k * 1.4;
+      ctx.beginPath();
+      for (let i = 0; i <= SEG; i += 1) {
+        const t = i / SEG;
+        const ang2 = aStart + (a1 - aStart) * t;
+        const e = env(t);
+        const r = SLASH_REACH - 9 + 12 * e + jit(i) * 3 * e;
+        const px = cx + Math.cos(ang2) * r;
+        const py = cy + Math.sin(ang2) * r;
         if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
       }
       ctx.stroke();
 
-      /* 残心：刀光扫完之后，刀尖前头留一道横着的细白线，像抖掉刀上的血。 */
+      /* 外圈：品红锯齿，抛物线再往外一档，缺口比主刃更明显 */
+      ctx.globalAlpha = 0.75 * (1 - k);
+      ctx.strokeStyle = "#ff2e63";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let i = 0; i <= SEG; i += 1) {
+        const t = i / SEG;
+        const ang2 = aStart + (a1 - aStart) * t;
+        const e = env(t);
+        const r = SLASH_REACH - 4 + 14 * e + jit(i + 40) * 8 * e;
+        const px = cx + Math.cos(ang2) * r;
+        const py = cy + Math.sin(ang2) * r;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      /* 残心：刀光扫完之后，刀尖前头留一道细白线，像抖掉刀上的血。 */
       if (k > 0.72) {
         const zk = (k - 0.72) / 0.28;
         const tx = cx + ux * (SLASH_REACH + 6);
@@ -4100,6 +4172,7 @@ const CHAR_FOOT = 3;
     player.slashHit = 0;
     player.slashAng = 0;
     player.drawT = 0;
+    player.rollAir = false;
     player.chain = 0;
     player.chainT = 0;
     player.plowT = 0;
@@ -4252,6 +4325,8 @@ const CHAR_FOOT = 3;
         stickDown: stickAxis.down,
         dir: player.dir,
         rolling: player.rollT > 0,
+        rollAir: player.rollAir,
+        rollVy: player.vy,
         rollReady: player.rollReady,
         rollCd: player.rollCd,
         /* 旧名保留：老测试与外部脚本按 dashing / dashReady / dashCd 读，
