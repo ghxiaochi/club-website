@@ -87,6 +87,10 @@
   /* 每跨过一个里程碑给一枚币，屏幕中央弹一句。
      里程碑取 3 / 6 / 10，和上面提速的档位对齐，玩家能猜到「快了」和「有奖励」是同一件事。 */
   const CHAIN_MILESTONES = { 3: "连斩 ×3", 6: "连斩 ×6", 10: "连斩 ×10" };
+  /* 空中下劈：空中按斩，人直直砸下去，砸到的东西一并劈开。
+     PLOW_SPEED 比自由落体快得多，所以看着是「人主动砸下来」而不是掉下来。 */
+  const PLOW_SPEED = 760;
+  const PLOW_TIME = 0.55;
 
   /* BOSS：每个动作只有一份数据。
      wind 是预告时长，active 是判定真正生效的时长，recover 是收招窗口。
@@ -1089,6 +1093,22 @@
       player.dashT = 0;
       player.vx = player.dir * DASH_SPEED;
     }
+    /* 人在空中悬着按斩 = 下劈。
+       注意排除 chaining：冲刺中按斩是「带着速度横着切出去」，那一下要保住
+       冲刺的余速，不能变成原地砸下去 —— 否则冲斩连段的速度感全没了。 */
+    if (!chaining && !player.onGround) {
+      player.plowT = PLOW_TIME;
+      player.vy = PLOW_SPEED;
+      player.vx *= 0.3;
+      player.slashT = SLASH_TIME;
+      player.slashCd = chainCooldown();
+      player.slashHit = 0;
+      camera.shake = Math.max(camera.shake, 0.14);
+      sound.play("jump", { volume: 0.4, rate: 1.3 });
+      spawn(player.x + player.w / 2, player.y + player.h, 8, "#8ff5f7", 110, 0.3);
+      say("下劈");
+      return true;
+    }
     player.slashT = SLASH_TIME;
     player.slashCd = chainCooldown();
     player.slashHit = 0;
@@ -1135,6 +1155,16 @@
 
   /* 斩击判定框：贴着身前，上下比人略高一点 */
   function slashBox() {
+    /* 下劈的判定是「脚下的整片地」而不是身前一小块：
+       从身体两侧各多出 6px、向下延伸 20px，落地前扫过的区域都能中。 */
+    if (player.plowT > 0) {
+      return {
+        x: player.x - 6,
+        y: player.y + player.h - 4,
+        w: player.w + 12,
+        h: SLASH_HEIGHT + 18
+      };
+    }
     const reach = SLASH_REACH;
     const h = SLASH_HEIGHT;
     const x = player.dir > 0 ? player.x + player.w - 4 : player.x + 4 - reach;
@@ -1712,7 +1742,10 @@
     kills: 0,
     /* 连斩：手上还连着几刀、还剩多少时间断档 */
     chain: 0,
-    chainT: 0
+    chainT: 0,
+    /* 空中下劈：悬在空中按斩触发，落地或超时结束。
+       这不是新按键 —— 斩键在空中就是下劈，地上就是横扫。 */
+    plowT: 0
   };
 
   const camera = { x: 0, shake: 0 };
@@ -1794,6 +1827,7 @@
     player.slashHit = 0;
     player.chain = 0;
     player.chainT = 0;
+    player.plowT = 0;
     camera.x = Math.max(0, Math.min(level.cols * TILE - VIEW_W, player.x - VIEW_W * 0.42));
   }
 
@@ -2205,6 +2239,18 @@
     player.dashCd = Math.max(0, player.dashCd - dt);
     player.slashCd = Math.max(0, player.slashCd - dt);
     player.slashT = Math.max(0, player.slashT - dt);
+    /* 下劈：按着 PLOW_SPEED 往下砸，时间到或落地就收 */
+    if (player.plowT > 0) {
+      player.plowT = Math.max(0, player.plowT - dt);
+      if (player.onGround) {
+        player.plowT = 0;
+        camera.shake = Math.max(camera.shake, 0.26);
+        spawn(player.x + player.w / 2, player.y + player.h, 14, "#8ff5f7", 140, 0.4);
+        spawn(player.x + player.w / 2, player.y + player.h, 8, "#ece6dc", 80, 0.3);
+        sound.play("stomp", { volume: 0.5, rate: 0.8 });
+      }
+    }
+
     /* 连斩断档：手停下来超过 CHAIN_WINDOW 就归零 */
     if (player.chainT > 0) {
       player.chainT = Math.max(0, player.chainT - dt);
@@ -2561,7 +2607,22 @@
        最外层是往两边甩开的冷白刃光，中间一道黄边，最里面一道粉色余辉；
        三层半径、角宽、线宽都随 k 各自变化，所以看着是「一道刃张开」，
        而不是一根线粗了一下。 */
-    if (player.slashT > 0) {
+    if (player.slashT > 0 && player.plowT > 0) {
+      /* 下劈：一道竖直刃光从脚下往下拖，越接近落地越亮 */
+      const k2 = 1 - player.plowT / PLOW_TIME;
+      const px2 = Math.round(player.x - camX) + player.w / 2;
+      const py2 = Math.round(player.y) + player.h;
+      ctx.globalAlpha = 0.35 + k2 * 0.45;
+      ctx.fillStyle = "#22e3e8";
+      ctx.fillRect(px2 - 10, py2, 20, 6 + k2 * 14);
+      ctx.globalAlpha = 0.9;
+      ctx.fillStyle = "#ece6dc";
+      ctx.fillRect(px2 - 4, py2, 8, 8 + k2 * 10);
+      ctx.globalAlpha = 0.7 * (1 - k2 * 0.5);
+      ctx.fillStyle = "#ffc233";
+      ctx.fillRect(px2 - 1, py2, 2, 10 + k2 * 16);
+      ctx.globalAlpha = 1;
+    } else if (player.slashT > 0) {
       const k = 1 - player.slashT / SLASH_TIME;
       const cx = Math.round(player.x - camX) + player.w / 2 + player.dir * 12;
       const cy = Math.round(player.y) + player.h / 2;
@@ -3181,6 +3242,7 @@
     player.slashHit = 0;
     player.chain = 0;
     player.chainT = 0;
+    player.plowT = 0;
     flags.clear = false;
     if (sound.bgm) sound.bgm.volume = 0.28;
     flags.clearAt = 0;
@@ -3333,6 +3395,7 @@
         kills: player.kills,
         chain: player.chain,
         chainT: player.chainT,
+        plowing: player.plowT > 0,
         chainCd: chainCooldown(),
         invuln: player.invuln,
         enemiesAlive: world.enemies.filter(function (e) { return e.alive; }).length,
