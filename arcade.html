@@ -49,8 +49,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="application-name" content="HNYZ">
 
-  <link rel="stylesheet" href="css/b-015f4775e3.min.css?v=20261206i">
-  <script src="js/skin-boot.min.js?v=20261206i"></script>
+  <link rel="stylesheet" href="css/b-015f4775e3.min.css?v=20261206j">
+  <script src="js/skin-boot.min.js?v=20261206j"></script>
   <script>
     /* 轻量 / 极致预置：弱设备首帧就走低配，避免先跑一遍动画再关 */
     (function () {
@@ -78,9 +78,9 @@
       location.replace("index.html");
     })();
   </script>
-  <link rel="stylesheet" href="css/b-17ed8d40ac.min.css?v=20261206i">
+  <link rel="stylesheet" href="css/b-17ed8d40ac.min.css?v=20261206j">
 
-  <script src="js/j-c3c4634388.min.js?v=20261206i" defer></script>
+  <script src="js/j-70216d1062.min.js?v=20261206j" defer></script>
 </head>
 <body id="top" class="cab-body">
   <div class="bg-orbs" aria-hidden="true">
@@ -103,8 +103,9 @@
           <span class="arc__chip arc__chip--desk">← → 移动</span>
           <span class="arc__chip arc__chip--desk">↑ 空格 跳</span>
           <span class="arc__chip arc__chip--desk">↓ 进水管</span>
-          <span class="arc__chip arc__chip--desk">Shift 冲刺</span>
-          <span class="arc__chip arc__chip--desk">J 斩击</span>
+          <span class="arc__chip arc__chip--desk">Shift 翻滚·无敌</span>
+          <span class="arc__chip arc__chip--desk">J 斩击 / 空中下劈</span>
+          <span class="arc__chip arc__chip--desk">↓ + 跳 下砸</span>
           <button class="arc__mute" type="button" data-arcade-mute aria-pressed="false">声音 开</button>
           <button class="arc__rotate" type="button" data-arcade-rotate aria-pressed="false">横屏</button>
           <button class="arc__crt" type="button" data-arcade-crt aria-pressed="true"
@@ -120,7 +121,7 @@
       <div class="arc__stage" data-arcade-stage>
         <canvas class="arc__canvas" data-arcade-canvas width="576" height="324"
                 tabindex="0" role="application"
-                aria-label="横版动作游戏。方向键左右移动，上方向键或空格跳跃，Shift 冲刺，J 斩击，站在水管上按下方向键进入下一关。触屏左半是自由摇杆，右半是斩、冲、跳三个键。顶到问号方块会在方块上方浮出一行字，不会打断游戏。"></canvas>
+                aria-label="横版动作游戏。方向键左右移动，上方向键或空格跳跃，Shift 翻滚（全程无敌），J 斩击，空中按住下再按跳是下砸，站在水管上按下方向键进入下一关。触屏左半是自由摇杆，右半是斩、滚、跳三个键。顶到问号方块会在方块上方浮出一行字，不会打断游戏。"></canvas>
         <div class="arc__loading" data-arcade-loading aria-hidden="true">
           <span class="arc__loading-dot"></span>
           <span>LOADING…</span>
@@ -148,9 +149,9 @@
             <span aria-hidden="true">⚔</span>
             <em>斩</em>
           </button>
-          <button class="arc__key arc__key--dash" type="button" data-arcade-key="dash" aria-label="冲刺，空中只能用一次，落地或斩中敌人后恢复">
-            <span aria-hidden="true">»</span>
-            <em>冲</em>
+          <button class="arc__key arc__key--dash" type="button" data-arcade-key="dash" aria-label="翻滚，全程无敌，空中只能用一次，落地或砍中敌人后恢复">
+            <span aria-hidden="true">✺</span>
+            <em>滚</em>
           </button>
           <button class="arc__key arc__key--jump" type="button" data-arcade-key="jump" aria-label="跳跃">
             <span aria-hidden="true">▲</span>

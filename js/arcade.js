@@ -57,12 +57,17 @@
   const SPRING_VY = -640;
   const MAX_PARTICLES = 220;
 
-  /* 冲刺（dash）：短距离瞬移，期间无敌。
-     落地重置，斩中敌人也重置 —— 所以「冲上去斩掉再冲」是主节奏，
-     但空中只能用一次，不能靠连冲飞越整关。 */
-  const DASH_SPEED = 560;
-  const DASH_TIME = 0.15;
-  const DASH_COOLDOWN = 0.2;
+  /* 翻滚（roll）：死亡细胞那个动作 —— 贴着地面滚过去，全程无敌。
+     起点是「按下方向键 + 斩」，不是单独的按键：手不用离开两个键。
+     落地重置，斩中敌人也重置 —— 所以「滚进去一刀、再滚出来」是主节奏；
+     空中只能用一次，不能靠连滚飞越整关。
+     ROLL_TIME 比原来的冲刺长（0.15 → 0.34），因为是「滚过去」不是「闪过去」，
+     0.15 秒在 60fps 下只有 9 帧，眼睛跟不上，看着像瞬移。
+     ROLL_HEIGHT 是滚起来之后身体压扁到的高度比例。 */
+  const ROLL_SPEED = 430;
+  const ROLL_TIME = 0.34;
+  const ROLL_COOLDOWN = 0.16;
+  const ROLL_SQUASH = 0.55;
   /* 命中顿帧：砍中人的那一瞬把整场冻住几十毫秒。
      武士零那种「一刀切进去」的手感九成来自这一下，
      没有它，刀光和掉血就是两张图叠着放。 */
@@ -91,6 +96,14 @@
      PLOW_SPEED 比自由落体快得多，所以看着是「人主动砸下来」而不是掉下来。 */
   const PLOW_SPEED = 760;
   const PLOW_TIME = 0.55;
+  /* 下砸：空中按住下再按斩，原地砸到底，落地震出一圈冲击波。
+     比下劈更快更直（下劈还留着水平余速，下砸把水平速度几乎清零），
+     代价是砸完有一小段硬直 —— 开团的起手，不是赶路的位移。
+     SLAM_SHOCK 是冲击波的横向半径，砸地那一下把范围内的怪全掀翻。 */
+  const SLAM_SPEED = 980;
+  const SLAM_TIME = 0.6;
+  const SLAM_SHOCK = 66;
+  const SLAM_LOCK = 0.16;
 
   /* BOSS：每个动作只有一份数据。
      wind 是预告时长，active 是判定真正生效的时长，recover 是收招窗口。
@@ -614,6 +627,8 @@
     enemies: [],
     /* 斩线：命中瞬间往身后甩的一道短线，0.2s 内淡掉 */
     bolts: [],
+    /* 冲击波：下砸落地震出的扩散环，0.3s 内从中心推到 SLAM_SHOCK 并淡掉 */
+    shocks: [],
     ground: null
   };
 
@@ -628,6 +643,7 @@
     world.hazards.length = 0;
     world.movers.length = 0;
     world.bolts.length = 0;
+    world.shocks.length = 0;
     world.pipes.length = 0;
     world.enemies.length = 0;
     world.ground = null;
@@ -857,6 +873,35 @@
     }
   }
 
+  /* 带变形的角色绘制：绕「脚底中心」旋转 + 压扁/拉长 + 抖动。
+     所有的动作动画都走这里，而不是给每个动作新画一套贴图 ——
+     24×24 的像素小人一共就那几帧，硬画出来反而糊。
+     绕脚底转是关键：绕中心转会让人在半空打转，绕脚底才会像「贴地翻」。
+     opts: { rot, sx, sy, lift, alpha }
+     （sx/sy 是缩放，lift 是额外的向上位移，alpha 缺省 1） */
+  function drawCharX(index, dx, dy, flip, opts) {
+    if (!atlas.chars) return;
+    const o = opts || {};
+    const cell = 24;
+    const sx = (index % 9) * cell;
+    const sy = Math.floor(index / 9) * cell;
+    const kx = o.sx == null ? 1 : o.sx;
+    const ky = o.sy == null ? 1 : o.sy;
+    const rot = o.rot || 0;
+    const lift = o.lift || 0;
+    if (o.alpha != null) ctx.globalAlpha = o.alpha;
+    ctx.save();
+    /* 支点放在脚底正中：角色盒 24×24，脚在 y + 22 左右 */
+    const px = dx + cell / 2;
+    const py = dy + cell - 2;
+    ctx.translate(px, py - lift);
+    if (rot) ctx.rotate(rot);
+    ctx.scale((flip ? -1 : 1) * kx, ky);
+    ctx.drawImage(atlas.chars, sx, sy, cell, cell, -cell / 2, -cell + 2, cell, cell);
+    ctx.restore();
+    if (o.alpha != null) ctx.globalAlpha = 1;
+  }
+
   /* 管子：图集里没有正对立管，按同一套色板自己画 */
   function drawPipe(pipe, camX, rowTop) {
     const x = pipe.col * TILE - camX;
@@ -880,6 +925,33 @@
     /* 洞口 */
     ctx.fillStyle = "#080c14";
     ctx.fillRect(x + 2, topY - 4, w - 4, 3);
+
+    /* 管口的「深呼吸」：一圈随呼吸涨落的光。
+       水管是关卡的入口，得让人在远处就知道那儿能钻 ——
+       静态的管道在深色背景里跟装饰没区别。 */
+    if (!calm) {
+      const now = performance.now();
+      const breath = 0.5 + Math.sin(now / 520 + pipe.col) * 0.5;
+      ctx.globalAlpha = 0.16 + breath * 0.3;
+      ctx.fillStyle = "#8ff5f7";
+      ctx.fillRect(x - 3, topY - 5, w + 6, 2);
+      ctx.globalAlpha = 0.10 + breath * 0.16;
+      ctx.fillRect(x + 1, topY + 5, w - 2, 2);
+      ctx.globalAlpha = 1;
+    }
+    /* 管内向上飘的气泡：三颗，相位按列错开，免得一排管子同频抽动 */
+    if (!calm) {
+      const now = performance.now() / 1000;
+      for (let i = 0; i < 3; i++) {
+        const ph = (now * 0.55 + i * 0.37 + pipe.col * 0.11) % 1;
+        const bx = x + 4 + ((i * 7 + pipe.col * 3) % (w - 8));
+        const by = topY + 10 + (height - 14) * (1 - ph);
+        ctx.globalAlpha = 0.5 * ph;
+        ctx.fillStyle = "#8ff5f7";
+        ctx.fillRect(bx, by, 2, 2);
+      }
+      ctx.globalAlpha = 1;
+    }
   }
 
   /* ---------------------------------------------------------
@@ -1050,33 +1122,65 @@
     const was = keys[name];
     keys[name] = on;
     if (on && !was && tryRestart()) return;
-    if (name === "jump" && on && !was) player.buffer = BUFFER;
+    /* 按住下再按跳 = 下砸（空中）。在地上按跳仍是正常起跳，
+       在空中按下 + 跳才是砸地 —— 同一个键，靠「有没有按着下」分流。 */
+    if (name === "jump" && on && !was) {
+      if (keys.down && !player.onGround && trySlam()) return;
+      player.buffer = BUFFER;
+    }
     if (name === "down" && on && !was) tryEnterPipe();
-    if (name === "dash" && on && !was) tryDash();
+    if (name === "dash" && on && !was) tryRoll();
     if (name === "slash" && on && !was) trySlash();
   }
 
-  /* 冲刺：朝当前朝向瞬移一小段，期间无敌、忽略重力。
-     空中只能用一次，落地或斩中敌人后恢复。 */
-  function tryDash() {
+  /* 翻滚：贴着地面滚过去，全程无敌。
+     这是死亡细胞式的闪避 —— 它是「穿过去」而不是「跳过去」，
+     所以翻滚期间既不吃伤害、也不受重力影响（空中滚是平飞一小段）。
+     落地重置、斩中敌人也重置，于是「滚进去砍一刀、再滚出来」成了主节奏。 */
+  function tryRoll() {
     if (scene.mode !== "play" || player.dead) return false;
-    /* 斩击后摇里按冲：直接冲出去，冷却不算数 —— 刀光还没散人已经闪走了，
-       这一下是「丝滑」的第一半。但「落地才能再冲」的额度照旧要花，
-       否则空中可以靠斩→冲无限悬停。 */
+    /* 斩击后摇里按翻滚：直接滚出去，冷却不算数 —— 刀光还没散人已经滚走了。
+       但「落地才能再滚」的额度照旧要花，否则空中可以靠斩→滚无限悬停。 */
     const chaining = player.slashT > 0;
-    if (!chaining && (player.dashCd > 0 || player.dashT > 0)) return false;
-    if (!player.dashReady) return false;
+    if (!chaining && (player.rollCd > 0 || player.rollT > 0)) return false;
+    if (!player.rollReady) return false;
     if (chaining) player.slashT = 0;
-    player.dashT = DASH_TIME;
-    player.dashCd = DASH_COOLDOWN;
-    player.dashReady = false;
+    player.rollT = ROLL_TIME;
+    player.rollCd = ROLL_COOLDOWN;
+    player.rollReady = false;
     player.vy = 0;
     player.onGround = false;
-    player.invuln = Math.max(player.invuln, DASH_TIME + 0.06);
-    camera.shake = Math.max(camera.shake, 0.2);
-    sound.play("jump", { volume: 0.35, rate: 1.5 });
-    spawn(player.x + player.w / 2, player.y + player.h / 2, 10, "#ffc233", 120, 0.35);
-    say("冲刺");
+    /* 全程无敌：比动作本身长一点点，收尾那两帧也不该被蹭到 */
+    player.invuln = Math.max(player.invuln, ROLL_TIME + 0.05);
+    camera.shake = Math.max(camera.shake, 0.16);
+    sound.play("jump", { volume: 0.32, rate: 0.8 });
+    /* 脚底扬尘：翻滚是「蹭着地过去」，尘应该从脚下往后扫，不是从身上炸开 */
+    for (let i = 0; i < 9; i += 1) {
+      spawn(player.x + player.w / 2 - player.dir * (4 + i * 4),
+        player.y + player.h - 3, 1, i % 3 === 0 ? "#22e3e8" : "#3d3553", 40, 0.34);
+    }
+    say("翻滚");
+    return true;
+  }
+
+  /* 下砸：空中按住下再按跳，人直着砸到地面，落地震出一圈冲击波。
+     这是死亡细胞里「跳起来砸地」的那一下 —— 用来开团，不是用来赶路，
+     所以砸完有一小段落地硬直（SLAM_LOCK），不能当作位移手段连发。 */
+  function trySlam() {
+    if (scene.mode !== "play" || player.dead) return false;
+    if (player.onGround) return false;
+    if (player.slamT > 0) return false;
+    player.slamT = SLAM_TIME;
+    player.slamHit = 0;
+    player.plowT = 0;
+    player.vy = SLAM_SPEED;
+    player.vx *= 0.15;
+    player.slashT = SLASH_TIME;
+    player.slashCd = chainCooldown();
+    player.slashHit = 0;
+    camera.shake = Math.max(camera.shake, 0.12);
+    sound.play("jump", { volume: 0.45, rate: 0.7 });
+    say("下砸");
     return true;
   }
 
@@ -1087,15 +1191,16 @@
     /* 冲刺中按斩：斩击直接接上，不等冲刺那 0.15s 走完。
        冲刺的余速不改写，人物会带着原来的速度出刀 —— 「冲进去一刀」
        因此只有一下的感觉，不会先刹住再挥。 */
-    const chaining = player.dashT > 0;
+    const chaining = player.rollT > 0;
     if (!chaining && (player.slashCd > 0 || player.slashT > 0)) return false;
     if (chaining) {
-      player.dashT = 0;
-      player.vx = player.dir * DASH_SPEED;
+      player.rollT = 0;
+      player.vx = player.dir * ROLL_SPEED;
     }
-    /* 人在空中悬着按斩 = 下劈。
-       注意排除 chaining：冲刺中按斩是「带着速度横着切出去」，那一下要保住
-       冲刺的余速，不能变成原地砸下去 —— 否则冲斩连段的速度感全没了。 */
+    /* 人在空中悬着按斩 = 下劈（斜着往下劈穿）。
+       注意排除 chaining：翻滚中按斩是「带着速度横着切出去」，那一下要保住
+       翻滚的余速，不能变成原地砸下去 —— 否则翻滚斩连段的速度感全没了。
+       下砸不在这条路上 —— 那是「按住下 + 跳」，见 trySlam()。 */
     if (!chaining && !player.onGround) {
       player.plowT = PLOW_TIME;
       player.vy = PLOW_SPEED;
@@ -1204,8 +1309,8 @@
     if (n > 0) addChain(n);
     if (n > 0 && player.slashHit <= 0) {
       player.slashHit = 1;
-      player.dashReady = true;
-      player.dashCd = 0;
+      player.rollReady = true;
+      player.rollCd = 0;
       camera.shake = Math.max(camera.shake, 0.34);
       /* 顿帧：把接下来的这一小段挤成近乎静止，一刀的手感全在这里 */
       player.hitStop = HIT_STOP;
@@ -1337,8 +1442,8 @@
         player.slashHit = 1;
         boss.hp -= 1;
         boss.hurt = 0.16;
-        player.dashReady = true;
-        player.dashCd = 0;
+        player.rollReady = true;
+        player.rollCd = 0;
         player.hitStop = HIT_STOP;
         camera.shake = Math.max(camera.shake, 0.36);
         spawn(boss.x + boss.w / 2, boss.y + boss.h / 3, 20, "#ff2e63", 170, 0.5);
@@ -1418,7 +1523,7 @@
       }
       boss.box = bossBox();
       /* 冲刺本身就是无敌（dashT 期间不该被撞），所以这里显式跳过 */
-      if (player.dashT <= 0 && !player.dead && overlap(player, boss.box)) {
+      if (player.rollT <= 0 && !player.dead && overlap(player, boss.box)) {
         hurtPlayer("boss");
       }
       if (boss.t <= 0) {
@@ -1638,6 +1743,40 @@
      --------------------------------------------------------- */
   const particles = [];
 
+  /* 下砸的冲击波：一圈扩散环 + 把范围内的怪掀翻。
+     判定用「水平距离 + 竖直距离」两条都够近才算，
+     不能只比中心点 —— 站在边缘的怪也该被震到，
+     站在上面一层台子的不该被隔空打死。 */
+  function impactShock(cx, cy) {
+    world.shocks.push({ x: cx, y: cy, life: 0, max: 0.3 });
+    camera.shake = Math.max(camera.shake, 0.42);
+    sound.play("stomp", { volume: 0.6, rate: 0.65 });
+    spawn(cx, cy, 18, "#22e3e8", 210, 0.42);
+    spawn(cx, cy, 10, "#ece6dc", 130, 0.3);
+    spawn(cx, cy - 4, 6, "#ffc233", 90, 0.26);
+    let n = 0;
+    for (let i = 0; i < world.enemies.length; i += 1) {
+      const e = world.enemies[i];
+      if (!e.alive || e.dying != null) continue;
+      const dx = Math.abs(e.x + e.w / 2 - cx);
+      const dy = Math.abs(e.y + e.h / 2 - cy);
+      if (dx > SLAM_SHOCK || dy > 26) continue;
+      e.alive = false;
+      e.dying = 0;
+      n += 1;
+      player.coins += 1;
+    }
+    if (n > 0) {
+      player.kills += n;
+      addChain(n);
+      player.rollReady = true;
+      player.rollCd = 0;
+      player.hitStop = HIT_STOP * 1.6;
+      say("砸翻 " + n + " 个");
+    }
+    return n;
+  }
+
   function spawn(x, y, count, color, spread, life) {
     for (let i = 0; i < count; i++) {
       if (particles.length >= MAX_PARTICLES) break;
@@ -1653,6 +1792,15 @@
         color: color || "#ffc233",
         size: Math.random() < 0.4 ? 3 : 2
       });
+    }
+  }
+
+  /* 冲击波扩散：life 走满 max 就删掉 */
+  function stepShocks(dt) {
+    for (let i = world.shocks.length - 1; i >= 0; i -= 1) {
+      const s2 = world.shocks[i];
+      s2.life += dt;
+      if (s2.life >= s2.max) world.shocks.splice(i, 1);
     }
   }
 
@@ -1701,6 +1849,35 @@
     }
   }
 
+  /* 冲击波：一圈从落点往外推的椭圆，越推越淡。
+     贴地画（压扁成 0.34 的椭圆），看着才像「地面被砸了一圈」，
+     画成正圆就是一颗在空中飘的光球。 */
+  function drawShocks(camX) {
+    for (let i = 0; i < world.shocks.length; i += 1) {
+      const s2 = world.shocks[i];
+      const k = s2.life / s2.max;
+      const r = 8 + k * SLAM_SHOCK;
+      const a = (1 - k) * 0.9;
+      const x = Math.round(s2.x - camX);
+      const y = Math.round(s2.y);
+      ctx.globalAlpha = a * 0.5;
+      ctx.fillStyle = "#22e3e8";
+      ctx.fillRect(x - r, y - 3, r * 2, 3);
+      ctx.globalAlpha = a;
+      ctx.fillStyle = "#ece6dc";
+      ctx.fillRect(x - r * 0.72, y - 2, r * 1.44, 2);
+      ctx.globalAlpha = a * 0.8;
+      ctx.fillStyle = "#ffc233";
+      ctx.fillRect(x - r * 0.34, y - 1, r * 0.68, 1);
+      /* 两侧往上翻的碎石 */
+      ctx.globalAlpha = a * 0.7;
+      ctx.fillStyle = "#3d3553";
+      ctx.fillRect(x - r + 2, y - 6 - k * 10, 3, 3);
+      ctx.fillRect(x + r - 5, y - 5 - k * 12, 3, 3);
+      ctx.globalAlpha = 1;
+    }
+  }
+
   function drawParticles(camX) {
     for (let i = 0; i < particles.length; i++) {
       const p = particles[i];
@@ -1732,9 +1909,9 @@
     dead: false,
     respawnX: 2 * TILE,
     /* 冲刺 / 斩击的计时器。dashReady 落地或斩中时置回 true。 */
-    dashT: 0,
-    dashCd: 0,
-    dashReady: true,
+    rollT: 0,
+    rollCd: 0,
+    rollReady: true,
     slashT: 0,
     slashCd: 0,
     slashHit: 0,
@@ -1745,7 +1922,13 @@
     chainT: 0,
     /* 空中下劈：悬在空中按斩触发，落地或超时结束。
        这不是新按键 —— 斩键在空中就是下劈，地上就是横扫。 */
-    plowT: 0
+    plowT: 0,
+    /* 下砸：空中按住下再按斩。slamT 是本动作剩余时间，
+       slamHit 记这一砸有没有结算过（防止落地那一帧重复震）。
+       slamLock 是砸完之后的落地硬直，动不了但也不吃伤害。 */
+    slamT: 0,
+    slamHit: 0,
+    slamLock: 0
   };
 
   const camera = { x: 0, shake: 0 };
@@ -1819,15 +2002,18 @@
     player.hurt = 0;
     player.invuln = 1.2;
     player.dead = false;
-    player.dashT = 0;
-    player.dashCd = 0;
-    player.dashReady = true;
+    player.rollT = 0;
+    player.rollCd = 0;
+    player.rollReady = true;
     player.slashT = 0;
     player.slashCd = 0;
     player.slashHit = 0;
     player.chain = 0;
     player.chainT = 0;
     player.plowT = 0;
+    player.slamT = 0;
+    player.slamHit = 0;
+    player.slamLock = 0;
     camera.x = Math.max(0, Math.min(level.cols * TILE - VIEW_W, player.x - VIEW_W * 0.42));
   }
 
@@ -2186,8 +2372,8 @@
           player.coins += 1;
           addChain(1);
           player.slashHit = 1;
-          player.dashReady = true;
-          player.dashCd = 0;
+          player.rollReady = true;
+          player.rollCd = 0;
           player.hitStop = HIT_STOP;
           camera.shake = Math.max(camera.shake, 0.3);
           sound.play("stomp", { volume: 0.75, rate: 1.2 });
@@ -2202,7 +2388,7 @@
           continue;
         }
         /* 冲刺中撞到怪不算受伤 —— 冲刺本来就该是「穿过去」 */
-        if (player.dashT <= 0) hurtPlayer("enemy");
+        if (player.rollT <= 0) hurtPlayer("enemy");
       }
     }
   }
@@ -2236,7 +2422,7 @@
     const axis = Math.abs(stickAxis.x) > Math.abs(kb) ? stickAxis.x : kb;
     const target = axis * SPEED;
 
-    player.dashCd = Math.max(0, player.dashCd - dt);
+    player.rollCd = Math.max(0, player.rollCd - dt);
     player.slashCd = Math.max(0, player.slashCd - dt);
     player.slashT = Math.max(0, player.slashT - dt);
     /* 下劈：按着 PLOW_SPEED 往下砸，时间到或落地就收 */
@@ -2251,19 +2437,50 @@
       }
     }
 
+    /* 下砸：一路怼到底，落地那一帧只结算一次。
+       slamHit 是那道「只结算一次」的闸 —— 落地后还会在 onGround 待很多帧，
+       没有它就会每帧都震一次，把整屏的怪反复掀翻、连斩也一路虚涨。 */
+    /* 落地硬直：动不了，也不吃伤害。
+       递减放在结算之前 —— 结算刚设上的那一帧不该被立刻扣掉一帧，
+       否则「落地瞬间能不能动」在结算和物理两处会给出不同答案。 */
+    if (player.slamLock > 0) player.slamLock = Math.max(0, player.slamLock - dt);
+
+    if (player.slamT > 0) {
+      player.slamT = Math.max(0, player.slamT - dt);
+      if (player.onGround && !player.slamHit) {
+        player.slamHit = 1;
+        player.slamT = 0;
+        player.slamLock = SLAM_LOCK;
+        impactShock(player.x + player.w / 2, player.y + player.h);
+      }
+    }
+
     /* 连斩断档：手停下来超过 CHAIN_WINDOW 就归零 */
     if (player.chainT > 0) {
       player.chainT = Math.max(0, player.chainT - dt);
       if (player.chainT === 0) breakChain();
     }
 
-    if (player.dashT > 0) {
-      /* 冲刺中：速度恒定、无视重力、不能转向。
+    if (player.slamT > 0) {
+      /* 下砸：竖直速度锁死在 SLAM_SPEED，水平几乎不动。
+         砸到底由上面那段结算，这里只管把人往下怼。 */
+      player.vy = SLAM_SPEED;
+      player.vx *= 0.5;
+    } else if (player.slamLock > 0) {
+      /* 落地硬直：动不了，但站住（开团的收尾不该被自己滑走） */
+      player.vx = 0;
+      player.vy = 0;
+    } else if (player.rollT > 0) {
+      /* 翻滚中：速度恒定、无视重力、不能转向。
          撞墙由 resolveX 收掉；resolveY 仍然照跑，撞到天花板会停下。 */
-      player.dashT = Math.max(0, player.dashT - dt);
-      /* 冲刺结束那一帧把速度收回到跑速。
-         否则 520px/s 的余速要靠地面摩擦慢慢磨掉，人会不受控地多滑出近 20px。 */
-      player.vx = player.dir * (player.dashT > 0 ? DASH_SPEED : SPEED);
+      const before = player.rollT;
+      player.rollT = Math.max(0, player.rollT - dt);
+      /* 冷却从「滚完」那一刻才开始计时 —— 从起手算的话，
+         0.34s 的动作早就把 0.16s 的冷却吃干净了，等于没有冷却。 */
+      if (before > 0 && player.rollT === 0) player.rollCd = ROLL_COOLDOWN;
+      /* 翻滚结束那一帧把速度收回到跑速。
+         否则 430px/s 的余速要靠地面摩擦慢慢磨掉，人会不受控地多滑出十几 px。 */
+      player.vx = player.dir * (player.rollT > 0 ? ROLL_SPEED : SPEED);
       player.vy = 0;
     } else {
       if (axis !== 0) {
@@ -2296,7 +2513,7 @@
     const hitRow = resolveY(player.vy * dt);
     if (hitRow === 0 && wasGround) player.coyote = COYOTE;
     /* 落地恢复冲刺：站在地上就随时能再冲 */
-    if (player.onGround && player.dashT <= 0) player.dashReady = true;
+    if (player.onGround && player.rollT <= 0) player.rollReady = true;
 
     stepPipes();
     stepMovers(dt);
@@ -2507,6 +2724,22 @@
       ctx.fillStyle = "#3d3553";
       ctx.fillRect(x + 5, base - h + 5, 2, Math.max(0, h - 5));
       ctx.fillRect(x + TILE - 7, base - h + 5, 2, Math.max(0, h - 5));
+      /* 弹簧一直被压着，得有点「憋着劲」的动静：
+         压缩量越大抖得越厉害，让人一眼看出这玩意儿马上要弹。 */
+      const strain = s.compress > 0 ? s.compress : 0;
+      const jit = calm ? 0 : Math.round(Math.sin(performance.now() / 90 + s.col) * (1 + strain * 3));
+      if (jit) {
+        ctx.fillStyle = "#ff2e63";
+        ctx.fillRect(x + 3 + jit, base - h - 2, TILE - 6, 2);
+      }
+      /* 待机时顶面一下一下地亮，像在喘气 */
+      if (!calm) {
+        const pulse = 0.25 + Math.sin(performance.now() / 460 + s.col * 0.7) * 0.2;
+        ctx.globalAlpha = Math.max(0, pulse);
+        ctx.fillStyle = "#ffe08a";
+        ctx.fillRect(x + 3, base - h, TILE - 6, 1);
+        ctx.globalAlpha = 1;
+      }
     }
   }
 
@@ -2517,8 +2750,17 @@
       const wob = calm ? 0 : Math.sin(now * 4 + c.phase);
       const x = c.col * TILE - camX;
       const y = c.row * TILE + 2 + wob;
+      /* 金币翻面：横向宽度按 cos 收放，看着是在转，不是一个贴图在上下飘。
+         少于 3px 宽时会「消失」一瞬，所以夹到 3 —— 像素游戏里宁可抖动也别闪没。 */
+      const spin = calm ? 1 : Math.abs(Math.cos(now * 3 + c.phase));
       ctx.globalAlpha = 0.9;
       drawTile(T.COIN, Math.round(x), Math.round(y));
+      if (!calm) {
+        /* 翻到最窄那一刻给一道竖高光，像真的在反光 */
+        ctx.globalAlpha = (1 - spin) * 0.85;
+        ctx.fillStyle = "#ffe08a";
+        ctx.fillRect(Math.round(x) + TILE / 2 - 1, Math.round(y) + 3, 2, TILE - 6);
+      }
       ctx.globalAlpha = 1;
     }
   }
@@ -2547,20 +2789,39 @@
       const x = Math.round(e.x - camX);
       if (x < -40 || x > VIEW_W + 40) continue;
       if (!e.alive) {
+        /* 死亡：不是「啪」地消失，而是先被压成一张饼再淡掉。
+           同时甩一圈碎屑，让人看出是「被打散了」而不是「没画出来」。 */
         if (e.dying > 0.5) continue;
-        const squash = 1 - e.dying / 0.5;
-        ctx.globalAlpha = Math.max(0, 1 - e.dying / 0.5);
+        const k = Math.min(1, e.dying / 0.5);
+        const squash = 1 - k * 0.7;
+        ctx.globalAlpha = Math.max(0, 1 - k);
         ctx.fillStyle = "#221b30";
         ctx.fillRect(x + 2, Math.round(e.y + e.h - 4 * squash), e.w - 4, 4 * squash);
+        ctx.globalAlpha = Math.max(0, (1 - k) * 0.75);
+        ctx.fillStyle = "#ff2e63";
+        ctx.fillRect(x + 2, Math.round(e.y + e.h - 3 * squash), e.w - 4, 2 * squash);
+        if (k < 0.45) {
+          ctx.globalAlpha = Math.max(0, (0.45 - k) * 1.6);
+          ctx.fillStyle = "#ece6dc";
+          const spread = k * 26;
+          ctx.fillRect(x + 1 - spread, Math.round(e.y + 4 - spread * 0.5), 2, 2);
+          ctx.fillRect(x + e.w - 3 + spread, Math.round(e.y + 6 - spread * 0.4), 2, 2);
+          ctx.fillRect(x + e.w / 2, Math.round(e.y - 2 - spread * 0.7), 2, 2);
+        }
         ctx.globalAlpha = 1;
         continue;
       }
       const flip = e.vx > 0;
+      /* 怪也有姿态：走路上下颠、刺球一鼓一缩、飞行怪俯冲时压扁。
+         都是同一招 —— 在 drawCharX 上给一小点参数，不动贴图。 */
+      const eT = e.anim || 0;
       if (e.kind === "walker") {
         const frame = Math.floor(e.anim * 7) % 2 === 0 ? C.WALK_A : C.WALK_B;
-        drawChar(frame, x - 5, Math.round(e.y) - 6, flip);
+        const bob = calm ? 0 : Math.abs(Math.sin(eT * 7)) * 1.5;
+        drawCharX(frame, x - 5, Math.round(e.y) - 6, flip, { lift: bob, sy: 1 - bob * 0.02 });
       } else if (e.kind === "spiker") {
-        drawChar(C.SPIKE, x - 5, Math.round(e.y) - 6, flip);
+        const pulse = 1 + Math.sin(eT * 9) * 0.07;
+        drawCharX(C.SPIKE, x - 5, Math.round(e.y) - 6, flip, { sy: pulse, sx: 2 - pulse });
         ctx.fillStyle = "#ff2e63";
         ctx.fillRect(x + 2, Math.round(e.y), e.w - 4, 3);
         for (let k = 0; k < 3; k++) {
@@ -2568,7 +2829,9 @@
         }
       } else {
         const bob = calm ? 0 : Math.sin(e.anim * 5) * 2;
-        drawChar(C.FLY, x - 3, Math.round(e.y) + bob - 4, flip);
+        /* 翅膀一拍一合：飞行怪靠这个才有「在飞」的感觉 */
+        const flap = calm ? 1 : 1 + Math.sin(eT * 11) * 0.12;
+        drawCharX(C.FLY, x - 3, Math.round(e.y) + bob - 4, flip, { sy: flap, sx: 2 - flap });
       }
     }
   }
@@ -2579,48 +2842,96 @@
      跑动的体感交给速度本身，不靠换图。 */
   function drawPlayer(camX) {
     if (player.dead) return;
-    if (player.invuln > 0 && player.dashT <= 0 && Math.floor(player.invuln * 14) % 2 === 0) return;
+    if (player.invuln > 0 && player.rollT <= 0 && Math.floor(player.invuln * 14) % 2 === 0) return;
     const x = Math.round(player.x - camX) - 5;
     const y = Math.round(player.y) - 6;
 
-    /* 冲刺残影：三条往身后淡出的剪影 + 一道扫过的色带。
-       色带比剪影拉得更长，人已经停下来了它还在往前收尾，
-       所以冲刺看上去是一次「抽」出去，而不是瞬移一格。 */
-    if (player.dashT > 0) {
-      const trail = Math.round(player.dir * (10 + player.dashT / DASH_TIME * 46));
+    /* 翻滚的拖尾：三条往身后淡出的剪影 + 一道贴地扫过的色带。
+       剪影用和本体一样的旋转，不然会变成「三个人在滚」。 */
+    if (player.rollT > 0) {
+      const rk = 1 - player.rollT / ROLL_TIME;
+      const trail = Math.round(player.dir * (10 + rk * 40));
       const gB = ctx.createLinearGradient(x + 12, 0, x + 12 - trail, 0);
-      gB.addColorStop(0, "rgba(0,240,255,0.42)");
-      gB.addColorStop(0.55, "rgba(255,46,136,0.22)");
-      gB.addColorStop(1, "rgba(255,46,136,0)");
+      gB.addColorStop(0, "rgba(34,227,232,0.40)");
+      gB.addColorStop(0.55, "rgba(255,46,99,0.20)");
+      gB.addColorStop(1, "rgba(255,46,99,0)");
       ctx.globalAlpha = 1;
       ctx.fillStyle = gB;
       ctx.fillRect(x + 12 - (trail > 0 ? trail : 0), y + 6, Math.abs(trail), 14);
       for (let i = 1; i <= 3; i++) {
-        ctx.globalAlpha = 0.34 - i * 0.08;
-        drawChar(C.PLAYER, x - player.dir * i * 13, y, player.dir < 0);
+        drawCharX(C.PLAYER, x - player.dir * i * 11, y, player.dir < 0, {
+          rot: player.dir * rk * Math.PI * 2,
+          sy: ROLL_SQUASH,
+          lift: 2,
+          alpha: 0.30 - i * 0.07
+        });
       }
       ctx.globalAlpha = 1;
+      /* 翻滚全程无敌，给一层贴地光环当作「现在打不到我」的明确提示 */
+      const ringA = 0.28 * (1 - Math.abs(rk - 0.5) * 1.2);
+      ctx.globalAlpha = Math.max(0, ringA);
+      ctx.fillStyle = "#22e3e8";
+      ctx.fillRect(x - 4, y + player.h - 3, player.w + 8, 3);
+      ctx.globalAlpha = 1;
     }
-    drawChar(C.PLAYER, x, y, player.dir < 0);
+    /* 姿态：人物那 24×24 的贴图只有一张，动作全靠这一层变形做出来。
+       优先级从上往下 —— 一个动作在演，就不该同时被另一个动作的变形叠上。
+       k 用统一口径：动作刚从 0 走到 1，方便各姿态各自取用。 */
+    const flip = player.dir < 0;
+    let pose = null;
+    if (player.rollT > 0) {
+      /* 翻滚：整个人绕脚底翻一圈，同时压扁（滚起来肯定比站着矮）。
+         转满 2π 才不会在结束那帧「啪」地弹回站姿。 */
+      const k = 1 - player.rollT / ROLL_TIME;
+      pose = { rot: player.dir * k * Math.PI * 2, sy: ROLL_SQUASH, lift: 2 };
+    } else if (player.slamT > 0) {
+      /* 下砸：身体拉长、头朝下憋着劲 */
+      pose = { sy: 1.14, sx: 0.86 };
+    } else if (player.slamLock > 0) {
+      /* 落地硬直：压扁成一坨，慢慢站回原样 */
+      const k = player.slamLock / SLAM_LOCK;
+      pose = { sy: 1 - k * 0.34, sx: 1 + k * 0.24 };
+    } else if (player.slashT > 0 && player.plowT <= 0) {
+      /* 挥刀：整个人往出刀方向前倾，刀到最远处时倾得最多 */
+      const k = 1 - player.slashT / SLASH_TIME;
+      const lean = Math.sin(Math.min(1, k * 1.4) * Math.PI) * 0.26;
+      pose = { rot: player.dir * lean, sx: 1.06 };
+    } else if (!player.onGround) {
+      /* 空中：起跳拉长、下落压扁，这是最便宜也最有效的「有重量」提示 */
+      const vy = player.vy;
+      if (vy < -80) { pose = { sy: 1.12, sx: 0.92 }; }
+      else if (vy > 220) { pose = { sy: 1.1, sx: 0.9 }; }
+    } else if (Math.abs(player.vx) > 20) {
+      /* 跑：上下颠两像素 + 左右轻微摆，节奏跟着速度走。
+         只做 2px 的颠簸 —— 像素游戏里幅度大了就变成抽搐。 */
+      const t = performance.now() / 1000;
+      const bob = Math.sin(t * 15) * 1.4;
+      pose = { lift: Math.abs(bob) * 1.6, sy: 0.97 + Math.abs(bob) * 0.03 };
+    }
+    if (pose) drawCharX(C.PLAYER, x, y, flip, pose);
+    else drawChar(C.PLAYER, x, y, flip);
 
     /* 斩击：三层弧叠在一起。
        最外层是往两边甩开的冷白刃光，中间一道黄边，最里面一道粉色余辉；
        三层半径、角宽、线宽都随 k 各自变化，所以看着是「一道刃张开」，
        而不是一根线粗了一下。 */
-    if (player.slashT > 0 && player.plowT > 0) {
-      /* 下劈：一道竖直刃光从脚下往下拖，越接近落地越亮 */
-      const k2 = 1 - player.plowT / PLOW_TIME;
+    if (player.slashT > 0 && (player.plowT > 0 || player.slamT > 0)) {
+      /* 下劈 / 下砸：一道竖直刃光从脚下往下拖，越接近落地越亮。
+         下砸比下劈更亮更宽 —— 它是重击，视觉上该压过轻劈。 */
+      const slam = player.slamT > 0;
+      const k2 = slam ? 1 - player.slamT / SLAM_TIME : 1 - player.plowT / PLOW_TIME;
+      const wide = slam ? 1.5 : 1;
       const px2 = Math.round(player.x - camX) + player.w / 2;
       const py2 = Math.round(player.y) + player.h;
       ctx.globalAlpha = 0.35 + k2 * 0.45;
       ctx.fillStyle = "#22e3e8";
-      ctx.fillRect(px2 - 10, py2, 20, 6 + k2 * 14);
+      ctx.fillRect(px2 - 10 * wide, py2, 20 * wide, 6 + k2 * 14 * wide);
       ctx.globalAlpha = 0.9;
       ctx.fillStyle = "#ece6dc";
-      ctx.fillRect(px2 - 4, py2, 8, 8 + k2 * 10);
+      ctx.fillRect(px2 - 4 * wide, py2, 8 * wide, 8 + k2 * 10 * wide);
       ctx.globalAlpha = 0.7 * (1 - k2 * 0.5);
       ctx.fillStyle = "#ffc233";
-      ctx.fillRect(px2 - 1, py2, 2, 10 + k2 * 16);
+      ctx.fillRect(px2 - 1 * wide, py2, 2 * wide, 10 + k2 * 16 * wide);
       ctx.globalAlpha = 1;
     } else if (player.slashT > 0) {
       const k = 1 - player.slashT / SLASH_TIME;
@@ -2678,14 +2989,51 @@
     ctx.fillRect(x, base - 130, 4, 130);
     ctx.fillStyle = "#3d3553";
     ctx.fillRect(x - 2, base - 134, 8, 6);
-    const wave = calm ? 0 : Math.sin(performance.now() / 260) * 3;
+    /* 旗面不是一块硬三角：下沿用两条正弦叠出「被风扯着」的边。
+       三角只有三个顶点，动起来像在平移；多切几段才有布的感觉。 */
+    const now = performance.now();
+    const cx0 = x + 4;
+    const top = base - 128;
+    const bot = base - 104;
+    const tip = x + 40;
     ctx.fillStyle = flags.clear ? "#22e3e8" : "#ff2e63";
     ctx.beginPath();
-    ctx.moveTo(x + 4, base - 128);
-    ctx.lineTo(x + 40 + wave, base - 118);
-    ctx.lineTo(x + 4, base - 104);
+    ctx.moveTo(cx0, top);
+    const SEG = 5;
+    for (let i = 1; i <= SEG; i++) {
+      const t = i / SEG;
+      const w = calm ? 0 : Math.sin(now / 260 - t * 2.4) * (3 + t * 4);
+      ctx.lineTo(cx0 + (tip - cx0) * t, top + 10 * t - w * 0.35);
+    }
+    for (let i = SEG; i >= 0; i--) {
+      const t = i / SEG;
+      const w = calm ? 0 : Math.sin(now / 210 - t * 3.1) * (2 + t * 3);
+      ctx.lineTo(cx0 + (tip - cx0) * t, bot - 14 * (1 - t) + w * 0.4);
+    }
     ctx.closePath();
     ctx.fill();
+    /* 旗面中缝：一条比旗面更深的窄带，让飘动有层次而不是一整片纯色 */
+    if (!calm) {
+      ctx.globalAlpha = 0.35;
+      ctx.fillStyle = flags.clear ? "#8ff5f7" : "#8a0f45";
+      ctx.beginPath();
+      for (let i = 0; i <= SEG; i++) {
+        const t = i / SEG;
+        const w = Math.sin(now / 240 - t * 2.8) * (2 + t * 3);
+        const yy = top + (bot - top) * 0.5 + w;
+        if (i === 0) ctx.moveTo(cx0 + 2, yy);
+        else ctx.lineTo(cx0 + (tip - cx0) * t, yy);
+      }
+      ctx.strokeStyle = flags.clear ? "#8ff5f7" : "#8a0f45";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    /* 旗杆顶端一圈常亮的微光，远处也能一眼看到终点在哪 */
+    ctx.globalAlpha = 0.55 + Math.sin(now / 380) * 0.18;
+    ctx.fillStyle = flags.clear ? "#8ff5f7" : "#ffc233";
+    ctx.fillRect(x - 1, base - 136, 6, 3);
+    ctx.globalAlpha = 1;
   }
 
   function drawWorld(now) {
@@ -2706,6 +3054,7 @@
     drawBoss(camX);
     drawBossTelegraph(camX);
     drawPlayer(camX);
+    drawShocks(camX);
     drawBolts(camX);
     drawParticles(camX);
   }
@@ -2794,6 +3143,24 @@
       ctx.beginPath();
       ctx.arc(cx, cy, 26 + k * 90, 0, 6.2832);
       ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    /* 待机呼吸：不动的时候也要活着。
+       幅度只有 1~2px，但在深色背景里足以让人看出「它在站着」而不是「贴图」。 */
+    if (boss.state === "idle" && !calm) {
+      const now = performance.now() / 1000;
+      const breath = Math.sin(now * 2.2) * 1.6;
+      const cx = bx + boss.w / 2;
+      const cy = by + boss.h + 2;
+      ctx.globalAlpha = 0.16 + Math.abs(breath) * 0.05;
+      ctx.fillStyle = boss.phase >= 3 ? "#ff2e63" : "#22e3e8";
+      ctx.fillRect(cx - 18, cy - 1, 36, 2);
+      ctx.globalAlpha = 1;
+      /* 脚下拖一道影子：boss 一旦离地（跳砸）影子跟着缩小，重心一目了然 */
+      ctx.globalAlpha = 0.22;
+      ctx.fillStyle = "#080c14";
+      ctx.fillRect(bx + 2, GROUND_ROW * TILE - 3, boss.w - 4, 3);
       ctx.globalAlpha = 1;
     }
 
@@ -3259,15 +3626,18 @@
     player.coins = 0;
     player.kills = 0;
     player.dead = false;
-    player.dashT = 0;
-    player.dashCd = 0;
-    player.dashReady = true;
+    player.rollT = 0;
+    player.rollCd = 0;
+    player.rollReady = true;
     player.slashT = 0;
     player.slashCd = 0;
     player.slashHit = 0;
     player.chain = 0;
     player.chainT = 0;
     player.plowT = 0;
+    player.slamT = 0;
+    player.slamHit = 0;
+    player.slamLock = 0;
     flags.clear = false;
     if (sound.bgm) sound.bgm.volume = 0.28;
     flags.clearAt = 0;
@@ -3412,15 +3782,22 @@
         stickUp: stickAxis.up,
         stickDown: stickAxis.down,
         dir: player.dir,
-        dashing: player.dashT > 0,
-        dashReady: player.dashReady,
-        dashCd: player.dashCd,
+        rolling: player.rollT > 0,
+        rollReady: player.rollReady,
+        rollCd: player.rollCd,
+        /* 旧名保留：老测试与外部脚本按 dashing / dashReady / dashCd 读，
+           这里一并给出同一个值，省得所有调用点都得改一遍。 */
+        dashing: player.rollT > 0,
+        dashReady: player.rollReady,
+        dashCd: player.rollCd,
+        slamming: player.slamT > 0 || player.slamLock > 0,
+        slamLock: player.slamLock,
+        plowing: player.plowT > 0,
         slashing: player.slashT > 0,
         slashCd: player.slashCd,
         kills: player.kills,
         chain: player.chain,
         chainT: player.chainT,
-        plowing: player.plowT > 0,
         chainCd: chainCooldown(),
         invuln: player.invuln,
         enemiesAlive: world.enemies.filter(function (e) { return e.alive; }).length,
