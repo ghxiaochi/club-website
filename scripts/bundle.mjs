@@ -31,6 +31,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -45,8 +46,14 @@ const HREF_RE = /\bhref="([^"]+)"/;
 const MEDIA_RE = /\bmedia="([^"]+)"/;
 const BUNDLE_RE = /css\/bundle-[^"?]+\.min\.css/;
 
-function bundleName(page, runIdx) {
-  return `css/bundle-${page.replace(PAGE_RE, "")}-${runIdx + 1}.min.css`;
+/* 按内容取名字。一开始用的是 bundle-<页名>-<run>.min.css，结果九页里
+   六个页面的第一组是同一批基础样式，同样的字节被存成了六个不同文件名：
+   浏览器认文件名做缓存键，等于让每个访客为同一份内容重复下载，
+   预缓存清单也被撑到 1.36MB。改成内容哈希后，同一份内容只有一个文件名，
+   跨页自然复用。 */
+function bundleName(buf) {
+  const hash = createHash("sha256").update(buf).digest("hex").slice(0, 10);
+  return `css/b-${hash}.min.css`;
 }
 
 function main() {
@@ -108,7 +115,7 @@ function main() {
 
       /* 段间换行：有的产物末尾是注释，直接相接会吃掉下一段开头 */
       const buf = Buffer.from(parts.map((s) => s.trimEnd()).join("\n"), "utf8");
-      const target = bundleName(page, r);
+      const target = bundleName(buf);
       const dest = path.join(ROOT, target);
       const old = fs.existsSync(dest) ? fs.readFileSync(dest) : null;
       if (!old || !old.equals(buf)) {
@@ -135,6 +142,20 @@ function main() {
       const desc = edits.map((e) => `${e.n}→1`).join(" + ");
       console.log(`html   ${page}  ${desc}`);
     }
+  }
+
+  /* 清掉不再被任何页面引用的旧 bundle。改名之后旧文件会积在
+     css/ 里，它们不进 sw.js 的预缓存，但会被 git 一直带着。 */
+  const used = new Set();
+  for (const page of PAGES) {
+    const html = fs.readFileSync(path.join(ROOT, page), "utf8");
+    for (const m of html.matchAll(/css\/(b-[0-9a-f]+\.min\.css)/g)) used.add(m[1]);
+  }
+  const stray = fs.readdirSync(path.join(ROOT, "css"))
+    .filter((n) => /^(b-[0-9a-f]+\.min\.css|bundle-.+\.min\.css)$/.test(n) && !used.has(n));
+  for (const n of stray) {
+    stale.push("css/" + n + "（已无页面引用）");
+    if (!CHECK) fs.unlinkSync(path.join(ROOT, "css", n));
   }
 
   console.log(`\n首屏样式请求合计少 ${savedReq} 次`);

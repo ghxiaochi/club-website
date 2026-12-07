@@ -80,24 +80,25 @@ const CORE = [
   "./manifest.webmanifest",
   "./data/repos.json",
   "./data/ladder.json",
-  `./css/style.min.css${V}`,
-  `./css/ink-slot.min.css${V}`,
-  `./css/apple.min.css${V}`,
-  `./css/touch.min.css${V}`,
-  `./css/type.min.css${V}`,
-  `./css/motion.min.css${V}`,
-  `./css/skins.min.css${V}`,
-  `./css/arduino.min.css${V}`,
-  `./css/zaco.min.css${V}`,
-  `./css/drawfunc.min.css${V}`,
-  `./css/lite.min.css${V}`,
-  `./css/personal.min.css${V}`,
-  `./css/pet.min.css${V}`,
-  `./css/avatar-pet.min.css${V}`,
-  `./css/characters.min.css${V}`,
-  `./css/member.min.css${V}`,
+  /* 样式已经按页合并成内容哈希命名的 bundle（见 scripts/bundle.mjs）。
+     名字里带内容指纹，内容一变文件名就变，所以这些条目不用手改，
+     但必须跟着 scripts/bundle.mjs 的产物更新 —— 页面引用了
+     而这里没列，离线时就会少样式。 */
+  `./css/b-015f4775e3.min.css${V}`,
+  `./css/b-2f6177e436.min.css${V}`,
+  `./css/b-3041df04fb.min.css${V}`,
+  `./css/b-3ad55d5cab.min.css${V}`,
+  `./css/b-6484d77ff7.min.css${V}`,
+  `./css/b-6d83e5da9c.min.css${V}`,
+  `./css/b-9d3d37210d.min.css${V}`,
+  `./css/b-9f68d5001c.min.css${V}`,
+  `./css/b-a57194f5bd.min.css${V}`,
+  `./css/b-b67561a327.min.css${V}`,
+  `./css/b-bd501a6290.min.css${V}`,
+  `./css/b-cc27599fec.min.css${V}`,
+  `./css/b-fd9d1cd8ab.min.css${V}`,
+  /* media="print" 延迟加载的那两个（dino / guestbook）不在 bundle 里 */
   `./css/dino.min.css${V}`,
-  `./css/ladder.min.css${V}`,
   `./css/guestbook.min.css${V}`,
   `./js/main.min.js${V}`,
   `./js/arduino.min.js${V}`,
@@ -195,7 +196,8 @@ const EXTRA = [
   "./assets/moon-sun-sprite.webp",
   /* 街机：单独一页，只有真进去玩才用得上，不进首屏预缓存 */
   "./arcade.html",
-  `./css/arcade.min.css${V}`,
+  /* 街机自己的样式已经并进 b-015f4775e3 / b-3ad55d5cab 两个 bundle，
+     这里不用再列 arcade.min.css */
   `./js/arcade.min.js${V}`,
   "./images/arcade/tiles.png",
   "./images/arcade/chars.png",
