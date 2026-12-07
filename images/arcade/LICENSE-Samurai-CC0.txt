@@ -1,0 +1,13 @@
+Samurai [Animated]
+Author: DezrasDragons
+Source: https://opengameart.org/content/samurai-animated
+License: CC0 1.0 Universal (Public Domain Dedication)
+         https://creativecommons.org/publicdomain/zero/1.0/
+
+Based on "Classic Hero" by Jason-Em
+(https://opengameart.org/content/classic-hero)
+
+Frames used: idle 4, run 6, jump 4, attack 8, swim 6, x 4 (40x29 each, 1x set).
+Re-authored into images/arcade/chars.png by tools/build-samurai-sprites.py.
+
+CC0 requires no attribution; this file is kept as a record of provenance.

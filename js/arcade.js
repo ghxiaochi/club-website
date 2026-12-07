@@ -40,6 +40,12 @@
      0. 常量
      --------------------------------------------------------- */
   const TILE = 18;
+/* 角色格子：char s 图集是 9 列 x 28px。武士素材每帧 40x29，
+   重排进 28x28 的格子（见 tools/build-samurai-sprites.py）。 */
+const CHAR_CELL = 28;
+/* 角色格子里脚底离格底留几像素：素材每一帧都按「最底 3 行像素的
+   水平中心」对齐到这一行，见 tools/build-samurai-sprites.py。 */
+const CHAR_FOOT = 3;
   const VIEW_W = 576;
   const VIEW_H = 324;
   const GROUND_ROW = 15;
@@ -677,7 +683,25 @@
     HEART: 44,
     HEART_EMPTY: 46
   };
-  const C = { PLAYER: 0, WALK_A: 4, WALK_B: 5, SPIKE: 2, FLY: 9 };
+  /* 角色图集 9 列 x 4 行，来源见 tools/build-samurai-sprites.py：
+       第 0 行 0..8   玩家（跑 6 + 站 3）
+       第 1 行 9..17  走地怪（跑 3 + 站 2 + 挥刀 2 + 跳 2）
+       第 2 行 18..26 飞行怪（青绿幽灵）
+       第 3 行 27..35 刺球（重甲血色）
+     PLAYER 取 0（跑循环的第一帧，站定时也用它），
+     WALK 是走地怪跑循环的起点，WALK_COUNT 是循环长度。 */
+  const C = {
+    PLAYER: 0,
+    RUN_COUNT: 6,
+    IDLE: 6,
+    IDLE_COUNT: 2,
+    ATTACK: 8,
+    WALK: 9,
+    WALK_COUNT: 3,
+    FLY: 18,
+    FLY_COUNT: 2,
+    SPIKE: 27
+  };
 
   function buildWorld() {
     resetWorld();
@@ -859,7 +883,7 @@
 
   function drawChar(index, dx, dy, flip) {
     if (!atlas.chars) return;
-    const cell = 24;
+    const cell = CHAR_CELL;
     const sx = (index % 9) * cell;
     const sy = Math.floor(index / 9) * cell;
     if (flip) {
@@ -882,7 +906,7 @@
   function drawCharX(index, dx, dy, flip, opts) {
     if (!atlas.chars) return;
     const o = opts || {};
-    const cell = 24;
+    const cell = CHAR_CELL;
     const sx = (index % 9) * cell;
     const sy = Math.floor(index / 9) * cell;
     const kx = o.sx == null ? 1 : o.sx;
@@ -891,15 +915,26 @@
     const lift = o.lift || 0;
     if (o.alpha != null) ctx.globalAlpha = o.alpha;
     ctx.save();
-    /* 支点放在脚底正中：角色盒 24×24，脚在 y + 22 左右 */
+    /* 支点放在脚底正中。软件要求：x 交给 dx、脚底交给 dy + CHAR_CELL - CHAR_FOOT，
+       所以这里的 (px, py) 就是「这个角色站在哪」。 */
     const px = dx + cell / 2;
-    const py = dy + cell - 2;
+    const py = dy + cell - CHAR_FOOT;
     ctx.translate(px, py - lift);
     if (rot) ctx.rotate(rot);
     ctx.scale((flip ? -1 : 1) * kx, ky);
-    ctx.drawImage(atlas.chars, sx, sy, cell, cell, -cell / 2, -cell + 2, cell, cell);
+    ctx.drawImage(atlas.chars, sx, sy, cell, cell, -cell / 2, -cell + CHAR_FOOT, cell, cell);
     ctx.restore();
     if (o.alpha != null) ctx.globalAlpha = 1;
+  }
+
+  /* 把「碰撞盒」换算成「角色贴图的左上角」。
+     以前每个调用点都写死 -5 / -6 这种魔法数，换一次格子尺寸就得全改一遍；
+     统一成「脚底中心对齐碰撞盒底边中心」，换素材只改 CHAR_CELL/CHAR_FOOT 两处。 */
+  function charOrigin(bx, by, bw, bh) {
+    return {
+      dx: Math.round(bx + bw / 2 - CHAR_CELL / 2),
+      dy: Math.round(by + bh - (CHAR_CELL - CHAR_FOOT))
+    };
   }
 
   /* 管子：图集里没有正对立管，按同一套色板自己画 */
@@ -2651,7 +2686,7 @@
     /* 雨：不许用随机数 —— 每帧重掷会让雨点抽搐。
        位置全部由「下标 + 时间」算出来，斜着往下落，落到地面高度就重来。
        雨是武士零最认得出的背景元素，成本只有几十条短线。 */
-    if (false && !calm) {
+    if (!calm) {
       const t = performance.now() / 1000;
       ctx.strokeStyle = "rgba(150,190,215,0.30)";
       ctx.lineWidth = 1;
@@ -2815,13 +2850,15 @@
       /* 怪也有姿态：走路上下颠、刺球一鼓一缩、飞行怪俯冲时压扁。
          都是同一招 —— 在 drawCharX 上给一小点参数，不动贴图。 */
       const eT = e.anim || 0;
+      const eo = charOrigin(e.x, e.y, e.w, e.h);
       if (e.kind === "walker") {
-        const frame = Math.floor(e.anim * 7) % 2 === 0 ? C.WALK_A : C.WALK_B;
-        const bob = calm ? 0 : Math.abs(Math.sin(eT * 7)) * 1.5;
-        drawCharX(frame, x - 5, Math.round(e.y) - 6, flip, { lift: bob, sy: 1 - bob * 0.02 });
+        /* 走地怪：6 帧跑步循环 —— 素材给了 6 张腿，现在真的迈起来了 */
+        const frame = C.WALK + (Math.floor(e.anim * 8) % C.WALK_COUNT);
+        const bob = calm ? 0 : Math.abs(Math.sin(eT * 8)) * 1.2;
+        drawCharX(frame, eo.dx, eo.dy, flip, { lift: bob, sy: 1 - bob * 0.015 });
       } else if (e.kind === "spiker") {
         const pulse = 1 + Math.sin(eT * 9) * 0.07;
-        drawCharX(C.SPIKE, x - 5, Math.round(e.y) - 6, flip, { sy: pulse, sx: 2 - pulse });
+        drawCharX(C.SPIKE, eo.dx, eo.dy, flip, { sy: pulse, sx: 2 - pulse });
         ctx.fillStyle = "#ff2e63";
         ctx.fillRect(x + 2, Math.round(e.y), e.w - 4, 3);
         for (let k = 0; k < 3; k++) {
@@ -2831,7 +2868,7 @@
         const bob = calm ? 0 : Math.sin(e.anim * 5) * 2;
         /* 翅膀一拍一合：飞行怪靠这个才有「在飞」的感觉 */
         const flap = calm ? 1 : 1 + Math.sin(eT * 11) * 0.12;
-        drawCharX(C.FLY, x - 3, Math.round(e.y) + bob - 4, flip, { sy: flap, sx: 2 - flap });
+        drawCharX(C.FLY, eo.dx, eo.dy + bob - 4, flip, { sy: flap, sx: 2 - flap });
       }
     }
   }
@@ -2908,8 +2945,20 @@
       const bob = Math.sin(t * 15) * 1.4;
       pose = { lift: Math.abs(bob) * 1.6, sy: 0.97 + Math.abs(bob) * 0.03 };
     }
-    if (pose) drawCharX(C.PLAYER, x, y, flip, pose);
-    else drawChar(C.PLAYER, x, y, flip);
+    /* 选帧：跑起来是 6 帧循环，站着是 2 帧呼吸，出手那一下用出刀帧。
+       以前永远是同一帧，所以「跑」看着像「滑」；
+       素材给了完整的跑步循环，不换帧才是浪费。 */
+    let frame = C.IDLE;
+    if (player.slashT > 0 && player.plowT <= 0 && player.slamT <= 0) {
+      frame = C.ATTACK;
+    } else if (!player.onGround || Math.abs(player.vx) > 20) {
+      const rate = 9;
+      frame = C.PLAYER + (Math.floor(performance.now() / 1000 * rate * 1.6) % C.RUN_COUNT);
+    } else {
+      frame = C.IDLE + (Math.floor(performance.now() / 1000 * 2.2) % C.IDLE_COUNT);
+    }
+    if (pose) drawCharX(frame, x, y, flip, pose);
+    else drawChar(frame, x, y, flip);
 
     /* 斩击：三层弧叠在一起。
        最外层是往两边甩开的冷白刃光，中间一道黄边，最里面一道粉色余辉；
