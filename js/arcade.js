@@ -88,6 +88,13 @@ const CHAR_FOOT = 3;
      连得越久斩击越短，这就是「越打越快」的来源 ——
      不靠加伤害，靠把出手的间隔压掉，手感才对得上武士零。
      CHAIN_WINDOW 是两个击杀之间允许的空档，超时归零。 */
+  /* 瞄准：斩击按推的方向出刀（万向）。没推方向就按朝向横斩。 */
+  const AIM_DEAD = 0.28;
+  /* 出刀带一小段位移：沿刀的方向往前送；斜着或往上砍再带一点起跳。 */
+  const SLASH_LUNGE = 170;
+  const SLASH_HOP = 210;
+  /* 拔刀起手：刀从鞘里抽出来的那一下。连斩时不重复。 */
+  const DRAW_TIME = 0.07;
   const CHAIN_WINDOW = 2.2;
   const CHAIN_LEVELS = [
     { at: 0, cd: SLASH_COOLDOWN },   /* 0~2 连：原速 */
@@ -1135,7 +1142,38 @@ const CHAR_FOOT = 3;
   /* ---------------------------------------------------------
      6. 输入
      --------------------------------------------------------- */
-  const keys = { left: false, right: false, jump: false, down: false, dash: false, slash: false };
+  const keys = { left: false, right: false, jump: false, up: false, down: false, dash: false, slash: false };
+
+  /* 瞄准方向：键盘方向键与摇杆各给一个轴，取绝对值大的那个。
+     方向键的上/下不再管跳 —— 它们现在只负责「刀往哪砍」。
+     跳只认空格（触屏是右下角那个键），想跳就按跳，不用先摆好方向。 */
+  const aim = { x: 0, y: 0 };
+  /* 鼠标瞄准：指针在舞台里的位置（舞台像素，576x324 的逻辑坐标）。
+     用鼠标时 aim 指向「指针相对人物」的方向；指针没进过舞台就退回键盘/摇杆。 */
+  const mouse = { on: false, x: 0, y: 0 };
+  function syncAim() {
+    if (mouse.on) {
+      const cx = player.x + player.w / 2 - camera.x;
+      const cy = player.y + player.h / 2;
+      const dx = mouse.x - cx;
+      const dy = mouse.y - cy;
+      if (dx * dx + dy * dy > 36) {
+        aim.x = dx;
+        aim.y = -dy;
+        const m = Math.sqrt(aim.x * aim.x + aim.y * aim.y);
+        aim.x /= m;
+        aim.y /= m;
+        return;
+      }
+    }
+    const kx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    const ky = (keys.up ? 1 : 0) - (keys.down ? 1 : 0);
+    const sx = stickAxis.x;
+    /* 摇杆的 y 向下为正（屏幕坐标），键盘的上是 +1。统一成「上为正」。 */
+    const sy = -stickAxis.y;
+    aim.x = Math.abs(sx) > Math.abs(kx) ? sx : kx;
+    aim.y = Math.abs(sy) > Math.abs(ky) ? sy : ky;
+  }
 
   /* 死局 / 通关之后怎么重开。
      触屏没有 R 键 —— 原来只有 keydown 里的 KeyR 能重开，手机上死了就彻底卡死，
@@ -1183,8 +1221,9 @@ const CHAR_FOOT = 3;
     player.rollT = ROLL_TIME;
     player.rollCd = ROLL_COOLDOWN;
     player.rollReady = false;
-    player.vy = 0;
-    player.onGround = false;
+    /* 翻滚吃重力：地上滚贴地走，空中滚会往下掉。
+       起跳的那股上升速度只留一小截 —— 翻滚不该变成「二段跳」。 */
+    player.vy = Math.max(player.vy, -120);
     /* 全程无敌：比动作本身长一点点，收尾那两帧也不该被蹭到 */
     player.invuln = Math.max(player.invuln, ROLL_TIME + 0.05);
     camera.shake = Math.max(camera.shake, 0.16);
@@ -1223,20 +1262,29 @@ const CHAR_FOOT = 3;
      命中后冲刺立刻恢复 —— 冲上去斩掉再冲，是这套动作的主节奏。 */
   function trySlash() {
     if (scene.mode !== "play" || player.dead) return false;
-    /* 冲刺中按斩：斩击直接接上，不等冲刺那 0.15s 走完。
-       冲刺的余速不改写，人物会带着原来的速度出刀 —— 「冲进去一刀」
+    /* 翻滚中按斩：斩击直接接上，不等翻滚走完。
+       翻滚的余速不改写，人物会带着原来的速度出刀 —— 「滚进去一刀」
        因此只有一下的感觉，不会先刹住再挥。 */
     const chaining = player.rollT > 0;
     if (!chaining && (player.slashCd > 0 || player.slashT > 0)) return false;
-    if (chaining) {
-      player.rollT = 0;
-      player.vx = player.dir * ROLL_SPEED;
-    }
-    /* 人在空中悬着按斩 = 下劈（斜着往下劈穿）。
-       注意排除 chaining：翻滚中按斩是「带着速度横着切出去」，那一下要保住
-       翻滚的余速，不能变成原地砸下去 —— 否则翻滚斩连段的速度感全没了。
+    if (chaining) player.rollT = 0;
+
+    /* 斩击方向：推着方向就按推的方向出刀（万向），没推就按朝向横斩。 */
+    syncAim();
+    let ax = aim.x;
+    let ay = aim.y;
+    const mag = Math.sqrt(ax * ax + ay * ay);
+    const noAim = mag < AIM_DEAD;
+    if (noAim) { ax = player.dir; ay = 0; } else { ax /= mag; ay /= mag; }
+    if (Math.abs(ax) > 0.3) player.dir = ax > 0 ? 1 : -1;
+    player.slashAng = Math.atan2(ay, ax);
+    player.slashSeed = Math.random() * 100;
+    /* 拔刀起手只在「这是一刀新的」时做：连斩到第二刀以后、翻滚接斩，都跳过。 */
+    player.drawT = (chaining || player.chain >= 2) ? 0 : DRAW_TIME;
+
+    /* 人在空中、而且是往下砍（或根本没推方向）= 下劈（斜着往下劈穿）。
        下砸不在这条路上 —— 那是「按住下 + 跳」，见 trySlam()。 */
-    if (!chaining && !player.onGround) {
+    if (!chaining && !player.onGround && (ay > 0.5 || noAim)) {
       player.plowT = PLOW_TIME;
       player.vy = PLOW_SPEED;
       player.vx *= 0.3;
@@ -1252,6 +1300,14 @@ const CHAR_FOOT = 3;
     player.slashT = SLASH_TIME;
     player.slashCd = chainCooldown();
     player.slashHit = 0;
+    /* 出刀带一小段位移：沿着刀的方向往前送。
+       翻滚接斩要保住翻滚的速度，不然「滚进去」那一下就变成原地挥刀了。 */
+    player.vx = ax * (chaining ? ROLL_SPEED : SLASH_LUNGE);
+    if (ay < -0.35) {
+      /* 往上砍：在地上就带一点起跳，在空中就把上升速度补上 */
+      if (player.onGround) { player.vy = -SLASH_HOP; player.onGround = false; }
+      else player.vy = Math.min(player.vy, -SLASH_HOP * 0.6);
+    }
     sound.play("stomp", { volume: 0.45, rate: 1.8 });
     return true;
   }
@@ -1295,25 +1351,20 @@ const CHAR_FOOT = 3;
 
   /* 斩击判定框：贴着身前，上下比人略高一点 */
   function slashBox() {
-    /* 下劈的判定是「脚下的整片地」而不是身前一小块：
-       从身体两侧各多出 6px、向下延伸 20px，落地前扫过的区域都能中。 */
     if (player.plowT > 0) {
-      return {
-        x: player.x - 6,
-        y: player.y + player.h - 4,
-        w: player.w + 12,
-        h: SLASH_HEIGHT + 18
-      };
+      return { x: player.x - 6, y: player.y + player.h - 4, w: player.w + 12, h: SLASH_HEIGHT + 18 };
     }
-    const reach = SLASH_REACH;
-    const h = SLASH_HEIGHT;
-    const x = player.dir > 0 ? player.x + player.w - 4 : player.x + 4 - reach;
-    return { x: x, y: player.y + player.h / 2 - h / 2, w: reach, h: h };
+    /* 万向斩的判定框：沿着刀的方向往外伸一个矩形。
+       横向砍就是原来那个横条，竖着砍就是一根竖条，斜着砍在两者之间。 */
+    const ux = Math.cos(player.slashAng);
+    const uy = Math.sin(player.slashAng);
+    const cx = player.x + player.w / 2 + ux * SLASH_REACH * 0.55;
+    const cy = player.y + player.h / 2 + uy * SLASH_REACH * 0.55;
+    const bw = Math.max(16, Math.abs(ux) * SLASH_REACH + Math.abs(uy) * 18);
+    const bh = Math.max(16, Math.abs(uy) * SLASH_REACH + Math.abs(ux) * 18);
+    return { x: cx - bw / 2, y: cy - bh / 2, w: bw, h: bh };
   }
 
-  /* 返回这一刀砍掉了几个。
-     slashHit 记「这一刀已经砍中过」，所以同一刀不会再对同一批新敌人
-     反复触发顿帧 —— 顿帧是「切进去」那一下，不是持续抖动。 */
   function stepSlash() {
     if (player.slashT <= 0) return 0;
     const box = slashBox();
@@ -1587,16 +1638,103 @@ const CHAR_FOOT = 3;
   }
 
 
-  const KEYMAP = {
-    ArrowLeft: "left", KeyA: "left",
-    ArrowRight: "right", KeyD: "right",
-    ArrowUp: "jump", KeyW: "jump", Space: "jump",
-    ArrowDown: "down", KeyS: "down",
-    ShiftLeft: "dash", ShiftRight: "dash", KeyK: "dash",
-    KeyJ: "slash", KeyX: "slash"
+  /* 键位表：action → 物理键码。
+     改键界面只改这张表并写进 localStorage，别的代码一律不动。
+     鼠标左键斩、右键滚是固定的（写在 canvas 的监听里），不进这张表。 */
+  const DEFAULT_KEYS = {
+    left: ["KeyA", "ArrowLeft"],
+    right: ["KeyD", "ArrowRight"],
+    up: ["KeyW", "ArrowUp"],
+    down: ["KeyS", "ArrowDown"],
+    jump: ["Space"],
+    slash: ["KeyJ", "KeyX"],
+    dash: ["ShiftLeft", "ShiftRight", "KeyK"]
   };
+  const ACTIONS = ["left", "right", "up", "down", "jump", "slash", "dash"];
+  const ACTION_LABEL = {
+    left: "左移", right: "右移", up: "瞄上", down: "下蹲 / 瞄下",
+    jump: "跳", slash: "斩击", dash: "翻滚"
+  };
+  const KEY_STORE = "hnyz-arcade-keys-v1";
+  let keyBinds = {};
+  function resetKeys() {
+    keyBinds = {};
+    for (let i = 0; i < ACTIONS.length; i++) keyBinds[ACTIONS[i]] = DEFAULT_KEYS[ACTIONS[i]].slice();
+  }
+  function loadKeys() {
+    resetKeys();
+    let raw = null;
+    try { raw = window.localStorage.getItem(KEY_STORE); } catch (err) { return; }
+    if (!raw) return;
+    let saved = null;
+    try { saved = JSON.parse(raw); } catch (err) { return; }
+    if (!saved || typeof saved !== "object") return;
+    /* 只认已知动作与字符串键码；被占用的键从别处摘掉，保证一键只干一件事 */
+    const used = {};
+    for (let i = 0; i < ACTIONS.length; i++) {
+      const act = ACTIONS[i];
+      const list = saved[act];
+      if (!Array.isArray(list)) continue;
+      const keep = [];
+      for (let j = 0; j < list.length; j++) {
+        const code = list[j];
+        if (typeof code !== "string" || !code || used[code]) continue;
+        used[code] = true;
+        keep.push(code);
+      }
+      keyBinds[act] = keep;
+    }
+  }
+  function saveKeys() {
+    try { window.localStorage.setItem(KEY_STORE, JSON.stringify(keyBinds)); } catch (err) {}
+  }
+  /* 把 code → action 摊平成查表用的形状 */
+  let KEYMAP = {};
+  function rebuildKeymap() {
+    KEYMAP = {};
+    for (let i = 0; i < ACTIONS.length; i++) {
+      const act = ACTIONS[i];
+      const list = keyBinds[act] || [];
+      for (let j = 0; j < list.length; j++) KEYMAP[list[j]] = act;
+    }
+  }
+  function bindKey(act, code) {
+    if (!(act in keyBinds)) return false;
+    for (let i = 0; i < ACTIONS.length; i++) {
+      const other = ACTIONS[i];
+      if (other === act) continue;
+      const at = keyBinds[other].indexOf(code);
+      if (at >= 0) keyBinds[other].splice(at, 1);
+    }
+    if (keyBinds[act].indexOf(code) < 0) keyBinds[act].push(code);
+    rebuildKeymap();
+    saveKeys();
+    return true;
+  }
+  function keyLabel(code) {
+    const named = { Space: "空格", ShiftLeft: "左 Shift", ShiftRight: "右 Shift", Enter: "回车" };
+    if (named[code]) return named[code];
+    if (/^Key[A-Z]$/.test(code)) return code.slice(3);
+    if (/^Digit[0-9]$/.test(code)) return code.slice(5);
+    if (/^Arrow/.test(code)) return { ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→" }[code] || code;
+    return code;
+  }
+  loadKeys();
+  rebuildKeymap();
+
+  /* 改键界面打开时，下一次按键被吃掉当新键位 */
+  let rebinding = null;
 
   window.addEventListener("keydown", function (event) {
+    if (rebinding) {
+      event.preventDefault();
+      const act = rebinding;
+      rebinding = null;
+      /* Esc 取消；其余键码就绑上去。一个键只干一件事，绑重复了会从别处摘掉。 */
+      if (event.code !== "Escape") bindKey(act, event.code);
+      renderKeysPanel();
+      return;
+    }
     const name = KEYMAP[event.code];
     if (name) {
       event.preventDefault();
@@ -1608,6 +1746,97 @@ const CHAR_FOOT = 3;
   window.addEventListener("keyup", function (event) {
     const name = KEYMAP[event.code];
     if (name) setKey(name, false);
+  });
+
+  /* ---------- 改键面板 ---------- */
+  const keysBtn = document.querySelector("[data-arcade-keys]");
+  const keysPanel = document.querySelector("[data-arcade-keyspanel]");
+  const keysList = document.querySelector("[data-arcade-keylist]");
+  const keysReset = document.querySelector("[data-arcade-keysreset]");
+  const keysClose = document.querySelector("[data-arcade-keysclose]");
+
+  function renderKeysPanel() {
+    if (!keysList) return;
+    keysList.textContent = "";
+    for (let i = 0; i < ACTIONS.length; i++) {
+      const act = ACTIONS[i];
+      const row = document.createElement("div");
+      row.className = "arc__bind";
+      const name = document.createElement("span");
+      name.className = "arc__bind-name";
+      name.textContent = ACTION_LABEL[act];
+      row.appendChild(name);
+      const chips = document.createElement("span");
+      chips.className = "arc__bind-chips";
+      const list = keyBinds[act] || [];
+      for (let j = 0; j < list.length; j++) {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "arc__bind-chip";
+        chip.setAttribute("data-arcade-unbind", act + ":" + list[j]);
+        chip.textContent = keyLabel(list[j]) + " ×";
+        chip.title = "点一下删掉这个键";
+        chips.appendChild(chip);
+      }
+      const add = document.createElement("button");
+      add.type = "button";
+      add.className = "arc__bind-add";
+      add.setAttribute("data-arcade-bind", act);
+      add.textContent = rebinding && rebinding === act ? "按一个键…" : "+ 加键";
+      chips.appendChild(add);
+      row.appendChild(chips);
+      keysList.appendChild(row);
+    }
+  }
+  function openKeysPanel() {
+    if (!keysPanel) return;
+    keysPanel.hidden = false;
+    if (keysBtn) keysBtn.setAttribute("aria-expanded", "true");
+    renderKeysPanel();
+  }
+  function closeKeysPanel() {
+    if (!keysPanel) return;
+    keysPanel.hidden = true;
+    rebinding = null;
+    if (keysBtn) keysBtn.setAttribute("aria-expanded", "false");
+  }
+  if (keysBtn) keysBtn.addEventListener("click", function () {
+    if (keysPanel && !keysPanel.hidden) closeKeysPanel(); else openKeysPanel();
+  });
+  if (keysClose) keysClose.addEventListener("click", closeKeysPanel);
+  if (keysReset) keysReset.addEventListener("click", function () {
+    resetKeys(); rebuildKeymap(); saveKeys(); renderKeysPanel();
+  });
+  if (keysList) keysList.addEventListener("click", function (event) {
+    const t = event.target;
+    if (!t || !t.getAttribute) return;
+    const act = t.getAttribute("data-arcade-bind");
+    if (act) {
+      rebinding = act;
+      renderKeysPanel();
+      return;
+    }
+    const un = t.getAttribute("data-arcade-unbind");
+    if (un) {
+      const cut = un.split(":");
+      const at = keyBinds[cut[0]] ? keyBinds[cut[0]].indexOf(cut[1]) : -1;
+      if (at >= 0) { keyBinds[cut[0]].splice(at, 1); rebuildKeymap(); saveKeys(); renderKeysPanel(); }
+    }
+  });
+
+  /* 掌机中间的两粒小键：开始（死了或通关了就是重开）、选关（先按顺序轮换，
+     等初始房间做好就换成开门进关）。 */
+  const startBtn = document.querySelector("[data-arcade-start]");
+  const selBtn = document.querySelector("[data-arcade-sel]");
+  if (startBtn) startBtn.addEventListener("click", function () {
+    sound.start();
+    if (isOver()) restart();
+  });
+  if (selBtn) selBtn.addEventListener("click", function () {
+    sound.start();
+    const next = (levelIndex + 1) % LEVELS.length;
+    loadLevel(next);
+    say(level.name || "WORLD 1-1");
   });
 
   /* 触屏按下给一点点手感（能震才震，桌面静默） */
@@ -1682,7 +1911,7 @@ const CHAR_FOOT = 3;
        一直按着不会连跳。 */
     const wantUp = stickAxis.y < -STICK_V_TRIGGER;
     const wantDown = stickAxis.y > STICK_V_TRIGGER;
-    if (wantUp !== stickAxis.up) { stickAxis.up = wantUp; setKey("jump", wantUp); }
+    if (wantUp !== stickAxis.up) { stickAxis.up = wantUp; setKey("up", wantUp); }
     if (wantDown !== stickAxis.down) { stickAxis.down = wantDown; setKey("down", wantDown); }
 
     if (nub) {
@@ -1696,7 +1925,7 @@ const CHAR_FOOT = 3;
     stickAxis.x = 0;
     stickAxis.y = 0;
     stickAxis.id = null;
-    if (stickAxis.up) { stickAxis.up = false; setKey("jump", false); }
+    if (stickAxis.up) { stickAxis.up = false; setKey("up", false); }
     if (stickAxis.down) { stickAxis.down = false; setKey("down", false); }
     if (stick) stick.classList.remove("is-live");
     /* 和 stickSet 用同一种写法，别写 translate(0, 0)：
@@ -1765,11 +1994,42 @@ const CHAR_FOOT = 3;
      以前画布左三成往左、右三成往右、中间跳 —— 现在有摇杆和两个大键了，
      再留这个反而会跟摇杆抢方向（手指推着摇杆另只手点画布，人物就乱走）。 */
   if (canvas) {
+    /* 把指针位置换成舞台的逻辑坐标（576x324），人物坐标也在这个坐标系里。 */
+    function pointerToStage(event) {
+      const r = canvas.getBoundingClientRect();
+      if (!r.width || !r.height) return null;
+      return {
+        x: ((event.clientX - r.left) / r.width) * VIEW_W,
+        y: ((event.clientY - r.top) / r.height) * VIEW_H
+      };
+    }
+    canvas.addEventListener("pointermove", function (event) {
+      /* 只有鼠标走瞄准：触屏的手指在摇杆和按键上，不该把刀拽过去 */
+      if (event.pointerType && event.pointerType !== "mouse") return;
+      const pt = pointerToStage(event);
+      if (!pt) return;
+      mouse.on = true;
+      mouse.x = pt.x;
+      mouse.y = pt.y;
+    });
+    canvas.addEventListener("pointerleave", function () { mouse.on = false; });
+    canvas.addEventListener("contextmenu", function (event) { event.preventDefault(); });
     canvas.addEventListener("pointerdown", function (event) {
       event.preventDefault();
       sound.start();
       /* 死局时点画面也重开：手指不一定正好落在「跳」键上 */
-      tryRestart();
+      if (tryRestart()) return;
+      const pt = pointerToStage(event);
+      if (pt && (!event.pointerType || event.pointerType === "mouse")) {
+        mouse.on = true;
+        mouse.x = pt.x;
+        mouse.y = pt.y;
+      }
+      /* 键鼠方案：左键斩击，右键翻滚。 */
+      if (event.button === 2) { setKey("dash", true); setKey("dash", false); }
+      else if (event.button === 0 && (!event.pointerType || event.pointerType === "mouse")) {
+        setKey("slash", true); setKey("slash", false);
+      }
     });
   }
 
@@ -1950,6 +2210,11 @@ const CHAR_FOOT = 3;
     slashT: 0,
     slashCd: 0,
     slashHit: 0,
+    /* 这一刀往哪个方向砍（弧度，0 = 正右，π/2 = 正下）与刀光形状的种子 */
+    slashAng: 0,
+    slashSeed: 0,
+    /* 拔刀起手还剩多少时间 */
+    drawT: 0,
     hitStop: 0,
     kills: 0,
     /* 连斩：手上还连着几刀、还剩多少时间断档 */
@@ -2043,6 +2308,8 @@ const CHAR_FOOT = 3;
     player.slashT = 0;
     player.slashCd = 0;
     player.slashHit = 0;
+    player.slashAng = 0;
+    player.drawT = 0;
     player.chain = 0;
     player.chainT = 0;
     player.plowT = 0;
@@ -2453,6 +2720,7 @@ const CHAR_FOOT = 3;
     const accel = player.onGround ? ACCEL_GROUND : ACCEL_AIR;
     /* 键盘是开关量，摇杆是连续量：先各取各的，再取绝对值大的那个。
        两边同时推不会互相吃掉，松开一边另一边立刻接管。 */
+    syncAim();
     const kb = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
     const axis = Math.abs(stickAxis.x) > Math.abs(kb) ? stickAxis.x : kb;
     const target = axis * SPEED;
@@ -2460,6 +2728,7 @@ const CHAR_FOOT = 3;
     player.rollCd = Math.max(0, player.rollCd - dt);
     player.slashCd = Math.max(0, player.slashCd - dt);
     player.slashT = Math.max(0, player.slashT - dt);
+    player.drawT = Math.max(0, player.drawT - dt);
     /* 下劈：按着 PLOW_SPEED 往下砸，时间到或落地就收 */
     if (player.plowT > 0) {
       player.plowT = Math.max(0, player.plowT - dt);
@@ -2516,7 +2785,8 @@ const CHAR_FOOT = 3;
       /* 翻滚结束那一帧把速度收回到跑速。
          否则 430px/s 的余速要靠地面摩擦慢慢磨掉，人会不受控地多滑出十几 px。 */
       player.vx = player.dir * (player.rollT > 0 ? ROLL_SPEED : SPEED);
-      player.vy = 0;
+      /* 翻滚中照样吃重力（打个折），所以空中滚会往下掉、落地就接着滚。 */
+      player.vy = Math.min(FALL_MAX, player.vy + GRAVITY * dt * 0.55);
     } else {
       if (axis !== 0) {
         player.dir = target > 0 ? 1 : -1;
@@ -2880,8 +3150,12 @@ const CHAR_FOOT = 3;
   function drawPlayer(camX) {
     if (player.dead) return;
     if (player.invuln > 0 && player.rollT <= 0 && Math.floor(player.invuln * 14) % 2 === 0) return;
-    const x = Math.round(player.x - camX) - 5;
-    const y = Math.round(player.y) - 6;
+    /* 原点走 charOrigin，和敌人、和判定盒用同一套换算。
+       以前这里写死 -5 / -6（24px 时代留下的魔法数），
+       换成 28px 的武士素材后脚底悬空 5px，跑步帧还会左右抖。 */
+    const po = charOrigin(Math.round(player.x - camX), Math.round(player.y), player.w, player.h);
+    const x = po.dx;
+    const y = po.dy;
 
     /* 翻滚的拖尾：三条往身后淡出的剪影 + 一道贴地扫过的色带。
        剪影用和本体一样的旋转，不然会变成「三个人在滚」。 */
@@ -2894,7 +3168,8 @@ const CHAR_FOOT = 3;
       gB.addColorStop(1, "rgba(255,46,99,0)");
       ctx.globalAlpha = 1;
       ctx.fillStyle = gB;
-      ctx.fillRect(x + 12 - (trail > 0 ? trail : 0), y + 6, Math.abs(trail), 14);
+      /* 色带画在身体中段：格子顶端留了 3px，所以从脚底往上量 */
+      ctx.fillRect(x + 12 - (trail > 0 ? trail : 0), y + 10, Math.abs(trail), 12);
       for (let i = 1; i <= 3; i++) {
         drawCharX(C.PLAYER, x - player.dir * i * 11, y, player.dir < 0, {
           rot: player.dir * rk * Math.PI * 2,
@@ -2908,7 +3183,8 @@ const CHAR_FOOT = 3;
       const ringA = 0.28 * (1 - Math.abs(rk - 0.5) * 1.2);
       ctx.globalAlpha = Math.max(0, ringA);
       ctx.fillStyle = "#22e3e8";
-      ctx.fillRect(x - 4, y + player.h - 3, player.w + 8, 3);
+      /* 光环必须贴地：y 是格子顶端，脚底在格子底往上 CHAR_FOOT 的地方 */
+      ctx.fillRect(x + 4, Math.round(player.y) + player.h - 3, player.w + 8, 3);
       ctx.globalAlpha = 1;
     }
     /* 姿态：人物那 24×24 的贴图只有一张，动作全靠这一层变形做出来。
@@ -2984,41 +3260,72 @@ const CHAR_FOOT = 3;
       ctx.globalAlpha = 1;
     } else if (player.slashT > 0) {
       const k = 1 - player.slashT / SLASH_TIME;
-      const cx = Math.round(player.x - camX) + player.w / 2 + player.dir * 12;
+      const cx = Math.round(player.x - camX) + player.w / 2;
       const cy = Math.round(player.y) + player.h / 2;
-      const spread = 0.55 + k * 0.75;
+      const ang = player.slashAng;
+      /* 刀光是「划过去」的：扫过的角度随时间张开，不是整条弧一起亮。 */
+      const sweep = 0.55 + k * 0.75;
+      const p = Math.min(1, k * 2.6);
+      const a0 = ang - sweep;
+      const a1 = a0 + sweep * 2 * p;
+      const seed = player.slashSeed;
 
+      /* 拔刀起手：刀从腰间的鞘里抽出来。连斩时不重复。 */
+      if (player.drawT > 0) {
+        const dk = 1 - player.drawT / DRAW_TIME;
+        const hx = cx - player.dir * 5;
+        const hy = cy + 5;
+        const len = 6 + dk * 20;
+        ctx.globalAlpha = 0.95;
+        ctx.strokeStyle = "#ece6dc";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(hx, hy);
+        ctx.lineTo(hx + Math.cos(ang) * len, hy + Math.sin(ang) * len);
+        ctx.stroke();
+        ctx.globalAlpha = 0.6;
+        ctx.fillStyle = "#ffc233";
+        ctx.fillRect(hx - 1, hy - 1, 3, 3);
+      }
+
+      ctx.lineCap = "round";
       ctx.globalAlpha = 0.5 * (1 - k * 0.7);
       ctx.strokeStyle = "#22e3e8";
       ctx.lineWidth = 6 * (1 - k) + 1;
       ctx.beginPath();
-      if (player.dir > 0) ctx.arc(cx - 8, cy, SLASH_REACH - 2, -spread, spread);
-      else ctx.arc(cx + 8, cy, SLASH_REACH - 2, Math.PI - spread, Math.PI + spread);
+      ctx.arc(cx, cy, SLASH_REACH - 2, a0, a1);
       ctx.stroke();
 
       ctx.globalAlpha = 1;
       ctx.strokeStyle = "#ece6dc";
       ctx.lineWidth = 5 - k * 3.4;
       ctx.beginPath();
-      if (player.dir > 0) ctx.arc(cx - 8, cy, SLASH_REACH - 6, -spread * 0.95, spread * 0.95);
-      else ctx.arc(cx + 8, cy, SLASH_REACH - 6, Math.PI - spread * 0.95, Math.PI + spread * 0.95);
+      ctx.arc(cx, cy, SLASH_REACH - 6, a0, a1);
       ctx.stroke();
 
       ctx.strokeStyle = "#ffc233";
       ctx.lineWidth = 2.5 - k;
       ctx.beginPath();
-      if (player.dir > 0) ctx.arc(cx - 6, cy, SLASH_REACH, -spread * 1.1, spread * 1.1);
-      else ctx.arc(cx + 6, cy, SLASH_REACH, Math.PI - spread * 1.1, Math.PI + spread * 1.1);
+      ctx.arc(cx, cy, SLASH_REACH, a0, a1);
       ctx.stroke();
 
+      /* 外圈不是规整的弧：带锯齿，每刀按种子算形状（一刀之内不抖）。 */
       ctx.globalAlpha = 0.75 * (1 - k);
       ctx.strokeStyle = "#ff2e63";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      if (player.dir > 0) ctx.arc(cx - 4, cy, SLASH_REACH + 5, -spread * 1.2, spread * 1.2);
-      else ctx.arc(cx + 4, cy, SLASH_REACH + 5, Math.PI - spread * 1.2, Math.PI + spread * 1.2);
+      for (let i = 0; i <= 7; i++) {
+        const t = i / 7;
+        const a = a0 + (a1 - a0) * t;
+        const j = Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453;
+        const r = SLASH_REACH + 4 + Math.abs(j % 1) * 5;
+        const px = cx + Math.cos(a) * r;
+        const py = cy + Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
       ctx.stroke();
 
+      ctx.lineCap = "butt";
       ctx.globalAlpha = 1;
       ctx.lineWidth = 1;
     }
@@ -3681,6 +3988,8 @@ const CHAR_FOOT = 3;
     player.slashT = 0;
     player.slashCd = 0;
     player.slashHit = 0;
+    player.slashAng = 0;
+    player.drawT = 0;
     player.chain = 0;
     player.chainT = 0;
     player.plowT = 0;
@@ -3807,7 +4116,7 @@ const CHAR_FOOT = 3;
       /* 纵向走和真实摇杆一样的路：过阈才动按键，且只触发一次 */
       const wantUp = clamp(y) < -STICK_V_TRIGGER;
       const wantDown = clamp(y) > STICK_V_TRIGGER;
-      if (wantUp !== stickAxis.up) { stickAxis.up = wantUp; setKey("jump", wantUp); }
+      if (wantUp !== stickAxis.up) { stickAxis.up = wantUp; setKey("up", wantUp); }
       if (wantDown !== stickAxis.down) { stickAxis.down = wantDown; setKey("down", wantDown); }
       stickAxis.y = clamp(y);
     },
@@ -3816,6 +4125,7 @@ const CHAR_FOOT = 3;
     restart: restart,
     rotate: function () { landscape.toggle(); },
     get state() {
+      syncAim();
       return {
         ready: scene.ready,
         failed: scene.failed,
@@ -3844,6 +4154,17 @@ const CHAR_FOOT = 3;
         slamLock: player.slamLock,
         plowing: player.plowT > 0,
         slashing: player.slashT > 0,
+        slashAng: player.slashAng,
+        drawing: player.drawT > 0,
+        aimX: aim.x,
+        aimY: aim.y,
+        hasStart: !!startBtn,
+        hasSel: !!selBtn,
+        keyBinds: JSON.parse(JSON.stringify(keyBinds)),
+        keymap: JSON.parse(JSON.stringify(KEYMAP)),
+        mouseAim: mouse.on,
+        mouseX: mouse.x,
+        mouseY: mouse.y,
         slashCd: player.slashCd,
         kills: player.kills,
         chain: player.chain,

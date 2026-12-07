@@ -145,6 +145,7 @@
 .arc__mute,
 .arc__rotate,
 .arc__crt,
+.arc__keys,
 .arc__exit {
   display: inline-flex;
   align-items: center;
@@ -895,4 +896,461 @@ html[data-lite="2"] .arc__loading-dot {
 @keyframes arc-blink {
   0%, 49% { opacity: 1; }
   50%, 100% { opacity: 0.25; }
+}
+
+/* ============================================================
+   掌机造型：操作台从「一排方键」改成「十字键 + 圆弧三键 + 开始/选关」。
+   写在文件末尾是为了压过前面按屏幕尺寸分档的旧规则；
+   改尺寸只改这里的 --arc-* 变量，布局不用重算。
+
+   圆弧的做法：三个键都以操作台底边中点为圆心，
+   各自转一个角度再往外推 --arc-r，键本身再转回来保持字正。
+   三键因此一样大、间距相等，拇指搭上去自然够得到。 */
+.arc__deck {
+  /* 掌机外壳：下缘更圆，底色比屏幕更亮一档，像一块握在手里的塑料 */
+  border-radius: 0 0 26px 26px;
+  background:
+    linear-gradient(180deg, #1c2634 0, #141c28 62%, #0d131c 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(150, 200, 230, 0.24),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.55);
+  gap: 10px;
+}
+
+/* 十字键落指区 */
+.arc__stickzone {
+  min-width: 96px;
+}
+
+.arc__stick-base {
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 42%, #1b2534 0, #0b111a 72%);
+  border: 2px solid #05080d;
+  box-shadow:
+    inset 0 4px 12px rgba(0, 0, 0, 0.75),
+    inset 0 0 0 5px #131c28,
+    0 1px 0 rgba(160, 200, 225, 0.28);
+}
+
+/* 底盘上的十字：只是告诉人「这块能推方向」，真正动的还是握把 */
+.arc__dpad-h,
+.arc__dpad-v {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  background: rgba(150, 200, 230, 0.16);
+  border-radius: 3px;
+}
+
+.arc__dpad-h {
+  width: 76%;
+  height: 22%;
+  margin: -11% 0 0 -38%;
+}
+
+.arc__dpad-v {
+  width: 22%;
+  height: 76%;
+  margin: -38% 0 0 -11%;
+}
+
+.arc__stick-nub {
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 34%, #4b5d78 0, #2a3648 62%, #1a2230 100%);
+  border: 2px solid #05080d;
+  box-shadow:
+    inset 0 3px 6px rgba(255, 255, 255, 0.28),
+    inset 0 -4px 8px rgba(0, 0, 0, 0.4),
+    0 2px 0 rgba(0, 0, 0, 0.45);
+}
+
+/* 中间两粒小键：开始 / 选关，下面一排喇叭孔 */
+.arc__pad-mid {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  align-self: stretch;
+  padding-bottom: 10px;
+  position: relative;
+}
+
+.arc__pad-mid::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 46px;
+  height: 6px;
+  margin-left: -23px;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.55) 0 3px,
+    transparent 3px 7px
+  );
+  border-radius: 2px;
+}
+
+.arc__pill {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid #05080d;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #33425a 0, #222e40 100%);
+  color: #cfd9e4;
+  font: inherit;
+  font-size: 0.72rem;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  padding: 6px 12px;
+  min-width: 56px;
+  cursor: pointer;
+  box-shadow: 0 2px 0 0 rgba(0, 0, 0, 0.45);
+}
+
+.arc__pill:active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 0 rgba(0, 0, 0, 0.45);
+}
+
+.arc__pill:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* ---------- 圆弧三键 ---------- */
+.arc__pad-side--act {
+  /* 圆心在底边中点；宽高按最大张角算出来，改 --arc-* 时这里要跟着改 */
+  --arc-r: 80px;
+  --arc-size: 60px;
+  --arc-spread: 50deg;
+  position: relative;
+  display: block;
+  flex: 0 0 auto;
+  width: 184px;
+  height: 112px;
+}
+
+.arc__pad-side--act .arc__key {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: var(--arc-size);
+  height: var(--arc-size);
+  min-width: 0;
+  min-height: 0;
+  margin: calc(var(--arc-size) / -2) 0 0 calc(var(--arc-size) / -2);
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid #05080d;
+  background:
+    radial-gradient(circle at 50% 32%, #ffffff 0, #e4ebf3 46%, #c3cfdc 100%);
+  color: #0b111a;
+  font-size: 1.1rem;
+  box-shadow:
+    0 4px 0 0 rgba(0, 0, 0, 0.42),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.12);
+  /* 绕圆心转出去再转回来：键在弧上，字是正的 */
+  transform:
+    rotate(var(--ang, 0deg))
+    translateY(calc(var(--arc-r) * -1))
+    rotate(calc(var(--ang, 0deg) * -1));
+  transition: transform 0.05s ease-out;
+}
+
+/* 三个键各占一个角度，颜色只用在描边上 —— 键帽统一浅色，认起来靠颜色 */
+.arc__pad-side--act .arc__key--jump {
+  --ang: var(--arc-spread);
+  grid-column: auto;
+  border-color: #b8860b;
+  box-shadow:
+    0 4px 0 0 rgba(0, 0, 0, 0.42),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.12),
+    inset 0 0 0 2px rgba(255, 194, 51, 0.55);
+}
+
+.arc__pad-side--act .arc__key--dash {
+  --ang: 0deg;
+  grid-column: auto;
+  border-color: #0a6b78;
+  box-shadow:
+    0 4px 0 0 rgba(0, 0, 0, 0.42),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.12),
+    inset 0 0 0 2px rgba(34, 227, 232, 0.55);
+}
+
+.arc__pad-side--act .arc__key--slash {
+  --ang: calc(var(--arc-spread) * -1);
+  grid-column: auto;
+  border-color: #a0153a;
+  box-shadow:
+    0 4px 0 0 rgba(0, 0, 0, 0.42),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.12),
+    inset 0 0 0 2px rgba(255, 46, 99, 0.55);
+}
+
+.arc__pad-side--act .arc__key em {
+  font-size: 0.68rem;
+  color: #4a5b70;
+}
+
+/* 按下：沿弧的方向再压下去一点，不能用 translateY（会把弧上的位置带偏） */
+.arc__pad-side--act .arc__key.is-down,
+.arc__pad-side--act .arc__key:active {
+  transform:
+    rotate(var(--ang, 0deg))
+    translateY(calc(var(--arc-r) * -1 + 3px))
+    rotate(calc(var(--ang, 0deg) * -1));
+  box-shadow:
+    0 1px 0 0 rgba(0, 0, 0, 0.42),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.12);
+  background:
+    radial-gradient(circle at 50% 32%, #f2f6fa 0, #cfd9e4 60%, #b3c1d1 100%);
+}
+
+/* ---------- 改键面板 ---------- */
+.arc__keyspanel {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 6;
+  width: min(92%, 420px);
+  max-height: 86%;
+  overflow: auto;
+  padding: 14px 16px;
+  border: 2px solid #05080d;
+  border-radius: 10px;
+  background: #0d131c;
+  color: #e6edf4;
+  box-shadow: 0 10px 0 0 rgba(0, 0, 0, 0.4);
+}
+
+.arc__keyspanel[hidden] {
+  display: none;
+}
+
+.arc__keyspanel-title {
+  margin: 0 0 10px;
+  font-size: 0.95rem;
+  letter-spacing: 0.12em;
+  color: #ffc233;
+}
+
+.arc__keylist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.arc__bind {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.arc__bind-name {
+  flex: 0 0 auto;
+  width: 6.5em;
+  font-size: 0.85rem;
+  color: #bfb8c9;
+}
+
+.arc__bind-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.arc__bind-chip,
+.arc__bind-add {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid #33425a;
+  border-radius: 6px;
+  background: #1a2432;
+  color: #e6edf4;
+  font: inherit;
+  font-size: 0.8rem;
+  line-height: 1;
+  padding: 6px 9px;
+  cursor: pointer;
+}
+
+.arc__bind-chip:hover,
+.arc__bind-add:hover {
+  border-color: #22e3e8;
+}
+
+.arc__bind-add {
+  border-style: dashed;
+  color: #9aa7b6;
+}
+
+.arc__keyspanel-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 12px 0 0;
+}
+
+/* 触屏：操作台是掌机，圆弧三键只在触屏出现，桌面仍隐藏整块面板 */
+@media (hover: none), (pointer: coarse) {
+  .arc__deck {
+    padding: 12px 12px 14px;
+  }
+}
+
+/* 竖屏：圆弧收一点，中间两粒小键压扁 */
+@media (hover: none) and (pointer: coarse) and (orientation: portrait) {
+  .arc__pad-side--act {
+    --arc-r: 74px;
+    --arc-size: 58px;
+    --arc-spread: 48deg;
+    width: 168px;
+    height: 104px;
+  }
+
+  .arc__pad-mid {
+    padding-bottom: 6px;
+    gap: 6px;
+  }
+
+  .arc__pill {
+    font-size: 0.66rem;
+    padding: 5px 9px;
+    min-width: 48px;
+  }
+}
+
+/* 横屏矮屏：画面优先，圆弧再收一档，贴着右侧空带放 */
+@media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 560px) {
+  .arc__pad-side--act {
+    --arc-r: 58px;
+    --arc-size: 50px;
+    --arc-spread: 44deg;
+    width: 132px;
+    height: 86px;
+  }
+
+  .arc__pad-side--act .arc__key {
+    font-size: 0.95rem;
+  }
+
+  .arc__pad-mid {
+    position: absolute;
+    left: 50%;
+    bottom: 2px;
+    transform: translateX(-50%);
+    flex-direction: row;
+    align-self: auto;
+    padding-bottom: 0;
+    gap: 6px;
+  }
+
+  .arc__pad-mid::after {
+    display: none;
+  }
+
+  .arc__pill {
+    font-size: 0.62rem;
+    padding: 4px 8px;
+    min-width: 44px;
+  }
+}
+
+/* ============================================================
+   横屏矮屏的圆弧：上一段是按「底边中点为圆心、弧向上凸」写的，
+   那套只在竖屏成立。横屏时操作台浮在画面两侧的空带里，
+   右手边那条空带是竖长的（实测约 123×325），
+   所以圆心改放在空带的左缘中点，弧向右凸 —— 三个键上下错落，
+   拇指从右下角伸上来正好顺着这条弧。
+   这一段必须写在最后：前面按屏幕尺寸分档的旧规则里，
+   .arc__pad-side--act 还带着 position/right/top/transform，
+   不在这里一起覆盖掉，键会被甩到屏幕左下角。 */
+@media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 560px) {
+  .arc__pad-side--act {
+    position: absolute;
+    right: 4px;
+    top: 54%;
+    left: auto;
+    transform: none;
+    /* 盒子本身缩成一个点：圆心就在这个点上，键按角度往外推 */
+    width: 0;
+    height: 0;
+    display: block;
+    grid-template-columns: none;
+    gap: 0;
+    pointer-events: auto;
+    /* 弧半径与键大小：空带 123 宽时，2r·sin(40°)+键宽 ≈ 71，放得下 */
+    --arc-r: 86px;
+    --arc-size: 52px;
+    --arc-spread: 40deg;
+  }
+
+  /* 圆心贴着右侧空带的右缘，弧朝里（左边）凸 —— 写成 translateX(+r) 会把键
+     推到屏幕外面去。rotate(θ) 之后的 x 轴指向 (-cosθ, -sinθ)，
+     所以 θ 为正往上偏、θ 为负往下偏。 */
+  .arc__pad-side--act .arc__key {
+    left: 0;
+    top: 0;
+    margin: calc(var(--arc-size) / -2) 0 0 calc(var(--arc-size) / -2);
+    transform:
+      rotate(var(--ang, 0deg))
+      translateX(calc(var(--arc-r) * -1))
+      rotate(calc(var(--ang, 0deg) * -1));
+  }
+
+  /* 按下：朝圆心收一点 */
+  .arc__pad-side--act .arc__key.is-down,
+  .arc__pad-side--act .arc__key:active {
+    transform:
+      rotate(var(--ang, 0deg))
+      translateX(calc(var(--arc-r) * -1 + 3px))
+      rotate(calc(var(--ang, 0deg) * -1));
+  }
+
+  /* 跳键放最低：拇指自然搭在右下角，其余两键顺着弧往上排 */
+  .arc__pad-side--act .arc__key--jump {
+    --ang: calc(var(--arc-spread) * -1);
+  }
+
+  .arc__pad-side--act .arc__key--dash {
+    --ang: 0deg;
+  }
+
+  .arc__pad-side--act .arc__key--slash {
+    --ang: var(--arc-spread);
+  }
+
+  /* 中间两粒小键：横屏时落在画面下缘那条窄缝里，不占两侧空带 */
+  .arc__pad-mid {
+    position: absolute;
+    left: 50%;
+    right: auto;
+    bottom: 2px;
+    top: auto;
+    transform: translateX(-50%);
+    flex-direction: row;
+    align-self: auto;
+    padding-bottom: 0;
+    gap: 6px;
+  }
+}
+
+/* 三键的图标：内联 SVG，不依赖字体里有没有 ⚔ ✺ 这类字形 */
+.arc__key .arc__ico {
+  width: 1.35em;
+  height: 1.35em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: 0 0 auto;
 }

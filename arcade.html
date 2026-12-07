@@ -49,8 +49,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="application-name" content="HNYZ">
 
-  <link rel="stylesheet" href="css/b-015f4775e3.min.css?v=20261206k">
-  <script src="js/skin-boot.min.js?v=20261206k"></script>
+  <link rel="stylesheet" href="css/b-015f4775e3.min.css?v=20261206l">
+  <script src="js/skin-boot.min.js?v=20261206l"></script>
   <script>
     /* 轻量 / 极致预置：弱设备首帧就走低配，避免先跑一遍动画再关 */
     (function () {
@@ -78,9 +78,9 @@
       location.replace("index.html");
     })();
   </script>
-  <link rel="stylesheet" href="css/b-17ed8d40ac.min.css?v=20261206k">
+  <link rel="stylesheet" href="css/b-65b6a67b4e.min.css?v=20261206l">
 
-  <script src="js/j-e79ad28f04.min.js?v=20261206k" defer></script>
+  <script src="js/j-2f097959cd.min.js?v=20261206l" defer></script>
 </head>
 <body id="top" class="cab-body">
   <div class="bg-orbs" aria-hidden="true">
@@ -100,16 +100,19 @@
           <span class="arc__ver" data-arcade-ver>// WORLD 1-1</span>
         </p>
         <div class="cab__hints">
-          <span class="arc__chip arc__chip--desk">← → 移动</span>
-          <span class="arc__chip arc__chip--desk">↑ 空格 跳</span>
-          <span class="arc__chip arc__chip--desk">↓ 进水管</span>
-          <span class="arc__chip arc__chip--desk">Shift 翻滚·无敌</span>
-          <span class="arc__chip arc__chip--desk">J 斩击 / 空中下劈</span>
-          <span class="arc__chip arc__chip--desk">↓ + 跳 下砸</span>
+          <span class="arc__chip arc__chip--desk">W A S D 移动 / 瞄刀</span>
+          <span class="arc__chip arc__chip--desk">空格 跳</span>
+          <span class="arc__chip arc__chip--desk">S 进水管</span>
+          <span class="arc__chip arc__chip--desk">右键 翻滚·无敌</span>
+          <span class="arc__chip arc__chip--desk">左键 斩击（朝鼠标方向）</span>
+          <span class="arc__chip arc__chip--desk">空中 S + 左键 下劈</span>
+          <span class="arc__chip arc__chip--desk">空中 S + 空格 下砸</span>
           <button class="arc__mute" type="button" data-arcade-mute aria-pressed="false">声音 开</button>
           <button class="arc__rotate" type="button" data-arcade-rotate aria-pressed="false">横屏</button>
           <button class="arc__crt" type="button" data-arcade-crt aria-pressed="true"
                   title="扫描线、色差与故障抖动；觉得晃眼可以关掉">画面 开</button>
+          <button class="arc__keys" type="button" data-arcade-keys aria-expanded="false"
+                  aria-controls="arc-keyspanel" title="自己改键位">按键</button>
           <a class="arc__exit" href="index.html">退出机台 ↗</a>
         </div>
       </div>
@@ -121,7 +124,7 @@
       <div class="arc__stage" data-arcade-stage>
         <canvas class="arc__canvas" data-arcade-canvas width="576" height="324"
                 tabindex="0" role="application"
-                aria-label="横版动作游戏。方向键左右移动，上方向键或空格跳跃，Shift 翻滚（全程无敌），J 斩击，空中按住下再按跳是下砸，站在水管上按下方向键进入下一关。触屏左半是自由摇杆，右半是斩、滚、跳三个键。顶到问号方块会在方块上方浮出一行字，不会打断游戏。"></canvas>
+                aria-label="横版动作游戏。键盘用 W A S D 移动并决定刀的方向，空格跳跃，鼠标左键朝鼠标方向斩击，鼠标右键翻滚（全程无敌）；空中按住 S 再按左键是下劈，按住 S 再按空格是下砸；站在水管上按 S 进入下一关。触屏左半是自由摇杆，右半是斩、滚、跳三个键。顶到问号方块会在方块上方浮出一行字，不会打断游戏。"></canvas>
         <div class="arc__loading" data-arcade-loading aria-hidden="true">
           <span class="arc__loading-dot"></span>
           <span>LOADING…</span>
@@ -134,32 +137,50 @@
         </div>
       </div>
 
-      <!-- 左半是自由摇杆的落指区：底盘不预先摆在那儿，
-           手指按在哪儿底座就在哪儿冒出来，拖出去多远都还认。
-           右半只有三键：斩 / 冲 / 跳。 -->
+      <!-- 操作台做成掌机：左边十字键的落指区（按在哪儿，十字键就在哪儿冒出来），
+           右边三个一样大的圆键排成一道弧，拇指自然搭上去就够得到。
+           中间两粒小键是开始与选关。 -->
       <div class="arc__deck" data-arcade-pad aria-label="触屏操作区">
         <div class="arc__stickzone" data-arcade-stickzone aria-hidden="true">
           <div class="arc__stick" data-arcade-stick>
-            <span class="arc__stick-base"></span>
+            <span class="arc__stick-base">
+              <i class="arc__dpad-h"></i>
+              <i class="arc__dpad-v"></i>
+            </span>
             <span class="arc__stick-nub" data-arcade-nub></span>
           </div>
         </div>
+        <div class="arc__pad-mid">
+          <button class="arc__pill" type="button" data-arcade-start aria-label="开始 / 重新开始">开始</button>
+          <button class="arc__pill" type="button" data-arcade-sel aria-label="选关">选关</button>
+        </div>
         <div class="arc__pad-side arc__pad-side--act">
           <button class="arc__key arc__key--slash" type="button" data-arcade-key="slash" aria-label="斩击，一刀砍掉身前的敌人">
-            <span aria-hidden="true">⚔</span>
+            <svg class="arc__ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 L19 5 M19 5 h-4 M19 5 v4 M4 20 l3 -1 M4 20 l1 -3" /></svg>
             <em>斩</em>
           </button>
           <button class="arc__key arc__key--dash" type="button" data-arcade-key="dash" aria-label="翻滚，全程无敌，空中只能用一次，落地或砍中敌人后恢复">
-            <span aria-hidden="true">✺</span>
+            <svg class="arc__ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15 a7 7 0 1 1 7 6 M12 21 l-3 -3 M12 21 l3 -3 M9 12 a3 3 0 1 1 3 3" /></svg>
             <em>滚</em>
           </button>
           <button class="arc__key arc__key--jump" type="button" data-arcade-key="jump" aria-label="跳跃">
-            <span aria-hidden="true">▲</span>
+            <svg class="arc__ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16 L12 7 L18 16 M12 7 v11" /></svg>
             <em>跳</em>
           </button>
         </div>
       </div>
 
+      </div>
+
+      <!-- 改键面板：点「按键」开关。每一行一个动作，后面跟已绑的键，
+           点一下 × 删掉，点「+ 加键」再按一个键就绑上去。 -->
+      <div class="arc__keyspanel" id="arc-keyspanel" data-arcade-keyspanel hidden>
+        <p class="arc__keyspanel-title">按键设置</p>
+        <div class="arc__keylist" data-arcade-keylist></div>
+        <p class="arc__keyspanel-foot">
+          <button class="arc__pill" type="button" data-arcade-keysreset>恢复默认</button>
+          <button class="arc__pill" type="button" data-arcade-keysclose>完成</button>
+        </p>
       </div>
 
       <p class="arc__status" data-arcade-status role="status" aria-live="polite">

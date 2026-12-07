@@ -14,7 +14,7 @@
 (function () {
   "use strict";
 
-  var V = "?v=20261206k";
+  var V = "?v=20261206l";
 
   var SKINS = {
     term: ["css/skin-term.min.css", "css/term-tui.min.css"],
