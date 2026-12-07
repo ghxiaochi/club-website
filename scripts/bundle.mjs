@@ -56,6 +56,95 @@ const HREF_RE = /\bhref="([^"]+)"/;
 const MEDIA_RE = /\bmedia="([^"]+)"/;
 const BUNDLE_RE = /css\/bundle-[^"?]+\.min\.css/;
 
+/* 上一轮把多条 link 换成了一条 bundle，这一轮如果直接读页面上的 link，
+   读到的就是 bundle 自己 —— 源码改了也传不进页面。所以记一份清单：
+   每页每一组原本是哪几条 href。每次开跑先展开回原始几条再从头打包。 */
+const MANIFEST = path.join(ROOT, "scripts", "bundles.json");
+
+/* 版本号只认 sw.js 里那一处：全站所有 ?v= 都从这里派生。
+   清单里只存路径不存版本，展开时现拼，才不会被旧版本钉死。 */
+const VERSION = (() => {
+  const src = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+  const m = /const VERSION\s*=\s*"([^"]+)"/.exec(src);
+  if (!m) {
+    console.error("sw.js 里找不到 const VERSION，没法给展开出来的链接拼版本号");
+    process.exit(1);
+  }
+  return m[1];
+})();
+
+/* 清单里只留路径，?v= 一律由 VERSION 现拼 */
+function bare(href) {
+  return href.split("?")[0];
+}
+
+function loadManifest() {
+  if (!fs.existsSync(MANIFEST)) return {};
+  try {
+    return JSON.parse(fs.readFileSync(MANIFEST, "utf8"));
+  } catch (err) {
+    console.error(`scripts/bundles.json 读不出来：${err.message}`);
+    process.exit(1);
+  }
+}
+
+/* 把页面上已经是 bundle 的那几条展开回清单记的原始几条。
+   样式 b-*.min.css 与脚本 j-*.min.js 各一套，only 用来只展开其中一侧。 */
+function expandBundles(page, html, record, only) {
+  const entry = record && record[page];
+  if (!entry) return { html, restored: 0 };
+
+  const groups = [
+    {
+      key: "css",
+      re: /<link\b[^>]*href="css\/b-[0-9a-f]+\.min\.css[^"]*"[^>]*>/g,
+      render: (h) => `<link rel="stylesheet" href="${bare(h)}?v=${VERSION}">`
+    },
+    {
+      key: "js",
+      re: /<script\b[^>]*src="js\/j-[0-9a-f]+\.min\.js[^"]*"[^>]*><\/script>/g,
+      render: (h) => `<script src="${bare(h)}?v=${VERSION}" defer></script>`
+    }
+  ];
+
+  let next = html;
+  let restored = 0;
+
+  for (const g of groups) {
+    if (only && only.indexOf(g.key) < 0) continue;
+    const want = entry[g.key] || [];
+    if (!want.length) continue;
+
+    const hits = [];
+    for (const m of next.matchAll(g.re)) hits.push({ start: m.index, end: m.index + m[0].length });
+
+    /* 一条 bundle 都没有 = 这页已经是展开态（上一次跑完就是展开再打包的，
+       中途失败就会停在展开态）。不算错误，照常往下走。 */
+    if (!hits.length) continue;
+
+    if (hits.length !== want.length) {
+      console.error(
+        `${page}: 页面里有 ${hits.length} 条 ${g.key} bundle，清单记的是 ${want.length} 组。\n` +
+        `  页面可能被手工改过，先 git checkout 恢复该页再跑。`
+      );
+      process.exit(1);
+    }
+
+    /* 从后往前替换，前面算好的下标才不会失效 */
+    for (let i = hits.length - 1; i >= 0; i--) {
+      /* 沿用原来那行的缩进，否则展开后整段贴到行首，diff 会全是噪音 */
+      let at = hits[i].start;
+      while (at > 0 && next[at - 1] !== "\n") at -= 1;
+      const indent = (next.slice(at, hits[i].start).match(/^[ \t]*/) || [""])[0];
+      const tag = want[i].map(g.render).join("\n" + indent);
+      next = next.slice(0, hits[i].start) + tag + next.slice(hits[i].end);
+      restored += 1;
+    }
+  }
+
+  return { html: next, restored };
+}
+
 /* 按内容取名字。一开始用的是 bundle-<页名>-<run>.min.css，结果九页里
    六个页面的第一组是同一批基础样式，同样的字节被存成了六个不同文件名：
    浏览器认文件名做缓存键，等于让每个访客为同一份内容重复下载，
@@ -82,13 +171,13 @@ function jsHeader() {
 /* 合并相邻的 defer 脚本。跟样式一样只并**连续相邻**的几条，
    中间隔着注释或别的标签就断开 —— 注释是在解释那一段脚本，
    合并会把注释和它解释的对象分开。 */
-function bundleScripts(page, file, html, masked, stale) {
+function bundleScripts(page, file, html, masked, stale, disk) {
   const re = /<script\b[^>]*\bsrc="(js\/[^"?]+\.min\.js)(?:\?v=([^"&]*)[^"]*)?"[^>]*\bdefer\b[^>]*>\s*<\/script>/g;
   const tags = [];
   for (const m of masked.matchAll(re)) {
     tags.push({ start: m.index, end: m.index + m[0].length, href: m[1], ver: m[2] || "" });
   }
-  if (tags.length < 2) return { html, saved: 0, names: [], removed: [] };
+  if (tags.length < 2) return { html, saved: 0, names: [], removed: [], orig: [] };
 
   const runs = [];
   let cur = [tags[0]];
@@ -102,6 +191,9 @@ function bundleScripts(page, file, html, masked, stale) {
   }
   runs.push(cur);
 
+  /* 只把真正打成 bundle 的组（≥2 条）记进清单：单条的在页面上还是原样，
+     不参与展开，混进来会让组数对不上 */
+  const orig = runs.filter((run) => run.length >= 2).map((run) => run.map((t) => bare(t.href)));
   const edits = [];
   const names = [];
   const removed = [];
@@ -139,16 +231,16 @@ function bundleScripts(page, file, html, masked, stale) {
     saved += run.length - 1;
   }
 
-  if (!edits.length) return { html, saved: 0, names: [], removed: [] };
+  if (!edits.length) return { html, saved: 0, names: [], removed: [], orig };
   let next = html;
   for (const e of edits.sort((a, b) => b.start - a.start)) {
     next = next.slice(0, e.start) + e.merged + next.slice(e.end);
   }
-  if (next !== html) {
+  if (next !== disk) {
     stale.push(`${page}（script 改写）`);
     if (!CHECK) fs.writeFileSync(file, next);
   }
-  return { html: next, saved, names, removed };
+  return { html: next, saved, names, removed, orig };
 }
 
 function main() {
@@ -157,9 +249,19 @@ function main() {
   let savedScripts = 0;
   const bundledScripts = new Set();
 
+  const manifest = loadManifest();
+  const nextManifest = {};
+
   for (const page of PAGES) {
     const file = path.join(ROOT, page);
-    let html = fs.readFileSync(file, "utf8");
+    const disk = fs.readFileSync(file, "utf8");
+    let html = disk;
+
+    /* 先把上一轮的样式 bundle 展开成原始那几条，下面才好按源码重新打包 */
+    const expandCss = expandBundles(page, html, manifest, ["css"]);
+    html = expandCss.html;
+    /* 展开只发生在内存里：把中间态写盘会让下一次跑出来的东西和这次相反，
+       bundle 与展开来回翻烧饼。最终结果统一在下面写一次。 */
 
     /* 先摘掉 noscript / 注释，避免把兜底条目当成正常引用。
        用等长占位替换，保证后面算出的下标仍指向原文位置。 */
@@ -169,6 +271,7 @@ function main() {
 
     /* 收集所有 <link>，标出哪些是阻塞首屏的普通样式表 */
     const links = [];
+    /* links 为空时不能让 links[0] 炸掉，直接跳过这一页 */
     for (const m of masked.matchAll(/<link\b[^>]*>/g)) {
       const tag = m[0];
       const rel = REL_RE.exec(tag);
@@ -179,7 +282,7 @@ function main() {
       if (!href || !href[1].startsWith("css/")) continue;
       links.push({ start: m.index, end: m.index + tag.length, tag, href: href[1] });
     }
-    if (links.length < 2) continue;
+    if (!links.length) continue;
 
     /* 切成连续的 run：两条 link 之间除了空白没有别的东西才算相邻 */
     const runs = [];
@@ -196,6 +299,7 @@ function main() {
 
     /* 只处理长度 ≥2 的 run；单条的保持原样（打 bundle 没有收益） */
     const edits = [];
+    const originalHrefs = [];
     for (let r = 0; r < runs.length; r++) {
       const run = runs[r];
       if (run.length < 2) continue;
@@ -220,12 +324,15 @@ function main() {
         if (!CHECK) fs.writeFileSync(dest, buf);
       }
 
+      originalHrefs.push(run.map((l) => bare(l.href)));
+
       const ver = (run[0].href.match(/\?v=([^&"]*)/) || [])[1] || "";
       const merged = `<link rel="stylesheet" href="${target}${ver ? "?v=" + ver : ""}">`;
       edits.push({ start: run[0].start, end: run[run.length - 1].end, merged, n: run.length });
       savedReq += run.length - 1;
     }
 
+    nextManifest[page] = { css: originalHrefs, js: (nextManifest[page] || {}).js || [] };
     if (!edits.length) continue;
 
     /* 从后往前替换，前面算好的下标才不会失效 */
@@ -233,7 +340,8 @@ function main() {
     for (const e of edits.sort((a, b) => b.start - a.start)) {
       next = next.slice(0, e.start) + e.merged + next.slice(e.end);
     }
-    if (next !== html) {
+    /* 与磁盘原文比较：展开只是内部动作，页面本来就是打包态 */
+    if (next !== disk) {
       stale.push(`${page}（link 改写）`);
       if (!CHECK) fs.writeFileSync(file, next);
       const desc = edits.map((e) => `${e.n}→1`).join(" + ");
@@ -246,11 +354,21 @@ function main() {
      noscript / 注释的掩码要重算，脚本标签的位置才对得上。 */
   for (const page of PAGES) {
     const file = path.join(ROOT, page);
-    const html = fs.readFileSync(file, "utf8");
+    const disk = fs.readFileSync(file, "utf8");
+    let html = disk;
+
+    /* 脚本这边同样要先把上一轮的 j-*.min.js 展开，源码才传得进页面 */
+    const expandJs = expandBundles(page, html, manifest, ["js"]);
+    html = expandJs.html;
+    /* 同样式那边：展开不落盘 */
+
     const masked = html
       .replace(/<noscript\b[\s\S]*?<\/noscript>/gi, (m) => " ".repeat(m.length))
       .replace(/<!--[\s\S]*?-->/g, (m) => " ".repeat(m.length));
-    const r = bundleScripts(page, file, html, masked, stale);
+    const r = bundleScripts(page, file, html, masked, stale, disk);
+    if (r.orig) {
+      nextManifest[page] = { css: (nextManifest[page] || {}).css || [], js: r.orig };
+    }
     if (r.saved) {
       savedScripts += r.saved;
       console.log(`js     ${page}  少 ${r.saved} 个请求 → ${r.names.map((n) => n.replace("js/", "")).join(", ")}`);
@@ -278,6 +396,14 @@ function main() {
   for (const n of strayJs) {
     stale.push("js/" + n + "（已无页面引用）");
     if (!CHECK) fs.unlinkSync(path.join(ROOT, "js", n));
+  }
+
+  /* 清单落盘：下一轮靠它把 bundle 展开回原始的几条 */
+  const manifestText = JSON.stringify(nextManifest, null, 2) + "\n";
+  const oldManifestText = fs.existsSync(MANIFEST) ? fs.readFileSync(MANIFEST, "utf8") : "";
+  if (oldManifestText !== manifestText) {
+    stale.push("scripts/bundles.json（打包清单）");
+    if (!CHECK) fs.writeFileSync(MANIFEST, manifestText);
   }
 
   /* 预缓存列表自动写进 sw.js 的 BUNDLES 区间。

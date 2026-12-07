@@ -49,8 +49,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="application-name" content="HNYZ">
 
-  <link rel="stylesheet" href="css/b-015f4775e3.min.css?v=20261206h">
-  <script src="js/skin-boot.min.js?v=20261206h"></script>
+  <link rel="stylesheet" href="css/b-015f4775e3.min.css?v=20261206i">
+  <script src="js/skin-boot.min.js?v=20261206i"></script>
   <script>
     /* 轻量 / 极致预置：弱设备首帧就走低配，避免先跑一遍动画再关 */
     (function () {
@@ -78,9 +78,9 @@
       location.replace("index.html");
     })();
   </script>
-  <link rel="stylesheet" href="css/b-3ad55d5cab.min.css?v=20261206h">
+  <link rel="stylesheet" href="css/b-17ed8d40ac.min.css?v=20261206i">
 
-  <script src="js/j-bd6ed15fbc.min.js?v=20261206h" defer></script>
+  <script src="js/j-c3c4634388.min.js?v=20261206i" defer></script>
 </head>
 <body id="top" class="cab-body">
   <div class="bg-orbs" aria-hidden="true">
@@ -113,6 +113,10 @@
         </div>
       </div>
 
+      <!-- 屏幕与操作台合成一块 play 区：横屏矮屏时把操作台
+           从「压在画面下面的一条」改成「浮在画面两侧的空白里」，
+           省下的高度全给画面。 -->
+      <div class="arc__play" data-arcade-play>
       <div class="arc__stage" data-arcade-stage>
         <canvas class="arc__canvas" data-arcade-canvas width="576" height="324"
                 tabindex="0" role="application"
@@ -153,6 +157,8 @@
             <em>跳</em>
           </button>
         </div>
+      </div>
+
       </div>
 
       <p class="arc__status" data-arcade-status role="status" aria-live="polite">

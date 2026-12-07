@@ -1,0 +1,332 @@
+{
+  "arcade.html": {
+    "css": [
+      [
+        "css/style.min.css",
+        "css/skins.min.css",
+        "css/lite.min.css"
+      ],
+      [
+        "css/arcade.min.css",
+        "css/type.min.css",
+        "css/motion.min.css",
+        "css/touch.min.css"
+      ]
+    ],
+    "js": [
+      [
+        "js/sfx.min.js",
+        "js/theme.min.js",
+        "js/theme-icon.min.js",
+        "js/arcade.min.js",
+        "js/skins.min.js",
+        "js/lite.min.js",
+        "js/pwa.min.js"
+      ]
+    ]
+  },
+  "arduino.html": {
+    "css": [
+      [
+        "css/style.min.css",
+        "css/ink-slot.min.css",
+        "css/pet.min.css",
+        "css/avatar-pet.min.css",
+        "css/personal.min.css",
+        "css/skins.min.css",
+        "css/lite.min.css"
+      ],
+      [
+        "css/arduino.min.css",
+        "css/type.min.css",
+        "css/motion.min.css"
+      ],
+      [
+        "css/apple.min.css",
+        "css/touch.min.css"
+      ]
+    ],
+    "js": [
+      [
+        "js/sfx.min.js",
+        "js/theme.min.js",
+        "js/theme-icon.min.js",
+        "js/members.min.js",
+        "js/main.min.js",
+        "js/repo-sync.min.js",
+        "js/personal.min.js",
+        "js/sketch-core.min.js",
+        "js/breadboard.min.js",
+        "js/wiring-share.min.js",
+        "js/arduino.min.js",
+        "js/skins.min.js",
+        "js/fullscreen.min.js",
+        "js/lite.min.js",
+        "js/copy.min.js",
+        "js/pwa.min.js"
+      ]
+    ]
+  },
+  "dino.html": {
+    "css": [
+      [
+        "css/style.min.css",
+        "css/dino.min.css",
+        "css/ladder.min.css"
+      ]
+    ],
+    "js": [
+      [
+        "js/dino.min.js",
+        "js/ladder.min.js"
+      ]
+    ]
+  },
+  "drawfunc.html": {
+    "css": [
+      [
+        "css/style.min.css",
+        "css/ink-slot.min.css",
+        "css/pet.min.css",
+        "css/avatar-pet.min.css",
+        "css/personal.min.css",
+        "css/skins.min.css",
+        "css/lite.min.css"
+      ],
+      [
+        "css/drawfunc.min.css",
+        "css/type.min.css",
+        "css/motion.min.css"
+      ],
+      [
+        "css/apple.min.css",
+        "css/touch.min.css"
+      ]
+    ],
+    "js": [
+      [
+        "js/sfx.min.js",
+        "js/theme.min.js",
+        "js/theme-icon.min.js",
+        "js/members.min.js",
+        "js/main.min.js",
+        "js/repo-sync.min.js",
+        "js/personal.min.js",
+        "js/drawfunc.min.js",
+        "js/skins.min.js",
+        "js/fullscreen.min.js",
+        "js/lite.min.js",
+        "js/copy.min.js",
+        "js/pwa.min.js"
+      ]
+    ]
+  },
+  "gallery.html": {
+    "css": [
+      [
+        "css/style.min.css",
+        "css/ink-slot.min.css",
+        "css/pet.min.css",
+        "css/avatar-pet.min.css",
+        "css/personal.min.css",
+        "css/skins.min.css",
+        "css/lite.min.css"
+      ],
+      [
+        "css/type.min.css",
+        "css/motion.min.css"
+      ],
+      [
+        "css/apple.min.css",
+        "css/touch.min.css"
+      ]
+    ],
+    "js": [
+      [
+        "js/sfx.min.js",
+        "js/theme.min.js",
+        "js/theme-icon.min.js",
+        "js/members.min.js",
+        "js/main.min.js",
+        "js/repo-sync.min.js",
+        "js/gallery-data.min.js",
+        "js/gallery.min.js",
+        "js/personal.min.js",
+        "js/term-tui.min.js",
+        "js/skins.min.js",
+        "js/fullscreen.min.js",
+        "js/lite.min.js",
+        "js/copy.min.js",
+        "js/pwa.min.js"
+      ]
+    ]
+  },
+  "index.html": {
+    "css": [
+      [
+        "css/style.min.css",
+        "css/ink-slot.min.css",
+        "css/pet.min.css",
+        "css/personal.min.css",
+        "css/avatar-pet.min.css",
+        "css/skins.min.css",
+        "css/lite.min.css"
+      ],
+      [
+        "css/type.min.css",
+        "css/motion.min.css"
+      ],
+      [
+        "css/apple.min.css",
+        "css/touch.min.css"
+      ]
+    ],
+    "js": [
+      [
+        "js/sfx.min.js",
+        "js/theme.min.js",
+        "js/theme-icon.min.js",
+        "js/members.min.js",
+        "js/main.min.js",
+        "js/repo-sync.min.js",
+        "js/personal.min.js",
+        "js/term-tui.min.js",
+        "js/skins.min.js",
+        "js/fullscreen.min.js",
+        "js/lite.min.js",
+        "js/copy.min.js",
+        "js/pwa.min.js",
+        "js/guestbook.min.js"
+      ]
+    ]
+  },
+  "member.html": {
+    "css": [
+      [
+        "css/style.min.css",
+        "css/ink-slot.min.css",
+        "css/pet.min.css",
+        "css/personal.min.css",
+        "css/member.min.css",
+        "css/avatar-pet.min.css",
+        "css/skins.min.css",
+        "css/lite.min.css"
+      ],
+      [
+        "css/type.min.css",
+        "css/motion.min.css"
+      ],
+      [
+        "css/apple.min.css",
+        "css/touch.min.css"
+      ]
+    ],
+    "js": [
+      [
+        "js/sfx.min.js",
+        "js/theme.min.js",
+        "js/theme-icon.min.js",
+        "js/members.min.js",
+        "js/main.min.js",
+        "js/repo-sync.min.js",
+        "js/member.min.js",
+        "js/personal.min.js",
+        "js/term-tui.min.js",
+        "js/skins.min.js",
+        "js/fullscreen.min.js",
+        "js/lite.min.js",
+        "js/copy.min.js",
+        "js/pwa.min.js"
+      ]
+    ]
+  },
+  "projects.html": {
+    "css": [
+      [
+        "css/style.min.css",
+        "css/ink-slot.min.css",
+        "css/pet.min.css",
+        "css/avatar-pet.min.css",
+        "css/skins.min.css",
+        "css/lite.min.css"
+      ],
+      [
+        "css/type.min.css",
+        "css/motion.min.css"
+      ],
+      [
+        "css/personal.min.css",
+        "css/characters.min.css",
+        "css/apple.min.css",
+        "css/touch.min.css"
+      ]
+    ],
+    "js": [
+      [
+        "js/sfx.min.js",
+        "js/theme.min.js",
+        "js/theme-icon.min.js",
+        "js/members.min.js",
+        "js/main.min.js",
+        "js/repo-sync.min.js",
+        "js/splash-scene.min.js",
+        "js/characters.min.js",
+        "js/personal.min.js",
+        "js/term-tui.min.js",
+        "js/skins.min.js",
+        "js/fullscreen.min.js",
+        "js/lite.min.js",
+        "js/copy.min.js",
+        "js/pwa.min.js"
+      ]
+    ]
+  },
+  "zaco.html": {
+    "css": [
+      [
+        "css/style.min.css",
+        "css/ink-slot.min.css",
+        "css/pet.min.css",
+        "css/avatar-pet.min.css",
+        "css/personal.min.css",
+        "css/skins.min.css",
+        "css/lite.min.css"
+      ],
+      [
+        "css/zaco.min.css",
+        "css/type.min.css",
+        "css/motion.min.css"
+      ],
+      [
+        "css/apple.min.css",
+        "css/touch.min.css"
+      ]
+    ],
+    "js": [
+      [
+        "js/sfx.min.js",
+        "js/theme.min.js",
+        "js/theme-icon.min.js",
+        "js/members.min.js",
+        "js/main.min.js",
+        "js/repo-sync.min.js",
+        "js/personal.min.js",
+        "js/sketch-core.min.js",
+        "js/zaco.min.js",
+        "js/skins.min.js",
+        "js/fullscreen.min.js",
+        "js/lite.min.js",
+        "js/copy.min.js",
+        "js/pwa.min.js"
+      ]
+    ]
+  },
+  "404.html": {
+    "css": [],
+    "js": []
+  },
+  "halo.html": {
+    "css": [],
+    "js": []
+  }
+}

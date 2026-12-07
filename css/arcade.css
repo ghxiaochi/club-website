@@ -186,6 +186,17 @@
   }
 }
 
+/* ---------- 屏幕 + 操作台的合成块 ----------
+   桌面上它就是普通的纵向 flex，占满机台剩下的高度；
+   只有「触屏 + 横屏 + 矮屏」那一档才改成定位容器，
+   让操作台浮到画面两侧的空白里。 */
+.arc__play {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
 /* ---------- 画布：吃掉剩下的一切高度 ---------- */
 .arc__stage {
   position: relative;
@@ -207,11 +218,12 @@
 
 .arc__canvas {
   display: block;
-  /* 高度撑满舞台、宽度按 16:9 反推；舞台比 16:9 更宽时用 max-width 收住，
-     剩下的部分就是机箱两侧的屏幕边框 —— 和真机一样，屏幕本来就不铺满外壳 */
-  height: 100%;
-  width: auto;
+  /* 具体尺寸由 js/arcade.js 的 fit() 按 16:9 在舞台里 contain 算出来，
+     写成内联宽高。这里只留一份没有脚本时的兜底比例，
+     行高和对齐也交给 JS 尺寸决定，别再用 height:100% 反推宽度——
+     舞台比 16:9 高的时候（竖屏）那样会把画面纵向拉长。 */
   max-width: 100%;
+  max-height: 100%;
   aspect-ratio: 16 / 9;
   image-rendering: pixelated;
   /* 手指在画布上左右滑不该带着页面一起滚 */
@@ -594,6 +606,32 @@
 
 /* ---------- 竖屏：摇杆和键都再大一档 ---------- */
 @media (hover: none) and (pointer: coarse) and (orientation: portrait) {
+  /* 竖屏的舞台如果吃掉全部剩余高度，16:9 的画面只能在里面居中，
+     上下会各留一大条黑边（实测 336×509 的框里画 336×189）。
+     让舞台自己按 16:9 定高、把余出来的高度交给控制台——
+     面板变高正好也是拇指更舒服的位置，黑边就没了。 */
+  .arc__stage {
+    flex: 0 0 auto;
+    aspect-ratio: 16 / 9;
+  }
+
+  /* 竖屏宽度只有 390，16:9 的画布锁死在 332×187，
+     剩下 400 多 px 只能给面板 —— 留空反而更难看。
+     面板撑满余高、键贴底（拇指自然落点），
+     左半整块都是落指区，按哪儿都能起手。 */
+  .arc__deck {
+    flex: 1 1 auto;
+    align-items: flex-end;
+    padding-bottom: 12px;
+  }
+
+  /* 竖屏多出来的高度别浪费成面板上的空白：
+     左半屏整块都当落指区，拇指落在哪都能起手；
+     右手三个键留在底部拇指够得着的位置。 */
+  .arc__stickzone {
+    align-self: stretch;
+  }
+
   .arc__stick {
     width: 128px;
     height: 128px;
@@ -617,15 +655,76 @@
   }
 }
 
-/* ---------- 横屏矮屏：操作台压扁，画布优先 ---------- */
+/* ---------- 横屏矮屏：操作台压扁，画布优先 ----------
+   390px 高里，灯箱 56 + 控制台 118 = 174，占掉 45%，画布只剩 318×179。
+   灯箱压成一条、三个键改成一排，省出来的高度全给画布 ——
+   实测 318×179 → 473×266，面积翻一倍还多。 */
 @media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 560px) {
+  /* 灯箱只剩一条：留机台名和关名，其余留白收掉 */
+  .cab__marquee {
+    padding: 3px 12px;
+    gap: 2px 10px;
+  }
+
+  .cab__title {
+    font-size: 13px;
+    letter-spacing: 0.14em;
+    text-shadow: none;
+  }
+
   .arc__deck {
-    padding: 6px 18px;
+    padding: 4px 14px;
   }
 
   /* 矮屏横屏本来就没高度，侧板再占掉 28px 就分不到了 */
   .cab__frame {
     padding: 0 8px;
+  }
+
+  /* 画布 16:9 contain 在 810×257 的框里只有 456×256，
+     左右各空着 177px —— 这块空地正好够放操作台。
+     把操作台从「占掉一条高度」改成「覆盖在画面上、两侧留手」：
+     落指区只占左边 26%、三键竖排贴右边，
+     中间 48% 完全留给画面。省下的高度全归画布（256 → 366）。 */
+  .arc__play {
+    position: relative;
+  }
+
+  .arc__deck {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    padding: 0;
+    gap: 0;
+    background: none;
+    border-top: 0;
+    box-shadow: none;
+    border-radius: 0;
+    pointer-events: none;
+  }
+
+  /* --side 由 fit() 按「画面居中后左右各空多少」实时写入，
+     两侧操作台正好收在这条空带里，不压一丝画面。
+     空带太窄（--side 小于 88）时退回整条空白的最内侧 88px。 */
+  .arc__stickzone {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: max(var(--side, 120px), 88px);
+    pointer-events: auto;
+  }
+
+  .arc__pad-side--act {
+    position: absolute;
+    right: max(calc(var(--side, 120px) - 88px), 2px);
+    top: 50%;
+    transform: translateY(-50%);
+    grid-template-columns: 1fr;
+    gap: 6px;
+    pointer-events: auto;
   }
 
   .arc__stage {
@@ -644,30 +743,26 @@
     margin: -21px 0 0 -21px;
   }
 
+  /* 竖排一列：三键叠在右侧那条空白带里，宽度收到 88 不压画面 */
   .arc__key {
-    min-width: 76px;
-    min-height: 54px;
+    min-width: 0;
+    width: 88px;
+    min-height: 44px;
+    padding: 2px 6px;
   }
 
-  .arc__key--jump {
-    min-width: 180px;
-    min-height: 52px;
-  }
-
-  /* 矮屏里三键仍然两列：斩 / 冲 一排，跳横跨下面 */
-  .arc__pad-side--act {
-    grid-template-columns: auto auto;
-    gap: 6px;
-  }
-
+  .arc__key--jump,
   .arc__key--slash,
   .arc__key--dash {
-    min-width: 84px;
-    min-height: 46px;
+    min-width: 0;
+    min-height: 44px;
+    grid-column: auto;
   }
 
+  /* 状态行收成一条，别抢画布高度 */
   .arc__status {
-    padding: 5px 14px 6px;
+    padding: 2px 12px 3px;
+    font-size: 11px;
   }
 
   .cab__credit {

@@ -3212,10 +3212,35 @@
      14. 尺寸与启动
      --------------------------------------------------------- */
   function fit() {
-    const rect = canvas.getBoundingClientRect();
+    /* 画框（舞台）的内径，抠掉边框和 padding */
+    const play = stage.querySelector("[data-arcade-play]");
+    const box = stage.querySelector("[data-arcade-stage]");
+    const rect = box
+      ? { width: box.clientWidth || 0, height: box.clientHeight || 0 }
+      : canvas.getBoundingClientRect();
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const w = Math.max(320, Math.round(rect.width || VIEW_W));
-    const h = Math.round((w * VIEW_H) / VIEW_W);
+
+    /* 按 16:9 在框里「contain」出最大可用尺寸。
+       以前靠 CSS 的 height:100% + aspect-ratio 反推宽度，框比 16:9 高
+       （竖屏就是这样）时高度吃满、宽度被 max-width 截断，画面就被纵向
+       拉长。改成在这里算，两种朝向都对得上。 */
+    const availW = Math.max(1, Math.floor(rect.width));
+    const availH = Math.max(1, Math.floor(rect.height));
+    let w = availW;
+    let h = Math.round((w * VIEW_H) / VIEW_W);
+    if (h > availH) {
+      h = availH;
+      w = Math.round((h * VIEW_W) / VIEW_H);
+    }
+
+    canvas.style.width = w + "px";
+    canvas.style.height = h + "px";
+
+    /* 16:9 的画面在比它更宽的舞台里居中，左右必然各空一条。
+       把这条空带的宽度写成 CSS 变量，操作台（摇杆落指区与三个键）
+       就正好贴在这条空带里，一点不压画面。 */
+    const sidePad = Math.max(0, Math.floor((availW - w) / 2));
+    if (play) play.style.setProperty("--side", sidePad + "px");
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
     ctx.setTransform(canvas.width / VIEW_W, 0, 0, canvas.width / VIEW_W, 0, 0);
