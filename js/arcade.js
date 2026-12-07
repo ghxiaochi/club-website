@@ -3791,6 +3791,7 @@
         dashReady: player.rollReady,
         dashCd: player.rollCd,
         slamming: player.slamT > 0 || player.slamLock > 0,
+        shockCount: world.shocks ? world.shocks.length : 0,
         slamLock: player.slamLock,
         plowing: player.plowT > 0,
         slashing: player.slashT > 0,

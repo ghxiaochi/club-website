@@ -100,10 +100,10 @@ const CORE = [
   `./js/j-35c4b42519.min.js${V}`,
   `./js/j-384499e44f.min.js${V}`,
   `./js/j-4abb8f4169.min.js${V}`,
-  `./js/j-70216d1062.min.js${V}`,
   `./js/j-759e52904d.min.js${V}`,
   `./js/j-792f7c69a4.min.js${V}`,
   `./js/j-9b3e07a3d4.min.js${V}`,
+  `./js/j-b2a1873036.min.js${V}`,
   `./js/j-ee55341404.min.js${V}`,
   `./js/j-f1aaab7ca7.min.js${V}`,
   /* BUNDLES:END */
