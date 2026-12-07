@@ -73,6 +73,20 @@
   const SLASH_COOLDOWN = 0.22;
   const SLASH_REACH = 30;
   const SLASH_HEIGHT = 30;
+  /* 连斩（chain）：连续砍死不断档，每命中一次刷新计时。
+     连得越久斩击越短，这就是「越打越快」的来源 ——
+     不靠加伤害，靠把出手的间隔压掉，手感才对得上武士零。
+     CHAIN_WINDOW 是两个击杀之间允许的空档，超时归零。 */
+  const CHAIN_WINDOW = 2.2;
+  const CHAIN_LEVELS = [
+    { at: 0, cd: SLASH_COOLDOWN },   /* 0~2 连：原速 */
+    { at: 3, cd: 0.16 },             /* 3 连：快一档 */
+    { at: 6, cd: 0.11 },             /* 6 连：再快 */
+    { at: 10, cd: 0.075 }            /* 10 连：几乎不停 */
+  ];
+  /* 每跨过一个里程碑给一枚币，屏幕中央弹一句。
+     里程碑取 3 / 6 / 10，和上面提速的档位对齐，玩家能猜到「快了」和「有奖励」是同一件事。 */
+  const CHAIN_MILESTONES = { 3: "连斩 ×3", 6: "连斩 ×6", 10: "连斩 ×10" };
 
   /* BOSS：每个动作只有一份数据。
      wind 是预告时长，active 是判定真正生效的时长，recover 是收招窗口。
@@ -1076,10 +1090,47 @@
       player.vx = player.dir * DASH_SPEED;
     }
     player.slashT = SLASH_TIME;
-    player.slashCd = SLASH_COOLDOWN;
+    player.slashCd = chainCooldown();
     player.slashHit = 0;
     sound.play("stomp", { volume: 0.45, rate: 1.8 });
     return true;
+  }
+
+  /* 连斩数对应的斩击冷却。连斩断了就回原速。 */
+  function chainCooldown() {
+    let cd = SLASH_COOLDOWN;
+    for (let i = 0; i < CHAIN_LEVELS.length; i++) {
+      if (player.chain >= CHAIN_LEVELS[i].at) cd = CHAIN_LEVELS[i].cd;
+    }
+    return cd;
+  }
+
+  /* 断连：受伤、掉坑、重开都走这里。
+     返回断掉之前的数字，好让调用方决定要不要提示。 */
+  function breakChain() {
+    const had = player.chain;
+    player.chain = 0;
+    player.chainT = 0;
+    return had;
+  }
+
+  /* 记一刀。只在「斩死」时调用，踩死不记 ——
+     连斩要奖励的是主动进攻，不是站在地上等人撞过来。 */
+  function addChain(n) {
+    const before = player.chain;
+    player.chain += n;
+    player.chainT = CHAIN_WINDOW;
+    const cut = Math.floor(before / 3);
+    const now = Math.floor(player.chain / 3);
+    if (now > cut) {
+      const hit = CHAIN_MILESTONES[player.chain];
+      if (hit) {
+        player.coins += 1;
+        say(hit + "！");
+        camera.shake = Math.max(camera.shake, 0.22);
+        spawn(player.x + player.w / 2, player.y, 8, "#22e3e8", 90, 0.5);
+      }
+    }
   }
 
   /* 斩击判定框：贴着身前，上下比人略高一点 */
@@ -1120,6 +1171,7 @@
         len: 26 + Math.random() * 10
       });
     }
+    if (n > 0) addChain(n);
     if (n > 0 && player.slashHit <= 0) {
       player.slashHit = 1;
       player.dashReady = true;
@@ -1657,7 +1709,10 @@
     slashCd: 0,
     slashHit: 0,
     hitStop: 0,
-    kills: 0
+    kills: 0,
+    /* 连斩：手上还连着几刀、还剩多少时间断档 */
+    chain: 0,
+    chainT: 0
   };
 
   const camera = { x: 0, shake: 0 };
@@ -1737,6 +1792,8 @@
     player.slashT = 0;
     player.slashCd = 0;
     player.slashHit = 0;
+    player.chain = 0;
+    player.chainT = 0;
     camera.x = Math.max(0, Math.min(level.cols * TILE - VIEW_W, player.x - VIEW_W * 0.42));
   }
 
@@ -1748,6 +1805,7 @@
     camera.shake = 0.5;
     sound.play("stomp", { volume: 0.7 });
     spawn(player.x + player.w / 2, player.y + player.h / 2, 16, "#ff2e63", 130, 0.6);
+    breakChain();
     if (player.lives <= 0) {
       player.dead = true;
       say(cause === "pit" ? "掉下去了。" : "没命了。按 R 重来。");
@@ -2121,6 +2179,11 @@
     player.dashCd = Math.max(0, player.dashCd - dt);
     player.slashCd = Math.max(0, player.slashCd - dt);
     player.slashT = Math.max(0, player.slashT - dt);
+    /* 连斩断档：手停下来超过 CHAIN_WINDOW 就归零 */
+    if (player.chainT > 0) {
+      player.chainT = Math.max(0, player.chainT - dt);
+      if (player.chainT === 0) breakChain();
+    }
 
     if (player.dashT > 0) {
       /* 冲刺中：速度恒定、无视重力、不能转向。
@@ -2808,6 +2871,23 @@
     ctx.textBaseline = "top";
     ctx.fillText(String(player.coins).padStart(2, "0"), 62, 11);
 
+    /* 连斩：三连起才显示，数字越大越亮，剩下的窗口时间当底衬。
+       y 放在第三条命那一行下面，不跟金币挤。 */
+    if (player.chain >= 2) {
+      const cc = "#22e3e8";
+      ctx.font = "bold 13px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = player.chain >= 10 ? "#ff2e63" : cc;
+      ctx.textBaseline = "top";
+      ctx.fillText("×" + player.chain, 8, 28);
+      /* 断档倒计时：一条细横条，快断时几乎看不见 */
+      const cw = 34;
+      const cp = Math.max(0, Math.min(1, player.chainT / CHAIN_WINDOW));
+      ctx.fillStyle = "rgba(39,51,69,0.72)";
+      ctx.fillRect(8, 44, cw, 2);
+      ctx.fillStyle = cc;
+      ctx.fillRect(8, 44, Math.round(cw * cp), 2);
+    }
+
     /* 进度条 */
     const total = level.cols * TILE;
     const barW = 150;
@@ -3073,6 +3153,8 @@
     player.slashT = 0;
     player.slashCd = 0;
     player.slashHit = 0;
+    player.chain = 0;
+    player.chainT = 0;
     flags.clear = false;
     if (sound.bgm) sound.bgm.volume = 0.28;
     flags.clearAt = 0;
@@ -3223,6 +3305,9 @@
         slashing: player.slashT > 0,
         slashCd: player.slashCd,
         kills: player.kills,
+        chain: player.chain,
+        chainT: player.chainT,
+        chainCd: chainCooldown(),
         invuln: player.invuln,
         enemiesAlive: world.enemies.filter(function (e) { return e.alive; }).length,
         /* 给测试定位用：每只怪的位置与种类 */
