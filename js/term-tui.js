@@ -54,9 +54,16 @@
      以前这里写死了一串旧版本号，发版时忘了同步，取回来的是旧快照，
      还会被 SW 当成「非版本化资源」按另一套缓存策略处理。 */
   var VER = (function () {
-    var src = document.currentScript && document.currentScript.src;
-    var hit = src && /[?&]v=([^&]+)/.exec(src);
-    return "?v=" + (hit ? hit[1] : "20261206c");
+    /* 打包之后这个脚本被并进 j-xxx.min.js，currentScript 指着 bundle，
+       文件名的 ?v= 还是同一个值。合并脚本时 bundle 开头塞了 HNYZ_V，
+       优先用那个；单独加载时退回读自己的 src。 */
+    var ver = window.HNYZ_V;
+    if (!ver) {
+      var src = document.currentScript && document.currentScript.src;
+      var hit = src && /[?&]v=([^&]+)/.exec(src);
+      ver = hit && hit[1];
+    }
+    return "?v=" + (ver || "20261206e");
   })();
 
   var mq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;

@@ -34,7 +34,7 @@
    发版时改 VERSION，更老的缓存在 activate 里被清掉。
    ========================================================= */
 
-const VERSION = "20261206c";
+const VERSION = "20261206e";
 const CACHE = `hnyz-v${VERSION}`;
 
 /* 站内根路径：用 "./" 就地解析，
@@ -80,10 +80,10 @@ const CORE = [
   "./manifest.webmanifest",
   "./data/repos.json",
   "./data/ladder.json",
-  /* 样式已经按页合并成内容哈希命名的 bundle（见 scripts/bundle.mjs）。
-     名字里带内容指纹，内容一变文件名就变，所以这些条目不用手改，
-     但必须跟着 scripts/bundle.mjs 的产物更新 —— 页面引用了
-     而这里没列，离线时就会少样式。 */
+  /* media="print" 延迟加载的那两个（dino / guestbook）不在 bundle 里 */
+  `./css/dino.min.css${V}`,
+  `./css/guestbook.min.css${V}`,
+  /* BUNDLES:BEGIN —— 这一区间由 scripts/bundle.mjs 自动维护，别手改 */
   `./css/b-015f4775e3.min.css${V}`,
   `./css/b-2f6177e436.min.css${V}`,
   `./css/b-3041df04fb.min.css${V}`,
@@ -97,35 +97,18 @@ const CORE = [
   `./css/b-bd501a6290.min.css${V}`,
   `./css/b-cc27599fec.min.css${V}`,
   `./css/b-fd9d1cd8ab.min.css${V}`,
-  /* media="print" 延迟加载的那两个（dino / guestbook）不在 bundle 里 */
-  `./css/dino.min.css${V}`,
-  `./css/guestbook.min.css${V}`,
-  `./js/main.min.js${V}`,
-  `./js/arduino.min.js${V}`,
-  `./js/wiring-share.min.js${V}`,
-  `./js/sketch-core.min.js${V}`,
-  `./js/breadboard.min.js${V}`,
-  `./js/zaco.min.js${V}`,
-  `./js/drawfunc.min.js${V}`,
-  `./js/repo-sync.min.js${V}`,
-  `./js/members.min.js${V}`,
-  `./js/copy.min.js${V}`,
-  `./js/theme.min.js${V}`,
-  `./js/theme-icon.min.js${V}`,
-  `./js/skins.min.js${V}`,
-  `./js/fullscreen.min.js${V}`,
-  `./js/lite.min.js${V}`,
+  `./js/j-024517a4d6.min.js${V}`,
+  `./js/j-4305143a2e.min.js${V}`,
+  `./js/j-4a65fdaac7.min.js${V}`,
+  `./js/j-759e52904d.min.js${V}`,
+  `./js/j-97d30cc936.min.js${V}`,
+  `./js/j-9a8ddae0f1.min.js${V}`,
+  `./js/j-ab802455c7.min.js${V}`,
+  `./js/j-bd6ed15fbc.min.js${V}`,
+  `./js/j-ebfa739b0d.min.js${V}`,
+  /* BUNDLES:END */
+  /* 这个不能并：它是 <head> 里的同步脚本，必须在渲染前跑 */
   `./js/skin-boot.min.js${V}`,
-  `./js/pwa.min.js${V}`,
-  `./js/sfx.min.js${V}`,
-  `./js/personal.min.js${V}`,
-  `./js/characters.min.js${V}`,
-  `./js/splash-scene.min.js${V}`,
-  `./js/gallery-data.min.js${V}`,
-  `./js/gallery.min.js${V}`,
-  `./js/member.min.js${V}`,
-  `./js/guestbook.min.js${V}`,
-  `./js/ladder.min.js${V}`,
   /* 光场是整页 iframe，地址里带同一个版本号；预缓存要连 ?v= 一起写 */
   `./halo.html${V}`,
   "./fonts/anim-title.woff2",
@@ -152,9 +135,9 @@ const EXTRA = [
   `./js/dino.min.js${V}`,
   /* 装饰性动效：页面要等 load 之后空闲了才去拉，预缓存也不该在装 SW 时
      就先抢一趟带宽。放这一批，激活后补，极致档直接跳过 */
-  `./js/click-fx.min.js${V}`,
   `./js/pet.min.js${V}`,
   `./js/avatar-pet.min.js${V}`,
+  `./js/click-fx.min.js${V}`,
   `./js/ink-slot.min.js${V}`,
   `./js/cursor-trail.min.js${V}`,
   "./images/characters/unit-alpha-hit.webp",
@@ -194,11 +177,11 @@ const EXTRA = [
   "./images/project-website.svg",
   "./images/project-zaco.svg",
   "./assets/moon-sun-sprite.webp",
-  /* 街机：单独一页，只有真进去玩才用得上，不进首屏预缓存 */
+  /* 街机：单独一页，只有真进去玩才用得上，不进首屏预缓存。
+     脚本已经并进 j-c51906adb9，所以这里只留页面本身。 */
   "./arcade.html",
   /* 街机自己的样式已经并进 b-015f4775e3 / b-3ad55d5cab 两个 bundle，
      这里不用再列 arcade.min.css */
-  `./js/arcade.min.js${V}`,
   "./images/arcade/tiles.png",
   "./images/arcade/chars.png",
   "./images/arcade/background_top.png",
@@ -232,7 +215,7 @@ function isCacheName(name) {
   return name.startsWith("hnyz-v");
 }
 
-/* 从缓存名里取版本号：hnyz-v20261206c → 20261206c */
+/* 从缓存名里取版本号：hnyz-v20261206e → 20261206e */
 function versionOf(name) {
   return name.replace(/^hnyz-v/, "");
 }

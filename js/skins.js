@@ -508,9 +508,12 @@
      以前这里写死 20261103f：站点改版、halo.html 换了，iframe 还在
      请求旧地址，浏览器一直喂缓存里那份旧的。 */
   const HALO_VERSION = (() => {
+    /* 打包后页面里已经没有 skins.js 这个标签了，查不到就退回 bundle
+       开头记下的 HNYZ_V（合并时塞的那一行），值本来是同一个。 */
+    if (window.HNYZ_V) return decodeURIComponent(window.HNYZ_V);
     const own = document.querySelector('script[src*="/skins"]');
     const match = own && own.src.match(/[?&]v=([^&]+)/);
-    return match ? decodeURIComponent(match[1]) : "20261206c";
+    return match ? decodeURIComponent(match[1]) : "20261206e";
   })();
   let haloFrame = null;
 
@@ -554,7 +557,9 @@
     if (!on || matrixLoaded) return;
     matrixLoaded = true;
     const own = document.querySelector('script[src*="/skins"]');
-    const query = own && own.src.indexOf("?") > -1 ? own.src.slice(own.src.indexOf("?")) : "";
+    const query = window.HNYZ_V
+      ? "?v=" + window.HNYZ_V
+      : own && own.src.indexOf("?") > -1 ? own.src.slice(own.src.indexOf("?")) : "";
     const script = document.createElement("script");
     script.src = "js/matrix.min.js" + query;
     script.defer = true;

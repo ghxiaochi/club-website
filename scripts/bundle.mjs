@@ -23,6 +23,16 @@
      就不挡首屏、后者只在无 JS 时生效。
    - 不重写 url()。产物仍在 css/ 同层，相对路径含义不变。
 
+   脚本也做同样的事：每页有 2~16 个相邻的 defer <script>，串成一条。
+    defer 本来就按文档顺序执行，合并后顺序不变；所有产物都是 IIFE，
+    "use strict" 在函数作用域里，顶层没有声明，所以串起来不会互相污染。
+
+   有一处必须补：skins.js 靠 querySelector('script[src*="/skins"]') 取
+   版本号来拼 halo iframe 与 matrix.js 的地址，term-tui.js 靠
+   document.currentScript 取。合并后这两个都找不到原来的文件名了，
+   所以在 bundle 开头塞一行 HNYZ_V —— 它在 bundle 自己执行期间读
+   document.currentScript，拿到的就是 bundle 的 ?v=，值完全一样。
+
    用法：
      node scripts/bundle.mjs            生成 bundle 并改写页面里的 link
      node scripts/bundle.mjs --check     只检查是否最新（CI 用）
@@ -56,9 +66,96 @@ function bundleName(buf) {
   return `css/b-${hash}.min.css`;
 }
 
+/* bundle 开头的版本号探针。放在最前面，趁 currentScript 还指着这个
+   文件时把 ?v= 记下来，给后面那些「找自己 src」的脚本用。 */
+function jsHeader() {
+  return (
+    "/* 本文件由 scripts/bundle.mjs 生成，不要直接改。" +
+    "源码在同名的 .js 里（本行之后的每一段）。*/\n" +
+    /* 必须当场求值：后面几个脚本把它当字符串用（"?v=" + HNYZ_V），
+       留成函数对象的话拼出来就是一段源码。 */
+    'var HNYZ_V=(function(){var s=document.currentScript&&document.currentScript.src,' +
+    'm=s&&/[?&]v=([^&]+)/.exec(s);return m?decodeURIComponent(m[1]):"";})();\n'
+  );
+}
+
+/* 合并相邻的 defer 脚本。跟样式一样只并**连续相邻**的几条，
+   中间隔着注释或别的标签就断开 —— 注释是在解释那一段脚本，
+   合并会把注释和它解释的对象分开。 */
+function bundleScripts(page, file, html, masked, stale) {
+  const re = /<script\b[^>]*\bsrc="(js\/[^"?]+\.min\.js)(?:\?v=([^"&]*)[^"]*)?"[^>]*\bdefer\b[^>]*>\s*<\/script>/g;
+  const tags = [];
+  for (const m of masked.matchAll(re)) {
+    tags.push({ start: m.index, end: m.index + m[0].length, href: m[1], ver: m[2] || "" });
+  }
+  if (tags.length < 2) return { html, saved: 0, names: [], removed: [] };
+
+  const runs = [];
+  let cur = [tags[0]];
+  for (let i = 1; i < tags.length; i++) {
+    const gap = masked.slice(cur[cur.length - 1].end, tags[i].start);
+    if (/^\s*$/.test(gap)) cur.push(tags[i]);
+    else {
+      runs.push(cur);
+      cur = [tags[i]];
+    }
+  }
+  runs.push(cur);
+
+  const edits = [];
+  const names = [];
+  const removed = [];
+  let saved = 0;
+  for (const run of runs) {
+    if (run.length < 2) continue;
+    /* 版本号必须一致，否则合并后只有一个 ?v=，另一版的内容会配错版本 */
+    const vers = new Set(run.map((t) => t.ver));
+    if (vers.size > 1) {
+      console.error(`${page}: 相邻脚本的 ?v= 不一致（${[...vers].join(" / ")}）`);
+      process.exit(1);
+    }
+    const parts = run.map((t) => {
+      const abs = path.join(ROOT, t.href);
+      if (!fs.existsSync(abs)) {
+        console.error(`${page}: 引用了不存在的 ${t.href}`);
+        process.exit(1);
+      }
+      return fs.readFileSync(abs, "utf8").trimEnd();
+    });
+    const buf = Buffer.from(jsHeader() + parts.join("\n") + "\n", "utf8");
+    const target = bundleName(buf).replace("css/b-", "js/j-").replace(/\.min\.css$/, ".min.js");
+    const dest = path.join(ROOT, target);
+    const old = fs.existsSync(dest) ? fs.readFileSync(dest) : null;
+    if (!old || !old.equals(buf)) {
+      stale.push(target);
+      if (!CHECK) fs.writeFileSync(dest, buf);
+    }
+    names.push(target);
+    for (const t of run) removed.push(t.href);
+
+    const ver = run[0].ver;
+    const merged = `<script src="${target}${ver ? "?v=" + ver : ""}" defer></script>`;
+    edits.push({ start: run[0].start, end: run[run.length - 1].end, merged, n: run.length });
+    saved += run.length - 1;
+  }
+
+  if (!edits.length) return { html, saved: 0, names: [], removed: [] };
+  let next = html;
+  for (const e of edits.sort((a, b) => b.start - a.start)) {
+    next = next.slice(0, e.start) + e.merged + next.slice(e.end);
+  }
+  if (next !== html) {
+    stale.push(`${page}（script 改写）`);
+    if (!CHECK) fs.writeFileSync(file, next);
+  }
+  return { html: next, saved, names, removed };
+}
+
 function main() {
   const stale = [];
   let savedReq = 0;
+  let savedScripts = 0;
+  const bundledScripts = new Set();
 
   for (const page of PAGES) {
     const file = path.join(ROOT, page);
@@ -142,23 +239,75 @@ function main() {
       const desc = edits.map((e) => `${e.n}→1`).join(" + ");
       console.log(`html   ${page}  ${desc}`);
     }
+    html = next;
+  }
+
+  /* 脚本合并。样式写完再取一次原文，因为上面可能刚改过这个文件；
+     noscript / 注释的掩码要重算，脚本标签的位置才对得上。 */
+  for (const page of PAGES) {
+    const file = path.join(ROOT, page);
+    const html = fs.readFileSync(file, "utf8");
+    const masked = html
+      .replace(/<noscript\b[\s\S]*?<\/noscript>/gi, (m) => " ".repeat(m.length))
+      .replace(/<!--[\s\S]*?-->/g, (m) => " ".repeat(m.length));
+    const r = bundleScripts(page, file, html, masked, stale);
+    if (r.saved) {
+      savedScripts += r.saved;
+      console.log(`js     ${page}  少 ${r.saved} 个请求 → ${r.names.map((n) => n.replace("js/", "")).join(", ")}`);
+      for (const href of r.removed) bundledScripts.add(href);
+    }
   }
 
   /* 清掉不再被任何页面引用的旧 bundle。改名之后旧文件会积在
      css/ 里，它们不进 sw.js 的预缓存，但会被 git 一直带着。 */
-  const used = new Set();
+  const usedCss = new Set();
+  const usedJs = new Set();
   for (const page of PAGES) {
     const html = fs.readFileSync(path.join(ROOT, page), "utf8");
-    for (const m of html.matchAll(/css\/(b-[0-9a-f]+\.min\.css)/g)) used.add(m[1]);
+    for (const m of html.matchAll(/css\/(b-[0-9a-f]+\.min\.css)/g)) usedCss.add(m[1]);
+    for (const m of html.matchAll(/js\/(j-[0-9a-f]+\.min\.js)/g)) usedJs.add(m[1]);
   }
-  const stray = fs.readdirSync(path.join(ROOT, "css"))
-    .filter((n) => /^(b-[0-9a-f]+\.min\.css|bundle-.+\.min\.css)$/.test(n) && !used.has(n));
-  for (const n of stray) {
+  const strayCss = fs.readdirSync(path.join(ROOT, "css"))
+    .filter((n) => /^(b-[0-9a-f]+\.min\.css|bundle-.+\.min\.css)$/.test(n) && !usedCss.has(n));
+  for (const n of strayCss) {
     stale.push("css/" + n + "（已无页面引用）");
     if (!CHECK) fs.unlinkSync(path.join(ROOT, "css", n));
   }
+  const strayJs = fs.readdirSync(path.join(ROOT, "js"))
+    .filter((n) => /^j-[0-9a-f]+\.min\.js$/.test(n) && !usedJs.has(n));
+  for (const n of strayJs) {
+    stale.push("js/" + n + "（已无页面引用）");
+    if (!CHECK) fs.unlinkSync(path.join(ROOT, "js", n));
+  }
 
-  console.log(`\n首屏样式请求合计少 ${savedReq} 次`);
+  /* 预缓存列表自动写进 sw.js 的 BUNDLES 区间。
+     上一版是手动列的，bundle 名一内容变化就滞后，所以改成脚本维护。 */
+  const swPath = path.join(ROOT, "sw.js");
+  const swSrc = fs.readFileSync(swPath, "utf8");
+  const begin = swSrc.indexOf("/* BUNDLES:BEGIN");
+  const end = swSrc.indexOf("/* BUNDLES:END");
+  if (begin < 0 || end < 0) {
+    console.error("sw.js 里找不到 BUNDLES:BEGIN / BUNDLES:END 标记，没法自动维护预缓存列表");
+    process.exit(1);
+  }
+  /* 页面还在等别的文件走 EXTRA（皮肤、按需脚本、图片），这里只管 bundle */
+  const wanted = [...[...usedCss].map((x) => "css/" + x), ...[...usedJs].map((x) => "js/" + x)].sort();
+  const block =
+    "/* BUNDLES:BEGIN —— 这一区间由 scripts/bundle.mjs 自动维护，别手改 */\n" +
+    wanted.map((n) => `  \`./${n}\${V}\`,`).join("\n") +
+    "\n  /* BUNDLES:END */";
+  const next = swSrc.slice(0, begin) + block.replace(/^/, "") + swSrc.slice(end + "/* BUNDLES:END */".length);
+  if (next !== swSrc) {
+    stale.push("sw.js（bundle 预缓存列表）");
+    if (!CHECK) {
+      fs.writeFileSync(swPath, next);
+      console.log(`sw.js  预缓存列表更新 ${wanted.length} 条`);
+    }
+  } else {
+    console.log(`预缓存列表与页面引用一致（${wanted.length} 条 bundle）`);
+  }
+
+  console.log(`\n首屏样式请求合计少 ${savedReq} 次，脚本请求少 ${savedScripts} 次`);
 
   if (CHECK) {
     if (stale.length) {
