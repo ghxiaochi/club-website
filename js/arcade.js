@@ -94,7 +94,7 @@ const CHAR_FOOT = 3;
   const SLASH_LUNGE = 170;
   const SLASH_HOP = 210;
   /* 拔刀起手：刀从鞘里抽出来的那一下。连斩时不重复。 */
-  const DRAW_TIME = 0.07;
+  const DRAW_TIME = 0.09;
   const CHAIN_WINDOW = 2.2;
   const CHAIN_LEVELS = [
     { at: 0, cd: SLASH_COOLDOWN },   /* 0~2 连：原速 */
@@ -937,6 +937,14 @@ const CHAR_FOOT = 3;
   /* 把「碰撞盒」换算成「角色贴图的左上角」。
      以前每个调用点都写死 -5 / -6 这种魔法数，换一次格子尺寸就得全改一遍；
      统一成「脚底中心对齐碰撞盒底边中心」，换素材只改 CHAR_CELL/CHAR_FOOT 两处。 */
+  /* 角度插值走最短的那一侧，刀身才不会绕远路。 */
+  function lerpAng(a, b, t) {
+    let d = b - a;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    return a + d * t;
+  }
+
   function charOrigin(bx, by, bw, bh) {
     return {
       dx: Math.round(bx + bw / 2 - CHAR_CELL / 2),
@@ -1277,14 +1285,16 @@ const CHAR_FOOT = 3;
     const noAim = mag < AIM_DEAD;
     if (noAim) { ax = player.dir; ay = 0; } else { ax /= mag; ay /= mag; }
     if (Math.abs(ax) > 0.3) player.dir = ax > 0 ? 1 : -1;
-    player.slashAng = Math.atan2(ay, ax);
+    /* aim.y 是「上为正」，slashAng 用的是屏幕角度（sin > 0 表示往下），
+       所以这里要把 y 取反 —— 不取反的话往上瞄会往下砍。 */
+    player.slashAng = Math.atan2(-ay, ax);
     player.slashSeed = Math.random() * 100;
     /* 拔刀起手只在「这是一刀新的」时做：连斩到第二刀以后、翻滚接斩，都跳过。 */
     player.drawT = (chaining || player.chain >= 2) ? 0 : DRAW_TIME;
 
     /* 人在空中、而且是往下砍（或根本没推方向）= 下劈（斜着往下劈穿）。
        下砸不在这条路上 —— 那是「按住下 + 跳」，见 trySlam()。 */
-    if (!chaining && !player.onGround && (ay > 0.5 || noAim)) {
+    if (!chaining && !player.onGround && (ay < -0.5 || noAim)) {
       player.plowT = PLOW_TIME;
       player.vy = PLOW_SPEED;
       player.vx *= 0.3;
@@ -1303,7 +1313,7 @@ const CHAR_FOOT = 3;
     /* 出刀带一小段位移：沿着刀的方向往前送。
        翻滚接斩要保住翻滚的速度，不然「滚进去」那一下就变成原地挥刀了。 */
     player.vx = ax * (chaining ? ROLL_SPEED : SLASH_LUNGE);
-    if (ay < -0.35) {
+    if (ay > 0.35) {
       /* 往上砍：在地上就带一点起跳，在空中就把上升速度补上 */
       if (player.onGround) { player.vy = -SLASH_HOP; player.onGround = false; }
       else player.vy = Math.min(player.vy, -SLASH_HOP * 0.6);
@@ -3205,10 +3215,22 @@ const CHAR_FOOT = 3;
       const k = player.slamLock / SLAM_LOCK;
       pose = { sy: 1 - k * 0.34, sx: 1 + k * 0.24 };
     } else if (player.slashT > 0 && player.plowT <= 0) {
-      /* 挥刀：整个人往出刀方向前倾，刀到最远处时倾得最多 */
+      /* 挥刀分两段：起手先反向蓄力，出手才顺着刀的方向压过去。
+         蓄力与发力的方向都跟着刀的方向走 —— 往下砍先踮脚举刀，
+         往上砍先蹲下去，横砍先往后仰。 */
       const k = 1 - player.slashT / SLASH_TIME;
-      const lean = Math.sin(Math.min(1, k * 1.4) * Math.PI) * 0.26;
-      pose = { rot: player.dir * lean, sx: 1.06 };
+      const uy = Math.sin(player.slashAng);
+      if (player.drawT > 0) {
+        const dk = 1 - player.drawT / DRAW_TIME;
+        if (uy > 0.5) pose = { sy: 1 + dk * 0.14, sx: 1 - dk * 0.08, lift: dk * 3 };
+        else if (uy < -0.5) pose = { sy: 1 - dk * 0.14, sx: 1 + dk * 0.1 };
+        else pose = { rot: -player.dir * dk * 0.2, sx: 1 - dk * 0.05 };
+      } else {
+        const swing = Math.sin(Math.min(1, k * 1.4) * Math.PI);
+        if (uy > 0.5) pose = { rot: player.dir * swing * 0.42, sx: 1.06, sy: 1 - swing * 0.06 };
+        else if (uy < -0.5) pose = { rot: -player.dir * swing * 0.14, sx: 1.04, sy: 1 + swing * 0.08 };
+        else pose = { rot: player.dir * swing * 0.26, sx: 1.06 };
+      }
     } else if (!player.onGround) {
       /* 空中：起跳拉长、下落压扁，这是最便宜也最有效的「有重量」提示 */
       const vy = player.vy;
@@ -3263,29 +3285,103 @@ const CHAR_FOOT = 3;
       const cx = Math.round(player.x - camX) + player.w / 2;
       const cy = Math.round(player.y) + player.h / 2;
       const ang = player.slashAng;
-      /* 刀光是「划过去」的：扫过的角度随时间张开，不是整条弧一起亮。 */
-      const sweep = 0.55 + k * 0.75;
-      const p = Math.min(1, k * 2.6);
-      const a0 = ang - sweep;
-      const a1 = a0 + sweep * 2 * p;
+      const ux = Math.cos(ang);
+      const uy = Math.sin(ang);
       const seed = player.slashSeed;
 
-      /* 拔刀起手：刀从腰间的鞘里抽出来。连斩时不重复。 */
+      /* 起手角分三档，刀光因此是「从哪儿来、到哪儿去」的一条划痕，
+         而不是一条原地张开的弧：
+         往下砍 —— 从头顶划下来（从上往下一下子）；
+         往上砍 —— 从腰间的鞘里抽上去；
+         横着砍 —— 从上后方斜着划到身前。 */
+      let aStart, aEnd;
+      if (uy > 0.5) { aStart = ang - Math.PI; aEnd = ang + 0.3; }
+      else if (uy < -0.5) { aStart = ang + Math.PI; aEnd = ang - 0.3; }
+      else { aStart = ang - player.dir * 2.0; aEnd = ang + player.dir * 0.35; }
+      /* 刀光是「划过去」的：扫过的角度随时间张开，不是整条弧一起亮。 */
+      const p = Math.min(1, k * 2.4);
+      const a1 = aStart + (aEnd - aStart) * p;
+      const ccw = aEnd < aStart;
+
+      /* 拔刀起手：往哪个方向砍，起手就不一样。连斩时不重复。 */
       if (player.drawT > 0) {
         const dk = 1 - player.drawT / DRAW_TIME;
-        const hx = cx - player.dir * 5;
-        const hy = cy + 5;
-        const len = 6 + dk * 20;
-        ctx.globalAlpha = 0.95;
-        ctx.strokeStyle = "#ece6dc";
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.moveTo(hx, hy);
-        ctx.lineTo(hx + Math.cos(ang) * len, hy + Math.sin(ang) * len);
-        ctx.stroke();
-        ctx.globalAlpha = 0.6;
-        ctx.fillStyle = "#ffc233";
-        ctx.fillRect(hx - 1, hy - 1, 3, 3);
+        const ease = dk * dk * (3 - 2 * dk);
+        ctx.lineCap = "round";
+        if (uy > 0.5) {
+          /* 往下砍：先把刀举过头顶、手臂伸直，再一刀劈下来 */
+          const sx = cx + player.dir * 3;
+          const sy = cy - 5;
+          const hx = cx + player.dir * (2 + ease * 2);
+          const hy = cy - 12 - ease * 5;
+          ctx.globalAlpha = 0.95;
+          ctx.strokeStyle = "#574c74";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(hx, hy);
+          ctx.stroke();
+          /* 刀身：起手竖直朝上，出手时转到刀的方向 */
+          const ba = lerpAng(-Math.PI / 2, ang, ease);
+          const len = 5 + ease * 20;
+          ctx.strokeStyle = "#ece6dc";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(hx, hy);
+          ctx.lineTo(hx + Math.cos(ba) * len, hy + Math.sin(ba) * len);
+          ctx.stroke();
+          /* 头顶蓄力的一点光 */
+          ctx.globalAlpha = 0.9 * (1 - dk);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(hx - 2, hy - 2, 4, 4);
+        } else if (uy < -0.5) {
+          /* 往上砍：反手握刀，从腰后的鞘里往上抽 */
+          const hx = cx - player.dir * 6;
+          const hy = cy + 7;
+          ctx.globalAlpha = 0.9;
+          ctx.strokeStyle = "#b8143f";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(hx - player.dir * 10, hy + 2);
+          ctx.lineTo(hx, hy);
+          ctx.stroke();
+          /* 刀身：先顺着鞘的斜度，再转到刀的方向 */
+          const sa = Math.atan2(-2, player.dir * 10);
+          const ba = lerpAng(sa, ang, ease);
+          const len = 4 + ease * 22;
+          ctx.strokeStyle = "#ece6dc";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(hx, hy);
+          ctx.lineTo(hx + Math.cos(ba) * len, hy + Math.sin(ba) * len);
+          ctx.stroke();
+          ctx.globalAlpha = 0.9 * (1 - dk);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(hx - 2, hy - 2, 4, 4);
+        } else {
+          /* 横砍：正手拔刀，刀尖先朝后，从头顶上方甩到身前 */
+          const hx = cx - player.dir * 6;
+          const hy = cy + 6;
+          ctx.globalAlpha = 0.9;
+          ctx.strokeStyle = "#b8143f";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(hx - player.dir * 9, hy + 3);
+          ctx.lineTo(hx, hy);
+          ctx.stroke();
+          /* 刀身：绕上半圈甩过来（走上方，不走脚下） */
+          const ba = ang + player.dir * Math.PI * (1 + ease);
+          const len = 6 + ease * 22;
+          ctx.strokeStyle = "#ece6dc";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(hx, hy);
+          ctx.lineTo(hx + Math.cos(ba) * len, hy + Math.sin(ba) * len);
+          ctx.stroke();
+          ctx.globalAlpha = 0.9 * (1 - dk);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(hx - 2, hy - 2, 4, 4);
+        }
       }
 
       ctx.lineCap = "round";
@@ -3293,20 +3389,20 @@ const CHAR_FOOT = 3;
       ctx.strokeStyle = "#22e3e8";
       ctx.lineWidth = 6 * (1 - k) + 1;
       ctx.beginPath();
-      ctx.arc(cx, cy, SLASH_REACH - 2, a0, a1);
+      ctx.arc(cx, cy, SLASH_REACH - 2, aStart, a1, ccw);
       ctx.stroke();
 
       ctx.globalAlpha = 1;
       ctx.strokeStyle = "#ece6dc";
       ctx.lineWidth = 5 - k * 3.4;
       ctx.beginPath();
-      ctx.arc(cx, cy, SLASH_REACH - 6, a0, a1);
+      ctx.arc(cx, cy, SLASH_REACH - 6, aStart, a1, ccw);
       ctx.stroke();
 
       ctx.strokeStyle = "#ffc233";
       ctx.lineWidth = 2.5 - k;
       ctx.beginPath();
-      ctx.arc(cx, cy, SLASH_REACH, a0, a1);
+      ctx.arc(cx, cy, SLASH_REACH, aStart, a1, ccw);
       ctx.stroke();
 
       /* 外圈不是规整的弧：带锯齿，每刀按种子算形状（一刀之内不抖）。 */
@@ -3314,16 +3410,30 @@ const CHAR_FOOT = 3;
       ctx.strokeStyle = "#ff2e63";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      for (let i = 0; i <= 7; i++) {
-        const t = i / 7;
-        const a = a0 + (a1 - a0) * t;
+      for (let i = 0; i <= 9; i++) {
+        const t = i / 9;
+        const a = aStart + (a1 - aStart) * t;
         const j = Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453;
-        const r = SLASH_REACH + 4 + Math.abs(j % 1) * 5;
+        const r = SLASH_REACH + 4 + Math.abs(j % 1) * 6;
         const px = cx + Math.cos(a) * r;
         const py = cy + Math.sin(a) * r;
         if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
       }
       ctx.stroke();
+
+      /* 残心：刀光扫完之后，刀尖前头留一道横着的细白线，像抖掉刀上的血。 */
+      if (k > 0.72) {
+        const zk = (k - 0.72) / 0.28;
+        const tx = cx + ux * (SLASH_REACH + 6);
+        const ty = cy + uy * (SLASH_REACH + 6);
+        ctx.globalAlpha = 0.85 * (1 - zk);
+        ctx.strokeStyle = "#ece6dc";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(tx - uy * 8, ty + ux * 8);
+        ctx.lineTo(tx + uy * 8, ty - ux * 8);
+        ctx.stroke();
+      }
 
       ctx.lineCap = "butt";
       ctx.globalAlpha = 1;
@@ -4154,6 +4264,8 @@ const CHAR_FOOT = 3;
         slamLock: player.slamLock,
         plowing: player.plowT > 0,
         slashing: player.slashT > 0,
+        slashT: player.slashT,
+        drawT: player.drawT,
         slashAng: player.slashAng,
         drawing: player.drawT > 0,
         aimX: aim.x,
