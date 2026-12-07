@@ -74,6 +74,23 @@
   const SLASH_REACH = 30;
   const SLASH_HEIGHT = 30;
 
+  /* BOSS：每个动作只有一份数据。
+     wind 是预告时长，active 是判定真正生效的时长，recover 是收招窗口。
+     预告画的那个矩形（boss.box）就是用这里的数值算出来的，
+     判定也读同一个框 —— 看得到的危险区和真的会打到的区域永远一致。 */
+  const BOSS_CFG = {
+    hp: 6,
+    w: 40,
+    h: 46,
+    walk: 34,
+    think: 1.15,
+    phaseAt: [4, 2],          /* 血降到 4 / 2 时换阶段 */
+    swap: 0.9,                /* 换阶段的停顿，玩家读新规则的时间 */
+    die: 1.9,
+    sweep: { wind: 0.55, active: 0.18, recover: 1.75, reach: 58, tall: 40 },
+    charge: { wind: 0.72, active: 0.5, recover: 1.95, reach: 150, tall: 40, speed: 300 }
+  };
+
   const reduce = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
   const lite2 = document.documentElement.dataset.lite === "2";
 
@@ -180,7 +197,11 @@
       { col: 44, level: 1 },
       { col: 86, level: 2 },
       { col: 116, level: 5 },
-      { col: 150, level: 3 }
+      { col: 150, level: 3 },
+      /* 最后一根：通向 BOSS 竞技场。
+         放 188：避开 183 那个问号块（水管立起来会把人卡在管子里顶不到砖），
+         也避开 186/187 两只怪的出生点。 */
+      { col: 188, level: 6 }
     ],
 
     checkpoint: 100
@@ -300,6 +321,8 @@
       spikers: opts.spikers || [],
       pipes: [],
       checkpoint: opts.checkpoint || Math.floor(opts.cols / 2),
+      /* 竞技场关：没有旗杆判定，打赢 BOSS 才算过 */
+      boss: !!opts.boss,
       name: opts.name,
       exit: opts.exit,
       /* 这一关的问号块说这一关的话；不给就用主页那十二句 */
@@ -523,11 +546,45 @@
     ]
   });
 
-  /* 关卡表。第 0 关是主关（原来的 LEVEL），1~5 是五根水管各通的短关。
+  /* 关 F：BOSS 竞技场
+     ---------------------------------------------------------
+     这一关不长（44 格），也没有旗杆判定：打赢才算过。
+     两边各一段窄台，是给「横冲」留的躲法 —— 冲过来时跳上去就躲开了。
+     台子放在第 11 行（离地 4 格），站在地面起跳刚好够得着。 */
+  const BOSS_ARENA = makeSub({
+    name: "WORLD 1-F",
+    zone: "dusk",
+    cols: 46,
+    flagX: 44,
+    pits: [],
+    bricks: [],
+    floats: [[11, 4, 8], [11, 36, 40]],
+    /* 金币撒在两头窄台上方和场地中间：
+       躲横冲的时候顺手吃，打完 BOSS 再看一眼数字。
+       竞技场不放问号块 —— 打 BOSS 的中途冒出一行介绍会散神。 */
+    coins: [
+      [10, 4], [10, 5], [10, 6], [10, 7], [10, 8],
+      [10, 36], [10, 37], [10, 38], [10, 39], [10, 40],
+      [13, 18], [13, 22], [13, 26]
+    ],
+    springs: [],
+    hazards: [],
+    movers: [],
+    walkers: [],
+    flyers: [],
+    spikers: [],
+    checkpoint: 4,
+    boss: true,
+    exit: { href: "projects.html", label: "去作品墙看看" },
+    lines: []
+  });
+
+  /* 关卡表。第 0 关是主关（原来的 LEVEL），1~5 是五根水管各通的短关，
+     第 6 关是 BOSS 竞技场。
      短关比主关短：cols 60 上下，够放一段路 + 一个关底。 */
   let level = MAIN;
   let levelIndex = 0;
-  const LEVELS = [MAIN, SUB_A, SUB_B, SUB_C, SUB_D, SUB_E];
+  const LEVELS = [MAIN, SUB_A, SUB_B, SUB_C, SUB_D, SUB_E, BOSS_ARENA];
   let solid = new Uint8Array(level.cols * ROWS);
   const world = {
     blocks: [],
@@ -701,6 +758,7 @@
       });
     });
 
+    resetBoss();
     bakeGround();
   }
 
@@ -1074,6 +1132,238 @@
     }
     return n;
   }
+
+  /* ---------------------------------------------------------
+     8b. BOSS
+     ---------------------------------------------------------
+     一条硬规则：**预告画出来的那个框，就是判定用的那个框**。
+     bossBox() 是唯一算危险区的地方，预告和判定都调它，
+     所以不会出现「看着没打到你、实际打到了」。
+
+     另一个硬规则：出手前一定先有 wind（起势）。wind 期间它不动、
+     不造成伤害，只把危险带亮出来。玩家能看着它亮、然后躲。
+
+     收招（recover）是玩家的机会窗：这段时间它不攻击、可以被打。
+     脚下那圈绿环和「能被打」是同一个判断，不是两套代码。
+     --------------------------------------------------------- */
+  const boss = {
+    active: false,
+    max: BOSS_CFG.hp,
+    hp: BOSS_CFG.hp,
+    x: 0,
+    y: 0,
+    w: BOSS_CFG.w,
+    h: BOSS_CFG.h,
+    dir: -1,
+    phase: 1,
+    /* idle / wind / active / recover / swap / dead */
+    state: "idle",
+    t: 0,
+    think: 1.4,
+    act: "sweep",
+    chargeFrom: 0,
+    box: null,
+    hurt: 0,
+    dieT: 0,
+    combo: 0
+  };
+
+  function resetBoss() {
+    boss.active = !!level.boss;
+    boss.max = BOSS_CFG.hp;
+    boss.hp = BOSS_CFG.hp;
+    boss.w = BOSS_CFG.w;
+    boss.h = BOSS_CFG.h;
+    /* 从场地正中出场：两头的窄台在它两侧，哪边都能躲 */
+    boss.x = (level.cols >> 1) * TILE;
+    boss.y = GROUND_ROW * TILE - boss.h;
+    boss.dir = -1;
+    boss.phase = 1;
+    boss.state = "idle";
+    boss.t = 0;
+    boss.think = 1.4;
+    boss.act = "sweep";
+    boss.chargeFrom = boss.x;
+    boss.box = null;
+    boss.hurt = 0;
+    boss.dieT = 0;
+    boss.combo = 0;
+  }
+
+  /* 危险区。横冲用的是「出发点到落脚点」整条走廊（不是它当前那一格），
+     因为预告里画的就是整条走廊 —— 躲法只有跳起来或站到两边窄台上。 */
+  function bossBox() {
+    if (!boss.active) return null;
+    const c = BOSS_CFG[boss.act];
+    const y = boss.y + boss.h - c.tall;
+    if (boss.act === "charge") {
+      const from = boss.chargeFrom;
+      const x = boss.dir > 0 ? from + boss.w - 6 : from + 6 - c.reach;
+      return { x: x, y: y, w: c.reach, h: c.tall };
+    }
+    /* 从身前齐平开始算，不要往身内压 6px ——
+       压进去的话危险带会盖住本体的一小半，看着像「站在自己刀里」。 */
+    const x = boss.dir > 0 ? boss.x + boss.w : boss.x - c.reach;
+    return { x: x, y: y, w: c.reach, h: c.tall };
+  }
+
+  function pickBossAct() {
+    if (boss.phase <= 1) return "sweep";
+    const gap = Math.abs((player.x + player.w / 2) - (boss.x + boss.w / 2));
+    /* 远了才冲：贴着它冲过来，玩家连看预告的时间都不够 */
+    if (boss.phase === 2) return gap > 96 ? "charge" : "sweep";
+    return gap > 70 ? "charge" : "sweep";
+  }
+
+  function bossWindTime(act) {
+    /* 第三阶段不是加伤害，是把起势压短 —— 同一套预告语汇，只改时长 */
+    return BOSS_CFG[act].wind * (boss.phase >= 3 ? 0.78 : 1);
+  }
+
+  function stepBoss(dt) {
+    if (!boss.active) return;
+    if (boss.hurt > 0) boss.hurt = Math.max(0, boss.hurt - dt);
+
+    if (boss.state === "dead") {
+      boss.dieT += dt;
+      if (boss.dieT >= BOSS_CFG.die && !flags.clear) {
+        flags.clear = true;
+        flags.clearAt = 0;
+        spawn(boss.x + boss.w / 2, boss.y + boss.h / 2, 40, "#ffc233", 220, 1.1);
+      }
+      return;
+    }
+
+    /* 换阶段：它无敌、不动，专门腾出时间让玩家把新规则看明白 */
+    if (boss.state === "swap") {
+      boss.t = Math.max(0, boss.t - dt);
+      if (boss.t <= 0) {
+        boss.state = "idle";
+        boss.think = BOSS_CFG.think * 0.6;
+      }
+      return;
+    }
+
+    /* 吃刀：靠 player.slashHit 这个门保证「一次挥刀只掉一格」 */
+    if (player.slashT > 0 && player.slashHit <= 0) {
+      const box = slashBox();
+      scratch.x = boss.x;
+      scratch.y = boss.y;
+      scratch.w = boss.w;
+      scratch.h = boss.h;
+      if (overlap(box, scratch)) {
+        player.slashHit = 1;
+        boss.hp -= 1;
+        boss.hurt = 0.16;
+        player.dashReady = true;
+        player.dashCd = 0;
+        player.hitStop = HIT_STOP;
+        camera.shake = Math.max(camera.shake, 0.36);
+        spawn(boss.x + boss.w / 2, boss.y + boss.h / 3, 20, "#ff2e63", 170, 0.5);
+        spawn(boss.x + boss.w / 2, boss.y + boss.h / 3, 8, "#ece6dc", 70, 0.3);
+        world.bolts.push({
+          x: boss.x + boss.w / 2, y: boss.y + boss.h / 3,
+          dir: player.dir, life: 0, max: 0.22, len: 34
+        });
+        sound.play("stomp", { volume: 0.7 });
+
+        if (boss.hp <= 0) {
+          boss.state = "dead";
+          boss.dieT = 0;
+          camera.shake = 0.7;
+          spawn(boss.x + boss.w / 2, boss.y + boss.h / 2, 60, "#ffc233", 240, 1.2);
+          sound.play("clear");
+          if (sound.bgm) sound.bgm.volume = 0.12;
+          say("打赢了。");
+          return;
+        }
+        /* 掉到阈值就换阶段。阈值判断放在「掉血之后」，
+           所以一次砍到 4 血和两次砍到 4 血走的是同一条路。 */
+        if (boss.phase < 3 && boss.hp <= BOSS_CFG.phaseAt[boss.phase - 1]) {
+          boss.phase += 1;
+          boss.state = "swap";
+          boss.t = BOSS_CFG.swap;
+          boss.box = null;
+          camera.shake = 0.5;
+          spawn(boss.x + boss.w / 2, boss.y + boss.h / 2, 30, "#22e3e8", 200, 0.9);
+          say(boss.phase === 2 ? "它换了架势 —— 还会横冲。" : "最后一段。它起势更快了。");
+        } else {
+          say("砍中了，还剩 " + boss.hp);
+        }
+        return;
+      }
+    }
+
+    if (boss.state === "idle") {
+      const gap = (player.x + player.w / 2) - (boss.x + boss.w / 2);
+      boss.dir = gap < 0 ? -1 : 1;
+      if (Math.abs(gap) > 78) boss.x += boss.dir * BOSS_CFG.walk * dt;
+      boss.x = Math.max(TILE, Math.min(level.cols * TILE - boss.w - TILE, boss.x));
+      boss.think = Math.max(0, boss.think - dt);
+      if (boss.think <= 0) {
+        boss.act = pickBossAct();
+        /* 第三阶段偶尔连两下：收招之后不给喘息，直接起第二势。
+           仍然是「先起势再出手」，只是中间那段空闲被拿掉了。 */
+        boss.combo = boss.phase >= 3 && Math.random() < 0.5 ? 1 : 0;
+        boss.state = "wind";
+        boss.t = bossWindTime(boss.act);
+        boss.chargeFrom = boss.x;
+        /* 进 wind 的这一帧就把危险带算出来。不在这里算的话，
+           起势的第一帧 state 已经是 wind、box 还是 null，
+           屏幕上就出现一帧「它开始蓄力了但没说要打哪」——
+           预告缺一帧，玩家就少一次反应机会。 */
+        boss.box = bossBox();
+      }
+      return;
+    }
+
+    if (boss.state === "wind") {
+      boss.t = Math.max(0, boss.t - dt);
+      boss.box = bossBox();
+      if (boss.t <= 0) {
+        boss.state = "active";
+        boss.t = BOSS_CFG[boss.act].active;
+        boss.box = bossBox();
+      }
+      return;
+    }
+
+    if (boss.state === "active") {
+      boss.t = Math.max(0, boss.t - dt);
+      if (boss.act === "charge") {
+        boss.x += boss.dir * BOSS_CFG.charge.speed * dt;
+        boss.x = Math.max(TILE, Math.min(level.cols * TILE - boss.w - TILE, boss.x));
+      }
+      boss.box = bossBox();
+      /* 冲刺本身就是无敌（dashT 期间不该被撞），所以这里显式跳过 */
+      if (player.dashT <= 0 && !player.dead && overlap(player, boss.box)) {
+        hurtPlayer("boss");
+      }
+      if (boss.t <= 0) {
+        boss.state = "recover";
+        boss.t = BOSS_CFG[boss.act].recover;
+        boss.box = null;
+      }
+      return;
+    }
+
+    if (boss.state === "recover") {
+      boss.t = Math.max(0, boss.t - dt);
+      if (boss.t > 0) return;
+      if (boss.combo > 0) {
+        boss.combo -= 1;
+        boss.act = boss.act === "sweep" ? "charge" : "sweep";
+        boss.state = "wind";
+        boss.t = bossWindTime(boss.act);
+        boss.chargeFrom = boss.x;
+        boss.box = bossBox();
+        return;
+      }
+      boss.state = "idle";
+      boss.think = BOSS_CFG.think;
+    }
+  }
+
 
   const KEYMAP = {
     ArrowLeft: "left", KeyA: "left",
@@ -1880,6 +2170,7 @@
     stepHazards();
     stepSlash();
     stepEnemies(dt);
+    stepBoss(dt);
 
     /* 掉出画面 */
     if (player.y > ROWS * TILE + 40) {
@@ -1906,7 +2197,8 @@
 
     /* 终点 */
     const flagPx = level.flagX * TILE;
-    if (!flags.clear && player.x + player.w > flagPx) {
+    /* 竞技场没有旗杆：通关只认打赢 BOSS，走过去不算 */
+    if (!level.boss && !flags.clear && player.x + player.w > flagPx) {
       flags.clear = true;
       flags.clearAt = 0;
       sound.play("clear");
@@ -2227,6 +2519,8 @@
   }
 
   function drawFlag(camX) {
+    /* 竞技场没有旗杆，画出来会让人以为跑过去就算过 */
+    if (level.boss) return;
     const x = level.flagX * TILE - camX;
     if (x < -40 || x > VIEW_W + 40) return;
     const base = GROUND_ROW * TILE;
@@ -2259,10 +2553,246 @@
     drawMovers(camX);
     drawFlag(camX);
     drawEnemies(camX);
+    drawBoss(camX);
+    drawBossTelegraph(camX);
     drawPlayer(camX);
     drawBolts(camX);
     drawParticles(camX);
   }
+
+
+  /* BOSS 的绘制
+     ---------------------------------------------------------
+     wind 阶段的危险带直接用 boss.box 画 —— 和判定同一个矩形，
+     所以「亮出来哪儿会挨打」是字面意义上的实话。
+
+     姿态也和状态挂钩：wind 时压低后仰（蓄力），active 时前倾（出手），
+     recover 时塌下去（破绽）。姿态和判定都由 boss.state 派生，
+     不会出现「看着还在收招，其实已经能打你」。 */
+  /* 危险带单独一层：本体画完再叠，避免「品红的本体 + 品红的带」糊成一块，
+     也避免带把本体盖住看不见轮廓。 */
+  /* 危险带单独一层：本体画完再叠，避免「品红的本体 + 品红的带」糊成一块，
+     也避免带把本人盖住、看不见轮廓。 */
+  function drawBossTelegraph(camX) {
+    if (!boss.active || !boss.box) return;
+    if (boss.state !== "wind" && boss.state !== "active") return;
+    const bx = Math.round(boss.x - camX);
+    if (bx < -220 || bx > VIEW_W + 220) return;
+
+    const k = boss.state === "active" ? 1 : 1 - boss.t / Math.max(0.01, bossWindTime(boss.act));
+    const bx0 = Math.round(boss.box.x - camX);
+    const by0 = Math.round(boss.box.y);
+    const w = Math.round(boss.box.w);
+    const h = Math.round(boss.box.h);
+
+    /* 底纹。黑底上太淡就等于没画，所以起势期就给到 0.20，
+       出手那一下直接 0.42 —— 用户要第一时间看出「就是这儿」。
+       注意别用 0.52 以上：会和品红的本体糊成一块。 */
+    ctx.fillStyle = boss.state === "active" ? "rgba(255,46,99,0.42)" : "rgba(255,46,99,0.20)";
+    ctx.fillRect(bx0, by0, w, h);
+    /* 上下边线 */
+    ctx.fillStyle = boss.state === "active" ? "#ece6dc" : "#ff2e63";
+    ctx.fillRect(bx0, by0, w, 2);
+    ctx.fillRect(bx0, by0 + h - 2, w, 2);
+    ctx.fillRect(bx0, by0, 2, h);
+    /* 竖条纹表示这段是「危险带」，不是背景装饰 */
+    ctx.fillStyle = boss.state === "active" ? "rgba(236,230,220,0.62)" : "rgba(255,46,99,0.55)";
+    const step = 12;
+    const stripeH = Math.max(4, Math.min(h - 4, Math.round(h * 0.5)));
+    for (let i = 6; i < w - 4; i += step) {
+      ctx.fillRect(bx0 + i, by0 + Math.round((h - stripeH) / 2), 3, stripeH);
+    }
+    /* 起势进度：底下一道从 0 走到满的亮线，走到头就出手 */
+    if (boss.state === "wind") {
+      ctx.fillStyle = "#ffc233";
+      ctx.fillRect(bx0, by0 + h, Math.round(w * Math.min(1, k)), 2);
+    }
+  }
+
+  function drawBoss(camX) {
+    if (!boss.active) return;
+    if (boss.state === "dead" && boss.dieT > BOSS_CFG.die) return;
+    const bx = Math.round(boss.x - camX);
+    const by = Math.round(boss.y);
+    if (bx < -120 || bx > VIEW_W + 120) return;
+
+    /* 收招窗口的绿环：能被打的信号，和「能不能被砍中」是同一个判断 */
+    if (boss.state === "recover") {
+      const cx = bx + boss.w / 2;
+      const cy = by + boss.h / 2;
+      const r = 30 + Math.sin(performance.now() / 120) * 3;
+      ctx.strokeStyle = "#22e3e8";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, 6.2832);
+      ctx.stroke();
+      ctx.globalAlpha = 0.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r - 6, 0, 6.2832);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    /* 换阶段：一圈向外推的青光，表示「这段时间打不动」 */
+    if (boss.state === "swap") {
+      const k = 1 - boss.t / BOSS_CFG.swap;
+      const cx = bx + boss.w / 2;
+      const cy = by + boss.h / 2;
+      ctx.strokeStyle = "#8ff5f7";
+      ctx.globalAlpha = 1 - k;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 26 + k * 90, 0, 6.2832);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    /* 本体。第一版是一整块矩形，缩到 318px 宽的画面里就是一块板，
+       分不出「人」和「墙」。改成用几块拼一个人形：
+       头盔（比躯干宽）+ 躯干 + 两条腿 + 持刀的手臂。
+       所有块都从 dx/dy/w/h 推，所以姿态（lean/squash）一变，整个轮廓跟着变。 */
+    let lean = 0;
+    let squash = 1;
+    if (boss.state === "wind") { lean = -boss.dir * 4; squash = 0.94; }
+    else if (boss.state === "active") { lean = boss.dir * 7; squash = 0.98; }
+    else if (boss.state === "recover") { lean = 0; squash = 0.9; }
+    else if (boss.state === "swap") { lean = 0; squash = 1.04; }
+
+    const w = boss.w;
+    const h = Math.round(boss.h * squash);
+    const dx = bx + lean;
+    const dy = by + (boss.h - h);
+
+    const flash = boss.hurt > 0 && Math.floor(boss.hurt * 40) % 2 === 0;
+    const CORE = flash ? "#ece6dc" : "#3b3355";
+    const PLATE = flash ? "#ece6dc" : "#574c74";
+    const DARK = flash ? "#ece6dc" : "#191423";
+
+    /* 描边光。第一版是整个剪影外刷一层亮色，但人形各块比 w 窄，
+       那层亮色就露出一圈方框 —— 截图里看着像个盒子，不像人。
+       改成逐块描边：每块先画比它大 2px 的亮色，再把本体压上去。 */
+    const rim = boss.state === "wind" ? "rgba(34,227,232,0.85)"
+              : boss.state === "active" ? "rgba(255,46,99,0.95)"
+              : "rgba(34,227,232,0.75)";
+
+    /* 描边分两趟：先把所有块整体外扩 2px 刷一遍亮色，再把各块本体盖回去。
+       逐块描边会在块与块之间画出一圈圈粉线，拼成网格；
+       整体描边只留外轮廓一圈，才像「发光的边」。 */
+    const B = 2;
+    const plates = [];
+    function plate(x, y, pw, ph, fill) {
+      plates.push([x, y, pw, ph, fill]);
+    }
+
+    /* 依次落笔，后画的压住先画的，靠顺序形成「甲片接缝」的层次 */
+    /* 比例是这张图能不能读出来的关键：
+       躯干窄、肩宽、头小 —— 三段宽度依次递减，剪影才有「人」的形状。
+       第一版躯干 0.78w、头盔整宽，两块一样宽，缩到 318px 就是一根柱子。 */
+    const legH = Math.round(h * 0.22);
+    const legW = Math.round(w * 0.2);
+    const legGap = Math.round(w * 0.06);
+    plate(dx + Math.round(w * 0.24), dy + h - legH, legW, legH, DARK);
+    plate(dx + Math.round(w * 0.24) + legW + legGap, dy + h - legH, legW, legH, DARK);
+
+    /* 躯干：最窄的一段，居中 */
+    const tw = Math.round(w * 0.56);
+    const tx = dx + Math.round((w - tw) / 2);
+    const ty = dy + Math.round(h * 0.3);
+    const th = Math.round(h * 0.52);
+    plate(tx, ty, tw, th, CORE);
+
+    /* 胸甲：正中一条竖缝，靠明度差表现甲片，不是挖洞 */
+    plate(tx + Math.round(tw * 0.34), ty + 3, Math.round(tw * 0.32), Math.round(th * 0.62), PLATE);
+
+    /* 肩：最宽的一段，比躯干宽出一截，位置略高于躯干顶端 */
+    const shW = Math.round(w * 0.34);
+    const shY = dy + Math.round(h * 0.26);
+    const shH = Math.round(h * 0.2);
+    plate(dx, shY, shW, shH, PLATE);
+    plate(dx + w - shW, shY, shW, shH, PLATE);
+
+    /* 头：最小的一段，坐在肩线之上的中间，和躯干之间留一道暗缝当脖子 */
+    const hw = Math.round(w * 0.52);
+    const hh = Math.round(h * 0.26);
+    const hx = dx + Math.round((w - hw) / 2);
+    const hy = dy + Math.round(h * 0.06);
+    ctx.fillStyle = DARK;
+    ctx.fillRect(hx - 1, hy + hh - 1, hw + 2, Math.max(2, Math.round(h * 0.05)));
+    plate(hx, hy, hw, hh, PLATE);
+    /* 头顶的角：从头的两个上角往上挑，一眼看出「守关的」 */
+    plate(hx + 2, hy - 5, 3, 6, PLATE);
+    plate(hx + hw - 5, hy - 5, 3, 6, PLATE);
+
+    /* 手臂：从肩下沿往外伸，出手时甩到身前 */
+    const armY = dy + Math.round(h * 0.46);
+    const armW = Math.round(w * 0.4);
+    const armX = boss.dir > 0
+      ? (boss.state === "wind" ? dx - armW + 14 : dx + w - 14)
+      : (boss.state === "wind" ? dx + w - 14 - armW : dx - armW + 14);
+    plate(armX, boss.state === "wind" ? armY - 8 : armY + (boss.state === "active" ? 0 : 7), armW, 5, CORE);
+
+    /* 刀：细长一条冷青，比刀刃本身长，像「光」 */
+    ctx.fillStyle = "#8ff5f7";
+    if (boss.state === "active") {
+      const bx2 = boss.dir > 0 ? dx + w + armW - 10 : dx - armW + 10;
+      ctx.fillRect(bx2, armY - 2, boss.dir > 0 ? 26 : -26, 3);
+    } else if (boss.state === "wind") {
+      /* 起势：刀举在头顶斜后方，和危险带方向一致 */
+      const bx2 = boss.dir > 0 ? dx + w + 4 : dx - 30;
+      ctx.fillRect(bx2, dy - 10, 26, 3);
+    } else {
+      const bx2 = boss.dir > 0 ? dx + w + 2 : dx - 6;
+      ctx.fillRect(bx2, armY + 16, 3, 20);
+    }
+
+    /* 两趟落笔：外扩刷亮色 → 各块盖本体 */
+    ctx.fillStyle = rim;
+    for (let i = 0; i < plates.length; i++) {
+      const p = plates[i];
+      ctx.fillRect(p[0] - B, p[1] - B, p[2] + B * 2, p[3] + B * 2);
+    }
+    for (let i = 0; i < plates.length; i++) {
+      const p = plates[i];
+      ctx.fillStyle = p[4];
+      ctx.fillRect(p[0], p[1], p[2], p[3]);
+    }
+    /* 面罩与眼描在最后，避免被胸甲之类的块盖回去 */
+    const visH = Math.max(3, Math.round(hh * 0.34));
+    ctx.fillStyle = DARK;
+    ctx.fillRect(hx + 2, hy + hh - visH, hw - 4, visH);
+    ctx.fillStyle = boss.phase >= 3 ? "#ff2e63" : "#ffc233";
+    const eyeW = Math.round(hw * 0.36);
+    const eyeH = Math.max(2, Math.round(hh * 0.18));
+    ctx.fillRect(boss.dir > 0 ? hx + hw - 2 - eyeW : hx + 2,
+                 hy + hh - visH + Math.round((visH - eyeH) / 2), eyeW, eyeH);
+
+    /* 血条：贴在头顶，阶段刻度也在上面 */
+    if (boss.state !== "dead") {
+      const barW = 96;
+      const barX = bx + Math.round((boss.w - barW) / 2);
+      const barY = by - 16;
+      ctx.fillStyle = "rgba(4,6,10,0.92)";
+      ctx.fillRect(barX - 2, barY - 2, barW + 4, 11);
+      ctx.fillStyle = "#080c14";
+      ctx.font = "9px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      ctx.fillStyle = "#ff2e63";
+      ctx.fillText("守关的 " + (boss.phase === 1 ? "♠" : boss.phase === 2 ? "♠♠" : "♠♠♠"), barX + barW / 2, barY - 13);
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#2a243c";
+      ctx.fillRect(barX, barY, barW, 6);
+      const fill = Math.max(0, boss.hp) / boss.max;
+      ctx.fillStyle = boss.phase >= 3 ? "#ff2e63" : "#ffc233";
+      ctx.fillRect(barX, barY, Math.round(barW * fill), 6);
+      /* 阶段刻度 */
+      ctx.fillStyle = "#080c14";
+      for (let i = 0; i < BOSS_CFG.phaseAt.length; i++) {
+        ctx.fillRect(barX + Math.round(barW * (BOSS_CFG.phaseAt[i] / boss.max)) - 1, barY, 2, 6);
+      }
+    }
+  }
+
 
   function drawHud() {
     /* 命：三颗心，掉了的画空壳 */
@@ -2557,6 +3087,7 @@
       e.dying = 0;
       if (e.col !== undefined) e.x = e.col * TILE + 2;
     });
+    resetBoss();
     resetPlayer(false);
     syncExitBar();
     say("重新开始");
@@ -2724,6 +3255,25 @@
         levelCount: LEVELS.length,
         checkpoint: flags.checkpoint,
         clear: flags.clear,
+        /* BOSS：测试与排错要能读到它现在在干什么、还剩多少血 */
+        boss: boss.active ? {
+          hp: boss.hp,
+          max: boss.max,
+          phase: boss.phase,
+          state: boss.state,
+          x: boss.x,
+          y: boss.y,
+          w: boss.w,
+          h: boss.h,
+          dir: boss.dir,
+          t: boss.t,
+          act: boss.act,
+          /* 危险区：和画出来、判定用的都是同一个框 */
+          box: boss.box,
+          /* 「现在能不能砍到它」—— 和绿环同一个判断 */
+          hittable: boss.state !== "dead" && boss.state !== "swap"
+        } : null,
+        isBossLevel: !!level.boss,
         exit: level.exit ? { href: level.exit.href, label: level.exit.label } : null,
         exitBarShown: !!(exitBar && !exitBar.hidden)
       };
