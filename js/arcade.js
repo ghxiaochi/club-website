@@ -2141,6 +2141,32 @@
         sound.play("stomp", { volume: 0.6 });
         spawn(e.x + e.w / 2, e.y + e.h / 2, 10, "#221b30", 100, 0.45);
       } else {
+        /* 挥刀格挡：刀还在挥，而且是正面撞上来的，就把这只拨掉。
+           这就是「刀既是攻也是守」—— 站在怪堆里按准时机，不用跑，
+           一刀能把贴上来的那只当盾使。背面撞上来不挡：得转身。 */
+        const facing = (e.x + e.w / 2 - (player.x + player.w / 2)) * player.dir > 0;
+        if (player.slashT > 0 && player.slashHit <= 0 && facing) {
+          e.alive = false;
+          e.dying = 0;
+          player.kills += 1;
+          player.coins += 1;
+          addChain(1);
+          player.slashHit = 1;
+          player.dashReady = true;
+          player.dashCd = 0;
+          player.hitStop = HIT_STOP;
+          camera.shake = Math.max(camera.shake, 0.3);
+          sound.play("stomp", { volume: 0.75, rate: 1.2 });
+          spawn(e.x + e.w / 2, e.y + e.h / 2, 18, "#22e3e8", 170, 0.45);
+          spawn(e.x + e.w / 2, e.y + e.h / 2, 8, "#ece6dc", 90, 0.3);
+          world.bolts.push({
+            x: e.x + e.w / 2, y: e.y + e.h / 2,
+            dir: player.dir, life: 0, max: 0.22,
+            len: 30 + Math.random() * 8
+          });
+          say("挡下一刀");
+          continue;
+        }
         /* 冲刺中撞到怪不算受伤 —— 冲刺本来就该是「穿过去」 */
         if (player.dashT <= 0) hurtPlayer("enemy");
       }
