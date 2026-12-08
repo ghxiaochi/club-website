@@ -136,8 +136,25 @@ const CHAR_FOOT = 3;
     swap: 0.9,                /* 换阶段的停顿，玩家读新规则的时间 */
     die: 1.9,
     sweep: { wind: 0.55, active: 0.18, recover: 1.75, reach: 58, tall: 40 },
-    charge: { wind: 0.72, active: 0.5, recover: 1.95, reach: 150, tall: 40, speed: 300 }
+    charge: { wind: 0.72, active: 0.5, recover: 1.95, reach: 150, tall: 40, speed: 300 },
+    /* 第三招：举刀砸地，在身前立起一根通到头顶的柱子。
+       sweep 是低扫（跳过去）、charge 是走廊（上窄台）、slam 是立柱（只能滚过去）。
+       三招各封一条解法，躲法才不是「一直跳」这一招通吃。
+       tall 96 是量出来的：玩家跳最高约 78px（JUMP 392² / 2G），
+       立柱必须高过它，否则这招又变成一次跳跃就能过。 */
+    slam: { wind: 0.68, active: 0.26, recover: 1.55, reach: 74, tall: 96 }
   };
+
+  /* 阶段越靠后，收招窗口越短 —— 不改伤害、不改预告，只把「白给的惩罚时间」收走。
+     第一阶段给满（让人学会看预告），第二阶段收 15%，第三阶段收 30%：
+     0.7 是下限，再短下去玩家砍完一刀还没退出硬直就又挨打，等于不给机会。 */
+  function bossRecoverScale() {
+    return boss.phase >= 3 ? 0.7 : boss.phase === 2 ? 0.85 : 1;
+  }
+  /* 出招的犹豫时间也按阶段压：第三阶段几乎没有站着不动的时候 */
+  function bossThinkScale() {
+    return boss.phase >= 3 ? 0.62 : boss.phase === 2 ? 0.82 : 1;
+  }
 
   const reduce = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
   const lite2 = document.documentElement.dataset.lite === "2";
@@ -1261,6 +1278,18 @@ const CHAR_FOOT = 3;
     return true;
   }
 
+  /* 当前的水平输入：键盘是开关量，摇杆是连续量。
+     先各取各的，再取绝对值大的那个 —— 两边同时推不会互相吃掉，
+     松开一边另一边立刻接管。
+     抽成函数是因为 tryRoll 也要用：翻滚方向必须取「此刻的输入」，
+     不能取 player.dir —— 那个值要等下一帧 step() 才更新，
+     按下方向键和按下翻滚在同一帧时，翻滚会拿着上一帧的旧朝向往反方向滚。 */
+  function inputAxis() {
+    syncAim();
+    const kb = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    return Math.abs(stickAxis.x) > Math.abs(kb) ? stickAxis.x : kb;
+  }
+
   function setKey(name, on) {
     if (!(name in keys)) return;
     const was = keys[name];
@@ -1359,6 +1388,13 @@ const CHAR_FOOT = 3;
     if (!chaining && (player.rollCd > 0 || player.rollT > 0)) return false;
     if (!player.rollReady) return false;
     if (chaining) player.slashT = 0;
+    /* 翻滚朝「此刻按的方向」走，不是朝 player.dir 走。
+       player.dir 要等这一帧末尾的 step() 才根据 axis 更新，
+       而 setKey 里的 tryRoll() 是立刻执行的 —— 同一帧「按左 + 按滚」，
+       拿着上一帧的 dir=1 就往右滚了，人明明在按左。
+       没按方向时保留原朝向（原地起滚照旧朝脸朝的那边）。 */
+    const rollAxis = inputAxis();
+    if (rollAxis !== 0) player.dir = rollAxis > 0 ? 1 : -1;
     player.rollT = ROLL_TIME;
     player.rollCd = ROLL_COOLDOWN;
     player.rollReady = false;
@@ -1624,12 +1660,26 @@ const CHAR_FOOT = 3;
     return { x: x, y: y, w: c.reach, h: c.tall };
   }
 
+  /* 选招：按「玩家站哪儿」选，不按随机数选。
+     随机出招的 BOSS 只有一种读法 —— 等它出完再说；按距离选招，
+     玩家能靠走位主动逼它出想要的招，竞技场才变成一道能解的题。
+     三招的封堵方向各不同，所以距离段就是这三招的分界：
+       贴身（< 62）sweep 低扫，跳过去
+       中距（62~108）slam 立柱，只能滚过去
+       远距（> 108）charge 走廊，站两边窄台
+     第二阶段起三招全开，第三阶段把分段收窄（0.78 倍），
+     让同一段距离上更难找到「安全的那一招」。 */
   function pickBossAct() {
     if (boss.phase <= 1) return "sweep";
     const gap = Math.abs((player.x + player.w / 2) - (boss.x + boss.w / 2));
-    /* 远了才冲：贴着它冲过来，玩家连看预告的时间都不够 */
-    if (boss.phase === 2) return gap > 96 ? "charge" : "sweep";
-    return gap > 70 ? "charge" : "sweep";
+    /* 第三阶段的距离门槛整体收紧：原本 108 外才冲，现在 84 就冲，
+       原本 62 外才砸，现在 48 就砸 —— 玩家的容错带被压窄。 */
+    const k = boss.phase >= 3 ? 0.78 : 1;
+    const near = 62 * k;
+    const far = 108 * k;
+    if (gap < near) return "sweep";
+    if (gap < far) return "slam";
+    return "charge";
   }
 
   function bossWindTime(act) {
@@ -1656,7 +1706,7 @@ const CHAR_FOOT = 3;
       boss.t = Math.max(0, boss.t - dt);
       if (boss.t <= 0) {
         boss.state = "idle";
-        boss.think = BOSS_CFG.think * 0.6;
+        boss.think = BOSS_CFG.think * 0.6 * bossThinkScale();
       }
       return;
     }
@@ -1714,14 +1764,19 @@ const CHAR_FOOT = 3;
     if (boss.state === "idle") {
       const gap = (player.x + player.w / 2) - (boss.x + boss.w / 2);
       boss.dir = gap < 0 ? -1 : 1;
-      if (Math.abs(gap) > 78) boss.x += boss.dir * BOSS_CFG.walk * dt;
+      /* 逼近速度也按阶段涨：第三阶段它几乎是压着玩家走，
+         站着不动就会被逼到墙角 —— 竞技场因此有了「必须换边」的压力。 */
+      const walk = BOSS_CFG.walk * (boss.phase >= 3 ? 1.45 : boss.phase === 2 ? 1.18 : 1);
+      if (Math.abs(gap) > 78) boss.x += boss.dir * walk * dt;
       boss.x = Math.max(TILE, Math.min(level.cols * TILE - boss.w - TILE, boss.x));
       boss.think = Math.max(0, boss.think - dt);
       if (boss.think <= 0) {
         boss.act = pickBossAct();
-        /* 第三阶段偶尔连两下：收招之后不给喘息，直接起第二势。
-           仍然是「先起势再出手」，只是中间那段空闲被拿掉了。 */
-        boss.combo = boss.phase >= 3 && Math.random() < 0.5 ? 1 : 0;
+        /* 连段：收招之后不给喘息，直接起第二势。
+           仍然是「先起势再出手」，只是中间那段空闲被拿掉了。
+           第二阶段偶尔连一下（0.25），第三阶段过半都会连（0.6）。 */
+        const comboChance = boss.phase >= 3 ? 0.6 : boss.phase === 2 ? 0.25 : 0;
+        boss.combo = Math.random() < comboChance ? 1 : 0;
         boss.state = "wind";
         boss.t = bossWindTime(boss.act);
         boss.chargeFrom = boss.x;
@@ -1741,6 +1796,18 @@ const CHAR_FOOT = 3;
         boss.state = "active";
         boss.t = BOSS_CFG[boss.act].active;
         boss.box = bossBox();
+        /* slam 是「砸下来」的招，出手这一帧必须有落地反馈：
+           没有冲击的话，立柱看起来只是「凭空出现的一块红」，
+           玩家读不出它是被砸出来的。这里刻意不复用 impactShock()——
+           那是玩家的下砸，会连坐清掉周围的小怪；BOSS 的招不该替玩家清场。 */
+        if (boss.act === "slam") {
+          const cx = boss.box.x + boss.box.w / 2;
+          const cy = GROUND_ROW * TILE;
+          camera.shake = Math.max(camera.shake, 0.5);
+          sound.play("stomp", { volume: 0.75, rate: 0.55 });
+          spawn(cx, cy, 20, "#ff2e63", 180, 0.4);
+          spawn(cx, cy, 12, "#ece6dc", 120, 0.32);
+        }
       }
       return;
     }
@@ -1758,7 +1825,7 @@ const CHAR_FOOT = 3;
       }
       if (boss.t <= 0) {
         boss.state = "recover";
-        boss.t = BOSS_CFG[boss.act].recover;
+        boss.t = BOSS_CFG[boss.act].recover * bossRecoverScale();
         boss.box = null;
       }
       return;
@@ -1769,7 +1836,11 @@ const CHAR_FOOT = 3;
       if (boss.t > 0) return;
       if (boss.combo > 0) {
         boss.combo -= 1;
-        boss.act = boss.act === "sweep" ? "charge" : "sweep";
+        /* 连段的第二下换一种招式，不能是「同一招再来一次」：
+           同一招重复时躲法不变，等于只多了一次抬手；
+           换招才会逼玩家在半个身位内改判（跳 → 滚 / 滚 → 跳）。 */
+        const other = boss.act === "sweep" ? "charge" : boss.act === "charge" ? "slam" : "sweep";
+        boss.act = other;
         boss.state = "wind";
         boss.t = bossWindTime(boss.act);
         boss.chargeFrom = boss.x;
@@ -1777,7 +1848,7 @@ const CHAR_FOOT = 3;
         return;
       }
       boss.state = "idle";
-      boss.think = BOSS_CFG.think;
+      boss.think = BOSS_CFG.think * bossThinkScale();
     }
   }
 
@@ -2892,9 +2963,7 @@ const CHAR_FOOT = 3;
     const accel = player.onGround ? ACCEL_GROUND : ACCEL_AIR;
     /* 键盘是开关量，摇杆是连续量：先各取各的，再取绝对值大的那个。
        两边同时推不会互相吃掉，松开一边另一边立刻接管。 */
-    syncAim();
-    const kb = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
-    const axis = Math.abs(stickAxis.x) > Math.abs(kb) ? stickAxis.x : kb;
+    const axis = inputAxis();
     const target = axis * SPEED;
 
     player.rollCd = Math.max(0, player.rollCd - dt);
@@ -2954,9 +3023,11 @@ const CHAR_FOOT = 3;
       /* 冷却从「滚完」那一刻才开始计时 —— 从起手算的话，
          0.34s 的动作早就把 0.16s 的冷却吃干净了，等于没有冷却。 */
       if (before > 0 && player.rollT === 0) player.rollCd = ROLL_COOLDOWN;
-      /* 翻滚结束那一帧把速度收回到跑速。
-         否则 430px/s 的余速要靠地面摩擦慢慢磨掉，人会不受控地多滑出十几 px。 */
-      player.vx = player.dir * (player.rollT > 0 ? ROLL_SPEED : SPEED);
+      /* 翻滚结束那一帧把速度收回「当前输入」，不是无条件给跑速。
+         无条件给 player.dir * SPEED 的后果：松手滚完还会自己往前飘
+         8~11px（430 的余速被一次性换成 150 的跑速），
+         而且飘的方向是旧朝向 —— 滚完想立刻往回走，人会先被顶出去一段。 */
+      player.vx = player.rollT > 0 ? player.dir * ROLL_SPEED : axis * SPEED;
       /* 翻滚中照样吃重力：空中是全额（和普通下落一样重），
          地上不累加 —— 贴地滚的时候垂直速度该一直是 0。
          所以空中滚会明显往下掉，落地就接着滚。 */
@@ -3308,14 +3379,17 @@ const CHAR_FOOT = 3;
       const eT = e.anim || 0;
       if (e.kind === "walker") {
         /* 走地怪：恶魔 6 帧侧向跑循环，素材自带的迈腿，不再是「换皮的主角」 */
-        const eo = charOrigin(e.x, e.y, e.w, e.h);
+        /* 支点必须用「屏幕坐标」x（已经减过 camX），不是世界坐标 e.x。
+           漏减 camX 会让贴图固定画在屏幕右侧 e.x 处，跟碰撞盒彻底脱节 ——
+           相机一动怪就漂，滚过去的时候人和怪的位置看着全是乱的。 */
+        const eo = charOrigin(x, e.y, e.w, e.h);
         const frame = C.WALK + (Math.floor(eT * 10) % C.WALK_COUNT);
         const bob = calm ? 0 : Math.abs(Math.sin(eT * 8)) * 1.2;
         drawCharX(frame, eo.dx, eo.dy, flip, { lift: bob, sy: 1 - bob * 0.015 });
       } else if (e.kind === "spiker") {
         /* 刺球：史莱姆的刺一伸一缩（素材 6 帧来回播），顶刺直接来自贴图，
            不再用代码画三根红条。碰撞盒没动，手感不变。 */
-        const eo = charOrigin(e.x, e.y, e.w, e.h);
+        const eo = charOrigin(x, e.y, e.w, e.h);
         /* 第 3 行 col0..col5 是刺「全竖 -> 全收」的 6 帧，col6 起是摊平帧，
            所以来回播必须锁在 0..5 以内，撞到 6 就会闪成一张饼。 */
         const step = calm ? 0 : Math.floor(eT * 7) % 10;
@@ -3324,7 +3398,7 @@ const CHAR_FOOT = 3;
       } else {
         /* 飞行怪：蝙蝠 4 帧拍翅。贴图在格子里是居中摆的（它没有脚），
            所以支点用格子中心、原点用碰撞盒中心。 */
-        const eo = charCenterOrigin(e.x, e.y, e.w, e.h);
+        const eo = charCenterOrigin(x, e.y, e.w, e.h);
         const frame = C.FLY + (Math.floor(eT * 10) % C.FLY_COUNT);
         const bob = calm ? 0 : Math.sin(eT * 5) * 2;
         drawCharX(frame, eo.dx, eo.dy + bob, flip, { center: true });
@@ -3790,12 +3864,29 @@ const CHAR_FOOT = 3;
     ctx.fillRect(bx0, by0, w, 2);
     ctx.fillRect(bx0, by0 + h - 2, w, 2);
     ctx.fillRect(bx0, by0, 2, h);
-    /* 竖条纹表示这段是「危险带」，不是背景装饰 */
+    /* 危险带纹理。sweep/charge 是横向推进的招，所以画竖条纹（像推进的齿）；
+       slam 是从上砸下来的招，改画横条纹 —— 纹理方向本身就是招式方向，
+       玩家不用读字也能分出「这次要跳还是要滚」。 */
     ctx.fillStyle = boss.state === "active" ? "rgba(236,230,220,0.62)" : "rgba(255,46,99,0.55)";
-    const step = 12;
-    const stripeH = Math.max(4, Math.min(h - 4, Math.round(h * 0.5)));
-    for (let i = 6; i < w - 4; i += step) {
-      ctx.fillRect(bx0 + i, by0 + Math.round((h - stripeH) / 2), 3, stripeH);
+    if (boss.act === "slam") {
+      const gap = 12;
+      for (let i = 6; i < h - 4; i += gap) {
+        ctx.fillRect(bx0 + 3, by0 + i, w - 6, 3);
+      }
+      /* 顶上一排向下的箭头，明示「从上面下来」 */
+      const ax = bx0 + Math.round(w / 2) - 5;
+      for (let j = 0; j < 3; j += 1) {
+        const ay = by0 + 4 + j * 9;
+        ctx.fillRect(ax, ay, 11, 2);
+        ctx.fillRect(ax + 2, ay + 2, 7, 2);
+        ctx.fillRect(ax + 4, ay + 4, 3, 2);
+      }
+    } else {
+      const step = 12;
+      const stripeH = Math.max(4, Math.min(h - 4, Math.round(h * 0.5)));
+      for (let i = 6; i < w - 4; i += step) {
+        ctx.fillRect(bx0 + i, by0 + Math.round((h - stripeH) / 2), 3, stripeH);
+      }
     }
     /* 起势进度：底下一道从 0 走到满的亮线，走到头就出手 */
     if (boss.state === "wind") {
@@ -3944,9 +4035,25 @@ const CHAR_FOOT = 3;
       : (boss.state === "wind" ? dx + w - 14 - armW : dx - armW + 14);
     plate(armX, boss.state === "wind" ? armY - 8 : armY + (boss.state === "active" ? 0 : 7), armW, 5, CORE);
 
-    /* 刀：细长一条冷青，比刀刃本身长，像「光」 */
+    /* 刀：细长一条冷青，比刀刃本身长，像「光」。
+       三种招式的刀位各不同 —— 这是玩家在空中唯一能读到的第二线索
+       （第一线索是地上那条危险带；抬头看刀举得多高，就知道该跳还是该滚）。 */
     ctx.fillStyle = "#8ff5f7";
-    if (boss.state === "active") {
+    if (boss.act === "slam" && boss.state === "wind") {
+      /* 举刀：刀竖着立在头顶正上方，越举越高，蓄满时刀尖顶到画面外 */
+      const k = 1 - boss.t / Math.max(0.01, bossWindTime("slam"));
+      const bl = 20 + k * 16;
+      const bx2 = dx + Math.round(w / 2) - 1;
+      ctx.fillRect(bx2, dy - bl, 3, bl);
+      ctx.fillStyle = "#ece6dc";
+      ctx.fillRect(bx2 - 1, dy - bl - 3, 5, 3);
+    } else if (boss.act === "slam" && boss.state === "active") {
+      /* 砸下：刀插进地面，刀身还在抖 */
+      const bx2 = boss.dir > 0 ? dx + w - 6 : dx + 2;
+      ctx.fillRect(bx2, armY, 4, GROUND_ROW * TILE - armY);
+      ctx.fillStyle = "#ece6dc";
+      ctx.fillRect(bx2 - 2, GROUND_ROW * TILE - 4, 8, 4);
+    } else if (boss.state === "active") {
       const bx2 = boss.dir > 0 ? dx + w + armW - 10 : dx - armW + 10;
       ctx.fillRect(bx2, armY - 2, boss.dir > 0 ? 26 : -26, 3);
     } else if (boss.state === "wind") {
