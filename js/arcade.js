@@ -708,9 +708,9 @@ const CHAR_FOOT = 3;
     IDLE_COUNT: 2,
     ATTACK: 8,
     WALK: 9,
-    WALK_COUNT: 3,
+    WALK_COUNT: 6,
     FLY: 18,
-    FLY_COUNT: 2,
+    FLY_COUNT: 4,
     SPIKE: 27
   };
 
@@ -966,11 +966,14 @@ const CHAR_FOOT = 3;
     /* 支点放在脚底正中。软件要求：x 交给 dx、脚底交给 dy + CHAR_CELL - CHAR_FOOT，
        所以这里的 (px, py) 就是「这个角色站在哪」。 */
     const px = dx + cell / 2;
-    const py = dy + cell - CHAR_FOOT;
+    /* o.center：没有脚的飞行怪按格子中心缩放/旋转。
+       默认支点是脚底（地面怪、刺球、玩家都靠它踩在地上）。 */
+    const py = o.center ? dy + cell / 2 : dy + cell - CHAR_FOOT;
     ctx.translate(px, py - lift);
     if (rot) ctx.rotate(rot);
     ctx.scale((flip ? -1 : 1) * kx, ky);
-    ctx.drawImage(atlas.chars, sx, sy, cell, cell, -cell / 2, -cell + CHAR_FOOT, cell, cell);
+    ctx.drawImage(atlas.chars, sx, sy, cell, cell,
+      -cell / 2, o.center ? -cell / 2 : -cell + CHAR_FOOT, cell, cell);
     ctx.restore();
     if (o.alpha != null) ctx.globalAlpha = 1;
   }
@@ -990,6 +993,14 @@ const CHAR_FOOT = 3;
     return {
       dx: Math.round(bx + bw / 2 - CHAR_CELL / 2),
       dy: Math.round(by + bh - (CHAR_CELL - CHAR_FOOT))
+    };
+  }
+
+  /* 飞行怪版：让贴图中心对上碰撞盒中心（蝙蝠贴图在格子里是居中摆的）。 */
+  function charCenterOrigin(bx, by, bw, bh) {
+    return {
+      dx: Math.round(bx + bw / 2 - CHAR_CELL / 2),
+      dy: Math.round(by + bh / 2 - CHAR_CELL / 2)
     };
   }
 
@@ -3278,7 +3289,7 @@ const CHAR_FOOT = 3;
         ctx.fillStyle = "#221b30";
         ctx.fillRect(x + 2, Math.round(e.y + e.h - 4 * squash), e.w - 4, 4 * squash);
         ctx.globalAlpha = Math.max(0, (1 - k) * 0.75);
-        ctx.fillStyle = "#ff2e63";
+        ctx.fillStyle = e.kind === "flyer" ? "#22e3e8" : e.kind === "spiker" ? "#62be73" : "#ff2e63";
         ctx.fillRect(x + 2, Math.round(e.y + e.h - 3 * squash), e.w - 4, 2 * squash);
         if (k < 0.45) {
           ctx.globalAlpha = Math.max(0, (0.45 - k) * 1.6);
@@ -3291,33 +3302,32 @@ const CHAR_FOOT = 3;
         ctx.globalAlpha = 1;
         continue;
       }
-      const flip = e.vx > 0;
-      /* 怪也有姿态：走路上下颠、刺球一鼓一缩、飞行怪俯冲时压扁。
-         都是同一招 —— 在 drawCharX 上给一小点参数，不动贴图。 */
+      /* 三种怪现在各用各的素材（恶魔 / 蝙蝠 / 带刺史莱姆），剪影完全分得开。
+         素材默认都朝右，所以「向左走」才翻面 —— 之前是反的，怪一直倒着走。 */
+      const flip = e.vx < 0;
       const eT = e.anim || 0;
-      const eo = charOrigin(e.x, e.y, e.w, e.h);
       if (e.kind === "walker") {
-        /* 走地怪：6 帧跑步循环 —— 素材给了 6 张腿，现在真的迈起来了 */
-        const frame = C.WALK + (Math.floor(e.anim * 8) % C.WALK_COUNT);
+        /* 走地怪：恶魔 6 帧侧向跑循环，素材自带的迈腿，不再是「换皮的主角」 */
+        const eo = charOrigin(e.x, e.y, e.w, e.h);
+        const frame = C.WALK + (Math.floor(eT * 10) % C.WALK_COUNT);
         const bob = calm ? 0 : Math.abs(Math.sin(eT * 8)) * 1.2;
         drawCharX(frame, eo.dx, eo.dy, flip, { lift: bob, sy: 1 - bob * 0.015 });
       } else if (e.kind === "spiker") {
-        const pulse = 1 + Math.sin(eT * 9) * 0.07;
-        drawCharX(C.SPIKE, eo.dx, eo.dy, flip, { sy: pulse, sx: 2 - pulse });
-        /* 顶刺：画在碰撞盒顶边之上。
-           原来刺是从 e.y 往上 4px 画、底边压在 e.y 上 ——
-           身体被踩扁/拉伸时刺会跟着陷进身体里，远看只剩三根红条、没有怪。 */
-        const top = Math.round(e.y) - 4;
-        ctx.fillStyle = "#ff2e63";
-        ctx.fillRect(x + 2, top + 3, e.w - 4, 2);
-        for (let k = 0; k < 3; k++) {
-          ctx.fillRect(x + 2 + k * 5, top, 2, 4);
-        }
+        /* 刺球：史莱姆的刺一伸一缩（素材 6 帧来回播），顶刺直接来自贴图，
+           不再用代码画三根红条。碰撞盒没动，手感不变。 */
+        const eo = charOrigin(e.x, e.y, e.w, e.h);
+        /* 第 3 行 col0..col5 是刺「全竖 -> 全收」的 6 帧，col6 起是摊平帧，
+           所以来回播必须锁在 0..5 以内，撞到 6 就会闪成一张饼。 */
+        const step = calm ? 0 : Math.floor(eT * 7) % 10;
+        const frame = C.SPIKE + (step < 5 ? step : 10 - step);
+        drawCharX(frame, eo.dx, eo.dy, flip, {});
       } else {
-        const bob = calm ? 0 : Math.sin(e.anim * 5) * 2;
-        /* 翅膀一拍一合：飞行怪靠这个才有「在飞」的感觉 */
-        const flap = calm ? 1 : 1 + Math.sin(eT * 11) * 0.12;
-        drawCharX(C.FLY, eo.dx, eo.dy + bob - 4, flip, { sy: flap, sx: 2 - flap });
+        /* 飞行怪：蝙蝠 4 帧拍翅。贴图在格子里是居中摆的（它没有脚），
+           所以支点用格子中心、原点用碰撞盒中心。 */
+        const eo = charCenterOrigin(e.x, e.y, e.w, e.h);
+        const frame = C.FLY + (Math.floor(eT * 10) % C.FLY_COUNT);
+        const bob = calm ? 0 : Math.sin(eT * 5) * 2;
+        drawCharX(frame, eo.dx, eo.dy + bob, flip, { center: true });
       }
     }
   }

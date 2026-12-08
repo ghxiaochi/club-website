@@ -340,14 +340,26 @@ window.HNYZ_MEMBER_EMBEDS = {
 - 动效：粒子池（`MAX_PARTICLES=220`，金币、踩怪、受伤、弹簧、通关各一套颜色）、
   屏震（`camera.shake`）、方块被顶的正弦位移、三层视差远山 + 像素云、
   金币浮动、旗帜摆动。
-  **人物不做帧动画**：Kenney 那张图集里 index 0 是绿宇航员、index 2 是橙色小人，
-  两帧交替看起来不是跑步，是两个人在闪 —— 所以玩家只用 `C.PLAYER` 一帧，
-  靠 `player.dir` 翻转方向。尖刺怪用的 `C.SPIKE` 就是原来那个 index 2。
+  **人物不做帧动画**：玩家只用 `C.PLAYER` 一帧，靠 `player.dir` 翻转方向
+  —— 两帧交替看起来不是跑步，是两个人在闪。敌人则各有各的帧循环（见下）。
 - 画面性能：整条地面（3024×54）在启动时预渲染进离屏 canvas，每帧一次 `drawImage`；
   碰撞检测复用同一个 `scratch` 对象。实测 `drawImage` 从 118.8 次/帧降到 23.8 次/帧。
-- 像素素材来自 [Kenney](https://kenney.nl/) 的 *Pixel Platformer*，**CC0**，
-  全套放在 `images/arcade/`（图集 7.9 KB），许可证 `LICENSE-Kenney-CC0.txt` 随图提交。
-  水管在 Kenney 这套图里没有正对立管，是 `drawPipe()` 按同一套色板程序化画的。
+- 像素素材来源（`images/arcade/`，每一行来自不同作者，许可证文件随图提交）：
+
+  | 图集行 | 内容 | 素材 | 作者 | 授权 |
+  |---|---|---|---|---|
+  | `chars.png` 第 0 行 | 玩家（武士） | [Samurai [Animated]](https://opengameart.org/content/samurai-animated) | DezrasDragons | CC0 |
+  | `chars.png` 第 1 行 | 走地怪（恶魔，6 帧跑循环） | [Red Demons](https://opengameart.org/content/red-demons-animated-classic-hero-edit) | Umz | CC0 |
+  | `chars.png` 第 2 行 | 飞行怪（蝙蝠，4 帧拍翅） | [Enemy Galore I](https://opengameart.org/content/enemy-galore-i) | Admurin | **CC-BY 4.0** |
+  | `chars.png` 第 3 行 | 刺球（史莱姆，6 帧刺伸缩） | [Enemy Galore I](https://opengameart.org/content/enemy-galore-i) | Admurin | **CC-BY 4.0** |
+  | `tiles.png` | 地形 | 手画的 18×18 | 本社 | — |
+  | `background_*.png` | 三段夜色 | [Kenney](https://kenney.nl/) *Pixel Platformer* 重映射 | Kenney | CC0 |
+
+  CC-BY 4.0 的两行**必须署名**：站内 `arcade.html` 页脚已列出作者与出处，
+  改动说明（裁帧、重排、蝙蝠调色板重映射）写在 `images/arcade/LICENSE-Galore-CC-BY-4.0.txt`。
+  重新生成：`python3 tools/build-samurai-sprites.py`（玩家）与
+  `python3 tools/build-enemy-sprites.py`（敌人，只重排第 1~3 行）。
+  水管在素材里没有正对立管，是 `drawPipe()` 按同一套色板程序化画的。
 - **配色换成了黑底霓虹**（原来那套是白天草原）。做法是**只换 RGB、不动尺寸和形状**：
   `images/arcade/*.png` 是线上用的，`*.orig.png` 是换色前的原件（页面不引用、
   SW 不预缓存），重新生成跑 `python3 tools/recolor-neon.py`，`--check` 只校验不写、
@@ -506,5 +518,17 @@ python3 -m http.server 8080
 
 **[歸藏设计](https://github.com/op7418/dsh-guizang-design) by op7418**（AGPL-3.0）
 字号阶梯、间距刻度与中文排版规则参考了它的网页排版 skill；只借鉴规则与取值，没有引入任何代码、样式文件或字体，本站仍是纯手写 CSS。
+
+**[Samurai [Animated]](https://opengameart.org/content/samurai-animated) by DezrasDragons**（CC0）
+街机厅玩家的那 9 帧武士。原作者基于 Jason-Em 的 *Classic Hero*。CC0 不要求署名，这里留个记录，因为这份素材是这个页面能像「武士」的全部原因。
+
+**[Red Demons [Animated] - Classic Hero Edit](https://opengameart.org/content/red-demons-animated-classic-hero-edit) by Umz**（CC0）
+街机厅走地怪（恶魔）的 9 帧。
+
+**[Enemy Galore I](https://opengameart.org/content/enemy-galore-i) by Admurin**（**CC-BY 4.0**）
+街机厅飞行怪（蝙蝠）与刺球（史莱姆）的各 9 帧。**CC-BY 4.0 要求署名**：本站 `arcade.html` 页脚已列出作者与出处；我们做了改动（裁帧重排进 28px 格子、蝙蝠调色板由暗紫重映射为青），按 4.0 第 3(a)(1)(B) 条在 `images/arcade/LICENSE-Galore-CC-BY-4.0.txt` 里写明了改动内容。二创或转载请一并保留该文件。
+
+**[Kenney](https://kenney.nl/) *Pixel Platformer***（CC0）
+三段夜色的底图（经 `tools/recolor-katana.py` 重映射为冷黑渐变）；`*.orig.png` 保留原图作对照。
 
 其余代码由社团成员手写。想复刻其中任何一部分，请先阅读上面各项目的授权条款。
