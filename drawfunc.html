@@ -34,7 +34,7 @@
         if (!style) style = "term";
         if (style === "default" && !localStorage.getItem("hnyz:home-term")) style = "term";
         document.documentElement.dataset.style =
-          style === "hacker" || style === "term" || style === "halo" || style === "bare"
+          style === "hacker" || style === "term" || style === "halo" || style === "bare" || style === "arcade"
             ? style
             : "default";
       } catch (error) { /* 隐私模式下忽略 */ }
@@ -62,8 +62,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="application-name" content="HNYZ">
 
-  <link rel="stylesheet" href="css/b-a57194f5bd.min.css?v=20261206n">
-  <script src="js/skin-boot.min.js?v=20261206n"></script>
+  <link rel="stylesheet" href="css/b-4b2bee6deb.min.css?v=20261206o">
+  <script src="js/skin-boot.min.js?v=20261206o"></script>
   <script>
     /* 轻量 / 极致预置：弱设备首帧就走低配，避免先跑一遍动画再关。
        手动开过的以 localStorage 为准（1 轻量 / 2 极致）。 */
@@ -96,21 +96,21 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="css/b-9f68d5001c.min.css?v=20261206n">
+  <link rel="stylesheet" href="css/b-9f68d5001c.min.css?v=20261206o">
   <!-- 跑道样式：不阻塞首屏渲染，先按打印样式取回，到位就切回 all -->
-  <link rel="preload" href="css/dino.min.css?v=20261206n" as="style">
-  <link rel="stylesheet" href="css/dino.min.css?v=20261206n" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="css/dino.min.css?v=20261206n"></noscript>
+  <link rel="preload" href="css/dino.min.css?v=20261206o" as="style">
+  <link rel="stylesheet" href="css/dino.min.css?v=20261206o" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="css/dino.min.css?v=20261206o"></noscript>
   <!-- 苹果风覆写层：只作用于默认皮肤，放最后才压得住各页自己的样式 -->
-  <link rel="stylesheet" href="css/b-9d3d37210d.min.css?v=20261206n">
+  <link rel="stylesheet" href="css/b-9d3d37210d.min.css?v=20261206o">
 
-  <script src="js/j-4280b425ba.min.js?v=20261206n" defer></script>
+  <script src="js/j-dec4f068ae.min.js?v=20261206o" defer></script>
   <script>
     /* 装饰性动效（校徽、桌宠、点击反馈、墨槽、光标轨迹）跟内容无关，
        首屏不该为它们抢带宽：等 load 之后、浏览器空闲了再按顺序拉进来。
        想立刻用也可以——点一下右侧召唤按钮会马上开始加载。 */
     (function () {
-      var V = "?v=20261206n";
+      var V = "?v=20261206o";
       var NAMES = ["pet", "avatar-pet", "click-fx", "ink-slot", "cursor-trail"];
       var started = false;
 
@@ -163,7 +163,7 @@
         if (loaded) return;
         loaded = true;
         var script = document.createElement("script");
-        script.src = "js/dino.min.js?v=20261206n";
+        script.src = "js/dino.min.js?v=20261206o";
         script.async = true;
         document.body.appendChild(script);
       }

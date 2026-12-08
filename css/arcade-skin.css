@@ -1,0 +1,992 @@
+/* =========================================================
+   街机 / 涂鸦 / 霓虹 皮肤 —— html[data-style="arcade"]
+   ---------------------------------------------------------
+   这一份只做一件事：把除 arcade.html 之外的十个页面统一成
+   一台街机厅里的机器。深色为主，浅色（data-theme="light"）
+   也给一套能看的配色。
+
+   约定：
+   1. 每一条选择器都带 html[data-style="arcade"]，默认皮肤与
+      其它皮肤一律不受影响。arcade.html 从不写 data-style，
+      加上 body 上的 :not(.cab-body) 兜底，机台那一页不会被碰到。
+   2. 不引入任何 web font、不引用任何外部图片。背景全部是
+      repeating-linear-gradient / radial-gradient。
+   3. 本文件不声明任何 @keyframes —— 街机皮肤下没有闪烁与抖动。
+      @media (prefers-reduced-motion: reduce) 里再把继承来的动画
+      全部按掉。
+   4. 只改颜色、边框、圆角、阴影、字形，不改任何布局尺寸、
+      不加 min-width，所以不会多出横向滚动条。
+   5. 只写非 min 源文件。scripts/minify.mjs 会自动产出
+      css/arcade-skin.min.css。
+   ========================================================= */
+
+/* ---------------------------------------------------------
+   0. 调色板
+   霓虹青 #22e3e8 / 霓虹品红 #ff2e63 / 警告黄 #ffc233
+   近黑底 #0d1117 · #1b2433 / 冷白 #ece6dc
+   --------------------------------------------------------- */
+html[data-style="arcade"] {
+  --arc-cyan: #22e3e8;
+  --arc-pink: #ff2e63;
+  --arc-yellow: #ffc233;
+  --arc-black: #0d1117;
+  --arc-navy: #1b2433;
+  --arc-white: #ece6dc;
+
+  /* 页面基础变量：跟 style.css / personal.css / ladder.css 同一批名字 */
+  --bg: #0d1117;
+  --bg-deep: #080b10;
+  --panel: #1b2433;
+  --panel-2: #161d29;
+  --panel-3: #212b3b;
+  --border: rgba(34, 227, 232, 0.28);
+  --border-strong: rgba(34, 227, 232, 0.62);
+
+  --text: #ece6dc;
+  --text-soft: #d6d2c8;
+  --muted: #a9b3c2;
+  --dim: #98a3b3;
+
+  --blue: #22e3e8;
+  --blue-bright: #7ff4f7;
+  --green: #22e3e8;
+  --green-bright: #7ff4f7;
+  --orange: #ffc233;
+  --red: #ff2e63;
+  --purple: #c98bff;
+  --cyan: #22e3e8;
+  --cyan-bright: #7ff4f7;
+  --indigo: #8ea2ff;
+  --violet: #c98bff;
+  --mint: #22e3e8;
+
+  --blue-soft: rgba(34, 227, 232, 0.12);
+  --green-soft: rgba(34, 227, 232, 0.12);
+
+  /* 硬边：街机面板不做圆角 */
+  --radius-sm: 2px;
+  --radius: 2px;
+  --radius-lg: 3px;
+
+  --glow-blue: 0 0 0 1px rgba(34, 227, 232, 0.35), 0 0 22px rgba(34, 227, 232, 0.18);
+  --glow-green: 0 0 22px rgba(34, 227, 232, 0.2);
+  --shadow-card: 0 0 0 1px rgba(34, 227, 232, 0.08), 0 20px 48px rgba(0, 0, 0, 0.6);
+
+  /* 皮肤内部用的几支 */
+  --arc-corner: #ffc233;
+  --arc-hard: 2px 2px 0 #ff2e63;
+  --arc-press: 3px 3px 0 #ff2e63;
+  --arc-scan: rgba(236, 230, 220, 0.045);
+  --arc-lift: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 18px 44px rgba(0, 0, 0, 0.55);
+
+  /* 404.html 的内联 <style> 用的是另一批名字 */
+  --shell: #1b2433;
+  --shell-edge: rgba(34, 227, 232, 0.45);
+  --shell-text: #ece6dc;
+  --shell-dim: #98a3b3;
+  --accent: #22e3e8;
+  --ok: #ffc233;
+  --warn: #ffc233;
+  --err: #ff2e63;
+  --line: rgba(34, 227, 232, 0.28);
+  --ink: #ece6dc;
+  --ink-soft: #a9b3c2;
+  --shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+
+  /* halo.html 的 :root 用的是这一批（只有那一页读它们） */
+  --white: #ece6dc;
+  --faint: #3b4658;
+  --line2: rgba(34, 227, 232, 0.5);
+  --pink: #ff2e63;
+  --teal: #22e3e8;
+
+  color-scheme: dark;
+}
+
+/* 浅色：同一套街机味，压成白底墨线 */
+html[data-style="arcade"][data-theme="light"] {
+  --bg: #f4f1ea;
+  --bg-deep: #e9e4d9;
+  --panel: #fffdf8;
+  --panel-2: #f3efe5;
+  --panel-3: #e9e3d6;
+  --border: rgba(13, 17, 23, 0.22);
+  --border-strong: rgba(13, 17, 23, 0.55);
+
+  --text: #0d1117;
+  --text-soft: #1b2433;
+  --muted: #4a5567;
+  --dim: #5a6577;
+
+  --blue: #0a7f86;
+  --blue-bright: #076a70;
+  --green: #0a7f86;
+  --green-bright: #076a70;
+  --orange: #9a6a00;
+  --red: #c2183f;
+  --purple: #6b3fb8;
+  --cyan: #0a7f86;
+  --cyan-bright: #076a70;
+  --indigo: #3b48b0;
+  --violet: #6b3fb8;
+  --mint: #0a7f86;
+
+  --blue-soft: rgba(10, 127, 134, 0.12);
+  --green-soft: rgba(10, 127, 134, 0.12);
+
+  --glow-blue: 0 0 0 1px rgba(10, 127, 134, 0.3), 0 0 20px rgba(10, 127, 134, 0.12);
+  --glow-green: 0 0 20px rgba(10, 127, 134, 0.14);
+  --shadow-card: 0 0 0 1px rgba(13, 17, 23, 0.06), 0 18px 40px rgba(13, 17, 23, 0.12);
+
+  --arc-corner: #c2183f;
+  --arc-hard: 2px 2px 0 #0d1117;
+  --arc-press: 3px 3px 0 #0d1117;
+  --arc-scan: rgba(13, 17, 23, 0.04);
+  --arc-lift: 0 0 0 1px rgba(13, 17, 23, 0.08), 0 16px 36px rgba(13, 17, 23, 0.14);
+
+  --shell: #0d1117;
+  --shell-edge: rgba(34, 227, 232, 0.45);
+  --shell-text: #ece6dc;
+  --shell-dim: #98a3b3;
+  --accent: #22e3e8;
+  --ok: #ffc233;
+  --warn: #ffc233;
+  --err: #ff2e63;
+  --line: rgba(13, 17, 23, 0.22);
+  --ink: #0d1117;
+  --ink-soft: #4a5567;
+  --shadow: 0 30px 80px rgba(13, 17, 23, 0.18);
+
+  --white: #0d1117;
+  --faint: #8a93a3;
+  --line2: rgba(13, 17, 23, 0.45);
+  --pink: #c2183f;
+  --teal: #0a7f86;
+
+  color-scheme: light;
+}
+
+/* ---------------------------------------------------------
+   1. 涂鸦背景（纯 CSS，不联网、不引外部图）
+   自上而下：斜向喷漆色带 → 网点 → 四团喷溅 → 扫描线 → 顶部冷光。
+   所有色带的 alpha 都在 0.16 以内，正文对比度远高于 4.5:1。
+   background-attachment: fixed：扫描线不跟着滚，像贴在屏幕上的。
+   --------------------------------------------------------- */
+html[data-style="arcade"] body:not(.cab-body) {
+  background-color: #0d1117;
+  background-image:
+    repeating-linear-gradient(115deg, rgba(255, 46, 99, 0.09) 0 1px, transparent 1px 64px),
+    repeating-linear-gradient(115deg, rgba(34, 227, 232, 0.06) 0 1px, transparent 1px 128px),
+    radial-gradient(circle at 50% 50%, rgba(255, 194, 51, 0.1) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 12% 18%, rgba(255, 46, 99, 0.13), transparent 22%),
+    radial-gradient(circle at 86% 12%, rgba(34, 227, 232, 0.12), transparent 26%),
+    radial-gradient(circle at 74% 82%, rgba(255, 194, 51, 0.1), transparent 24%),
+    radial-gradient(circle at 18% 86%, rgba(34, 227, 232, 0.1), transparent 22%),
+    repeating-linear-gradient(180deg, rgba(236, 230, 220, 0.035) 0 1px, transparent 1px 4px),
+    radial-gradient(ellipse 120% 60% at 50% -12%, rgba(34, 227, 232, 0.16), transparent 66%);
+  background-size: auto, auto, 22px 22px, auto, auto, auto, auto, auto, auto;
+  background-repeat: repeat, repeat, repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat, no-repeat;
+  background-attachment: fixed;
+}
+
+html[data-style="arcade"][data-theme="light"] body:not(.cab-body) {
+  background-color: #f4f1ea;
+  background-image:
+    repeating-linear-gradient(115deg, rgba(13, 17, 23, 0.06) 0 1px, transparent 1px 64px),
+    repeating-linear-gradient(115deg, rgba(194, 24, 63, 0.07) 0 1px, transparent 1px 128px),
+    radial-gradient(circle at 50% 50%, rgba(13, 17, 23, 0.09) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 12% 18%, rgba(255, 46, 99, 0.1), transparent 22%),
+    radial-gradient(circle at 86% 12%, rgba(10, 127, 134, 0.1), transparent 26%),
+    radial-gradient(circle at 74% 82%, rgba(255, 194, 51, 0.16), transparent 24%),
+    radial-gradient(circle at 18% 86%, rgba(10, 127, 134, 0.09), transparent 22%),
+    repeating-linear-gradient(180deg, rgba(13, 17, 23, 0.03) 0 1px, transparent 1px 4px);
+  background-size: auto, auto, 22px 22px, auto, auto, auto, auto, auto;
+  background-repeat: repeat, repeat, repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat;
+  background-attachment: fixed;
+}
+
+/* dino.html 的 <body class="ladder-page"> 已经被上面那条
+   body:not(.cab-body) 盖住（0-2-2 压过 .ladder-page 的 0-1-0），
+   这里不用再写一遍。 */
+
+/* 原来那两层装饰在街机风里换成涂鸦，直接收掉 */
+html[data-style="arcade"] .bg-orbs,
+html[data-style="arcade"] .bg-icons {
+  display: none !important;
+}
+
+/* 墨槽是固定在右缘的竖条，窄屏会压正文；街机风不要它 */
+html[data-style="arcade"] .ink-slot {
+  display: none !important;
+}
+
+/* skins.js 注入的气泡层：任何皮肤下都只在 hacker 里显示，这里再钉一道 */
+html[data-style="arcade"] .skin-bubbles {
+  display: none !important;
+  opacity: 0;
+}
+
+/* ---------------------------------------------------------
+   2. HUD：顶部状态条
+   一条固定在最上面的 4px 分段霓虹条，像游戏里的状态栏。
+   skins.js 注入的 .skin-progress 改成骑在它上面的滚动进度。
+   --------------------------------------------------------- */
+html[data-style="arcade"] body:not(.cab-body)::before {
+  content: "";
+  position: fixed;
+  top: env(safe-area-inset-top, 0px);
+  left: 0;
+  right: 0;
+  height: 4px;
+  z-index: 120;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--arc-cyan) 0 14px,
+    transparent 14px 18px,
+    var(--arc-pink) 18px 32px,
+    transparent 32px 36px,
+    var(--arc-yellow) 36px 44px,
+    transparent 44px 56px
+  );
+}
+
+html[data-style="arcade"] .skin-progress {
+  top: calc(env(safe-area-inset-top, 0px) + 4px);
+  height: 2px;
+  z-index: 121;
+  opacity: 1;
+  background: linear-gradient(90deg, var(--arc-cyan), var(--arc-pink) 60%, var(--arc-yellow));
+}
+
+/* ---------------------------------------------------------
+   3. 顶栏 / 页脚 / 区块
+   --------------------------------------------------------- */
+html[data-style="arcade"] .site-header,
+html[data-style="arcade"] .site-header.is-scrolled {
+  background: rgba(13, 17, 23, 0.92);
+  border-bottom: 2px solid var(--arc-cyan);
+  box-shadow: 0 2px 0 rgba(255, 46, 99, 0.55);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html[data-style="arcade"][data-theme="light"] .site-header,
+html[data-style="arcade"][data-theme="light"] .site-header.is-scrolled {
+  background: rgba(244, 241, 234, 0.94);
+  box-shadow: 0 2px 0 rgba(13, 17, 23, 0.7);
+}
+
+html[data-style="arcade"] .brand-mark {
+  border: 2px solid var(--arc-cyan);
+  border-radius: 2px;
+  background: var(--arc-black);
+  color: var(--arc-cyan);
+  box-shadow: 2px 2px 0 var(--arc-pink);
+}
+
+html[data-style="arcade"] .brand-copy strong {
+  letter-spacing: 0.2em;
+  color: var(--arc-yellow);
+}
+
+html[data-style="arcade"] .nav-list a {
+  color: var(--text-soft);
+}
+
+html[data-style="arcade"] .nav-list a.nav-game::before {
+  background: var(--arc-pink);
+  box-shadow: 0 0 0 2px rgba(255, 46, 99, 0.3);
+}
+
+html[data-style="arcade"] .site-footer {
+  background: rgba(13, 17, 23, 0.9);
+  border-top: 2px solid var(--arc-pink);
+}
+
+html[data-style="arcade"][data-theme="light"] .site-footer {
+  background: rgba(233, 228, 217, 0.9);
+}
+
+html[data-style="arcade"] .section--soft {
+  background: rgba(27, 36, 51, 0.55);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+html[data-style="arcade"][data-theme="light"] .section--soft {
+  background: rgba(233, 228, 217, 0.7);
+}
+
+/* ---------------------------------------------------------
+   4. 标题：像素感（等宽 + 字距 + 硬阴影错位）
+   不用 web font：ui-monospace / Courier New / monospace 就够。
+   --------------------------------------------------------- */
+html[data-style="arcade"] h1,
+html[data-style="arcade"] h2,
+html[data-style="arcade"] h3 {
+  font-family: ui-monospace, "Courier New", monospace;
+  letter-spacing: 0.04em;
+  text-shadow: var(--arc-hard);
+  overflow-wrap: break-word;
+}
+
+html[data-style="arcade"] .hero h1 {
+  color: var(--text);
+}
+
+html[data-style="arcade"] .section-head h2::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 0.72em;
+  margin-right: 10px;
+  background: var(--arc-pink);
+  box-shadow: 0 0 0 2px rgba(255, 46, 99, 0.25);
+  vertical-align: -0.06em;
+}
+
+html[data-style="arcade"] .accent-text {
+  color: var(--arc-cyan);
+}
+
+html[data-style="arcade"] .eyebrow,
+html[data-style="arcade"] .card-label,
+html[data-style="arcade"] .section-label,
+html[data-style="arcade"] .schedule-when,
+html[data-style="arcade"] .wall-index,
+html[data-style="arcade"] .wall-kicker,
+html[data-style="arcade"] .quick-path {
+  font-family: ui-monospace, "Courier New", monospace;
+  letter-spacing: 0.16em;
+}
+
+html[data-style="arcade"] .eyebrow,
+html[data-style="arcade"] .card-label,
+html[data-style="arcade"] .section-label,
+html[data-style="arcade"] .schedule-when {
+  color: var(--arc-yellow);
+}
+
+/* 像素方点：原来是圆点 + 无限闪烁，街机风改成不闪的方块 */
+html[data-style="arcade"] .eyebrow-dot,
+html[data-style="arcade"] .quick-dots i,
+html[data-style="arcade"] .loading-dot {
+  border-radius: 0;
+  animation: none;
+}
+
+html[data-style="arcade"] .eyebrow-dot {
+  background: var(--arc-yellow);
+  box-shadow: 0 0 10px rgba(255, 194, 51, 0.8);
+}
+
+html[data-style="arcade"] .loading-dot {
+  background: var(--arc-cyan);
+  box-shadow: 0 0 10px rgba(34, 227, 232, 0.8);
+}
+
+html[data-style="arcade"] .section-label::before {
+  width: 8px;
+  height: 8px;
+  background: var(--arc-pink);
+  box-shadow: 0 0 0 2px rgba(255, 46, 99, 0.25);
+  opacity: 1;
+}
+
+/* ---------------------------------------------------------
+   5. 按钮：硬边、霓虹描边、按下去 2px 位移
+   --------------------------------------------------------- */
+html[data-style="arcade"] .button,
+html[data-style="arcade"] .nav-cta,
+html[data-style="arcade"] .mini-button,
+html[data-style="arcade"] .gallery-filter,
+html[data-style="arcade"] .hero-tag,
+html[data-style="arcade"] .ladder-head__back,
+html[data-style="arcade"] .ladder-form__submit,
+html[data-style="arcade"] .ladder-form__again,
+html[data-style="arcade"] .join-email,
+html[data-style="arcade"] .style-card__apply,
+html[data-style="arcade"] .ard__btn,
+html[data-style="arcade"] .ard__btn--run,
+html[data-style="arcade"] .ard__btn--ghost,
+html[data-style="arcade"] .df__btn,
+html[data-style="arcade"] .df__go,
+html[data-style="arcade"] .zc__send {
+  border-radius: 2px;
+}
+
+html[data-style="arcade"] .button--primary {
+  border: 2px solid var(--arc-cyan);
+  background: var(--arc-cyan);
+  color: #0d1117;
+  box-shadow: var(--arc-press);
+}
+
+html[data-style="arcade"][data-theme="light"] .button--primary {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fffdf8;
+}
+
+html[data-style="arcade"] .button--secondary {
+  border: 2px solid var(--border-strong);
+  background: transparent;
+  color: var(--text);
+  box-shadow: var(--arc-press);
+}
+
+html[data-style="arcade"] .mini-button,
+html[data-style="arcade"] .gallery-filter,
+html[data-style="arcade"] .hero-tag {
+  border: 2px solid var(--border-strong);
+  background: var(--panel);
+  color: var(--text-soft);
+  box-shadow: 2px 2px 0 rgba(255, 46, 99, 0.5);
+}
+
+html[data-style="arcade"] .gallery-filter.is-active {
+  border-color: var(--arc-cyan);
+  background: var(--arc-cyan);
+  color: #0d1117;
+}
+
+html[data-style="arcade"][data-theme="light"] .gallery-filter.is-active {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fffdf8;
+}
+
+html[data-style="arcade"] .nav-cta {
+  border: 2px solid var(--arc-yellow);
+  background: transparent;
+  color: var(--arc-yellow);
+  box-shadow: 2px 2px 0 rgba(255, 194, 51, 0.45);
+}
+
+html[data-style="arcade"] .hero-tag {
+  border-style: solid;
+  color: var(--arc-cyan);
+}
+
+html[data-style="arcade"] .ard__btn,
+html[data-style="arcade"] .df__btn,
+html[data-style="arcade"] .zc__send,
+html[data-style="arcade"] .zc__again,
+html[data-style="arcade"] .ladder-form__submit,
+html[data-style="arcade"] .ladder-form__again {
+  border: 2px solid var(--border-strong);
+  box-shadow: var(--arc-press);
+}
+
+html[data-style="arcade"] .ard__btn--run {
+  border: 2px solid var(--arc-cyan);
+  background: var(--arc-cyan);
+  color: #0d1117;
+}
+
+/* 这几支主按钮的底色跟着 --blue 变成霓虹青，白字压上去只有 2.4:1，
+   所以反成近黑字（与 .button--primary 同一套做法） */
+html[data-style="arcade"] .ard__btn--run,
+html[data-style="arcade"] .df__go,
+html[data-style="arcade"] .zc__send,
+html[data-style="arcade"] .ladder-form__submit {
+  color: #0d1117;
+}
+
+html[data-style="arcade"][data-theme="light"] .ard__btn--run,
+html[data-style="arcade"][data-theme="light"] .df__go,
+html[data-style="arcade"][data-theme="light"] .zc__send,
+html[data-style="arcade"][data-theme="light"] .ladder-form__submit {
+  color: #fffdf8;
+}
+
+/* 试玩页的次按钮：统一成透明底 + 霓虹描边 */
+html[data-style="arcade"] .ard__btn--ghost,
+html[data-style="arcade"] .zc__again {
+  background: transparent;
+  border: 2px solid var(--border-strong);
+  color: var(--text-soft);
+}
+
+/* 顶栏那一排小开关：统一成硬边方块 */
+html[data-style="arcade"] .nav-toggle,
+html[data-style="arcade"] .theme-toggle,
+html[data-style="arcade"] .sound-toggle,
+html[data-style="arcade"] .sync-toggle,
+html[data-style="arcade"] .lite-toggle,
+html[data-style="arcade"] .style-toggle,
+html[data-style="arcade"] .fullscreen-toggle {
+  border: 2px solid var(--border-strong);
+  border-radius: 2px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 2px 2px 0 rgba(255, 46, 99, 0.5);
+}
+
+/* 按下去：整块往下往右挪 2px，硬阴影跟着收成 1px */
+html[data-style="arcade"] .button:active,
+html[data-style="arcade"] .nav-cta:active,
+html[data-style="arcade"] .mini-button:active,
+html[data-style="arcade"] .gallery-filter:active,
+html[data-style="arcade"] .hero-tag:active,
+html[data-style="arcade"] .ladder-head__back:active,
+html[data-style="arcade"] .ladder-form__submit:active,
+html[data-style="arcade"] .ladder-form__again:active,
+html[data-style="arcade"] .join-email:active,
+html[data-style="arcade"] .ard__btn:active,
+html[data-style="arcade"] .ard__btn--run:active,
+html[data-style="arcade"] .df__btn:active,
+html[data-style="arcade"] .df__go:active,
+html[data-style="arcade"] .zc__send:active,
+html[data-style="arcade"] .zc__again:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--arc-pink);
+}
+
+/* 桌面端 hover：换成更亮的一档，不做位移（位移留给按下） */
+@media (hover: hover), (pointer: fine) {
+  html[data-style="arcade"] .button--primary:hover {
+    background: var(--arc-yellow);
+    border-color: var(--arc-yellow);
+    color: #0d1117;
+  }
+
+  html[data-style="arcade"][data-theme="light"] .button--primary:hover {
+    background: #076a70;
+    border-color: #076a70;
+    color: #fffdf8;
+  }
+
+  html[data-style="arcade"] .button--secondary:hover,
+  html[data-style="arcade"] .mini-button:hover,
+  html[data-style="arcade"] .gallery-filter:hover,
+  html[data-style="arcade"] .hero-tag:hover {
+    border-color: var(--arc-cyan);
+    background: var(--blue-soft);
+    color: var(--arc-cyan);
+  }
+}
+
+/* 键盘焦点：霓虹黄实线框，任何背景上都看得见 */
+html[data-style="arcade"] :focus-visible {
+  outline: 2px solid var(--arc-yellow);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------
+   6. 面板：硬边框 + 像素角标 + 轻微扫描线
+   角标用同一个 ::after 画四角的 L 形（八段 3px 直线），
+   所以不会跟已有的 ::before 抢位置。
+   --------------------------------------------------------- */
+html[data-style="arcade"] .quick-card,
+html[data-style="arcade"] .do-card,
+html[data-style="arcade"] .project-card,
+html[data-style="arcade"] .agenda-card,
+html[data-style="arcade"] .wall-card,
+html[data-style="arcade"] .join-panel,
+html[data-style="arcade"] .join-contact,
+html[data-style="arcade"] .member-profile,
+html[data-style="arcade"] .ladder-board,
+html[data-style="arcade"] .gallery-board,
+html[data-style="arcade"] .gallery-item,
+html[data-style="arcade"] .gallery-entry,
+html[data-style="arcade"] .loading-state,
+html[data-style="arcade"] .project-empty,
+html[data-style="arcade"] .about-quote {
+  position: relative;
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius);
+  background-color: var(--panel);
+  background-image: repeating-linear-gradient(
+    180deg,
+    var(--arc-scan) 0 1px,
+    transparent 1px 3px
+  );
+  box-shadow: var(--arc-lift);
+}
+
+/* 像素角标：四角各一个 L 形，12px 臂长、3px 线宽 */
+html[data-style="arcade"] .quick-card::after,
+html[data-style="arcade"] .do-card::after,
+html[data-style="arcade"] .project-card::after,
+html[data-style="arcade"] .agenda-card::after,
+html[data-style="arcade"] .wall-card::after,
+html[data-style="arcade"] .join-panel::after,
+html[data-style="arcade"] .join-contact::after,
+html[data-style="arcade"] .member-profile::after,
+html[data-style="arcade"] .ladder-board::after,
+html[data-style="arcade"] .gallery-board::after,
+html[data-style="arcade"] .gallery-item::after,
+html[data-style="arcade"] .gallery-entry::after,
+html[data-style="arcade"] .loading-state::after,
+html[data-style="arcade"] .project-empty::after,
+html[data-style="arcade"] .about-quote::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--arc-corner), var(--arc-corner)) 0 0 / 12px 3px no-repeat,
+    linear-gradient(var(--arc-corner), var(--arc-corner)) 0 0 / 3px 12px no-repeat,
+    linear-gradient(var(--arc-corner), var(--arc-corner)) 100% 0 / 12px 3px no-repeat,
+    linear-gradient(var(--arc-corner), var(--arc-corner)) 100% 0 / 3px 12px no-repeat,
+    linear-gradient(var(--arc-corner), var(--arc-corner)) 0 100% / 12px 3px no-repeat,
+    linear-gradient(var(--arc-corner), var(--arc-corner)) 0 100% / 3px 12px no-repeat,
+    linear-gradient(var(--arc-corner), var(--arc-corner)) 100% 100% / 12px 3px no-repeat,
+    linear-gradient(var(--arc-corner), var(--arc-corner)) 100% 100% / 3px 12px no-repeat;
+}
+
+/* 原来卡片顶上那条 1px 渐变线 / 胶带：街机风里换掉 */
+html[data-style="arcade"] .quick-card::before,
+html[data-style="arcade"] .wall-card::before {
+  content: none;
+}
+
+html[data-style="arcade"] .do-card {
+  overflow: hidden;
+}
+
+/* 已有 ::before 网格的三块：改成霓虹网格，掩膜保留 */
+html[data-style="arcade"] .member-profile::before,
+html[data-style="arcade"] .join-panel::before,
+html[data-style="arcade"] .gallery-board::before {
+  background-image:
+    linear-gradient(rgba(34, 227, 232, 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(34, 227, 232, 0.09) 1px, transparent 1px);
+}
+
+html[data-style="arcade"][data-theme="light"] .member-profile::before,
+html[data-style="arcade"][data-theme="light"] .join-panel::before,
+html[data-style="arcade"][data-theme="light"] .gallery-board::before {
+  background-image:
+    linear-gradient(rgba(13, 17, 23, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(13, 17, 23, 0.07) 1px, transparent 1px);
+}
+
+html[data-style="arcade"] .quick-path {
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--border);
+  color: var(--arc-yellow);
+}
+
+html[data-style="arcade"] .quick-dots i:nth-child(1) {
+  background: var(--arc-pink);
+}
+
+html[data-style="arcade"] .quick-dots i:nth-child(2) {
+  background: var(--arc-yellow);
+}
+
+html[data-style="arcade"] .quick-dots i:nth-child(3) {
+  background: var(--arc-cyan);
+}
+
+/* 桌面端 hover：只换边框与发光，不做位移 */
+@media (hover: hover), (pointer: fine) {
+  html[data-style="arcade"] .quick-card:hover,
+  html[data-style="arcade"] .do-card:hover,
+  html[data-style="arcade"] .project-card:hover,
+  html[data-style="arcade"] .agenda-card:hover,
+  html[data-style="arcade"] .wall-card:hover,
+  html[data-style="arcade"] .gallery-entry:hover {
+    border-color: var(--arc-cyan);
+    box-shadow: 0 0 0 1px rgba(34, 227, 232, 0.4), 0 0 26px rgba(34, 227, 232, 0.16);
+    transform: none;
+  }
+}
+
+/* ---------------------------------------------------------
+   7. 列表 / 折叠 / 引用 / 跑马灯
+   --------------------------------------------------------- */
+html[data-style="arcade"] .schedule-item,
+html[data-style="arcade"] .fact-list > div,
+html[data-style="arcade"] .agenda-list li,
+html[data-style="arcade"] .faq-item {
+  border-color: var(--border);
+}
+
+html[data-style="arcade"] .faq-item {
+  border-bottom: 1px dashed var(--border-strong);
+}
+
+html[data-style="arcade"] .faq-item summary {
+  color: var(--text);
+}
+
+html[data-style="arcade"] .about-quote {
+  border-left: 4px solid var(--arc-pink);
+  background-image: none;
+  color: var(--text);
+}
+
+html[data-style="arcade"] .hnyz-ticker {
+  background: var(--panel-2);
+  border-top: 2px solid var(--border-strong);
+  border-bottom: 2px solid var(--border-strong);
+}
+
+html[data-style="arcade"] .hnyz-ticker__item {
+  color: var(--text-soft);
+}
+
+html[data-style="arcade"] .hnyz-ticker__item::after {
+  color: var(--arc-pink);
+  opacity: 0.9;
+}
+
+html[data-style="arcade"] .cover-placeholder {
+  background:
+    radial-gradient(circle at 78% 24%, rgba(255, 46, 99, 0.16), transparent 44%),
+    linear-gradient(135deg, #0d1117 0%, #1b2433 55%, #0d1117 100%);
+}
+
+html[data-style="arcade"] .cover-placeholder::before {
+  background-image:
+    linear-gradient(rgba(34, 227, 232, 0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(34, 227, 232, 0.12) 1px, transparent 1px);
+  animation: none;
+}
+
+/* 桌宠：校徽是白底圆，暗色里压一档，底板换成霓虹边 */
+html[data-style="arcade"] .hnyz-pet__board {
+  border: 2px solid var(--arc-cyan);
+  background: radial-gradient(circle at 50% 38%, #1b2433 0%, #0d1117 62%, #080b10 100%);
+  box-shadow: 0 0 0 1px rgba(34, 227, 232, 0.2), 0 14px 34px rgba(0, 0, 0, 0.6);
+}
+
+html[data-style="arcade"] .hnyz-pet__speech {
+  background: rgba(13, 17, 23, 0.94);
+  border-color: var(--arc-yellow);
+  color: var(--text);
+}
+
+/* ---------------------------------------------------------
+   8. 三个试玩页（arduino / drawfunc / zaco）的容器
+   只加硬边与圆角，不动它们自己的背景 —— 板子、画布、屏幕
+   上的固定配色是内容，不跟着皮肤走。
+   --------------------------------------------------------- */
+html[data-style="arcade"] .ard__stage,
+html[data-style="arcade"] .ard__editor,
+html[data-style="arcade"] .ard__board,
+html[data-style="arcade"] .ard__list,
+html[data-style="arcade"] .ard__share,
+html[data-style="arcade"] .ard__serial,
+html[data-style="arcade"] .df__stage,
+html[data-style="arcade"] .df__side,
+html[data-style="arcade"] .df__watch-wrap,
+html[data-style="arcade"] .zc__screen,
+html[data-style="arcade"] .zc__side {
+  border: 2px solid var(--border-strong);
+  border-radius: 2px;
+}
+
+html[data-style="arcade"] .ard__tab,
+html[data-style="arcade"] .df__mode,
+html[data-style="arcade"] .df__preset {
+  border-radius: 2px;
+}
+
+/* 试玩页里的输入框：硬边霓虹框 */
+html[data-style="arcade"] .ard__share-input,
+html[data-style="arcade"] .df__input,
+html[data-style="arcade"] .zc__input,
+html[data-style="arcade"] .ladder-form__input {
+  border: 2px solid var(--border-strong);
+  border-radius: 2px;
+  background: var(--bg);
+  color: var(--text);
+}
+
+/* 恐龙跑道（arduino / drawfunc / zaco / dino 共用）：不动它的配色，
+   只把它上面的标题排除在本皮肤的像素标题规则之外 */
+html[data-style="arcade"] .dino-run h1,
+html[data-style="arcade"] .dino-run h2,
+html[data-style="arcade"] .dino-run h3 {
+  font-family: inherit;
+  letter-spacing: inherit;
+  text-shadow: none;
+}
+
+/* ---------------------------------------------------------
+   9. dino.html 的天梯榜
+   --------------------------------------------------------- */
+html[data-style="arcade"] .ladder-head__back {
+  border: 2px solid var(--border-strong);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 2px 2px 0 rgba(255, 46, 99, 0.5);
+}
+
+html[data-style="arcade"] .ladder-board__lead {
+  background: var(--blue-soft);
+  color: var(--text-soft);
+}
+
+html[data-style="arcade"] .ladder-board__toast[data-tone="ok"] {
+  background: var(--green-soft);
+  color: var(--arc-cyan);
+}
+
+html[data-style="arcade"] .ladder-board__toast[data-tone="warn"] {
+  background: rgba(255, 194, 51, 0.14);
+  color: var(--arc-yellow);
+}
+
+/* ---------------------------------------------------------
+   10. 404.html：那一台终端窗口
+   --------------------------------------------------------- */
+html[data-style="arcade"] .term {
+  background: var(--shell);
+  border: 2px solid var(--arc-cyan);
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 24px 60px rgba(0, 0, 0, 0.6);
+}
+
+html[data-style="arcade"] .term__bar {
+  border-bottom: 2px solid var(--shell-edge);
+  background: rgba(34, 227, 232, 0.06);
+}
+
+html[data-style="arcade"] .term__dot {
+  border-radius: 0;
+}
+
+html[data-style="arcade"] .term__title {
+  color: var(--shell-text);
+  letter-spacing: 0.08em;
+  text-shadow: 2px 2px 0 var(--arc-pink);
+}
+
+html[data-style="arcade"] .eyebrow {
+  color: var(--ink-soft);
+}
+
+html[data-style="arcade"] .cmd {
+  border: 2px solid var(--shell-edge);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--shell-text);
+  box-shadow: var(--arc-press);
+}
+
+html[data-style="arcade"] .cmd:hover,
+html[data-style="arcade"] .cmd:focus-visible {
+  border-color: var(--arc-cyan);
+}
+
+html[data-style="arcade"] .cmd--primary {
+  background: var(--arc-cyan);
+  border-color: var(--arc-cyan);
+  color: #0d1117;
+  box-shadow: var(--arc-press);
+}
+
+html[data-style="arcade"] .cmd--primary .sigil {
+  color: #0d1117;
+  opacity: 0.7;
+}
+
+html[data-style="arcade"] .cmd:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--arc-pink);
+}
+
+html[data-style="arcade"] .foot {
+  color: var(--ink-soft);
+}
+
+/* ---------------------------------------------------------
+   11. 风格面板：把「街机厅」那张卡标成当前
+   --------------------------------------------------------- */
+html[data-style="arcade"] .style-card[data-style-option="arcade"] {
+  --card-accent: rgba(255, 194, 51, 0.75);
+}
+
+html[data-style="arcade"] .style-wipe[data-next="arcade"] {
+  background: #0d1117;
+}
+
+/* ---------------------------------------------------------
+   12. 窄屏：把硬阴影与字距收一档，别把文字挤出去
+   --------------------------------------------------------- */
+@media (max-width: 900px) {
+  html[data-style="arcade"] h1,
+  html[data-style="arcade"] h2,
+  html[data-style="arcade"] h3 {
+    letter-spacing: 0.02em;
+  }
+
+  html[data-style="arcade"] .button--primary,
+  html[data-style="arcade"] .button--secondary,
+  html[data-style="arcade"] .ard__btn,
+  html[data-style="arcade"] .df__btn,
+  html[data-style="arcade"] .zc__send,
+  html[data-style="arcade"] .zc__again,
+  html[data-style="arcade"] .ladder-form__submit,
+  html[data-style="arcade"] .ladder-form__again,
+  html[data-style="arcade"] .cmd {
+    box-shadow: 2px 2px 0 var(--arc-pink);
+  }
+}
+
+@media (max-width: 520px) {
+  html[data-style="arcade"] h1,
+  html[data-style="arcade"] h2,
+  html[data-style="arcade"] h3 {
+    letter-spacing: 0;
+    text-shadow: 1px 1px 0 var(--arc-pink);
+  }
+
+  html[data-style="arcade"] .eyebrow,
+  html[data-style="arcade"] .card-label,
+  html[data-style="arcade"] .section-label,
+  html[data-style="arcade"] .quick-path {
+    letter-spacing: 0.08em;
+  }
+
+  html[data-style="arcade"] body:not(.cab-body) {
+    background-size: auto, auto, 18px 18px, auto, auto, auto, auto, auto, auto;
+  }
+
+  html[data-style="arcade"][data-theme="light"] body:not(.cab-body) {
+    background-size: auto, auto, 18px 18px, auto, auto, auto, auto, auto;
+  }
+}
+
+/* ---------------------------------------------------------
+   13. 关闭动效
+   本文件自己没有任何 @keyframes；这里把继承来的动画与过渡
+   全部按掉，保证这一皮肤下没有闪烁、没有抖动、没有跑马灯。
+   --------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  html[data-style="arcade"] *,
+  html[data-style="arcade"] *::before,
+  html[data-style="arcade"] *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  html[data-style="arcade"] .button:active,
+  html[data-style="arcade"] .cmd:active,
+  html[data-style="arcade"] .nav-cta:active,
+  html[data-style="arcade"] .mini-button:active,
+  html[data-style="arcade"] .gallery-filter:active,
+  html[data-style="arcade"] .hero-tag:active,
+  html[data-style="arcade"] .ladder-head__back:active,
+  html[data-style="arcade"] .ladder-form__submit:active,
+  html[data-style="arcade"] .ladder-form__again:active,
+  html[data-style="arcade"] .join-email:active,
+  html[data-style="arcade"] .ard__btn:active,
+  html[data-style="arcade"] .ard__btn--run:active,
+  html[data-style="arcade"] .df__btn:active,
+  html[data-style="arcade"] .df__go:active,
+  html[data-style="arcade"] .zc__send:active,
+  html[data-style="arcade"] .zc__again:active {
+    transform: none;
+  }
+}

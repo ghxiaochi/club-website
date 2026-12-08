@@ -27,6 +27,12 @@
           ? saved
           : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
         document.documentElement.dataset.theme = theme;
+        /* 风格预置：这一页没有皮肤面板，但全站统一成街机风时它得跟着变 */
+        var style = localStorage.getItem("hnyz:style");
+        document.documentElement.dataset.style =
+          style === "hacker" || style === "term" || style === "halo" || style === "bare" || style === "arcade"
+            ? style
+            : "default";
       } catch (error) { /* 隐私模式 */ }
     })();
   </script>
@@ -50,12 +56,13 @@
 
   <title>小恐龙天梯｜HNYZ · 衡南一中编程社</title>
 
+  <link rel="stylesheet" href="css/arcade-skin.min.css?v=20261206o">
   <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="application-name" content="HNYZ">
 
-  <link rel="stylesheet" href="css/b-3041df04fb.min.css?v=20261206n">
+  <link rel="stylesheet" href="css/b-3041df04fb.min.css?v=20261206o">
 </head>
 <body class="ladder-page">
 
@@ -140,6 +147,6 @@
 
   </main>
 
-  <script src="js/j-759e52904d.min.js?v=20261206n" defer></script>
+  <script src="js/j-759e52904d.min.js?v=20261206o" defer></script>
 </body>
 </html>

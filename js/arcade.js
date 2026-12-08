@@ -714,6 +714,36 @@ const CHAR_FOOT = 3;
     SPIKE: 27
   };
 
+  /* 把一只地面怪挪到最近的「身体不在墙里、脚下有地」的位置。
+     关卡数据里写的是列号，而水管会占两列、砖块会占单列 ——
+     怪正好落进这些格子里时，stepEnemies 的 wall 判定每帧都恒真，
+     于是每帧换一次向，看着就是原地抽搐。
+     返回 true 表示真的挪过位置。 */
+  function snapEnemyToFree(e) {
+    const footRow = Math.floor((e.y + e.h + 2) / TILE);
+    const midRow = Math.floor((e.y + e.h / 2) / TILE);
+    const topRow = Math.floor(e.y / TILE);
+    function free(x) {
+      const c0 = Math.floor(x / TILE);
+      const c1 = Math.floor((x + e.w - 1) / TILE);
+      for (let c = c0; c <= c1; c++) {
+        if (isSolid(c, midRow) || isSolid(c, topRow)) return false;
+      }
+      return isSolid(Math.floor((x + e.w / 2) / TILE), footRow);
+    }
+    if (free(e.x)) return false;
+    const base = e.x;
+    const limit = level.cols * TILE - e.w;
+    for (let d = 1; d <= 16; d++) {
+      for (let s = -1; s <= 1; s += 2) {
+        const x = base + s * d * TILE;
+        if (x < 0 || x > limit) continue;
+        if (free(x)) { e.x = x; return true; }
+      }
+    }
+    return false;
+  }
+
   function buildWorld() {
     resetWorld();
     /* 地面 */
@@ -826,6 +856,13 @@ const CHAR_FOOT = 3;
         anim: 0
       });
     });
+
+    /* 地面怪出生后先挪出墙里：水管占两列、砖块占单列，
+       落在里面会每帧换向（原地抽搐）。挪不动就留着，测试会报出来。 */
+    for (let i = 0; i < world.enemies.length; i++) {
+      const e = world.enemies[i];
+      if (e.kind !== "flyer") snapEnemyToFree(e);
+    }
 
     resetBoss();
     bakeGround();
@@ -1163,7 +1200,23 @@ const CHAR_FOOT = 3;
   /* 鼠标瞄准：指针在舞台里的位置（舞台像素，576x324 的逻辑坐标）。
      用鼠标时 aim 指向「指针相对人物」的方向；指针没进过舞台就退回键盘/摇杆。 */
   const mouse = { on: false, x: 0, y: 0 };
+  /* 瞄准方向：推着方向键（或摇杆）时刀跟着键走；没推方向才用鼠标。
+     以前是鼠标优先 —— 只要指针进过画布，方向键就再也夺不回刀的方向，
+     「按着下往上砍」这类操作在鼠标停在画布上时完全失效。
+     现在反过来：键/摇杆的合向量过了死区就用键，够不着才问鼠标。 */
   function syncAim() {
+    const kx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    const ky = (keys.up ? 1 : 0) - (keys.down ? 1 : 0);
+    const sx = stickAxis.x;
+    /* 摇杆的 y 向下为正（屏幕坐标），键盘的上是 +1。统一成「上为正」。 */
+    const sy = -stickAxis.y;
+    const ax = Math.abs(sx) > Math.abs(kx) ? sx : kx;
+    const ay = Math.abs(sy) > Math.abs(ky) ? sy : ky;
+    if (ax * ax + ay * ay >= AIM_DEAD * AIM_DEAD) {
+      aim.x = ax;
+      aim.y = ay;
+      return;
+    }
     if (mouse.on) {
       const cx = player.x + player.w / 2 - camera.x;
       const cy = player.y + player.h / 2;
@@ -1178,13 +1231,8 @@ const CHAR_FOOT = 3;
         return;
       }
     }
-    const kx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
-    const ky = (keys.up ? 1 : 0) - (keys.down ? 1 : 0);
-    const sx = stickAxis.x;
-    /* 摇杆的 y 向下为正（屏幕坐标），键盘的上是 +1。统一成「上为正」。 */
-    const sy = -stickAxis.y;
-    aim.x = Math.abs(sx) > Math.abs(kx) ? sx : kx;
-    aim.y = Math.abs(sy) > Math.abs(ky) ? sy : ky;
+    aim.x = ax;
+    aim.y = ay;
   }
 
   /* 死局 / 通关之后怎么重开。
@@ -1206,6 +1254,12 @@ const CHAR_FOOT = 3;
     if (!(name in keys)) return;
     const was = keys[name];
     keys[name] = on;
+    /* 大厅里按键只管选关：左右上下挪光标，跳/斩确认。
+       不走下面那套「重开 / 下砸 / 进水管」—— 大厅里没有关卡可打。 */
+    if (scene.lobby) {
+      if (on && !was) lobbyKey(name);
+      return;
+    }
     if (on && !was && tryRestart()) return;
     /* 按住下再按跳 = 下砸（空中）。在地上按跳仍是正常起跳，
        在空中按下 + 跳才是砸地 —— 同一个键，靠「有没有按着下」分流。 */
@@ -1216,6 +1270,70 @@ const CHAR_FOOT = 3;
     if (name === "down" && on && !was) tryEnterPipe();
     if (name === "dash" && on && !was) tryRoll();
     if (name === "slash" && on && !was) trySlash();
+  }
+
+  /* ---------------------------------------------------------
+     6b. 大厅（选关）
+     ---------------------------------------------------------
+     默认进来是选关，不是直接开打 —— 上一版直接进 1-1，
+     想回短关只能靠「选关」键一轮一轮轮换，七关要按六次才回得来。
+
+     大厅用同一块画布画，不另开页面：左边是一排关卡牌，
+     高亮的那张用刀光描边；右边一句关名和「按跳进入」。
+     光标停在「上一把打到哪儿」（scene.held），所以死了重开不会把人弹回第 0 关。 */
+  function enterLobby() {
+    scene.lobby = true;
+    scene.t = 0;
+    scene.cursor = scene.held;
+    scene.enter.t = 1;
+    scene.outro.t = 1;
+    scene.fail.t = 1;
+    /* 进大厅就把按键松开：按住方向键死掉的话，方向会一直粘着 */
+    for (const k in keys) keys[k] = false;
+    stickAxis.x = 0; stickAxis.y = 0;
+    syncLevelLabel();
+    say("选关：← → 挑，↑ 或 跳 进入");
+  }
+
+  function leaveLobby(index) {
+    scene.lobby = false;
+    scene.held = index;
+    scene.cursor = index;
+    if (!loadLevel(index)) { scene.lobby = true; return false; }
+    scene.enter.t = 0;
+    sound.play("jump", { volume: 0.3, rate: 1.1 });
+    say(level.name || "WORLD 1-1");
+    return true;
+  }
+
+  function lobbyKey(name) {
+    const n = LEVELS.length;
+    const before = scene.cursor;
+    if (name === "left") scene.cursor = (scene.cursor + n - 1) % n;
+    else if (name === "right") scene.cursor = (scene.cursor + 1) % n;
+    else if (name === "up" || name === "jump" || name === "slash") { leaveLobby(scene.cursor); return; }
+    else if (name === "down") { leaveLobby(0); return; }
+    /* 翻滚键在大殿里什么都不做：它和「进入」放在一起容易误触，
+       误触的结果是直接被踢回主关。 */
+    else return;
+    if (scene.cursor !== before) sound.play("pat", { volume: 0.25, rate: 1.2 });
+  }
+
+  /* 大厅里点画布：点左半边往左挪，点右半边往右挪，点中间进入。 */
+  function lobbyClick(pt) {
+    if (!pt) return;
+    const n = LEVELS.length;
+    if (pt.y > 200) { leaveLobby(scene.cursor); return; }
+    if (pt.x < VIEW_W / 2 - 40) scene.cursor = (scene.cursor + n - 1) % n;
+    else if (pt.x > VIEW_W / 2 + 40) scene.cursor = (scene.cursor + 1) % n;
+    else leaveLobby(scene.cursor);
+    sound.play("pat", { volume: 0.25, rate: 1.2 });
+  }
+
+  /* 关卡名（去掉 WORLD 前缀） */
+  function levelShortName(i) {
+    const s = String(LEVELS[i].name || "").replace(/^WORLD\s+/i, "").trim();
+    return s || "1-" + (i + 1);
   }
 
   /* 翻滚：贴着地面滚过去，全程无敌。
@@ -1839,19 +1957,17 @@ const CHAR_FOOT = 3;
     }
   });
 
-  /* 掌机中间的两粒小键：开始（死了或通关了就是重开）、选关（先按顺序轮换，
-     等初始房间做好就换成开门进关）。 */
+  /* 掌机中间的两粒小键：开始（死了或通关了就是重开）、选关（回选关大殿）。 */
   const startBtn = document.querySelector("[data-arcade-start]");
   const selBtn = document.querySelector("[data-arcade-sel]");
   if (startBtn) startBtn.addEventListener("click", function () {
     sound.start();
+    if (scene.lobby) { leaveLobby(scene.cursor); return; }
     if (isOver()) restart();
   });
   if (selBtn) selBtn.addEventListener("click", function () {
     sound.start();
-    const next = (levelIndex + 1) % LEVELS.length;
-    loadLevel(next);
-    say(level.name || "WORLD 1-1");
+    enterLobby();
   });
 
   /* 触屏按下给一点点手感（能震才震，桌面静默） */
@@ -2032,6 +2148,9 @@ const CHAR_FOOT = 3;
     canvas.addEventListener("pointerdown", function (event) {
       event.preventDefault();
       sound.start();
+      /* 大厅里点画布是选关，不是斩击 —— 必须在 tryRestart 之前判，
+         否则大厅里点一下会直接开打。 */
+      if (scene.lobby) { lobbyClick(pointerToStage(event)); return; }
       /* 死局时点画面也重开：手指不一定正好落在「跳」键上 */
       if (tryRestart()) return;
       const pt = pointerToStage(event);
@@ -2249,7 +2368,17 @@ const CHAR_FOOT = 3;
   };
 
   const camera = { x: 0, shake: 0 };
-  const scene = { mode: "play", ready: false, failed: false, paused: false };
+  const scene = {
+    mode: "play", ready: false, failed: false, paused: false,
+    /* 大厅：默认进来是选关，不是直接开打。
+       cursor 是高亮的那一关；held 记录「上一把打到哪儿」，下次回来就停在那儿。 */
+    lobby: false, cursor: 0, held: 0, t: 0,
+    /* 过场：进关的黑幕、过关的刀光收束、失败的断线。
+       每一段都是纯时间函数（只读 t），所以截图停在任意一帧都画得出来。 */
+    enter: { t: 1, dur: 0.9 },
+    outro: { t: 1, dur: 1.3 },
+    fail: { t: 1, dur: 1.1 }
+  };
 
   /* ---------------------------------------------------------
      10b. 武士零式画面后期（扫描线 / 故障带 / 色差）
@@ -2375,6 +2504,10 @@ const CHAR_FOOT = 3;
     flags.checkpoint = false;
     flags.clear = false;
     flags.clearAt = 0;
+    /* 过关过场不在这里放：那是「走到旗杆」才触发的。
+       刚进关就收幕会把关卡整个盖住。 */
+    scene.outro.t = 1;
+    scene.fail.t = 1;
     resetPlayer(false);
     syncExitBar();
     syncLevelLabel();
@@ -2717,6 +2850,16 @@ const CHAR_FOOT = 3;
      11. 每帧推进
      --------------------------------------------------------- */
   function step(dt) {
+    /* 过场计时器：和逻辑同一根轴，冻住（hitStop / dead）时照样走。
+       纯累加，绘制端只读它 —— 这样截图停在任意一帧都画得出来。 */
+    if (scene.lobby) {
+      scene.t += dt;
+      return;
+    }
+    if (scene.enter.t < 1) scene.enter.t = Math.min(1, scene.enter.t + dt / scene.enter.dur);
+    if (scene.outro.t < 1) scene.outro.t = Math.min(1, scene.outro.t + dt / scene.outro.dur);
+    if (scene.fail.t < 1) scene.fail.t = Math.min(1, scene.fail.t + dt / scene.fail.dur);
+
     /* 浮字不该被死局冻住：人已经倒了，字照样飘完 */
     stepFloat(dt);
 
@@ -2889,6 +3032,7 @@ const CHAR_FOOT = 3;
     if (!level.boss && !flags.clear && player.x + player.w > flagPx) {
       flags.clear = true;
       flags.clearAt = 0;
+      scene.outro.t = 0;
       sound.play("clear");
       if (sound.bgm) sound.bgm.volume = 0.12;
       spawn(flagPx, (GROUND_ROW - 5) * TILE, 26, "#ffc233", 150, 0.9);
@@ -3160,10 +3304,14 @@ const CHAR_FOOT = 3;
       } else if (e.kind === "spiker") {
         const pulse = 1 + Math.sin(eT * 9) * 0.07;
         drawCharX(C.SPIKE, eo.dx, eo.dy, flip, { sy: pulse, sx: 2 - pulse });
+        /* 顶刺：画在碰撞盒顶边之上。
+           原来刺是从 e.y 往上 4px 画、底边压在 e.y 上 ——
+           身体被踩扁/拉伸时刺会跟着陷进身体里，远看只剩三根红条、没有怪。 */
+        const top = Math.round(e.y) - 4;
         ctx.fillStyle = "#ff2e63";
-        ctx.fillRect(x + 2, Math.round(e.y), e.w - 4, 3);
+        ctx.fillRect(x + 2, top + 3, e.w - 4, 2);
         for (let k = 0; k < 3; k++) {
-          ctx.fillRect(x + 2 + k * 5, Math.round(e.y) - 4, 2, 4);
+          ctx.fillRect(x + 2 + k * 5, top, 2, 4);
         }
       } else {
         const bob = calm ? 0 : Math.sin(e.anim * 5) * 2;
@@ -3931,6 +4079,210 @@ const CHAR_FOOT = 3;
       ctx.fillText("金币 " + player.coins + (coarse ? "　按「跳」再跑一次" : "　按 R 再跑一次"), coarse ? 196 : 208, 148);
       ctx.globalAlpha = 1;
     }
+    /* 三段过场叠在最后：它们盖住整屏，文字盖不住它们 */
+    drawEnterCut();
+    drawOutroCut();
+    drawFailCut();
+  }
+
+  /* ---------------------------------------------------------
+     12b. 大厅与过场
+     ---------------------------------------------------------
+     大厅：七张关卡牌横排，高亮的那张用刀光描边。
+     过场三段（进关黑幕 / 过关收刀 / 失败断线）都只读各自那个 t，
+     是纯时间函数 —— 不依赖任何随机数或上一帧的状态，
+     所以截图、后台推帧、暂停后单独 paint() 都能画出同一张图。 */
+
+  function easeOut(k) { const u = 1 - k; return 1 - u * u; }
+
+  function drawLobby(now) {
+    const t = scene.t;
+    ctx.fillStyle = "#07090e";
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+
+    /* 底纹：斜向的暗色刀痕，间隔固定，不用随机数 */
+    ctx.strokeStyle = "rgba(34,227,232,0.07)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = -6; i < 26; i++) {
+      const x = i * 30 + ((t * 14) % 30);
+      ctx.moveTo(x, VIEW_H);
+      ctx.lineTo(x + 96, 0);
+    }
+    ctx.stroke();
+
+    ctx.textBaseline = "top";
+    ctx.font = "bold 15px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.fillStyle = "#ece6dc";
+    ctx.fillText("选  关", 24, 22);
+    ctx.font = "10px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.fillStyle = "#3d3553";
+    ctx.fillText("KATANA ZERO STYLE · 7 关", 24, 44);
+
+    /* 七张牌：每张 64 宽、96 高，间距 10，总宽 7*64+6*10 = 508 */
+    const n = LEVELS.length;
+    const cardW = 64, cardH = 96, gap = 10;
+    const total = n * cardW + (n - 1) * gap;
+    const x0 = Math.round((VIEW_W - total) / 2);
+    const y0 = 84;
+    for (let i = 0; i < n; i++) {
+      const x = x0 + i * (cardW + gap);
+      const on = i === scene.cursor;
+      /* 高亮的那张往上浮 6px，并且有一道从左划到右的刀光 */
+      const lift = on ? 6 + Math.sin(t * 3.2) * 1.5 : 0;
+      const y = y0 - Math.round(lift);
+      ctx.fillStyle = on ? "#1b2433" : "#111722";
+      ctx.fillRect(x, y, cardW, cardH);
+      ctx.strokeStyle = on ? "#22e3e8" : "#273345";
+      ctx.lineWidth = on ? 2 : 1;
+      ctx.strokeRect(x + 0.5, y + 0.5, cardW - 1, cardH - 1);
+
+      /* 关号：主关写 1-1，短关写 1-A，BOSS 关写 1-F */
+      ctx.textAlign = "center";
+      ctx.font = "bold 13px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = on ? "#ece6dc" : "#6b7f99";
+      ctx.fillText(levelShortName(i), x + cardW / 2, y + 12);
+
+      /* 牌面：BOSS 关画一个品红方块，其余画关卡里的怪数当「内容预览」 */
+      if (LEVELS[i].boss) {
+        ctx.fillStyle = "#ff2e63";
+        ctx.fillRect(x + cardW / 2 - 12, y + 38, 24, 24);
+        ctx.fillStyle = "#07090e";
+        ctx.fillRect(x + cardW / 2 - 5, y + 45, 4, 4);
+        ctx.fillRect(x + cardW / 2 + 2, y + 45, 4, 4);
+      } else {
+        const lv = LEVELS[i];
+        const cnt = (lv.walkers || []).length + (lv.flyers || []).length + (lv.spikers || []).length;
+        ctx.fillStyle = on ? "#22e3e8" : "#273345";
+        for (let k = 0; k < Math.min(6, cnt); k++) {
+          ctx.fillRect(x + 10 + (k % 3) * 16, y + 38 + Math.floor(k / 3) * 16, 10, 10);
+        }
+        if (cnt === 0) ctx.fillRect(x + cardW / 2 - 5, y + 44, 10, 10);
+      }
+
+      /* 打过的那一关脚下垫一条亮线 */
+      if (i === scene.held) {
+        ctx.fillStyle = "#ffc233";
+        ctx.fillRect(x, y0 + cardH + 6, cardW, 2);
+      }
+      ctx.textAlign = "left";
+    }
+
+    /* 选中的关卡：名字 + 操作提示 */
+    const cx = x0 + scene.cursor * (cardW + gap) + cardW / 2;
+    ctx.textAlign = "center";
+    ctx.font = "bold 17px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.fillStyle = "#ffc233";
+    ctx.fillText(levelShortName(scene.cursor), cx, 200);
+    ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.fillStyle = "#bfb8c9";
+    ctx.fillText(coarse ? "点左右两侧换关 · 点下面进入" : "← → 换关 · ↑ / 空格 / 左键 进入", VIEW_W / 2, 232);
+    ctx.fillStyle = "#3d3553";
+    ctx.fillText(coarse ? "「选关」键回主关" : "↓ 或 右键 直接回主关", VIEW_W / 2, 252);
+    ctx.textAlign = "left";
+
+    /* 选中牌的刀光：一条从左上划到右下的亮线，随时间来回扫 */
+    const sy = y0 - 6;
+    const sweep = (t * 1.4) % 1;
+    ctx.strokeStyle = "rgba(236,230,220,0.85)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx - cardW / 2 - 6 + sweep * 30, sy - 4);
+    ctx.lineTo(cx + cardW / 2 + 6 - (1 - sweep) * 30, sy + cardH + 4);
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(34,227,232,0.5)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(cx - cardW / 2 - 12, sy + cardH * 0.5);
+    ctx.lineTo(cx + cardW / 2 + 12, sy + cardH * 0.5);
+    ctx.stroke();
+  }
+
+  /* 进关：黑幕从上下两片往中间收，然后上下拉开露出关卡。
+     t 从 0 到 1：前一半合上、后一半拉开。 */
+  function drawEnterCut() {
+    const k = scene.enter.t;
+    if (k >= 1) return;
+    const half = VIEW_H / 2;
+    /* 合上阶段盖满（0→0.45），拉开阶段从满到 0（0.45→1） */
+    const cover = k < 0.45 ? easeOut(k / 0.45) : 1 - easeOut((k - 0.45) / 0.55);
+    const h = Math.round(half * cover);
+    if (h <= 0) return;
+    ctx.fillStyle = "#05070b";
+    ctx.fillRect(0, 0, VIEW_W, h);
+    ctx.fillRect(0, VIEW_H - h, VIEW_W, h);
+    /* 幕沿各一道青线：合上时是「刀口」，拉开时是「刀痕」 */
+    ctx.fillStyle = "#22e3e8";
+    ctx.fillRect(0, h - 1, VIEW_W, 1);
+    ctx.fillRect(0, VIEW_H - h, VIEW_W, 1);
+    if (k < 0.45) {
+      /* 合上的一瞬：正中一道横向白刃 */
+      const a = 1 - k / 0.45;
+      ctx.fillStyle = "rgba(236,230,220," + (0.9 * a).toFixed(3) + ")";
+      ctx.fillRect(0, half - 1, VIEW_W, 2);
+    }
+  }
+
+  /* 过关：一道斜向刀光从左下划到右上，随后从两侧往中间收成一条线。 */
+  function drawOutroCut() {
+    const k = scene.outro.t;
+    if (k >= 1) return;
+    const cx = VIEW_W / 2, cy = VIEW_H / 2;
+    /* 刀光：前 0.35 划过去 */
+    const p = Math.min(1, k / 0.35);
+    ctx.strokeStyle = "rgba(236,230,220," + (0.95 * (1 - p * 0.6)).toFixed(3) + ")";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-20, VIEW_H + 20);
+    ctx.lineTo(-20 + (VIEW_W + 40) * p, VIEW_H + 20 - (VIEW_H + 40) * p);
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(34,227,232," + (0.7 * (1 - p * 0.6)).toFixed(3) + ")";
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(-20, VIEW_H + 26);
+    ctx.lineTo(-20 + (VIEW_W + 40) * p, VIEW_H + 26 - (VIEW_H + 40) * p);
+    ctx.stroke();
+    /* 两侧往中间收：0.35→1 */
+    if (k > 0.35) {
+      const q = easeOut((k - 0.35) / 0.65);
+      const w = Math.round(cx * q);
+      if (w > 0) {
+        ctx.fillStyle = "rgba(5,7,11,0.94)";
+        ctx.fillRect(0, 0, w, VIEW_H);
+        ctx.fillRect(VIEW_W - w, 0, w, VIEW_H);
+        ctx.fillStyle = "#ffc233";
+        ctx.fillRect(w - 1, 0, 1, VIEW_H);
+        ctx.fillRect(VIEW_W - w, 0, 1, VIEW_H);
+      }
+    }
+  }
+
+  /* 失败：整屏先闪一下品红，再被几道横向故障带撕开。 */
+  function drawFailCut() {
+    const k = scene.fail.t;
+    if (k >= 1) return;
+    const flash = Math.max(0, 1 - k / 0.22);
+    if (flash > 0) {
+      ctx.fillStyle = "rgba(255,46,99," + (0.55 * flash).toFixed(3) + ")";
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    }
+    /* 故障带：位置由「带号」算出来，不用随机数，重复画结果一致 */
+    const bands = 7;
+    for (let i = 0; i < bands; i++) {
+      const y = Math.round(((i * 53 + 17) % VIEW_H));
+      const h = 3 + ((i * 7) % 9);
+      const off = Math.round(Math.sin(k * 14 + i * 2.1) * 22 * (1 - k));
+      ctx.fillStyle = i % 2 ? "rgba(34,227,232,0.55)" : "rgba(255,46,99,0.55)";
+      ctx.fillRect(off, y, VIEW_W, h);
+    }
+    /* 断线：一条从左到右逐段熄灭的横线 */
+    const seg = 24;
+    const lit = Math.round(seg * (1 - k));
+    for (let i = 0; i < seg; i++) {
+      if (i >= lit) break;
+      ctx.fillStyle = "#ece6dc";
+      ctx.fillRect(Math.round(i * VIEW_W / seg), 162, Math.ceil(VIEW_W / seg) - 2, 2);
+    }
   }
 
   /* ---------------------------------------------------------
@@ -3948,11 +4300,15 @@ const CHAR_FOOT = 3;
       const s = camera.shake * 6;
       ctx.translate((Math.random() - 0.5) * s, (Math.random() - 0.5) * s);
     }
-    drawWorld(now);
-    /* 浮字画在 HUD 之上：方块头顶的字不该被金币数压住 */
-    drawFloatText(Math.round(camera.x));
-    drawHud();
-    drawOverlay();
+    if (scene.lobby) {
+      drawLobby(now);
+    } else {
+      drawWorld(now);
+      /* 浮字画在 HUD 之上：方块头顶的字不该被金币数压住 */
+      drawFloatText(Math.round(camera.x));
+      drawHud();
+      drawOverlay();
+    }
     ctx.restore();
   }
 
@@ -4196,6 +4552,7 @@ const CHAR_FOOT = 3;
     resetBoss();
     resetPlayer(false);
     syncExitBar();
+    scene.fail.t = 0;
     say("重新开始");
   }
 
@@ -4246,6 +4603,9 @@ const CHAR_FOOT = 3;
       bakeGround();
       fit();
       resetPlayer(false);
+      /* 进来先站在选关大厅，不直接开打。
+         测试走的是 HNYZ_ARCADE.startLevel()，它们自己挑关，不经过这里。 */
+      if (!window.HNYZ_ARCADE) enterLobby();
       raf = window.requestAnimationFrame(frame);
     }).catch(function (err) {
       /* boot 里的异常原本会被 Promise 静默吞掉：页面停在 LOADING、画布全黑、
@@ -4303,7 +4663,31 @@ const CHAR_FOOT = 3;
       if (wantDown !== stickAxis.down) { stickAxis.down = wantDown; setKey("down", wantDown); }
       stickAxis.y = clamp(y);
     },
-    loadLevel: loadLevel,
+    /* 调试口的 loadLevel = 「现在就在这一关里」，所以要先退出大殿。
+       内部真正的 loadLevel 不动 —— 进关时大殿状态由 leaveLobby 管。 */
+    loadLevel: function (i) { scene.lobby = false; return loadLevel(i); },
+    /* 测试用：直接进某一关，跳过大殿；传 undefined / null 只退出大殿 */
+    startLevel: function (i) {
+      if (i === undefined || i === null) { scene.lobby = false; return true; }
+      return leaveLobby(i);
+    },
+    /* 测试用：回到选关大殿 */
+    enterLobby: enterLobby,
+    isLobby: function () { return !!scene.lobby; },
+    /* 测试用：只画三段过场（不含世界和 HUD）。
+       世界里有按 performance.now() 走的呼吸/雨/金币翻面，两次绘制必然不同，
+       所以要验「过场是纯时间函数」得把过场单独拎出来画。 */
+    paintCuts: function () {
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawEnterCut();
+      drawOutroCut();
+      drawFailCut();
+      ctx.restore();
+    },
+    /* 给测试查格子用：这一格是不是实心的 */
+    isSolidAt: function (col, row) { return isSolid(col, row); },
     backToMain: goBackToMain,
     restart: restart,
     rotate: function () { landscape.toggle(); },
@@ -4376,6 +4760,16 @@ const CHAR_FOOT = 3;
         /* 关卡：index 0 是主关，1~3 是三根水管各通的短关 */
         levelIndex: levelIndex,
         levelName: level.name || "WORLD 1-1",
+        /* 大殿：是否在选关、当前光标、上一把打到哪儿 */
+        lobby: !!scene.lobby,
+        lobbyCursor: scene.cursor,
+        lobbyHeld: scene.held,
+        /* 三段过场的进度（0→1），测试用 */
+        enterT: scene.enter.t,
+        outroT: scene.outro.t,
+        failT: scene.fail.t,
+        /* 旗杆所在列：过关过场要靠它触发 */
+        flagX: level.flagX,
         /* HUD 画的那一格图集下标：给测试核对「心真的画得出来」 */
         heartTile: T.HEART,
         heartEmptyTile: T.HEART_EMPTY,

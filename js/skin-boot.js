@@ -14,17 +14,27 @@
 (function () {
   "use strict";
 
-  var V = "?v=20261206n";
+  var V = "?v=20261206o";
 
   var SKINS = {
     term: ["css/skin-term.min.css", "css/term-tui.min.css"],
-    halo: ["css/skin-halo.min.css"]
+    halo: ["css/skin-halo.min.css"],
+    /* 街机厅：涂鸦背景 + 霓虹配色，覆盖全站 10 个非机台页面。
+       这张表只在 data-style="arcade" 时才插进来 —— 默认风的人一个字节都不付。 */
+    arcade: ["css/arcade-skin.min.css"]
   };
 
   function loadedOf(href) {
     var links = document.querySelectorAll("link[data-skin-css]");
     for (var i = 0; i < links.length; i += 1) {
       if (links[i].getAttribute("data-skin-css") === href) return links[i];
+    }
+    /* 少数页面（404 / dino / halo）没有 skin-boot，靠 <head> 里的静态 <link>。
+       那些标签不带 data-skin-css，按地址再找一遍，别把同一张表插两遍。 */
+    var statics = document.querySelectorAll('link[rel="stylesheet"]');
+    for (var k = 0; k < statics.length; k += 1) {
+      var raw = (statics[k].getAttribute("href") || "").split("?")[0];
+      if (raw === href) return statics[k];
     }
     return null;
   }
@@ -77,6 +87,8 @@
       var v = window.localStorage.getItem("hnyz:style");
       if (v === "halo") return "halo";
       if (v === "term") return "term";
+      /* 街机厅：首帧就把表插进去，否则先闪一下默认风再跳成涂鸦 */
+      if (v === "arcade") return "arcade";
       if (!v) return "term";
       if (v === "default" && !window.localStorage.getItem("hnyz:home-term")) return "term";
       return "";
