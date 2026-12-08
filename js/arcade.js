@@ -51,6 +51,31 @@ const CHAR_FOOT = 3;
   const GROUND_ROW = 15;
   const ROWS = 18;
 
+  /* ---------------------------------------------------------
+     0b. UI 配色与字体
+     ---------------------------------------------------------
+     HUD、结算页、标题画面、选关大殿全都从这一组取色 ——
+     以前每处各写各的十六进制，改一次要满文件找。 */
+  const UI = {
+    ink: "#05070b",     /* 最底的墨黑：整屏底色 */
+    plate: "#0b111a",   /* 面板底 */
+    plate2: "#111722",  /* 面板高一层（选中、悬停） */
+    line: "#1d2a3a",    /* 面板描边 */
+    cyan: "#22e3e8",    /* 主强调：刀光、进度、选中 */
+    red: "#ff2e63",     /* 危险：受击、GAME OVER、BOSS */
+    gold: "#ffc233",    /* 奖励：通关、金币、打过的那关 */
+    bone: "#ece6dc",    /* 正文白。不用纯白：暗底上纯白会刺眼 */
+    dim: "#6b7f99"      /* 次要文字 */
+  };
+  const MONO = "ui-monospace, SFMono-Regular, Menlo, monospace";
+
+  /* 「这份脚本是被页面加载的，还是被测试 eval 进来的」。
+     真页面走 <script src>，执行期 document.currentScript 指向那个标签；
+     测试一律用 window.eval()，那里 currentScript 恒为 null。
+     标题画面只在真页面里出现 —— 测试直接落在关卡里，
+     20 套既有用例「boot 完之后就在关卡里」的前提不用改一个字。 */
+  const REAL_LOAD = !!document.currentScript;
+
   const SPEED = 150;
   const ACCEL_GROUND = 1500;
   const ACCEL_AIR = 980;
@@ -1296,6 +1321,10 @@ const CHAR_FOOT = 3;
     keys[name] = on;
     /* 大厅里按键只管选关：左右上下挪光标，跳/斩确认。
        不走下面那套「重开 / 下砸 / 进水管」—— 大厅里没有关卡可打。 */
+    if (scene.title) {
+      if (on && !was) titleKey(name);
+      return;
+    }
     if (scene.lobby) {
       if (on && !was) lobbyKey(name);
       return;
@@ -1321,7 +1350,82 @@ const CHAR_FOOT = 3;
      大厅用同一块画布画，不另开页面：左边是一排关卡牌，
      高亮的那张用刀光描边；右边一句关名和「按跳进入」。
      光标停在「上一把打到哪儿」（scene.held），所以死了重开不会把人弹回第 0 关。 */
+  /* ---------------------------------------------------------
+     6c. 标题画面（开始大厅）
+     ---------------------------------------------------------
+     真页面进来先停在这一屏：一块大标题 + 两个入口（开始 / 操作说明）。
+     以前 boot 里那句 `if (!window.HNYZ_ARCADE) enterLobby()` 是永假的 ——
+     HNYZ_ARCADE 就在同一个 IIFE 里、boot 之前就赋好了，
+     所以真实访客从来没有见过选关大殿，直接就掉进 1-1 开打。
+
+     这里不改成「无条件进标题」，因为 20 套既有用例都建立在
+     「boot 完就在关卡里」这个前提上（它们走 w.eval，不经过页面）。
+     判据用 REAL_LOAD：真页面里 currentScript 指向 <script src>，eval 里恒为 null。
+     测试要验标题画面就显式调 api.enterTitle()，和 enterLobby() 一个路数。 */
+  function enterTitle() {
+    scene.title = true;
+    scene.help = false;
+    scene.titleCursor = 0;
+    scene.lobby = false;
+    scene.t = 0;
+    scene.enter.t = 1;
+    scene.outro.t = 1;
+    scene.fail.t = 1;
+    for (const k in keys) keys[k] = false;
+    stickAxis.x = 0; stickAxis.y = 0;
+    say("街机厅：方向键选择，回车或空格确认");
+  }
+
+  function leaveTitle() {
+    scene.title = false;
+    scene.help = false;
+  }
+
+  function titleKey(name) {
+    if (scene.help) {
+      /* 说明页里任何「确认 / 返回」都回到标题，方向键不动 */
+      if (name === "jump" || name === "slash" || name === "down" || name === "up") {
+        scene.help = false;
+        sound.play("pat", { volume: 0.25, rate: 1.2 });
+      }
+      return;
+    }
+    if (name === "up" || name === "down" || name === "left" || name === "right") {
+      /* 只有两项，上下都夹在 0..1：再往下按停在第 1 项，不绕回开头。
+         绕回会让「一直按 ↓ 然后确认」变成进「开始」——
+         想打开说明页的人反而被踢进关卡。 */
+      const before = scene.titleCursor;
+      if (name === "up" || name === "left") scene.titleCursor = Math.max(0, before - 1);
+      else scene.titleCursor = Math.min(1, before + 1);
+      if (scene.titleCursor !== before) sound.play("pat", { volume: 0.25, rate: 1.2 });
+      return;
+    }
+    if (name === "jump" || name === "slash") {
+      if (scene.titleCursor === 1) {
+        scene.help = true;
+        sound.play("pat", { volume: 0.3, rate: 1.0 });
+      } else {
+        leaveTitle();
+        enterLobby();
+      }
+    }
+  }
+
+  function titleClick(pt) {
+    if (!pt) return;
+    if (scene.help) { scene.help = false; return; }
+    /* 点在哪一行就选哪个：两块热区按菜单实际占的纵向范围划 */
+    if (pt.y >= 186 && pt.y <= 214) { scene.titleCursor = 0; leaveTitle(); enterLobby(); return; }
+    if (pt.y >= 216 && pt.y <= 244) { scene.titleCursor = 1; scene.help = true; return; }
+    /* 点别处：光标跟着走，不误触进入 */
+    scene.titleCursor = pt.y > 214 ? 1 : 0;
+  }
+
   function enterLobby() {
+    /* 从标题画面点「开始」进来：标题必须收掉，
+       否则 renderScene 先看 title，画面会一直停在标题屏。 */
+    scene.title = false;
+    scene.help = false;
     scene.lobby = true;
     scene.t = 0;
     scene.cursor = scene.held;
@@ -1336,6 +1440,10 @@ const CHAR_FOOT = 3;
   }
 
   function leaveLobby(index) {
+    /* 进关就是离开标题画面：测试里会从标题直接调 startLevel(2)，
+       这里不收掉 title，画面会一直停在标题屏上。 */
+    scene.title = false;
+    scene.help = false;
     scene.lobby = false;
     scene.held = index;
     scene.cursor = index;
@@ -1578,6 +1686,9 @@ const CHAR_FOOT = 3;
       player.rollReady = true;
       player.rollCd = 0;
       camera.shake = Math.max(camera.shake, 0.34);
+      /* 整屏闪一下：刀砍实了要有一记「白」，
+         只有震屏没有闪，在手机上（看不清抖动）等于没有反馈。 */
+      scene.flash = Math.max(scene.flash, 0.5);
       /* 顿帧：把接下来的这一小段挤成近乎静止，一刀的手感全在这里 */
       player.hitStop = HIT_STOP;
       sound.play("stomp", { volume: 0.7 });
@@ -2232,6 +2343,7 @@ const CHAR_FOOT = 3;
       sound.start();
       /* 大厅里点画布是选关，不是斩击 —— 必须在 tryRestart 之前判，
          否则大厅里点一下会直接开打。 */
+      if (scene.title) { titleClick(pointerToStage(event)); return; }
       if (scene.lobby) { lobbyClick(pointerToStage(event)); return; }
       /* 死局时点画面也重开：手指不一定正好落在「跳」键上 */
       if (tryRestart()) return;
@@ -2455,6 +2567,13 @@ const CHAR_FOOT = 3;
     /* 大厅：默认进来是选关，不是直接开打。
        cursor 是高亮的那一关；held 记录「上一把打到哪儿」，下次回来就停在那儿。 */
     lobby: false, cursor: 0, held: 0, t: 0,
+    /* 标题画面（开始大厅）：真页面进来先停在这一屏，两个入口 ——
+       「开始」进选关大殿，「操作说明」就地翻一页键位表。
+       help 是标题画面里的二级页，不单独成一个场景。 */
+    title: false, help: false, titleCursor: 0,
+    /* 打击反馈：整屏闪光的强度。击杀 / 受击把它推高，逐帧衰减，
+       画在所有图层之上。它只是个数字，不掷随机数。 */
+    flash: 0,
     /* 过场：进关的黑幕、过关的刀光收束、失败的断线。
        每一段都是纯时间函数（只读 t），所以截图停在任意一帧都画得出来。 */
     enter: { t: 1, dur: 0.9 },
@@ -2554,6 +2673,7 @@ const CHAR_FOOT = 3;
     player.invuln = 1.6;
     player.hurt = 0.4;
     camera.shake = 0.5;
+    scene.flash = Math.max(scene.flash, 0.85);
     sound.play("stomp", { volume: 0.7 });
     spawn(player.x + player.w / 2, player.y + player.h / 2, 16, "#ff2e63", 130, 0.6);
     breakChain();
@@ -2934,6 +3054,12 @@ const CHAR_FOOT = 3;
   function step(dt) {
     /* 过场计时器：和逻辑同一根轴，冻住（hitStop / dead）时照样走。
        纯累加，绘制端只读它 —— 这样截图停在任意一帧都画得出来。 */
+    /* 打击闪光：任何场景都衰减，标题画面里也一样（不会有人点，但保持一致） */
+    if (scene.flash > 0) scene.flash = Math.max(0, scene.flash - dt * 4.2);
+    if (scene.title) {
+      scene.t += dt;
+      return;
+    }
     if (scene.lobby) {
       scene.t += dt;
       return;
@@ -4114,92 +4240,164 @@ const CHAR_FOOT = 3;
   }
 
 
-  function drawHud() {
-    /* 命：三颗心，掉了的画空壳 */
-    for (let i = 0; i < 3; i++) {
-      const t = i < player.lives ? T.HEART : T.HEART_EMPTY;
-      drawTile(t, 8 + i * 20, 8);
-    }
-    /* 币 */
-    drawTile(T.COIN, 78, 8);
-    ctx.font = "12px ui-monospace, SFMono-Regular, Menlo, monospace";
-    /* 黑底上不能用暗描边色写数字，那样等于没写 */
-    ctx.fillStyle = "#bfb8c9";
-    ctx.textBaseline = "top";
-    ctx.fillText(String(player.coins).padStart(2, "0"), 62, 11);
+  /* ---------------------------------------------------------
+     12. HUD 与结算页
+     ---------------------------------------------------------
+     三块共用同一套「面板」语汇，和标题画面、选关大殿一致：
+     深墨底 + 一圈细描边 + 左上角一道强调色小切角，
+     文字一律等宽、字距拉开、只在大写处加粗。
 
-    /* 连斩：三连起才显示，数字越大越亮，剩下的窗口时间当底衬。
-       y 放在第三条命那一行下面，不跟金币挤。 */
-    if (player.chain >= 2) {
-      const cc = "#22e3e8";
-      ctx.font = "bold 13px ui-monospace, SFMono-Regular, Menlo, monospace";
-      ctx.fillStyle = player.chain >= 10 ? "#ff2e63" : cc;
-      ctx.textBaseline = "top";
-      ctx.fillText("×" + player.chain, 8, 28);
-      /* 断档倒计时：一条细横条，快断时几乎看不见 */
-      const cw = 34;
-      const cp = Math.max(0, Math.min(1, player.chainT / CHAIN_WINDOW));
-      ctx.fillStyle = "rgba(39,51,69,0.72)";
-      ctx.fillRect(8, 44, cw, 2);
-      ctx.fillStyle = cc;
-      ctx.fillRect(8, 44, Math.round(cw * cp), 2);
-    }
+     面板不画圆角：武士零那套 UI 全是硬边直角，
+     圆角在这套像素画面里会显得像另一套系统的东西。
+     唯一的圆是「刀光环」，它属于画面不属于 UI。 */
 
-    /* 进度条 */
-    const total = level.cols * TILE;
-    const barW = 150;
-    const barX = VIEW_W - barW - 12;
-    const p = Math.max(0, Math.min(1, player.x / (level.flagX * TILE)));
-    ctx.fillStyle = "rgba(39,51,69,0.72)";
-    ctx.fillRect(barX, 12, barW, 5);
-    ctx.fillStyle = "#22e3e8";
-    ctx.fillRect(barX, 12, Math.round(barW * p), 5);
-    /* 游标跟着进度走，用亮青：暗色在黑底上看不见 */
-    ctx.fillStyle = "#8ff5f7";
-    ctx.fillRect(barX + Math.round(barW * p) - 1, 9, 3, 11);
+  /* 一块 UI 面板。accent 只用来点左上角那一道，不整框染色 ——
+     整框染色会让画面里同时出现三四种高饱和边框，读不出主次。 */
+  function uiPanel(x, y, w, h, accent) {
+    ctx.fillStyle = "rgba(5,7,11,0.86)";
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = UI.line;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+    if (accent) {
+      ctx.fillStyle = accent;
+      /* 左上角切一刀：3 段递减的短横，读起来像刀口的锯齿 */
+      ctx.fillRect(x, y, 10, 2);
+      ctx.fillRect(x, y + 2, 6, 1);
+      ctx.fillRect(x, y + 3, 3, 1);
+    }
   }
 
+  /* 一行等宽字。weight 只有 normal / bold 两档：
+     像素字重多了在 2x 缩放下会糊成一片。 */
+  function uiText(text, x, y, size, color, align, bold) {
+    ctx.font = (bold ? "bold " : "") + size + "px " + MONO;
+    ctx.fillStyle = color;
+    ctx.textAlign = align || "left";
+    ctx.textBaseline = "top";
+    ctx.fillText(text, x, y);
+  }
+
+  /* 一条进度 / 血量槽。底槽是挖空的，填充左端带一道亮头，
+     亮头就是「现在到哪儿了」，比纯色块好读。 */
+  function uiBar(x, y, w, h, k, color) {
+    const p = Math.max(0, Math.min(1, k));
+    ctx.fillStyle = "rgba(29,42,58,0.9)";
+    ctx.fillRect(x, y, w, h);
+    const fw = Math.round(w * p);
+    if (fw > 0) {
+      ctx.fillStyle = color;
+      ctx.fillRect(x, y, fw, h);
+      if (fw > 1) {
+        ctx.fillStyle = "rgba(236,230,220,0.75)";
+        ctx.fillRect(x + fw - 1, y, 1, h);
+      }
+    }
+  }
+
+  function drawHud() {
+    /* ---- 左上：命 + 币 ---- */
+    /* 三颗心。空壳画在下层、实心画在上层，掉一颗就是少一颗，
+       不做「灰掉」—— 灰心在暗底上和空壳分不出来。 */
+    uiPanel(6, 6, 104, 26, UI.red);
+    for (let i = 0; i < 3; i++) {
+      const t = i < player.lives ? T.HEART : T.HEART_EMPTY;
+      drawTile(t, 12 + i * 20, 11);
+    }
+    /* 币：图标在数字左边，数字右对齐到面板右沿 */
+    drawTile(T.COIN, 74, 11);
+    uiText(String(player.coins).padStart(2, "0"), 104, 13, 12, UI.bone, "right", true);
+
+    /* ---- 连斩：三连起才出现 ---- */
+    /* 放在命下面、独立一块窄面板：它是「正在发生的事」，
+       不该和「还剩几条命」挤在同一块里。 */
+    if (player.chain >= 2) {
+      const hot = player.chain >= 10;
+      const cw = 74;
+      uiPanel(6, 38, cw, 24, hot ? UI.red : UI.cyan);
+      uiText("×" + player.chain, 14, 42, 15, hot ? UI.red : UI.cyan, "left", true);
+      /* 断档倒计时：槽底 + 一根随剩余时间缩短的亮条 */
+      uiBar(14, 56, cw - 16, 2, player.chainT / CHAIN_WINDOW,
+        hot ? UI.red : UI.cyan);
+    }
+
+    /* ---- 右上：进度 ---- */
+    /* 条子在右沿对齐，左边留出关名。
+       关名不写「WORLD」—— 机台顶上那行已经写了，这里重复等于浪费。 */
+    const barW = 132;
+    const barX = VIEW_W - barW - 10;
+    const p = Math.max(0, Math.min(1, player.x / (level.flagX * TILE)));
+    uiPanel(barX - 8, 6, barW + 16, 26, UI.cyan);
+    uiText(levelShortName(levelIndex), barX - 2, 10, 10, UI.dim, "left", false);
+    uiBar(barX - 2, 22, barW - 6, 4, p, UI.cyan);
+    /* 游标：一个小三角压在条上，比 3px 竖线更认得出来 */
+    const tip = barX - 2 + Math.round((barW - 6) * p);
+    ctx.fillStyle = UI.bone;
+    ctx.fillRect(tip - 1, 19, 3, 10);
+    ctx.fillRect(tip - 3, 19, 7, 2);
+  }
+
+  /* 结算页：三种结局共用一套骨架 ——
+     整屏压暗、正中一块面板、上面一行大字、下面一行提示。
+     以前三块各写各的坐标，字号和留白都不一样，看着像三个页面。 */
   function drawOverlay() {
     ctx.textBaseline = "top";
+
     if (scene.failed) {
-      ctx.fillStyle = "rgba(4,6,10,0.92)";
+      ctx.fillStyle = "rgba(5,7,11,0.94)";
       ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-      ctx.font = "bold 16px ui-monospace, SFMono-Regular, Menlo, monospace";
-      ctx.fillStyle = "#bfb8c9";
-      ctx.fillText("图集没加载出来。", 120, 130);
-      ctx.font = "12px ui-monospace, SFMono-Regular, Menlo, monospace";
-      ctx.fillStyle = "#3d3553";
-      ctx.fillText("下面把整关的内容用文字列出来了。", 120, 156);
+      uiPanel(112, 108, VIEW_W - 224, 92, UI.red);
+      uiText("图集没加载出来", VIEW_W / 2, 124, 16, UI.bone, "center", true);
+      uiText("下面把整关的内容用文字列出来了。", VIEW_W / 2, 150, 11, UI.dim, "center");
+      uiText("刷新一次通常就好", VIEW_W / 2, 170, 11, UI.dim, "center");
+      ctx.textAlign = "left";
       return;
     }
+
     if (player.dead) {
-      ctx.fillStyle = "rgba(4,6,10,0.90)";
+      ctx.fillStyle = "rgba(5,7,11,0.90)";
       ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-      ctx.font = "bold 18px ui-monospace, SFMono-Regular, Menlo, monospace";
-      ctx.fillStyle = "#ff2e63";
-      ctx.fillText("GAME OVER", 218, 124);
-      ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
-      ctx.fillStyle = "#bfb8c9";
+      /* 一条横贯的红线当分隔：GAME OVER 压在线上面 */
+      const cy = 128;
+      uiPanel(96, cy - 34, VIEW_W - 192, 104, UI.red);
+      uiText("GAME OVER", VIEW_W / 2, cy - 24, 26, UI.red, "center", true);
+      ctx.fillStyle = UI.red;
+      ctx.fillRect(96, cy + 12, VIEW_W - 192, 1);
+      uiText("本局击杀 " + player.kills + " · 金币 " + player.coins,
+        VIEW_W / 2, cy + 22, 11, UI.dim, "center");
       /* 文案不能只写「按 R」：触屏没有 R 键 */
-      ctx.fillText(coarse ? "按「跳」或点画面，从头再来" : "按 R / 回车 / 空格，从头再来", coarse ? 190 : 196, 152);
+      uiText(coarse ? "按「跳」或点画面，从头再来" : "按 R / 回车 / 空格，从头再来",
+        VIEW_W / 2, cy + 42, 12, UI.bone, "center", true);
+      ctx.textAlign = "left";
     }
+
     if (flags.clear) {
       const a = flags.clearAt;
-      ctx.fillStyle = "rgba(4,6,10," + (0.82 * a).toFixed(3) + ")";
+      ctx.fillStyle = "rgba(5,7,11," + (0.86 * a).toFixed(3) + ")";
       ctx.fillRect(0, 0, VIEW_W, VIEW_H);
       ctx.globalAlpha = a;
-      ctx.font = "bold 20px ui-monospace, SFMono-Regular, Menlo, monospace";
-      ctx.fillStyle = "#ffc233";
-      ctx.fillText(clearTitle(), 226, 116);
-      ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
-      ctx.fillStyle = "#bfb8c9";
-      ctx.fillText("金币 " + player.coins + (coarse ? "　按「跳」再跑一次" : "　按 R 再跑一次"), coarse ? 196 : 208, 148);
+      const cy = 126;
+      uiPanel(88, cy - 36, VIEW_W - 176, 108, UI.gold);
+      uiText(clearTitle(), VIEW_W / 2, cy - 26, 22, UI.gold, "center", true);
+      ctx.fillStyle = UI.gold;
+      ctx.fillRect(88, cy + 6, VIEW_W - 176, 1);
+      uiText("金币 " + player.coins + " · 击杀 " + player.kills,
+        VIEW_W / 2, cy + 16, 11, UI.dim, "center");
+      uiText(coarse ? "按「跳」再跑一次" : "按 R / 回车 / 空格 再跑一次",
+        VIEW_W / 2, cy + 38, 12, UI.bone, "center", true);
       ctx.globalAlpha = 1;
+      ctx.textAlign = "left";
     }
     /* 三段过场叠在最后：它们盖住整屏，文字盖不住它们 */
     drawEnterCut();
     drawOutroCut();
     drawFailCut();
+    /* 打击闪光压在最上面：它是「这一刀砍实了」的即时反馈，
+       连过场都该被它盖一下。强度由 scene.flash 逐帧衰减，不掷随机数。 */
+    if (scene.flash > 0.001) {
+      ctx.fillStyle = "rgba(236,230,220," + (0.30 * scene.flash).toFixed(3) + ")";
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    }
   }
 
   /* ---------------------------------------------------------
@@ -4212,13 +4410,135 @@ const CHAR_FOOT = 3;
 
   function easeOut(k) { const u = 1 - k; return 1 - u * u; }
 
+  /* ---------------------------------------------------------
+     12c. 标题画面与操作说明
+     ---------------------------------------------------------
+     构图照着武士零的标题屏：整块压暗的底、左上角一大块斜切的
+     品红刀痕、标题压在刀痕上、下面两行菜单贴着左沿排。
+     不居中 —— 居中的标题一眼就是「网页」，贴左沿 + 出血的斜块
+     才像游戏机开机那一屏。
+
+     所有位置都是常量、不含随机数：同一帧画两次结果完全一致，
+     截图与推帧都能复现。 */
+  function drawTitle(now) {
+    const t = scene.t;
+
+    /* 底：墨黑 + 一层极暗的斜向刀痕网。间隔固定、随时间平移。 */
+    ctx.fillStyle = UI.ink;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    ctx.strokeStyle = "rgba(34,227,232,0.05)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = -4; i < 22; i++) {
+      const x = i * 34 + ((t * 9) % 34);
+      ctx.moveTo(x, VIEW_H);
+      ctx.lineTo(x + 120, 0);
+    }
+    ctx.stroke();
+
+    /* 左上角那块斜切品红：标题就压在上面。
+       用四条 fillRect 拼出来而不是 beginPath —— 少一次路径状态切换。 */
+    const bleedY = 66;
+    ctx.fillStyle = UI.red;
+    for (let i = 0; i < 6; i++) {
+      ctx.fillRect(0, bleedY + i * 5, 372 - i * 14, 5);
+    }
+    /* 斜块的青边：一条 2px 亮线，把红块和黑底切开 */
+    ctx.fillStyle = UI.cyan;
+    ctx.fillRect(0, bleedY + 30, 288, 2);
+
+    /* 标题。中文主标题压在品红块上方，英文铭牌落在块下面 ——
+       英文一开始写在块里面，深字压深底，整行糊掉看不见。 */
+    uiText("街 机 厅", 24, bleedY - 46, 34, UI.bone, "left", true);
+    uiText("H N Y Z   A R C A D E", 24, bleedY + 40, 11, UI.cyan, "left", true);
+
+    /* 副标题：一行小字说明这是什么 */
+    uiText("一关横版跳跃 · 十二个问号方块 · 三根水管", 24, bleedY + 58, 11, UI.dim, "left");
+
+    if (scene.help) {
+      drawTitleHelp();
+      return;
+    }
+
+    /* 菜单：两行，光标是一道会呼吸的青色短横（不闪，只在 0.4~1 之间平滑摆动） */
+    const pulse = 0.55 + 0.45 * Math.sin(t * 3.4);
+    const items = ["开始", "操作说明"];
+    for (let i = 0; i < items.length; i++) {
+      const y = 186 + i * 30;
+      const on = scene.titleCursor === i;
+      if (on) {
+        ctx.fillStyle = "rgba(34,227,232,0.10)";
+        ctx.fillRect(18, y - 6, 168, 26);
+      }
+      /* 光标：一道 12px 的横杠，压在文字左边 */
+      if (on) {
+        ctx.fillStyle = "rgba(34,227,232," + pulse.toFixed(3) + ")";
+        ctx.fillRect(20, y + 6, 12, 3);
+      }
+      uiText(items[i], 44, y, 18, on ? UI.bone : UI.dim, "left", on);
+    }
+
+    /* 右下角：版本与提示，和机台顶上的 LED 行呼应 */
+    uiText(coarse ? "点屏幕上的两项进入" : "↑ ↓ 选择 · 回车 / 空格 确认",
+      VIEW_W - 20, VIEW_H - 26, 10, UI.dim, "right");
+    uiText("非商业用途 · 素材署名见页脚", VIEW_W - 20, VIEW_H - 12, 10, "rgba(107,127,153,0.6)", "right");
+
+    /* 底部一条横向刻度：纯装饰，但让空着的下半屏不显得是「没画完」 */
+    ctx.fillStyle = "rgba(29,42,58,0.9)";
+    for (let i = 0; i < 28; i++) {
+      const w = i % 7 === 0 ? 14 : 5;
+      ctx.fillRect(24 + i * 19, VIEW_H - 44, w, 1);
+    }
+    ctx.textAlign = "left";
+  }
+
+  /* 操作说明页：标题屏里的二级页，不另开场景。
+     两栏排：左边键位，右边动作。行距 18，正好塞得下 8 行。 */
+  function drawTitleHelp() {
+    /* 必须完全不透明：留一点透明会让标题页的「街 机 厅」透上来，
+       两行大字叠在同一个位置，读起来像渲染坏了。 */
+    ctx.fillStyle = UI.ink;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+
+    uiText("操作说明", 24, 26, 20, UI.bone, "left", true);
+    ctx.fillStyle = UI.cyan;
+    ctx.fillRect(24, 54, 96, 2);
+
+    const rows = [
+      ["A D / ← →", "左右移动"],
+      ["W S / ↑ ↓", "瞄上 · 蹲下（决定刀的方向）"],
+      ["空格", "跳"],
+      ["J X / 左键", "斩击（朝鼠标或方向键）"],
+      ["Shift K / 右键", "翻滚，全程无敌"],
+      ["空中 S + 斩", "下劈"],
+      ["空中 S + 跳", "下砸，落地震一圈"],
+      ["站在管口按 S", "进水管，去下一关"]
+    ];
+    for (let i = 0; i < rows.length; i++) {
+      const y = 72 + i * 22;
+      /* 隔行一条极暗的底衬：8 行不留衬会糊成一片 */
+      if (i % 2 === 0) {
+        ctx.fillStyle = "rgba(29,42,58,0.34)";
+        ctx.fillRect(20, y - 4, VIEW_W - 40, 20);
+      }
+      uiText(rows[i][0], 30, y, 11, UI.cyan, "left", true);
+      uiText(rows[i][1], 176, y, 11, UI.bone, "left");
+    }
+
+    /* 底部一条「手机怎么玩」的补充：键位表只讲了键盘 */
+    uiText("手机：左半屏是摇杆，右半屏三颗键（斩 / 滚 / 跳）",
+      24, VIEW_H - 54, 10, UI.dim, "left");
+    uiText("按 空格 / 回车 / 点画面 返回", VIEW_W - 20, VIEW_H - 26, 10, UI.dim, "right");
+    ctx.textAlign = "left";
+  }
+
   function drawLobby(now) {
     const t = scene.t;
-    ctx.fillStyle = "#07090e";
+    ctx.fillStyle = UI.ink;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
     /* 底纹：斜向的暗色刀痕，间隔固定，不用随机数 */
-    ctx.strokeStyle = "rgba(34,227,232,0.07)";
+    ctx.strokeStyle = "rgba(34,227,232,0.06)";
     ctx.lineWidth = 1;
     ctx.beginPath();
     for (let i = -6; i < 26; i++) {
@@ -4228,15 +4548,20 @@ const CHAR_FOOT = 3;
     }
     ctx.stroke();
 
+    /* 顶栏：和标题画面同一套写法 —— 主标题贴左，副标题压在它下面，
+       右边挂一块「已打过」的计数。 */
     ctx.textBaseline = "top";
-    ctx.font = "bold 15px ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.fillStyle = "#ece6dc";
-    ctx.fillText("选  关", 24, 22);
-    ctx.font = "10px ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.fillStyle = "#3d3553";
-    ctx.fillText("KATANA ZERO STYLE · 7 关", 24, 44);
+    uiText("选  关", 24, 18, 17, UI.bone, "left", true);
+    ctx.fillStyle = UI.cyan;
+    ctx.fillRect(24, 40, 34, 2);
+    uiText("KATANA ZERO STYLE · 7 关", 24, 46, 10, UI.dim, "left");
 
-    /* 七张牌：每张 64 宽、96 高，间距 10，总宽 7*64+6*10 = 508 */
+    /* 右上角：这一把打到哪儿。数字用金色，和「打过的那关」脚下那条线同色。 */
+    uiText("上一把 " + levelShortName(scene.held), VIEW_W - 24, 20, 10, UI.dim, "right");
+    uiText("金币 " + player.coins, VIEW_W - 24, 34, 10, UI.gold, "right", true);
+
+    /* 七张牌：每张 64 宽、96 高，间距 10，总宽 7*64+6*10 = 508。
+       几何尺寸不动 —— 这组数是回归用例按像素核对的。 */
     const n = LEVELS.length;
     const cardW = 64, cardH = 96, gap = 10;
     const total = n * cardW + (n - 1) * gap;
@@ -4248,53 +4573,63 @@ const CHAR_FOOT = 3;
       /* 高亮的那张往上浮 6px，并且有一道从左划到右的刀光 */
       const lift = on ? 6 + Math.sin(t * 3.2) * 1.5 : 0;
       const y = y0 - Math.round(lift);
-      ctx.fillStyle = on ? "#1b2433" : "#111722";
+      /* 牌底：选中比未选中亮一层；BOSS 关整张压一层品红底，
+         不用读文字也知道最后一张不一样。 */
+      if (LEVELS[i].boss) ctx.fillStyle = on ? "#2a1020" : "#1c0a14";
+      else ctx.fillStyle = on ? UI.plate2 : UI.plate;
       ctx.fillRect(x, y, cardW, cardH);
-      ctx.strokeStyle = on ? "#22e3e8" : "#273345";
+      ctx.strokeStyle = on ? UI.cyan : UI.line;
       ctx.lineWidth = on ? 2 : 1;
       ctx.strokeRect(x + 0.5, y + 0.5, cardW - 1, cardH - 1);
 
       /* 关号：主关写 1-1，短关写 1-A，BOSS 关写 1-F */
       ctx.textAlign = "center";
-      ctx.font = "bold 13px ui-monospace, SFMono-Regular, Menlo, monospace";
-      ctx.fillStyle = on ? "#ece6dc" : "#6b7f99";
+      ctx.font = (on ? "bold " : "") + "13px " + MONO;
+      ctx.fillStyle = on ? UI.bone : UI.dim;
+      ctx.textBaseline = "top";
       ctx.fillText(levelShortName(i), x + cardW / 2, y + 12);
 
       /* 牌面：BOSS 关画一个品红方块，其余画关卡里的怪数当「内容预览」 */
       if (LEVELS[i].boss) {
-        ctx.fillStyle = "#ff2e63";
+        ctx.fillStyle = UI.red;
         ctx.fillRect(x + cardW / 2 - 12, y + 38, 24, 24);
-        ctx.fillStyle = "#07090e";
+        ctx.fillStyle = UI.ink;
         ctx.fillRect(x + cardW / 2 - 5, y + 45, 4, 4);
         ctx.fillRect(x + cardW / 2 + 2, y + 45, 4, 4);
       } else {
         const lv = LEVELS[i];
         const cnt = (lv.walkers || []).length + (lv.flyers || []).length + (lv.spikers || []).length;
-        ctx.fillStyle = on ? "#22e3e8" : "#273345";
+        ctx.fillStyle = on ? UI.cyan : UI.line;
         for (let k = 0; k < Math.min(6, cnt); k++) {
           ctx.fillRect(x + 10 + (k % 3) * 16, y + 38 + Math.floor(k / 3) * 16, 10, 10);
         }
         if (cnt === 0) ctx.fillRect(x + cardW / 2 - 5, y + 44, 10, 10);
       }
 
+      /* 牌底一条细线：把「牌面」和「牌脚」分开，牌脚留给状态点 */
+      ctx.fillStyle = "rgba(29,42,58,0.9)";
+      ctx.fillRect(x + 8, y + cardH - 16, cardW - 16, 1);
+
       /* 打过的那一关脚下垫一条亮线 */
       if (i === scene.held) {
-        ctx.fillStyle = "#ffc233";
+        ctx.fillStyle = UI.gold;
         ctx.fillRect(x, y0 + cardH + 6, cardW, 2);
       }
       ctx.textAlign = "left";
     }
 
-    /* 选中的关卡：名字 + 操作提示 */
+    /* 选中的关卡：名字 + 操作提示。
+       名字用金色、比牌面大一号，是这一屏唯一的「结论」。 */
     const cx = x0 + scene.cursor * (cardW + gap) + cardW / 2;
     ctx.textAlign = "center";
-    ctx.font = "bold 17px ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.fillStyle = "#ffc233";
+    ctx.font = "bold 17px " + MONO;
+    ctx.fillStyle = UI.gold;
+    ctx.textBaseline = "top";
     ctx.fillText(levelShortName(scene.cursor), cx, 200);
-    ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.fillStyle = "#bfb8c9";
+    ctx.font = "11px " + MONO;
+    ctx.fillStyle = UI.bone;
     ctx.fillText(coarse ? "点左右两侧换关 · 点下面进入" : "← → 换关 · ↑ / 空格 / 左键 进入", VIEW_W / 2, 232);
-    ctx.fillStyle = "#3d3553";
+    ctx.fillStyle = UI.dim;
     ctx.fillText(coarse ? "「选关」键回主关" : "↓ 或 右键 直接回主关", VIEW_W / 2, 252);
     ctx.textAlign = "left";
 
@@ -4417,7 +4752,9 @@ const CHAR_FOOT = 3;
       const s = camera.shake * 6;
       ctx.translate((Math.random() - 0.5) * s, (Math.random() - 0.5) * s);
     }
-    if (scene.lobby) {
+    if (scene.title) {
+      drawTitle(now);
+    } else if (scene.lobby) {
       drawLobby(now);
     } else {
       drawWorld(now);
@@ -4722,7 +5059,9 @@ const CHAR_FOOT = 3;
       resetPlayer(false);
       /* 进来先站在选关大厅，不直接开打。
          测试走的是 HNYZ_ARCADE.startLevel()，它们自己挑关，不经过这里。 */
-      if (!window.HNYZ_ARCADE) enterLobby();
+      /* 真页面先停在标题画面；测试走 eval，REAL_LOAD 为假，
+         直接留在关卡里 —— 既有用例的前提一个字都不用改。 */
+      if (REAL_LOAD) enterTitle();
       raf = window.requestAnimationFrame(frame);
     }).catch(function (err) {
       /* boot 里的异常原本会被 Promise 静默吞掉：页面停在 LOADING、画布全黑、
@@ -4790,6 +5129,12 @@ const CHAR_FOOT = 3;
     },
     /* 测试用：回到选关大殿 */
     enterLobby: enterLobby,
+    /* 测试用：回到标题画面。真页面 boot 完自己就在这一屏，
+       但测试走 eval，得显式叫一声 —— 和 enterLobby 同一个路数。 */
+    enterTitle: enterTitle,
+    isTitle: function () { return !!scene.title; },
+    /* 测试用：标题画面里切到 / 退出操作说明页 */
+    setHelp: function (on) { if (scene.title) scene.help = !!on; },
     isLobby: function () { return !!scene.lobby; },
     /* 测试用：只画三段过场（不含世界和 HUD）。
        世界里有按 performance.now() 走的呼吸/雨/金币翻面，两次绘制必然不同，
@@ -4881,6 +5226,12 @@ const CHAR_FOOT = 3;
         lobby: !!scene.lobby,
         lobbyCursor: scene.cursor,
         lobbyHeld: scene.held,
+        /* 标题画面：在不在标题、光标停在哪一项、说明页开没开 */
+        title: !!scene.title,
+        titleCursor: scene.titleCursor,
+        help: !!scene.help,
+        /* 打击闪光强度（0~1），测试用来核对「砍实了有反馈」 */
+        flash: scene.flash,
         /* 三段过场的进度（0→1），测试用 */
         enterT: scene.enter.t,
         outroT: scene.outro.t,

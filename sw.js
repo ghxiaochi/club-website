@@ -34,7 +34,7 @@
    发版时改 VERSION，更老的缓存在 activate 里被清掉。
    ========================================================= */
 
-const VERSION = "20261206p";
+const VERSION = "20261206q";
 const CACHE = `hnyz-v${VERSION}`;
 
 /* 站内根路径：用 "./" 就地解析，
@@ -87,8 +87,8 @@ const CORE = [
   `./css/b-2f6177e436.min.css${V}`,
   `./css/b-3041df04fb.min.css${V}`,
   `./css/b-4b2bee6deb.min.css${V}`,
-  `./css/b-65b6a67b4e.min.css${V}`,
   `./css/b-7bef51f5c3.min.css${V}`,
+  `./css/b-7d39499cdc.min.css${V}`,
   `./css/b-9d3d37210d.min.css${V}`,
   `./css/b-9f68d5001c.min.css${V}`,
   `./css/b-a023fb24e4.min.css${V}`,
@@ -97,15 +97,15 @@ const CORE = [
   `./css/b-d396c2d81b.min.css${V}`,
   `./css/b-fd806df0dd.min.css${V}`,
   `./css/b-fd9d1cd8ab.min.css${V}`,
-  `./js/j-04fd6fa3e8.min.js${V}`,
-  `./js/j-30063bb65c.min.js${V}`,
-  `./js/j-73116f511c.min.js${V}`,
-  `./js/j-7525e625ba.min.js${V}`,
+  `./js/j-125d4e4fd4.min.js${V}`,
+  `./js/j-16f00d4101.min.js${V}`,
+  `./js/j-40026ad87b.min.js${V}`,
+  `./js/j-426cf6a0ef.min.js${V}`,
+  `./js/j-43b947e071.min.js${V}`,
+  `./js/j-650cbc85e8.min.js${V}`,
   `./js/j-759e52904d.min.js${V}`,
-  `./js/j-9a7364d281.min.js${V}`,
-  `./js/j-9aea841e1c.min.js${V}`,
-  `./js/j-a93e5cdc08.min.js${V}`,
-  `./js/j-bcb46baca5.min.js${V}`,
+  `./js/j-d1576bd8d5.min.js${V}`,
+  `./js/j-fc5fe7e972.min.js${V}`,
   /* BUNDLES:END */
   /* 这个不能并：它是 <head> 里的同步脚本，必须在渲染前跑 */
   `./js/skin-boot.min.js${V}`,
@@ -215,7 +215,7 @@ function isCacheName(name) {
   return name.startsWith("hnyz-v");
 }
 
-/* 从缓存名里取版本号：hnyz-v20261206p → 20261206p */
+/* 从缓存名里取版本号：hnyz-v20261206q → 20261206q */
 function versionOf(name) {
   return name.replace(/^hnyz-v/, "");
 }

@@ -504,7 +504,7 @@
     if (window.HNYZ_V) return decodeURIComponent(window.HNYZ_V);
     const own = document.querySelector('script[src*="/skins"]');
     const match = own && own.src.match(/[?&]v=([^&]+)/);
-    return match ? decodeURIComponent(match[1]) : "20261206p";
+    return match ? decodeURIComponent(match[1]) : "20261206q";
   })();
   let haloFrame = null;
 

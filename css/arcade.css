@@ -70,6 +70,21 @@
   overflow: hidden;
 }
 
+/* 像素颗粒：一层 1px 的斜向网点压在机身上。
+   武士零那套画面全是「噪点 + 硬边」，纯平色块会显得太干净、
+   像网页而不像 CRT。这一层不拦截点击。 */
+.cab__frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.5;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.024) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 3px);
+  z-index: 3;
+}
+
 .cab__marquee {
   display: flex;
   flex: 0 0 auto;
@@ -77,29 +92,30 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px 16px;
-  padding: 10px 14px;
-  border-bottom: 2px solid #05080d;
+  padding: 9px 14px;
+  /* 顶条是机台的铭牌：一块比机身更黑的窄条，底下压一道青线。
+     原来是浅色面板 —— 浅顶条配暗画面，整台机器的重心是散的。 */
+  border-bottom: 1px solid #1b2634;
   border-radius: 4px 4px 0 0;
-  background: var(--panel-2);
+  background: #070b12;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.65),
-    inset 0 -6px 12px rgba(0, 0, 0, 0.06);
-}
-
-.cab__title {
-  text-shadow: 0 0 14px rgba(37, 99, 235, 0.5);
+    inset 0 1px 0 rgba(120, 190, 215, 0.16),
+    0 1px 0 rgba(34, 227, 232, 0.28);
 }
 
 .cab__title {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
   margin: 0;
   font-family: var(--mono);
   font-size: var(--fs-caption);
-  letter-spacing: 0.12em;
-  color: var(--text);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: #ece6dc;
   text-transform: uppercase;
+  /* 一点点青光：铭牌是背光的，不是印上去的 */
+  text-shadow: 0 0 12px rgba(34, 227, 232, 0.45);
 }
 
 .cab__hints {
@@ -110,28 +126,31 @@
 }
 
 .arc__led {
-  width: 7px;
-  height: 7px;
-  background: var(--blue);
-  box-shadow: 0 0 8px var(--blue);
+  width: 6px;
+  height: 6px;
+  background: #22e3e8;
+  box-shadow: 0 0 9px rgba(34, 227, 232, 0.9);
   animation: arc-blink 1.6s steps(2, end) infinite;
 }
 
 .arc__ver {
   font-size: var(--fs-meta);
-  letter-spacing: 0.16em;
-  color: var(--muted);
+  letter-spacing: 0.18em;
+  color: #6b7f99;
 }
 
+/* 键位提示条：不做成「标签」，做成刻度 —— 深底、左沿一道青短线、
+   字距拉开。七条并排时读起来是一排仪表刻度，不是七个按钮。 */
 .arc__chip {
-  padding: 4px 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--panel);
+  padding: 3px 8px 3px 9px;
+  border: 0;
+  border-left: 2px solid rgba(34, 227, 232, 0.45);
+  border-radius: 0;
+  background: rgba(34, 227, 232, 0.05);
   font-family: var(--mono);
   font-size: var(--fs-meta);
-  letter-spacing: 0.04em;
-  color: var(--muted);
+  letter-spacing: 0.06em;
+  color: #8ea3bb;
   white-space: nowrap;
 }
 
@@ -150,33 +169,59 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 34px;
+  min-height: 32px;
   padding: 0 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  background: var(--panel);
-  color: var(--text);
+  /* 统一按钮语汇：墨底 + 一道细描边 + 2px 硬阴影，
+     按下时阴影收掉、整体下移 —— 和画布里的 UI 面板同一套。 */
+  border: 1px solid #253243;
+  border-radius: 2px;
+  background: #0b111a;
+  color: #cfdae6;
   font-family: var(--mono);
   font-size: var(--fs-meta);
-  letter-spacing: 0.06em;
+  font-weight: 600;
+  letter-spacing: 0.1em;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
+  box-shadow: 0 2px 0 0 rgba(0, 0, 0, 0.6);
+  transition: color 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
 }
 
+.arc__mute:hover,
+.arc__rotate:hover,
+.arc__crt:hover,
+.arc__keys:hover,
+.arc__exit:hover {
+  border-color: #22e3e8;
+  color: #ece6dc;
+}
+
+.arc__mute:active,
+.arc__rotate:active,
+.arc__crt:active,
+.arc__keys:active,
+.arc__exit:active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 0 rgba(0, 0, 0, 0.6);
+}
+
+/* 开着的开关用青色实心：一整排按钮里，只有「现在是开的」那几颗会亮 */
 .arc__mute[aria-pressed="true"],
 .arc__rotate[aria-pressed="true"],
 .arc__crt[aria-pressed="true"] {
-  background: var(--blue);
-  border-color: var(--blue);
-  color: #ffffff;
+  background: #22e3e8;
+  border-color: #22e3e8;
+  color: #05070b;
+  box-shadow: 0 2px 0 0 rgba(0, 0, 0, 0.6), 0 0 12px rgba(34, 227, 232, 0.35);
 }
 
 .arc__mute:focus-visible,
 .arc__rotate:focus-visible,
 .arc__crt:focus-visible,
+.arc__keys:focus-visible,
 .arc__exit:focus-visible {
-  outline: 2px solid var(--blue);
+  outline: 2px solid #22e3e8;
   outline-offset: 2px;
 }
 
@@ -206,10 +251,12 @@
   /* 屏幕凹进去：6px 边框就是机箱的屏幕内沿，和侧板同一块暗色材料 */
   border: 6px solid #0b111a;
   border-radius: 2px;
-  background: #050810;
+  background: #05070b;
   box-shadow:
-    inset 0 0 0 1px rgba(110, 190, 215, 0.14),
-    inset 0 0 22px rgba(0, 0, 0, 0.55);
+    inset 0 0 0 1px rgba(34, 227, 232, 0.16),
+    inset 0 0 26px rgba(0, 0, 0, 0.7),
+    0 0 0 1px #05070b,
+    0 0 18px rgba(34, 227, 232, 0.08);
   /* 高度由 flex 决定；宽度跟着 16:9 走，宽了就靠 max-width 收 */
   display: flex;
   align-items: center;
@@ -234,7 +281,7 @@
 }
 
 .arc__canvas:focus-visible {
-  outline: 2px solid var(--blue);
+  outline: 2px solid #22e3e8;
   outline-offset: -3px;
 }
 
@@ -246,17 +293,18 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  background: #050810;
+  background: #05070b;
   font-family: var(--mono);
   font-size: var(--fs-caption);
-  letter-spacing: 0.2em;
-  color: #273345;
+  letter-spacing: 0.24em;
+  color: #22e3e8;
 }
 
 .arc__loading-dot {
   width: 7px;
   height: 7px;
-  background: #273345;
+  background: #22e3e8;
+  box-shadow: 0 0 10px rgba(34, 227, 232, 0.8);
   animation: arc-blink 0.9s steps(2, end) infinite;
 }
 
@@ -284,9 +332,9 @@
   gap: 8px;
   max-width: calc(100% - 20px);
   padding: 7px 8px 7px 12px;
-  background: #080c14;
-  border: 2px solid #273345;
-  box-shadow: 4px 4px 0 rgba(27, 32, 48, 0.45);
+  background: rgba(5, 7, 11, 0.94);
+  border: 1px solid #22e3e8;
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.6), 0 0 16px rgba(34, 227, 232, 0.18);
   font-family: var(--mono);
   font-size: var(--fs-caption);
   color: #b6f5ff;
@@ -309,23 +357,26 @@
   flex: none;
   min-height: 32px;
   padding: 4px 10px;
-  border: 2px solid #273345;
+  border: 1px solid #2b3d52;
+  border-radius: 2px;
   font-family: var(--mono);
   font-size: var(--fs-caption);
+  font-weight: 700;
+  letter-spacing: 0.08em;
   line-height: 1.2;
   text-decoration: none;
   cursor: pointer;
+  box-shadow: 0 2px 0 0 rgba(0, 0, 0, 0.6);
 }
 
 .arc__exitbar-go {
-  background: #ffd400;
-  border-color: #ffd400;
-  color: #080c14;
-  font-weight: 700;
+  background: #ffc233;
+  border-color: #ffc233;
+  color: #05070b;
 }
 
 .arc__exitbar-back {
-  background: transparent;
+  background: #0b111a;
   color: #b6f5ff;
 }
 
@@ -341,7 +392,7 @@
 
 .arc__exitbar-go:focus-visible,
 .arc__exitbar-back:focus-visible {
-  outline: 2px solid #b6f5ff;
+  outline: 2px solid #22e3e8;
   outline-offset: 2px;
 }
 
@@ -379,10 +430,10 @@
   /* 面板前沿收进去一档，和下面的收口圆角对上 */
   border-radius: 0 0 11px 11px;
   /* 控制台和侧板是同一块暗色材料：顶面偏亮（受光），前沿更暗（阴影） */
-  background: linear-gradient(180deg, #1a2432 0, #141d29 58%, #0b111a 58%, #080d15 100%);
+  background: linear-gradient(180deg, #101823 0, #0b111a 58%, #070b12 58%, #05070b 100%);
   box-shadow:
-    inset 0 1px 0 rgba(140, 190, 220, 0.22),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.5);
+    inset 0 1px 0 rgba(34, 227, 232, 0.2),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.6);
   /* 手指按在按键上不该顺带选中页面文字，也不该触发双击缩放 */
   user-select: none;
   -webkit-user-select: none;
@@ -455,14 +506,15 @@
 .arc__stick-base {
   position: absolute;
   inset: 0;
-  border: 2px solid #05080d;
+  border: 2px solid #05070b;
   border-radius: 50%;
-  background: #0d1520;
+  background: #070b12;
   /* 凹进去的球面：外圈暗、内圈亮一圈，再往下压一层阴影 */
   box-shadow:
-    inset 0 3px 10px rgba(0, 0, 0, 0.7),
-    inset 0 0 0 5px #141d29,
-    0 1px 0 rgba(160, 200, 225, 0.3);
+    inset 0 3px 12px rgba(0, 0, 0, 0.8),
+    inset 0 0 0 5px #0e1620,
+    inset 0 0 0 6px rgba(34, 227, 232, 0.22),
+    0 1px 0 rgba(160, 200, 225, 0.2);
 }
 
 .arc__stick-nub {
@@ -472,14 +524,14 @@
   width: 52px;
   height: 52px;
   margin: -26px 0 0 -26px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid #22e3e8;
   border-radius: 50%;
-  background: var(--blue);
+  background: #22e3e8;
   /* 球头上亮下暗，像一颗真的摇杆球顶 */
   box-shadow:
-    0 4px 12px rgba(37, 99, 235, 0.32),
-    inset 0 3px 6px rgba(255, 255, 255, 0.4),
-    inset 0 -4px 8px rgba(0, 0, 0, 0.28);
+    0 0 14px rgba(34, 227, 232, 0.45),
+    inset 0 3px 6px rgba(255, 255, 255, 0.5),
+    inset 0 -4px 8px rgba(0, 0, 0, 0.3);
   transition: transform 0.08s ease-out;
   will-change: transform;
 }
@@ -513,18 +565,19 @@
   min-width: 72px;
   min-height: 64px;
   padding: 0 12px;
-  border: 1px solid #05080d;
-  border-radius: 8px;
-  /* 键帽是不透明的浅色塑料，不跟界面底色走 —— 暗面板上要有实体感 */
-  background: linear-gradient(180deg, #f0f4f8 0, #dbe3ec 100%);
-  color: #0b111a;
+  border: 1px solid #2b3d52;
+  border-radius: 4px;
+  /* 键帽：暗底 + 一圈冷光沿。原来是浅色塑料，在整台机器的暗色里
+     像三块贴上去的便签；改成同色系，靠描边和硬阴影凸出来。 */
+  background: linear-gradient(180deg, #1b2735 0, #121a25 100%);
+  color: #ece6dc;
   font-size: 1.15rem;
   line-height: 1;
   cursor: pointer;
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
   /* 3px 硬阴影 = 键帽的厚度；按下时压掉，位移正好对上 */
-  box-shadow: 0 3px 0 0 rgba(0, 0, 0, 0.35);
+  box-shadow: 0 3px 0 0 rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(34, 227, 232, 0.14);
   transition: background-color 0.1s ease, transform 0.1s ease, box-shadow 0.1s ease;
 }
 
@@ -533,7 +586,8 @@
   grid-column: 1 / span 2;
   min-width: 168px;
   min-height: 62px;
-  background: linear-gradient(180deg, #ffffff 0, #e8eef5 100%);
+  background: linear-gradient(180deg, #22303f 0, #16202b 100%);
+  border-color: #3d5266;
 }
 
 /* 斩 / 冲 是战斗键，底色和「进 / 跳」拉开一层，拇指不用低头认 */
@@ -541,26 +595,28 @@
 .arc__key--dash {
   min-width: 72px;
   min-height: 60px;
-  background: linear-gradient(180deg, #dbe3ec 0, #c4d0dd 100%);
+  background: linear-gradient(180deg, #1b2735 0, #121a25 100%);
 }
 
+/* 斩是这套操作里最常按的键：给它一道品红沿，拇指扫一眼就能定位 */
 .arc__key--slash {
-  border-color: var(--blue);
+  border-color: #ff2e63;
+  box-shadow: 0 3px 0 0 rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 46, 99, 0.3);
 }
 
 .arc__key em {
   font-family: var(--mono);
   font-size: var(--fs-meta);
   font-style: normal;
-  letter-spacing: 0.08em;
-  color: #4a5b70;
+  letter-spacing: 0.14em;
+  color: #8ea3bb;
 }
 
 .arc__key.is-down,
 .arc__key:active {
-  background: var(--blue);
-  border-color: var(--blue);
-  color: #ffffff;
+  background: #22e3e8;
+  border-color: #22e3e8;
+  color: #05070b;
   /* 键帽被按到底：位移和阴影一起收 */
   transform: translateY(3px);
   box-shadow: 0 0 0 0 rgba(0, 0, 0, 0.35);
@@ -568,11 +624,11 @@
 
 .arc__key.is-down em,
 .arc__key:active em {
-  color: rgba(255, 255, 255, 0.82);
+  color: rgba(5, 7, 11, 0.8);
 }
 
 .arc__key:focus-visible {
-  outline: 2px solid var(--blue);
+  outline: 2px solid #22e3e8;
   outline-offset: 2px;
 }
 
@@ -581,20 +637,29 @@
   flex: 0 0 auto;
   margin: 0;
   padding: 8px 14px 10px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid #1b2634;
+  background: #070b12;
   font-family: var(--mono);
   font-size: var(--fs-meta);
-  letter-spacing: 0.04em;
-  color: var(--muted);
+  letter-spacing: 0.06em;
+  color: #8ea3bb;
+}
+
+/* 状态行里冒出来的消息（进关、图集加载失败、按键改名）用青色标一下，
+   和画面里 UI 的强调色同源 */
+.arc__status:not(:empty) {
+  color: #22e3e8;
 }
 
 /* 底下一行小字：署名 */
 .cab__credit {
   flex: 0 0 auto;
   margin: 0;
-  padding: 6px 4px 0;
+  padding: 7px 4px 0;
+  font-family: var(--mono);
   font-size: var(--fs-meta);
-  color: var(--muted);
+  letter-spacing: 0.04em;
+  color: #58718f;
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
@@ -631,6 +696,15 @@
      右手三个键留在底部拇指够得着的位置。 */
   .arc__stickzone {
     align-self: stretch;
+  }
+
+  /* 摇杆的「歇着」位置：贴住落指区左下角。
+     默认的 left/top:0 加负 margin 会让底座半悬在面板左上角，
+     面板一高就看着像画歪了。手指按下去时 JS 会改写 left/top，
+     这里只是没按着时的落位。 */
+  .arc__stick {
+    left: 59px;
+    top: calc(100% - 59px);
   }
 
   .arc__stick {
@@ -802,55 +876,20 @@
   }
 }
 
-/* ---------- 深色主题 ---------- */
+/* ---------- 深色主题 ----------
+   机身本身已经是暗色（墨底 + 青色铭牌），深色主题下不需要再翻一遍色。
+   这里只保留「深色主题必须比默认更沉」的那几处：舞台再压一档、
+   按压态在暗底上提亮描边，避免两颗青块糊在一起。 */
 html[data-theme="dark"] .arc__stage {
-  background: #05080d;
+  background: #04060a;
 }
 
-/* 侧板在深色皮肤下本来就是暗的，不用另做一套 */
-
-html[data-theme="dark"] .cab__marquee {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    inset 0 -6px 12px rgba(0, 0, 0, 0.24);
-}
-
-html[data-theme="dark"] .arc__deck {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.4);
-}
-
-/* 出口条本身就是深底，深色主题下只把描边提亮一点 */
 html[data-theme="dark"] .arc__exitbar {
-  border-color: #3b4f6b;
+  border-color: #2b3d52;
 }
 
 html[data-theme="dark"] .arc__exitbar-back {
-  border-color: #3b4f6b;
-}
-
-html[data-theme="dark"] .arc__loading {
-  background: #05080d;
-  color: #b6f5ff;
-}
-
-html[data-theme="dark"] .arc__loading-dot {
-  background: #050810;
-}
-
-html[data-theme="dark"] .arc__key,
-html[data-theme="dark"] .arc__mute,
-html[data-theme="dark"] .arc__rotate,
-html[data-theme="dark"] .arc__exit {
-  background: #0b121c;
-  color: #b6f5ff;
-}
-
-html[data-theme="dark"] .arc__mute[aria-pressed="true"],
-html[data-theme="dark"] .arc__rotate[aria-pressed="true"] {
-  background: var(--blue);
-  color: #ffffff;
+  border-color: #2b3d52;
 }
 
 /* ---------- 黑客风：画布压一点亮度，别让浅青底抢走荧光绿外壳 ---------- */
@@ -998,10 +1037,10 @@ html[data-lite="2"] .arc__loading-dot {
 .arc__pill {
   appearance: none;
   -webkit-appearance: none;
-  border: 1px solid #05080d;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #33425a 0, #222e40 100%);
-  color: #cfd9e4;
+  border: 1px solid #2b3d52;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #1b2735 0, #121a25 100%);
+  color: #cfdae6;
   font: inherit;
   font-size: 0.72rem;
   line-height: 1;
@@ -1009,16 +1048,16 @@ html[data-lite="2"] .arc__loading-dot {
   padding: 6px 12px;
   min-width: 56px;
   cursor: pointer;
-  box-shadow: 0 2px 0 0 rgba(0, 0, 0, 0.45);
+  box-shadow: 0 2px 0 0 rgba(0, 0, 0, 0.65);
 }
 
 .arc__pill:active {
   transform: translateY(2px);
-  box-shadow: 0 0 0 0 rgba(0, 0, 0, 0.45);
+  box-shadow: 0 0 0 0 rgba(0, 0, 0, 0.65);
 }
 
 .arc__pill:focus-visible {
-  outline: 2px solid var(--blue);
+  outline: 2px solid #22e3e8;
   outline-offset: 2px;
 }
 
@@ -1353,4 +1392,23 @@ html[data-lite="2"] .arc__loading-dot {
   stroke-linecap: round;
   stroke-linejoin: round;
   flex: 0 0 auto;
+}
+
+/* ---------- 横屏矮屏：覆盖层的操作台不能再涂底色 ----------
+   文件末尾的掌机外壳规则会给 .arc__deck 刷一层不透明渐变；
+   横屏矮屏下操作台是「盖在画面上、两侧留手」的透明层，
+   这层渐变会把整块画布糊掉（画布明明画好了却看不见）。
+   必须写在末尾再压一次，别让好看的外壳挡住游戏画面。 */
+@media (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 560px) {
+  .arc__deck {
+    background: none;
+    box-shadow: none;
+    border-radius: 0;
+  }
+
+  /* 横屏时落指区是左侧一整列，摇杆歇在列的垂直中线上、贴左内沿 */
+  .arc__stick {
+    left: 46px;
+    top: 50%;
+  }
 }
