@@ -5029,7 +5029,19 @@ const CHAR_FOOT = 3;
       event.preventDefault();
       restart();
     }
-    if (event.code === "Enter" && tryRestart()) event.preventDefault();
+    if (event.code === "Enter") {
+      /* 死了 / 通关了，回车是「重来」，先吃掉，别让它再落到标题分支上 */
+      if (tryRestart()) { event.preventDefault(); return; }
+      /* 标题画面和说明页：回车当「确认」。
+         状态行里写着「回车或空格确认」，回车却不在 KEYMAP 里 ——
+         键盘用户按回车毫无反应，只能改按空格。这里补上。
+         说明页里回车是返回（和空格同一个分支）。 */
+      if (scene.title && !event.repeat) {
+        event.preventDefault();
+        sound.start();
+        titleKey("jump");
+      }
+    }
   });
 
   window.addEventListener("resize", fit);
@@ -5150,6 +5162,9 @@ const CHAR_FOOT = 3;
     },
     /* 给测试查格子用：这一格是不是实心的 */
     isSolidAt: function (col, row) { return isSolid(col, row); },
+    /* 调试口：扣一条命。结算页的回归要真的把人打死才验得到，
+       以前只能「有 kill 就验、没有就跳过」，等于没验。 */
+    hurt: function (cause) { hurtPlayer(cause || "hit"); },
     backToMain: goBackToMain,
     restart: restart,
     rotate: function () { landscape.toggle(); },
@@ -5161,6 +5176,7 @@ const CHAR_FOOT = 3;
         paused: scene.paused,
         mode: scene.mode,
         lives: player.lives,
+        dead: player.dead,
         coins: player.coins,
         x: player.x,
         y: player.y,
