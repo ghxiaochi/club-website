@@ -124,6 +124,8 @@ const CHAR_FOOT = 3;
   const SLASH_HOP = 210;
   /* 拔刀起手：刀从鞘里抽出来的那一下。连斩时不重复。 */
   const DRAW_TIME = 0.09;
+  /* 落地帧的播放时长：2 帧（land_00/01）刚好一小段，再长就拖沓了 */
+  const HERO_LAND_TIME = 0.11;
   const CHAIN_WINDOW = 2.2;
   const CHAIN_LEVELS = [
     { at: 0, cd: SLASH_COOLDOWN },   /* 0~2 连：原速 */
@@ -686,6 +688,8 @@ const CHAR_FOOT = 3;
     enemies: [],
     /* 斩线：命中瞬间往身后甩的一道短线，0.2s 内淡掉 */
     bolts: [],
+    /* 打击火花：命中点炸开的一条 9 帧序列（fx_hit.png），0.16s 播完 */
+    fx: [],
     /* 冲击波：下砸落地震出的扩散环，0.3s 内从中心推到 SLAM_SHOCK 并淡掉 */
     shocks: [],
     ground: null
@@ -702,6 +706,7 @@ const CHAR_FOOT = 3;
     world.hazards.length = 0;
     world.movers.length = 0;
     world.bolts.length = 0;
+    world.fx.length = 0;
     world.shocks.length = 0;
     world.pipes.length = 0;
     world.enemies.length = 0;
@@ -948,7 +953,54 @@ const CHAR_FOOT = 3;
   /* ---------------------------------------------------------
      4. 图集
      --------------------------------------------------------- */
-  const atlas = { tiles: null, chars: null };
+  const atlas = { tiles: null, chars: null, hero: null, fx: null };
+
+  /* 主角与打击特效：Dead Cells 复刻包切出来的真帧（tools/build-deadcells-hero.py）。
+     和背景层同一个口径 —— 单独加载、单独兜底：缺了就只有玩家一个人退回
+     chars.png 第 0 行的旧样子，不会把整台机子判成 failed。 */
+  const HERO = {
+    IDLE: 0, IDLE_COUNT: 4,
+    RUN: 9, RUN_COUNT: 6,
+    ATK: 18, ATK_COUNT: 4,
+    ROLL: 27, ROLL_COUNT: 6,
+    JUMP: 36, JUMP_COUNT: 3,
+    LAND: 45, LAND_COUNT: 2,
+    DASH: 54, DASH_COUNT: 3
+  };
+  /* 打击特效条：9 帧 48×32，命中瞬间顺着刀的方向甩出去 */
+  const FX_CELL_W = 48;
+  const FX_CELL_H = 32;
+  const FX_COUNT = 9;
+
+  /* 视差背景层：单独加载、单独兜底。
+     tiles/chars 缺任何一张都会把整台机子判成 failed，背景层不该有这种权力 ——
+     缺了就直接退回下面画折线山的老路子。 */
+  /* 视差道具：三张拱廊 + 一张近景道具。全部缺失时 drawParallax 返回 false，
+     drawBackground 退回折线山，绝不参与 tiles/chars 的失败判据。 */
+  const bg = { arch: [], near: null };
+
+  function loadBackground() {
+    Promise.all([
+      loadImage("images/arcade/parallax_arch_0.png"),
+      loadImage("images/arcade/parallax_arch_1.png"),
+      loadImage("images/arcade/parallax_arch_2.png"),
+      loadImage("images/arcade/parallax_near.png")
+    ]).then(function (imgs) {
+      bg.arch = [imgs[0], imgs[1], imgs[2]].filter(function (m) { return !!m; });
+      bg.near = imgs[3];
+    });
+  }
+
+  /* 主角与打击特效单独一档加载。失败即 null，绘制端各自退回旧素材。 */
+  function loadActorArt() {
+    Promise.all([
+      loadImage("images/arcade/hero.png"),
+      loadImage("images/arcade/fx_hit.png")
+    ]).then(function (imgs) {
+      atlas.hero = imgs[0];
+      atlas.fx = imgs[1];
+    });
+  }
 
   function loadImage(src) {
     return new Promise(function (resolve) {
@@ -1018,6 +1070,85 @@ const CHAR_FOOT = 3;
       -cell / 2, o.center ? -cell / 2 : -cell + CHAR_FOOT, cell, cell);
     ctx.restore();
     if (o.alpha != null) ctx.globalAlpha = 1;
+  }
+
+  /* 主角图集绘制。几何和 drawCharX 完全一致（同一套 CHAR_CELL / CHAR_FOOT、
+     同一个支点、同一个 flip），区别只在取帧来源：hero.png 是 9 列的真帧表，
+     每行一种动作，不像 chars.png 那样靠旋转压扁硬演。
+     opts 里的 rot / sx / sy / lift 都还照旧生效 —— 翻滚、下砸、硬直这些
+     「形变」仍在做，只是不再用它来假扮动作。 */
+  function drawHero(index, dx, dy, flip, opts) {
+    const img = atlas.hero;
+    if (!img) return false;
+    const o = opts || {};
+    const cell = CHAR_CELL;
+    const sx = (index % 9) * cell;
+    const sy = Math.floor(index / 9) * cell;
+    /* 图集高度未知（还没 decode 完）时不做越界判断，交给 drawImage 自己裁 */
+    if (typeof img.height === "number" && sy + cell > img.height) return false;
+    const kx = o.sx == null ? 1 : o.sx;
+    const ky = o.sy == null ? 1 : o.sy;
+    const rot = o.rot || 0;
+    const lift = o.lift || 0;
+    if (o.alpha != null) ctx.globalAlpha = o.alpha;
+    ctx.save();
+    const px = dx + cell / 2;
+    const py = dy + cell - CHAR_FOOT;
+    ctx.translate(px, py - lift);
+    if (rot) ctx.rotate(rot);
+    ctx.scale((flip ? -1 : 1) * kx, ky);
+    ctx.drawImage(img, sx, sy, cell, cell,
+      -cell / 2, -cell + CHAR_FOOT, cell, cell);
+    ctx.restore();
+    if (o.alpha != null) ctx.globalAlpha = 1;
+    return true;
+  }
+
+  /* 打击火花：命中瞬间在命中点放一条 9 帧序列，朝刀的方向甩出去。
+     没加载到 fx_hit.png 时 spawnFx 直接不记事 —— 绘制端也就不画，
+     老的三层粒子还在，反馈不会因此断掉。 */
+  const FX_TIME = 0.16;
+
+  function spawnFx(x, y, ang) {
+    if (!atlas.fx) return;
+    world.fx.push({
+      x: x, y: y,
+      /* 火花条默认朝右画，这里按刀的来向镜像，横砍就是正反两个方向 */
+      dir: Math.cos(ang) < 0 ? -1 : 1,
+      life: 0,
+      max: FX_TIME
+    });
+  }
+
+  function stepFx(dt) {
+    for (let i = world.fx.length - 1; i >= 0; i--) {
+      const f = world.fx[i];
+      f.life += dt;
+      if (f.life >= f.max) world.fx.splice(i, 1);
+    }
+  }
+
+  function drawFx(camX) {
+    if (!atlas.fx) return;
+    for (let i = 0; i < world.fx.length; i++) {
+      const f = world.fx[i];
+      const k = f.life / f.max;
+      const fi = Math.min(FX_COUNT - 1, Math.floor(k * FX_COUNT));
+      const sx = fi * FX_CELL_W;
+      const dx = Math.round(f.x - camX) - FX_CELL_W / 2;
+      const dy = Math.round(f.y) - FX_CELL_H / 2;
+      ctx.globalAlpha = 0.95 * (1 - k * 0.35);
+      if (f.dir < 0) {
+        ctx.save();
+        ctx.translate(dx + FX_CELL_W, dy);
+        ctx.scale(-1, 1);
+        ctx.drawImage(atlas.fx, sx, 0, FX_CELL_W, FX_CELL_H, 0, 0, FX_CELL_W, FX_CELL_H);
+        ctx.restore();
+      } else {
+        ctx.drawImage(atlas.fx, sx, 0, FX_CELL_W, FX_CELL_H, dx, dy, FX_CELL_W, FX_CELL_H);
+      }
+      ctx.globalAlpha = 1;
+    }
   }
 
   /* 把「碰撞盒」换算成「角色贴图的左上角」。
@@ -1679,6 +1810,8 @@ const CHAR_FOOT = 3;
         dir: player.dir, life: 0, max: 0.2,
         len: 26 + Math.random() * 10
       });
+      /* 打击火花：刀来的方向炸一下，比粒子更「实」 */
+      spawnFx(e.x + e.w / 2, e.y + e.h / 2, player.slashAng);
     }
     if (n > 0) addChain(n);
     if (n > 0 && player.slashHit <= 0) {
@@ -1843,6 +1976,7 @@ const CHAR_FOOT = 3;
           x: boss.x + boss.w / 2, y: boss.y + boss.h / 3,
           dir: player.dir, life: 0, max: 0.22, len: 34
         });
+        spawnFx(boss.x + boss.w / 2, boss.y + boss.h / 3, player.slashAng);
         sound.play("stomp", { volume: 0.7 });
 
         if (boss.hp <= 0) {
@@ -2442,6 +2576,7 @@ const CHAR_FOOT = 3;
       b.life += dt;
       if (b.life >= b.max) world.bolts.splice(i, 1);
     }
+    stepFx(dt);
   }
 
   /* 斩线：从命中点往角色身后甩的一道短线，越往后越细越淡。
@@ -2541,6 +2676,8 @@ const CHAR_FOOT = 3;
     /* 这一刀往哪个方向砍（弧度，0 = 正右，π/2 = 正下）与刀光形状的种子 */
     slashAng: 0,
     slashSeed: 0,
+    /* 落地缓冲：刚着地的那一小段播放落地帧，走路不会一落地就急着跑 */
+    landT: 0,
     /* 这次翻滚是在空中起的：落地那一下要扬尘，也用来画下落速度线 */
     rollAir: false,
     /* 拔刀起手还剩多少时间 */
@@ -3096,6 +3233,7 @@ const CHAR_FOOT = 3;
     player.slashCd = Math.max(0, player.slashCd - dt);
     player.slashT = Math.max(0, player.slashT - dt);
     player.drawT = Math.max(0, player.drawT - dt);
+    player.landT = Math.max(0, player.landT - dt);
     /* 下劈：按着 PLOW_SPEED 往下砸，时间到或落地就收 */
     if (player.plowT > 0) {
       player.plowT = Math.max(0, player.plowT - dt);
@@ -3199,6 +3337,9 @@ const CHAR_FOOT = 3;
       camera.shake = Math.max(camera.shake, 0.12);
       sound.play("stomp", { volume: 0.3, rate: 1.5 });
     }
+    /* 落地帧：从空中落到地上的那一帧起播，land 行只有 2 帧，
+       播完就回 idle。滑墙、贴地走都不算落地。 */
+    if (player.onGround && !wasGround) player.landT = HERO_LAND_TIME;
     /* 落地恢复冲刺：站在地上就随时能再冲 */
     if (player.onGround && player.rollT <= 0) player.rollReady = true;
 
@@ -3277,6 +3418,142 @@ const CHAR_FOOT = 3;
     return name;
   }
 
+  /* 视差层。公式照 deadcells_逆向分析.md §2.11.2：
+       fx = (1 - kx) * scrollX + kx
+       px = round(x * fx)                 —— 必须取整，不取整像素会抖
+     这里没有关卡宽度，用「层速度」直接代替 kx：相机位移 * 速度 = 偏移量，
+     再 round 到整数像素。
+
+     排布方式照 §2.11.1 的洗牌袋（libs.RandDeck）：袋里装的是拱门下标，
+     抽完一整袋才重洗，所以同一屏里三种拱门出现的次数几乎相等、相邻两个不重样。
+     原作那条袋由种子驱动；这里必须每帧画出同一结果（ui 回归会比对两次绘制），
+     所以种子是固定常数，走 MINSTD（§1.4.1 的 seed*16807%2147483647）。
+
+     为什么是「成排的道具」而不是铺满整屏的墙：素材里的拱门是 256x128 的独立
+     拱廊（archeSmallBg_0/1/2），左右列逐行差 122/128 —— 它是画出来的连续拱廊，
+     不是可平铺的砖块，横向硬拼会每隔 256px 出现一道接缝。原作也是按道具摆的。
+     而源图亮度只在 15..30 之间（Dead Cells 的地牢本来就极暗），铺满天空会把
+     本作的霓虹底色压成一块平板，所以只让它当接地线附近的一道剪影。
+     返回 false 表示图还没到位（或加载失败），调用方退回折线山。 */
+  const PARALLAX_FAR_SPEED = 0.18;
+  const PARALLAX_NEAR_SPEED = 0.3;
+  const PARALLAX_GROUND = GROUND_ROW * TILE;
+  const ARCH_SPACING = 256;      /* 拱门间距 = 素材宽，横向紧邻成墙 */
+  const ARCH_COUNT = 4;          /* 起铺数量，够盖满一屏 + 两侧余量 */
+
+  /* MINSTD：seed = seed*16807 % 2147483647，取 30 位再模 n。 */
+  function minstdNext(seed) {
+    return (seed * 16807) % 2147483647;
+  }
+
+  /* 洗牌袋：按固定种子洗一遍下标，抽完一袋再洗。
+     袋长 = 素材种类数，所以三张拱门时序列是 A B C | A' B' C'，绝不 A A。 */
+  function deckOrder(count, seed) {
+    const a = [];
+    for (let i = 0; i < count; i++) a.push(i);
+    let st = seed % 2147483647;
+    for (let i = 0; i < count - 1; i++) {
+      st = minstdNext(st);
+      const j = (st & 0x3fffffff) % (count - i);
+      const t = a[i]; a[i] = a[i + j]; a[i + j] = t;
+    }
+    return a;
+  }
+
+  /* 一排道具：按 spacing 等距摆 count 个，整排随相机平移。
+     起点用模运算回到「相机的绝对位置」，所以拉远拉近不会累积误差，
+     同一 camX 画两次结果完全一致。 */
+  function propBand(imgs, camX, speed, spacing, groundY, alpha, seed, scale, target) {
+    const g = target || ctx;
+    if (!imgs || !imgs.length) return false;
+    const ok = imgs.filter(function (m) { return m && m.width; });
+    if (!ok.length) return false;
+    const order = deckOrder(ok.length, seed);
+    const shift = Math.round(camX * speed);
+    const first = Math.floor(shift / spacing);
+    const sc = scale || 1;
+    const prevAlpha = g.globalAlpha;
+    g.globalAlpha = alpha;
+    for (let i = 0; i < ARCH_COUNT + 1; i++) {
+      const idx = first + i;
+      const img = ok[order[((idx % order.length) + order.length) % order.length]];
+      const x = idx * spacing - shift;
+      const dw = Math.round(img.width * sc);
+      const dh = Math.round(img.height * sc);
+      if (x > VIEW_W + 64 || x + dw < -64) continue;
+      /* 底边贴接地线：素材缩放后高度会变，用底对齐而不是顶对齐算 dy */
+      g.drawImage(img, Math.round(x), Math.round(groundY - dh), dw, dh);
+    }
+    g.globalAlpha = prevAlpha;
+    return true;
+  }
+
+  /* 拱廊需要是「剪影」而不是「受光的石墙」：源图平均色 (52,76,104) 比天空
+     (20,21,31) 还亮，直接贴上去会在天空里浮出一排浅蓝方块。
+     素材不改 —— 先画进离屏画布，再在离屏上用 source-atop 只对已落笔的像素
+     压一层墨色，天空（离屏透明处）完全不受影响。 */
+  function silhouetteBand(imgs, camX, speed, spacing, y, alpha, seed, scale, ink, tint) {
+    if (!bg.buf) {
+      bg.buf = document.createElement("canvas");
+      bg.buf.width = VIEW_W;
+      bg.buf.height = VIEW_H;
+      bg.bufCtx = bg.buf.getContext("2d");
+    }
+    const b = bg.bufCtx;
+    b.clearRect(0, 0, VIEW_W, VIEW_H);
+    if (!propBand(imgs, camX, speed, spacing, y, 1, seed, scale, b)) return false;
+    b.save();
+    b.globalCompositeOperation = "source-atop";
+    b.fillStyle = ink;
+    b.fillRect(0, 0, VIEW_W, VIEW_H);
+    /* 源素材是 100% 不透明的整块砖墙（实测 alpha 0 像素数为 0），
+       直接摆就是一整条实心方块。用 destination-in 给顶边做渐隐，
+       让它从天空里淡出来，读成「接地线附近一排拱廊」而不是一堵墙。 */
+    const dh = Math.round(128 * (scale || 1));
+    const top = y - dh;
+    const mask = b.createLinearGradient(0, top, 0, top + dh * 0.72);
+    mask.addColorStop(0, "rgba(0,0,0,0)");
+    mask.addColorStop(0.45, "rgba(0,0,0,0.55)");
+    mask.addColorStop(1, "rgba(0,0,0,1)");
+    b.globalCompositeOperation = "destination-in";
+    b.fillStyle = mask;
+    b.fillRect(0, 0, VIEW_W, VIEW_H);
+    b.restore();
+    const prev = ctx.globalAlpha;
+    ctx.globalAlpha = alpha * tint;
+    ctx.drawImage(bg.buf, 0, 0);
+    ctx.globalAlpha = prev;
+    return true;
+  }
+
+  function drawParallax(camX, palette) {
+    if (!bg.arch.length && !bg.near) return false;
+    /* 原作是「拱门成排摆在接地线附近」，不是一整面墙 —— 所以压到 0.72 倍高、
+       底边贴着地平线，中间留出天空，主角才不会被同色调的背景吃掉。
+       分区染色不用整块 fillRect（会在没有拱门的地方留下硬边色带），
+       改成把剪影整体透明度按当前区间的天色深浅浮动。 */
+    const tint = zoneTint(palette);
+    silhouetteBand(bg.arch, camX, PARALLAX_FAR_SPEED, ARCH_SPACING,
+                   PARALLAX_GROUND + 4, 0.92, 20261209, 0.72, "rgba(4,6,13,0.62)", tint);
+    /* 近层：酒桶货箱的剪影，比远层更低，速度快一倍、墨色带一点品红 */
+    if (bg.near) {
+      silhouetteBand([bg.near], camX, PARALLAX_NEAR_SPEED, Math.round(ARCH_SPACING * 0.78),
+                     PARALLAX_GROUND + 4, 0.95, 7, 0.48, "rgba(10,4,12,0.58)", tint);
+    }
+    return true;
+  }
+
+  /* 按天空底色的亮度算一个 0.78..1.12 的系数：天色越冷越暗，拱门压得越沉。
+     纯查表，不引入随机数，同一 camX 画两次结果一致。 */
+  function zoneTint(palette) {
+    const c = palette[2] || "#1a1426";
+    const r = parseInt(c.slice(1, 3), 16);
+    const g2 = parseInt(c.slice(3, 5), 16);
+    const b = parseInt(c.slice(5, 7), 16);
+    const lum = (0.299 * r + 0.587 * g2 + 0.114 * b) / 255;
+    return 1.12 - lum * 0.34;
+  }
+
   function drawBackground(camX) {
     const midCol = Math.floor((camX + VIEW_W / 2) / TILE);
     const palette = SKY[zoneAt(midCol)] || SKY.day;
@@ -3288,32 +3565,40 @@ const CHAR_FOOT = 3;
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
-    /* 视差远山：两层，速度不同。
-       压得很暗 —— 武士零的背景不抢人，山只是地上方的一道轮廓。 */
-    const far = -(camX * 0.18) % (VIEW_W + 120);
-    ctx.fillStyle = "rgba(30,24,46,0.55)";
-    for (let i = 0; i < 6; i++) {
-      const bx = far + i * 150 - 60;
-      ctx.beginPath();
-      ctx.moveTo(bx, 232);
-      ctx.lineTo(bx + 58, 150);
-      ctx.lineTo(bx + 96, 196);
-      ctx.lineTo(bx + 140, 168);
-      ctx.lineTo(bx + 190, 232);
-      ctx.closePath();
-      ctx.fill();
-    }
-    const near = -(camX * 0.34) % (VIEW_W + 90);
-    ctx.fillStyle = "rgba(14,26,30,0.65)";
-    for (let i = 0; i < 7; i++) {
-      const bx = near + i * 116 - 40;
-      ctx.beginPath();
-      ctx.moveTo(bx, 262);
-      ctx.lineTo(bx + 44, 196);
-      ctx.lineTo(bx + 78, 232);
-      ctx.lineTo(bx + 116, 262);
-      ctx.closePath();
-      ctx.fill();
+    /* 视差层：Dead Cells 复刻包里的石墙与吊笼，按 §2.11.2 的公式错位。
+       远层贴满地面以上当墙，近层压暗当吊笼 —— 素材是原作的紫罗兰色，
+       tools/build-deadcells-layers.py 已经按亮度重映射到本作的黑底霓虹。
+       没有这两张图时退回原来的折线山，观感不掉太多。 */
+    if (drawParallax(camX, palette)) {
+      /* 视差层已经占了远景，跳过折线山 */
+    } else {
+      /* 视差远山：两层，速度不同。
+         压得很暗 —— 武士零的背景不抢人，山只是地上方的一道轮廓。 */
+      const far = -(camX * 0.18) % (VIEW_W + 120);
+      ctx.fillStyle = "rgba(30,24,46,0.55)";
+      for (let i = 0; i < 6; i++) {
+        const bx = far + i * 150 - 60;
+        ctx.beginPath();
+        ctx.moveTo(bx, 232);
+        ctx.lineTo(bx + 58, 150);
+        ctx.lineTo(bx + 96, 196);
+        ctx.lineTo(bx + 140, 168);
+        ctx.lineTo(bx + 190, 232);
+        ctx.closePath();
+        ctx.fill();
+      }
+      const near = -(camX * 0.34) % (VIEW_W + 90);
+      ctx.fillStyle = "rgba(14,26,30,0.65)";
+      for (let i = 0; i < 7; i++) {
+        const bx = near + i * 116 - 40;
+        ctx.beginPath();
+        ctx.moveTo(bx, 262);
+        ctx.lineTo(bx + 44, 196);
+        ctx.lineTo(bx + 78, 232);
+        ctx.lineTo(bx + 116, 262);
+        ctx.closePath();
+        ctx.fill();
+      }
     }
 
     /* 云：像素块拼的，跟着最慢一层走 */
@@ -3559,13 +3844,21 @@ const CHAR_FOOT = 3;
       ctx.fillStyle = gB;
       /* 色带画在身体中段：格子顶端留了 3px，所以从脚底往上量 */
       ctx.fillRect(x + 12 - (trail > 0 ? trail : 0), y + 10, Math.abs(trail), 12);
+      /* 拖尾帧跟着本体走：有 hero 图集时用同一张翻滚帧（它本身就是滚的姿态，
+         再绕脚底转一整圈会变成「球在打滚」），没有时退回老的两圈硬转。 */
+      const rollFrame = atlas.hero
+        ? HERO.ROLL + Math.min(HERO.ROLL_COUNT - 1, Math.floor(rk * HERO.ROLL_COUNT))
+        : C.PLAYER;
       for (let i = 1; i <= 3; i++) {
-        drawCharX(C.PLAYER, x - player.dir * i * 11, y, player.dir < 0, {
-          rot: player.dir * rk * Math.PI * 2,
+        const trailOpt = {
           sy: ROLL_SQUASH,
           lift: 2,
           alpha: 0.30 - i * 0.07
-        });
+        };
+        /* 老素材是一张站姿图硬演翻滚，必须靠旋转才有「滚」的意思 */
+        if (!atlas.hero) trailOpt.rot = player.dir * rk * Math.PI * 2;
+        if (atlas.hero) drawHero(rollFrame, x - player.dir * i * 11, y, player.dir < 0, trailOpt);
+        else drawCharX(rollFrame, x - player.dir * i * 11, y, player.dir < 0, trailOpt);
       }
       ctx.globalAlpha = 1;
       /* 空中翻滚的下落速度线：只在真的在往下掉时画，
@@ -3595,10 +3888,13 @@ const CHAR_FOOT = 3;
     const flip = player.dir < 0;
     let pose = null;
     if (player.rollT > 0) {
-      /* 翻滚：整个人绕脚底翻一圈，同时压扁（滚起来肯定比站着矮）。
-         转满 2π 才不会在结束那帧「啪」地弹回站姿。 */
+      /* 翻滚。hero 图集自带 6 帧真滚姿，所以只压扁、不再绕脚底转一整圈 ——
+         帧已经在滚了，再转一圈会变成「球在打滚」，落地那帧还会甩头。
+         老素材只有一张站姿，才需要靠旋转硬演。 */
       const k = 1 - player.rollT / ROLL_TIME;
-      pose = { rot: player.dir * k * Math.PI * 2, sy: ROLL_SQUASH, lift: 2 };
+      pose = atlas.hero
+        ? { sy: ROLL_SQUASH, lift: 2 }
+        : { rot: player.dir * k * Math.PI * 2, sy: ROLL_SQUASH, lift: 2 };
     } else if (player.slamT > 0) {
       /* 下砸：身体拉长、头朝下憋着劲 */
       pose = { sy: 1.14, sx: 0.86 };
@@ -3635,20 +3931,53 @@ const CHAR_FOOT = 3;
       const bob = Math.sin(t * 15) * 1.4;
       pose = { lift: Math.abs(bob) * 1.6, sy: 0.97 + Math.abs(bob) * 0.03 };
     }
-    /* 选帧：跑起来是 6 帧循环，站着是 2 帧呼吸，出手那一下用出刀帧。
-       以前永远是同一帧，所以「跑」看着像「滑」；
-       素材给了完整的跑步循环，不换帧才是浪费。 */
-    let frame = C.IDLE;
-    if (player.slashT > 0 && player.plowT <= 0 && player.slamT <= 0) {
-      frame = C.ATTACK;
-    } else if (!player.onGround || Math.abs(player.vx) > 20) {
-      const rate = 9;
-      frame = C.PLAYER + (Math.floor(performance.now() / 1000 * rate * 1.6) % C.RUN_COUNT);
+    /* 选帧。两条路：有 hero.png 就走真帧表（每个动作各有一组帧），
+       没有就退回 chars.png 第 0 行那套「一张图硬演所有动作」。
+       优先级和上面的姿态一致：一个动作在演，就不该被另一个动作的帧盖住。 */
+    let frame, hasHero = !!atlas.hero;
+    const nowS = performance.now() / 1000;
+    if (hasHero) {
+      if (player.rollT > 0) {
+        /* 翻滚：6 帧真翻滚，按进度取整，转完正好是最后一帧 */
+        const rk = 1 - player.rollT / ROLL_TIME;
+        frame = HERO.ROLL + Math.min(HERO.ROLL_COUNT - 1, Math.floor(rk * HERO.ROLL_COUNT));
+      } else if (player.slashT > 0 && player.plowT <= 0 && player.slamT <= 0) {
+        /* 出刀：4 帧，起手 drawT 期间停在第一帧（举刀），出手才往后走 */
+        const k = 1 - player.slashT / SLASH_TIME;
+        const kk = player.drawT > 0 ? 0 : k;
+        frame = HERO.ATK + Math.min(HERO.ATK_COUNT - 1, Math.floor(kk * HERO.ATK_COUNT));
+      } else if (!player.onGround) {
+        /* 空中：上升用 jump_00/01，下落用 jump_02 —— 素材就是这么分的 */
+        if (player.vy < -60) frame = HERO.JUMP;
+        else if (player.vy < 60) frame = HERO.JUMP + 1;
+        else frame = HERO.JUMP + 2;
+      } else if (player.landT > 0) {
+        const lk = 1 - player.landT / HERO_LAND_TIME;
+        frame = HERO.LAND + Math.min(HERO.LAND_COUNT - 1, Math.floor(lk * HERO.LAND_COUNT));
+      } else if (Math.abs(player.vx) > 20) {
+        frame = HERO.RUN + (Math.floor(nowS * 14) % HERO.RUN_COUNT);
+      } else {
+        frame = HERO.IDLE + (Math.floor(nowS * 4) % HERO.IDLE_COUNT);
+      }
     } else {
-      frame = C.IDLE + (Math.floor(performance.now() / 1000 * 2.2) % C.IDLE_COUNT);
+      frame = C.IDLE;
+      if (player.slashT > 0 && player.plowT <= 0 && player.slamT <= 0) {
+        frame = C.ATTACK;
+      } else if (!player.onGround || Math.abs(player.vx) > 20) {
+        const rate = 9;
+        frame = C.PLAYER + (Math.floor(nowS * rate * 1.6) % C.RUN_COUNT);
+      } else {
+        frame = C.IDLE + (Math.floor(nowS * 2.2) % C.IDLE_COUNT);
+      }
     }
-    if (pose) drawCharX(frame, x, y, flip, pose);
-    else drawChar(frame, x, y, flip);
+    /* 翻滚的拖尾剪影必须跟本体用同一组帧，否则拖出来的是另一个人的动作 */
+    if (hasHero) {
+      if (pose) drawHero(frame, x, y, flip, pose);
+      else drawHero(frame, x, y, flip, null);
+    } else {
+      if (pose) drawCharX(frame, x, y, flip, pose);
+      else drawChar(frame, x, y, flip);
+    }
 
     /* 斩击：三层弧叠在一起。
        最外层是往两边甩开的冷白刃光，中间一道黄边，最里面一道粉色余辉；
@@ -3951,6 +4280,7 @@ const CHAR_FOOT = 3;
     drawBossTelegraph(camX);
     drawPlayer(camX);
     drawShocks(camX);
+    drawFx(camX);
     drawBolts(camX);
     drawParticles(camX);
   }
@@ -4853,7 +5183,7 @@ const CHAR_FOOT = 3;
     /* 3) 扫描线压在最上面，每 3 个设备像素一条 */
     const pat = scanPattern();
     if (pat) {
-      ctx.globalAlpha = 0.42;
+      ctx.globalAlpha = 0.3;
       ctx.fillStyle = pat;
       ctx.fillRect(0, 0, W, H);
       ctx.globalAlpha = 1;
@@ -5049,6 +5379,8 @@ const CHAR_FOOT = 3;
   function boot() {
     buildWorld();
     syncLevelLabel();
+    loadBackground();
+    loadActorArt();
     Promise.all([
       loadImage("images/arcade/tiles.png"),
       loadImage("images/arcade/chars.png")

@@ -34,7 +34,7 @@
    发版时改 VERSION，更老的缓存在 activate 里被清掉。
    ========================================================= */
 
-const VERSION = "20261206r";
+const VERSION = "20261206s";
 const CACHE = `hnyz-v${VERSION}`;
 
 /* 站内根路径：用 "./" 就地解析，
@@ -97,15 +97,15 @@ const CORE = [
   `./css/b-d396c2d81b.min.css${V}`,
   `./css/b-fd806df0dd.min.css${V}`,
   `./css/b-fd9d1cd8ab.min.css${V}`,
-  `./js/j-15a79ec032.min.js${V}`,
-  `./js/j-1695ad84a8.min.js${V}`,
+  `./js/j-469c88e205.min.js${V}`,
+  `./js/j-54389a8574.min.js${V}`,
   `./js/j-759e52904d.min.js${V}`,
-  `./js/j-97bb9bb4bc.min.js${V}`,
-  `./js/j-cb85840792.min.js${V}`,
-  `./js/j-cc3d20533d.min.js${V}`,
-  `./js/j-f2337d98cd.min.js${V}`,
-  `./js/j-f7c189281b.min.js${V}`,
-  `./js/j-fd03f261cb.min.js${V}`,
+  `./js/j-7dabfd1ab8.min.js${V}`,
+  `./js/j-9f1dd30b4e.min.js${V}`,
+  `./js/j-a96c737946.min.js${V}`,
+  `./js/j-af5815117b.min.js${V}`,
+  `./js/j-b145ef248a.min.js${V}`,
+  `./js/j-fc229d1ee9.min.js${V}`,
   /* BUNDLES:END */
   /* 这个不能并：它是 <head> 里的同步脚本，必须在渲染前跑 */
   `./js/skin-boot.min.js${V}`,
@@ -187,6 +187,13 @@ const EXTRA = [
   "./images/arcade/background_top.png",
   "./images/arcade/background_middle.png",
   "./images/arcade/background_bottom.png",
+  /* 主角真帧表与打击火花、视差层：都是玩关才用得上，跟着街机页一起预缓存 */
+  "./images/arcade/hero.png",
+  "./images/arcade/fx_hit.png",
+  "./images/arcade/parallax_arch_0.png",
+  "./images/arcade/parallax_arch_1.png",
+  "./images/arcade/parallax_arch_2.png",
+  "./images/arcade/parallax_near.png",
   "./audio/back.mp3",
   "./audio/hit.mp3",
   "./audio/jump.mp3",
@@ -215,7 +222,7 @@ function isCacheName(name) {
   return name.startsWith("hnyz-v");
 }
 
-/* 从缓存名里取版本号：hnyz-v20261206r → 20261206r */
+/* 从缓存名里取版本号：hnyz-v20261206s → 20261206s */
 function versionOf(name) {
   return name.replace(/^hnyz-v/, "");
 }
