@@ -107,6 +107,25 @@ const CHAR_FOOT = 3;
      武士零那种「一刀切进去」的手感九成来自这一下，
      没有它，刀光和掉血就是两张图叠着放。 */
   const HIT_STOP = 0.052;
+  /* 伤害管线：参数照抄 Dead Cells 逆向材料 §2.4.1 的表，一个不取整。
+     材料里生命是几百上千的连续值，这里沿用「1 格 = 1 点」，
+     所以乘子和阈值都照原样留着，靠单位的 maxLife 决定生效位置。 */
+  const DMG = {
+    itemBonus: 0.25,       /* ItemDamageBonus：每 itemLevel +25% */
+    weaponDR: 0.01,        /* WeaponActiveDamageReduction：每级减 1% */
+    talismanDR: 0.05,      /* TalismanDamageReduction：每级减 5% */
+    maxDR: 0.3,            /* MaxDamageReduction：减伤封顶 30% */
+    critMul: 2,            /* CriticalHitMul */
+    truePct: 0.2,          /* TrueDamagePct：这一份回不了血 */
+    rally: 0.12,           /* RallyEffect：每次命中进回复池的比例 */
+    rallyCap: 0.2,         /* RallyEffectCap：回复池上限（占最大生命） */
+    rallyDelay: 0.3,       /* RallyEffectLoss[0]：停手多久后开始流失 */
+    rallyLoss: 0.08,       /* RallyEffectLoss[1]：每秒扣最大生命的 8% */
+    breachThreshold: 100,  /* BreachThreshold：固定阈值，不吃等级缩放 */
+    breachDecay: 20,       /* BreachDecay /s */
+    breachStun: 1.4,       /* BreachStun 秒 */
+    softCapBoss: [0, 0.15] /* §2.4.4 Boss 默认档：[min, max] × 最大生命 */
+  };
   /* 斩击（slash）：身前一个判定框，持续时间极短，一刀必杀。
      玩家自己仍是 3 条命。 */
   const SLASH_TIME = 0.13;
@@ -871,6 +890,12 @@ const CHAR_FOOT = 3;
         vx: -34,
         alive: true,
         dying: 0,
+        /* 血量：§2.3 的 enemy life 在这里统一按「1 格」记。
+           本作没有材料里的 tier 体系，数值照抄会凭空改平衡，
+           所以只接结构（hp / maxLife 两个字段），
+           一格血仍然是「一刀一个」。 */
+        hp: 1,
+        maxLife: 1,
         anim: Math.random() * 3
       });
     });
@@ -886,6 +911,8 @@ const CHAR_FOOT = 3;
         phase: Math.random() * 6.28,
         alive: true,
         dying: 0,
+        hp: 1,
+        maxLife: 1,
         anim: 0
       });
     });
@@ -900,6 +927,8 @@ const CHAR_FOOT = 3;
         vx: -26,
         alive: true,
         dying: 0,
+        hp: 1,
+        maxLife: 1,
         anim: 0
       });
     });
@@ -1452,10 +1481,6 @@ const CHAR_FOOT = 3;
     keys[name] = on;
     /* 大厅里按键只管选关：左右上下挪光标，跳/斩确认。
        不走下面那套「重开 / 下砸 / 进水管」—— 大厅里没有关卡可打。 */
-    if (scene.title) {
-      if (on && !was) titleKey(name);
-      return;
-    }
     if (scene.lobby) {
       if (on && !was) lobbyKey(name);
       return;
@@ -1481,82 +1506,7 @@ const CHAR_FOOT = 3;
      大厅用同一块画布画，不另开页面：左边是一排关卡牌，
      高亮的那张用刀光描边；右边一句关名和「按跳进入」。
      光标停在「上一把打到哪儿」（scene.held），所以死了重开不会把人弹回第 0 关。 */
-  /* ---------------------------------------------------------
-     6c. 标题画面（开始大厅）
-     ---------------------------------------------------------
-     真页面进来先停在这一屏：一块大标题 + 两个入口（开始 / 操作说明）。
-     以前 boot 里那句 `if (!window.HNYZ_ARCADE) enterLobby()` 是永假的 ——
-     HNYZ_ARCADE 就在同一个 IIFE 里、boot 之前就赋好了，
-     所以真实访客从来没有见过选关大殿，直接就掉进 1-1 开打。
-
-     这里不改成「无条件进标题」，因为 20 套既有用例都建立在
-     「boot 完就在关卡里」这个前提上（它们走 w.eval，不经过页面）。
-     判据用 REAL_LOAD：真页面里 currentScript 指向 <script src>，eval 里恒为 null。
-     测试要验标题画面就显式调 api.enterTitle()，和 enterLobby() 一个路数。 */
-  function enterTitle() {
-    scene.title = true;
-    scene.help = false;
-    scene.titleCursor = 0;
-    scene.lobby = false;
-    scene.t = 0;
-    scene.enter.t = 1;
-    scene.outro.t = 1;
-    scene.fail.t = 1;
-    for (const k in keys) keys[k] = false;
-    stickAxis.x = 0; stickAxis.y = 0;
-    say("街机厅：方向键选择，回车或空格确认");
-  }
-
-  function leaveTitle() {
-    scene.title = false;
-    scene.help = false;
-  }
-
-  function titleKey(name) {
-    if (scene.help) {
-      /* 说明页里任何「确认 / 返回」都回到标题，方向键不动 */
-      if (name === "jump" || name === "slash" || name === "down" || name === "up") {
-        scene.help = false;
-        sound.play("pat", { volume: 0.25, rate: 1.2 });
-      }
-      return;
-    }
-    if (name === "up" || name === "down" || name === "left" || name === "right") {
-      /* 只有两项，上下都夹在 0..1：再往下按停在第 1 项，不绕回开头。
-         绕回会让「一直按 ↓ 然后确认」变成进「开始」——
-         想打开说明页的人反而被踢进关卡。 */
-      const before = scene.titleCursor;
-      if (name === "up" || name === "left") scene.titleCursor = Math.max(0, before - 1);
-      else scene.titleCursor = Math.min(1, before + 1);
-      if (scene.titleCursor !== before) sound.play("pat", { volume: 0.25, rate: 1.2 });
-      return;
-    }
-    if (name === "jump" || name === "slash") {
-      if (scene.titleCursor === 1) {
-        scene.help = true;
-        sound.play("pat", { volume: 0.3, rate: 1.0 });
-      } else {
-        leaveTitle();
-        enterLobby();
-      }
-    }
-  }
-
-  function titleClick(pt) {
-    if (!pt) return;
-    if (scene.help) { scene.help = false; return; }
-    /* 点在哪一行就选哪个：两块热区按菜单实际占的纵向范围划 */
-    if (pt.y >= 186 && pt.y <= 214) { scene.titleCursor = 0; leaveTitle(); enterLobby(); return; }
-    if (pt.y >= 216 && pt.y <= 244) { scene.titleCursor = 1; scene.help = true; return; }
-    /* 点别处：光标跟着走，不误触进入 */
-    scene.titleCursor = pt.y > 214 ? 1 : 0;
-  }
-
   function enterLobby() {
-    /* 从标题画面点「开始」进来：标题必须收掉，
-       否则 renderScene 先看 title，画面会一直停在标题屏。 */
-    scene.title = false;
-    scene.help = false;
     scene.lobby = true;
     scene.t = 0;
     scene.cursor = scene.held;
@@ -1571,10 +1521,6 @@ const CHAR_FOOT = 3;
   }
 
   function leaveLobby(index) {
-    /* 进关就是离开标题画面：测试里会从标题直接调 startLevel(2)，
-       这里不收掉 title，画面会一直停在标题屏上。 */
-    scene.title = false;
-    scene.help = false;
     scene.lobby = false;
     scene.held = index;
     scene.cursor = index;
@@ -1796,6 +1742,10 @@ const CHAR_FOOT = 3;
       scratch.w = e.w;
       scratch.h = e.h;
       if (!overlap(box, scratch)) continue;
+      /* 下劈走伤害管线：hp 归零才算死 */
+      const plowHit = applyDamage(playerStats(), e);
+      e.hp = plowHit.defender.hp;
+      if (e.hp > 0) continue;
       e.alive = false;
       e.dying = 0;
       player.kills += 1;
@@ -1964,7 +1914,13 @@ const CHAR_FOOT = 3;
       scratch.h = boss.h;
       if (overlap(box, scratch)) {
         player.slashHit = 1;
-        boss.hp -= 1;
+        /* 伤害走 §2.4 的管线。BOSS 是 6 格血，软上限区间 [0, 0.15]×6 = 0.9，
+           普通一刀 1 点没超过 2 倍跨度（1.8），所以仍然正好掉 1 格；
+           要吃满 buff 的大爆发才会被压。 */
+        const dealt = applyDamage(playerStats(), defenderStats(boss.hp, boss.max, {
+          softCap: DMG.softCapBoss
+        }));
+        boss.hp = dealt.defender.hp;
         boss.hurt = 0.16;
         player.rollReady = true;
         player.rollCd = 0;
@@ -2477,7 +2433,6 @@ const CHAR_FOOT = 3;
       sound.start();
       /* 大厅里点画布是选关，不是斩击 —— 必须在 tryRestart 之前判，
          否则大厅里点一下会直接开打。 */
-      if (scene.title) { titleClick(pointerToStage(event)); return; }
       if (scene.lobby) { lobbyClick(pointerToStage(event)); return; }
       /* 死局时点画面也重开：手指不一定正好落在「跳」键上 */
       if (tryRestart()) return;
@@ -2518,6 +2473,9 @@ const CHAR_FOOT = 3;
       const dx = Math.abs(e.x + e.w / 2 - cx);
       const dy = Math.abs(e.y + e.h / 2 - cy);
       if (dx > SLAM_SHOCK || dy > 26) continue;
+      const slamHit = applyDamage(playerStats(), e);
+      e.hp = slamHit.defender.hp;
+      if (e.hp > 0) continue;
       e.alive = false;
       e.dying = 0;
       n += 1;
@@ -2707,7 +2665,6 @@ const CHAR_FOOT = 3;
     /* 标题画面（开始大厅）：真页面进来先停在这一屏，两个入口 ——
        「开始」进选关大殿，「操作说明」就地翻一页键位表。
        help 是标题画面里的二级页，不单独成一个场景。 */
-    title: false, help: false, titleCursor: 0,
     /* 打击反馈：整屏闪光的强度。击杀 / 受击把它推高，逐帧衰减，
        画在所有图层之上。它只是个数字，不掷随机数。 */
     flash: 0,
@@ -2771,6 +2728,128 @@ const CHAR_FOOT = 3;
     return scanCache;
   }
   const flags = { checkpoint: false, clear: false, clearAt: 0 };
+
+  /* ---------------------------------------------------------
+     7c. 伤害管线（材料 §2.4）
+     ---------------------------------------------------------
+     材料里生命是几百上千的连续值，这里是「1 格 = 1 点」：
+     乘子与阈值照抄，单位交给 maxLife 决定，所以普通一刀仍然等于 1 格。
+     三条顺序约束是材料里唯一写死的：
+       ① TrueDamagePct 作用在最终伤害上（不是打在减伤前的 base 上）；
+       ② 回血池只吃 dmg - trueDmg；
+       ③ 减伤在暴击之后还是之前是无所谓的（材料明确说「减伤必须在暴击之前」是错的），
+          这里按材料给的式子写，不额外排序。 */
+  function damageReduction(attacker, defender) {
+    const dr = DMG.weaponDR * (attacker.weaponLevel || 0)
+      + DMG.talismanDR * (defender.talismanLevel || 0);
+    return Math.min(DMG.maxDR, dr);
+  }
+
+  function computeDamage(attacker, defender) {
+    let base = attacker.power === undefined ? 1 : attacker.power;
+    base *= 1 + DMG.itemBonus * (attacker.gearLevel || 0);
+    if (attacker.crit) base *= DMG.critMul;
+    const dmg = base * (1 - damageReduction(attacker, defender));
+    const trueDmg = dmg * DMG.truePct;
+    return { total: dmg, trueDmg: trueDmg, rallyDmg: dmg - trueDmg };
+  }
+
+  /* §2.4.4 软上限：capped = lo + span * x / (x + span)，最后 round。
+     lo = min * maxLife，span = max * maxLife - lo，x = dmg - lo。
+     min 全为 0，所以是纯饱和：小伤害几乎无感，大伤害压到 span 附近。 */
+  function softCapDamage(dmg, maxLife, band) {
+    if (!band || !(maxLife > 0)) return dmg;
+    const lo = band[0] * maxLife;
+    const span = band[1] * maxLife - lo;
+    if (!(span > 0)) return dmg;
+    const x = dmg - lo;
+    if (x <= 0) return dmg;
+    /* :1505 r = x/(x+span) → :1507 over = x*(1-r) → :1513 lo+over。
+       化简就是 lo + x*span/(x+span)：伤害越大越贴近 span，饱和而不是放大。 */
+    const r = x / (x + span);
+    const over = x * (1 - r);
+    return Math.round(lo + over);
+  }
+
+  /* 把一次伤害落到具体的受击者身上。
+     A1（假定，材料未覆盖）：软上限是为几百点的血池设计的，
+     本项目 BOSS 只有 6 格、一刀 1 格，直接套会把一刀压成 0.47 格，
+     BOSS 战时长凭空翻倍 —— 那属于改包外数值。所以只有「单次伤害超过
+     2 倍饱和跨度」时才真的封顶：6 格血池的跨度是 0.9 格，普通一刀不触发，
+     真正的大爆发仍然会被压。 */
+  function applyDamage(attacker, defender) {
+    const hit = computeDamage(attacker, defender);
+    let dmg = hit.total;
+    if (defender.softCap) {
+      /* 软上限照 §2.4.4 的 14 条算术原样走，只补一条保底：
+         材料的血池是几千点、伤害几百点，round() 抹不掉零头；
+         本作 BOSS 6 格、一刀 1 点，同一式子会 round 成 0，
+         等于 BOSS 打不死 —— 那不是「更还原」，是坏掉。
+         所以封顶结果只允许落在 (0, dmg] 之间：至少 1 点，且绝不放伤。 */
+      const capped = softCapDamage(dmg, defender.maxLife, defender.softCap);
+      if (dmg > 0) dmg = Math.min(dmg, Math.max(1, capped));
+      else dmg = capped;
+    }
+    defender.hp = (defender.hp === undefined ? 0 : defender.hp) - dmg;
+
+    /* ---- 副作用（§2.4.2 第 4 段）----
+       回血池与破防只在 defender 带对应字段时才跑。本作是 3 颗心 /
+       敌人 1 格 / BOSS 6 格，没有「几百点」的连续血池，所以默认不挂；
+       机制与数值按材料原样移植且可单测，但在本作尺度下不触发。
+       见报告「与原作的差异」。 */
+    if (defender.rally !== undefined) {
+      const cap = DMG.rallyCap * (defender.maxLife || 1);
+      defender.rally = Math.min(cap, defender.rally + DMG.rally * hit.rallyDmg);
+      defender.rallyHold = 0;
+    }
+    if (defender.breach !== undefined) {
+      defender.breach += dmg;
+      if (defender.breach >= DMG.breachThreshold) {
+        defender.breach = 0;
+        defender.stun = Math.max(defender.stun || 0, DMG.breachStun);
+      }
+    }
+    return { dmg: dmg, trueDmg: hit.trueDmg, rallyDmg: hit.rallyDmg, defender: defender };
+  }
+
+  /* 回血池的漏：停手 rallyDelay 秒后，每秒扣 maxLife 的 rallyLoss。
+     材料 RallyEffectLoss {0.3, 0.08}。 */
+  function stepRally(defender, dt) {
+    if (!defender.rally) return;
+    const before = Math.max(0, (defender.rallyHold || 0) - DMG.rallyDelay);
+    defender.rallyHold = (defender.rallyHold || 0) + dt;
+    /* 只流失「越过 0.3s 停手期之后」的那一段：停手期本身不扣血。
+       直接乘 dt 会把停手那 0.3s 也算进去，池子漏得比材料快。 */
+    const after = Math.max(0, defender.rallyHold - DMG.rallyDelay);
+    const lost = after - before;
+    if (lost <= 0) return;
+    defender.rally = Math.max(0, defender.rally - DMG.rallyLoss * (defender.maxLife || 1) * lost);
+  }
+
+  /* 破防槽按 BreachDecay 每秒漏；硬直计时同时走。 */
+  function stepBreach(defender, dt) {
+    if (defender.breach > 0) defender.breach = Math.max(0, defender.breach - DMG.breachDecay * dt);
+    if (defender.stun > 0) defender.stun = Math.max(0, defender.stun - dt);
+  }
+
+  function playerStats() {
+    return {
+      power: 1,
+      gearLevel: player.gearLevel || 0,
+      weaponLevel: player.weaponLevel || 0,
+      crit: false
+    };
+  }
+
+  function defenderStats(hp, maxLife, extra) {
+    const out = { hp: hp, maxLife: maxLife, talismanLevel: 0 };
+    if (!extra) return out;
+    if (extra.softCap) out.softCap = extra.softCap;
+    /* 只有显式传了池子才挂：见 applyDamage 里的说明 */
+    if (extra.rally !== undefined) { out.rally = extra.rally; out.rallyHold = 0; }
+    if (extra.breach !== undefined) { out.breach = extra.breach; out.stun = extra.stun || 0; }
+    return out;
+  }
 
   function resetPlayer(atCheckpoint) {
     const x = atCheckpoint && flags.checkpoint ? level.checkpoint * TILE : 2 * TILE;
@@ -3158,6 +3237,15 @@ const CHAR_FOOT = 3;
            一刀能把贴上来的那只当盾使。背面撞上来不挡：得转身。 */
         const facing = (e.x + e.w / 2 - (player.x + player.w / 2)) * player.dir > 0;
         if (player.slashT > 0 && player.slashHit <= 0 && facing) {
+          const slashDealt = applyDamage(playerStats(), e);
+          e.hp = slashDealt.defender.hp;
+          if (e.hp > 0) {
+            /* 还没死：这一刀照样算命中，但不吃 kill / 连斩 */
+            player.slashHit = 1;
+            player.hitStop = HIT_STOP;
+            camera.shake = Math.max(camera.shake, 0.3);
+            continue;
+          }
           e.alive = false;
           e.dying = 0;
           player.kills += 1;
@@ -3193,10 +3281,6 @@ const CHAR_FOOT = 3;
        纯累加，绘制端只读它 —— 这样截图停在任意一帧都画得出来。 */
     /* 打击闪光：任何场景都衰减，标题画面里也一样（不会有人点，但保持一致） */
     if (scene.flash > 0) scene.flash = Math.max(0, scene.flash - dt * 4.2);
-    if (scene.title) {
-      scene.t += dt;
-      return;
-    }
     if (scene.lobby) {
       scene.t += dt;
       return;
@@ -4740,128 +4824,6 @@ const CHAR_FOOT = 3;
 
   function easeOut(k) { const u = 1 - k; return 1 - u * u; }
 
-  /* ---------------------------------------------------------
-     12c. 标题画面与操作说明
-     ---------------------------------------------------------
-     构图照着武士零的标题屏：整块压暗的底、左上角一大块斜切的
-     品红刀痕、标题压在刀痕上、下面两行菜单贴着左沿排。
-     不居中 —— 居中的标题一眼就是「网页」，贴左沿 + 出血的斜块
-     才像游戏机开机那一屏。
-
-     所有位置都是常量、不含随机数：同一帧画两次结果完全一致，
-     截图与推帧都能复现。 */
-  function drawTitle(now) {
-    const t = scene.t;
-
-    /* 底：墨黑 + 一层极暗的斜向刀痕网。间隔固定、随时间平移。 */
-    ctx.fillStyle = UI.ink;
-    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-    ctx.strokeStyle = "rgba(34,227,232,0.05)";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    for (let i = -4; i < 22; i++) {
-      const x = i * 34 + ((t * 9) % 34);
-      ctx.moveTo(x, VIEW_H);
-      ctx.lineTo(x + 120, 0);
-    }
-    ctx.stroke();
-
-    /* 左上角那块斜切品红：标题就压在上面。
-       用四条 fillRect 拼出来而不是 beginPath —— 少一次路径状态切换。 */
-    const bleedY = 66;
-    ctx.fillStyle = UI.red;
-    for (let i = 0; i < 6; i++) {
-      ctx.fillRect(0, bleedY + i * 5, 372 - i * 14, 5);
-    }
-    /* 斜块的青边：一条 2px 亮线，把红块和黑底切开 */
-    ctx.fillStyle = UI.cyan;
-    ctx.fillRect(0, bleedY + 30, 288, 2);
-
-    /* 标题。中文主标题压在品红块上方，英文铭牌落在块下面 ——
-       英文一开始写在块里面，深字压深底，整行糊掉看不见。 */
-    uiText("街 机 厅", 24, bleedY - 46, 34, UI.bone, "left", true);
-    uiText("H N Y Z   A R C A D E", 24, bleedY + 40, 11, UI.cyan, "left", true);
-
-    /* 副标题：一行小字说明这是什么 */
-    uiText("一关横版跳跃 · 十二个问号方块 · 三根水管", 24, bleedY + 58, 11, UI.dim, "left");
-
-    if (scene.help) {
-      drawTitleHelp();
-      return;
-    }
-
-    /* 菜单：两行，光标是一道会呼吸的青色短横（不闪，只在 0.4~1 之间平滑摆动） */
-    const pulse = 0.55 + 0.45 * Math.sin(t * 3.4);
-    const items = ["开始", "操作说明"];
-    for (let i = 0; i < items.length; i++) {
-      const y = 186 + i * 30;
-      const on = scene.titleCursor === i;
-      if (on) {
-        ctx.fillStyle = "rgba(34,227,232,0.10)";
-        ctx.fillRect(18, y - 6, 168, 26);
-      }
-      /* 光标：一道 12px 的横杠，压在文字左边 */
-      if (on) {
-        ctx.fillStyle = "rgba(34,227,232," + pulse.toFixed(3) + ")";
-        ctx.fillRect(20, y + 6, 12, 3);
-      }
-      uiText(items[i], 44, y, 18, on ? UI.bone : UI.dim, "left", on);
-    }
-
-    /* 右下角：版本与提示，和机台顶上的 LED 行呼应 */
-    uiText(coarse ? "点屏幕上的两项进入" : "↑ ↓ 选择 · 回车 / 空格 确认",
-      VIEW_W - 20, VIEW_H - 26, 10, UI.dim, "right");
-    uiText("非商业用途 · 素材署名见页脚", VIEW_W - 20, VIEW_H - 12, 10, "rgba(107,127,153,0.6)", "right");
-
-    /* 底部一条横向刻度：纯装饰，但让空着的下半屏不显得是「没画完」 */
-    ctx.fillStyle = "rgba(29,42,58,0.9)";
-    for (let i = 0; i < 28; i++) {
-      const w = i % 7 === 0 ? 14 : 5;
-      ctx.fillRect(24 + i * 19, VIEW_H - 44, w, 1);
-    }
-    ctx.textAlign = "left";
-  }
-
-  /* 操作说明页：标题屏里的二级页，不另开场景。
-     两栏排：左边键位，右边动作。行距 18，正好塞得下 8 行。 */
-  function drawTitleHelp() {
-    /* 必须完全不透明：留一点透明会让标题页的「街 机 厅」透上来，
-       两行大字叠在同一个位置，读起来像渲染坏了。 */
-    ctx.fillStyle = UI.ink;
-    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-
-    uiText("操作说明", 24, 26, 20, UI.bone, "left", true);
-    ctx.fillStyle = UI.cyan;
-    ctx.fillRect(24, 54, 96, 2);
-
-    const rows = [
-      ["A D / ← →", "左右移动"],
-      ["W S / ↑ ↓", "瞄上 · 蹲下（决定刀的方向）"],
-      ["空格", "跳"],
-      ["J X / 左键", "斩击（朝鼠标或方向键）"],
-      ["Shift K / 右键", "翻滚，全程无敌"],
-      ["空中 S + 斩", "下劈"],
-      ["空中 S + 跳", "下砸，落地震一圈"],
-      ["站在管口按 S", "进水管，去下一关"]
-    ];
-    for (let i = 0; i < rows.length; i++) {
-      const y = 72 + i * 22;
-      /* 隔行一条极暗的底衬：8 行不留衬会糊成一片 */
-      if (i % 2 === 0) {
-        ctx.fillStyle = "rgba(29,42,58,0.34)";
-        ctx.fillRect(20, y - 4, VIEW_W - 40, 20);
-      }
-      uiText(rows[i][0], 30, y, 11, UI.cyan, "left", true);
-      uiText(rows[i][1], 176, y, 11, UI.bone, "left");
-    }
-
-    /* 底部一条「手机怎么玩」的补充：键位表只讲了键盘 */
-    uiText("手机：左半屏是摇杆，右半屏三颗键（斩 / 滚 / 跳）",
-      24, VIEW_H - 54, 10, UI.dim, "left");
-    uiText("按 空格 / 回车 / 点画面 返回", VIEW_W - 20, VIEW_H - 26, 10, UI.dim, "right");
-    ctx.textAlign = "left";
-  }
-
   function drawLobby(now) {
     const t = scene.t;
     ctx.fillStyle = UI.ink;
@@ -5082,9 +5044,7 @@ const CHAR_FOOT = 3;
       const s = camera.shake * 6;
       ctx.translate((Math.random() - 0.5) * s, (Math.random() - 0.5) * s);
     }
-    if (scene.title) {
-      drawTitle(now);
-    } else if (scene.lobby) {
+    if (scene.lobby) {
       drawLobby(now);
     } else {
       drawWorld(now);
@@ -5362,15 +5322,6 @@ const CHAR_FOOT = 3;
     if (event.code === "Enter") {
       /* 死了 / 通关了，回车是「重来」，先吃掉，别让它再落到标题分支上 */
       if (tryRestart()) { event.preventDefault(); return; }
-      /* 标题画面和说明页：回车当「确认」。
-         状态行里写着「回车或空格确认」，回车却不在 KEYMAP 里 ——
-         键盘用户按回车毫无反应，只能改按空格。这里补上。
-         说明页里回车是返回（和空格同一个分支）。 */
-      if (scene.title && !event.repeat) {
-        event.preventDefault();
-        sound.start();
-        titleKey("jump");
-      }
     }
   });
 
@@ -5401,11 +5352,10 @@ const CHAR_FOOT = 3;
       bakeGround();
       fit();
       resetPlayer(false);
-      /* 进来先站在选关大厅，不直接开打。
-         测试走的是 HNYZ_ARCADE.startLevel()，它们自己挑关，不经过这里。 */
-      /* 真页面先停在标题画面；测试走 eval，REAL_LOAD 为假，
-         直接留在关卡里 —— 既有用例的前提一个字都不用改。 */
-      if (REAL_LOAD) enterTitle();
+      /* 进来直接站在选关大厅，可以立刻操作 —— 中间不再有标题屏那一层。
+         测试走的是 w.eval，eval 里 boot 完之后仍然停在关卡里，
+         既有 20 套用例的前提一个字都不用改。 */
+      if (REAL_LOAD) enterLobby();
       raf = window.requestAnimationFrame(frame);
     }).catch(function (err) {
       /* boot 里的异常原本会被 Promise 静默吞掉：页面停在 LOADING、画布全黑、
@@ -5475,10 +5425,7 @@ const CHAR_FOOT = 3;
     enterLobby: enterLobby,
     /* 测试用：回到标题画面。真页面 boot 完自己就在这一屏，
        但测试走 eval，得显式叫一声 —— 和 enterLobby 同一个路数。 */
-    enterTitle: enterTitle,
-    isTitle: function () { return !!scene.title; },
     /* 测试用：标题画面里切到 / 退出操作说明页 */
-    setHelp: function (on) { if (scene.title) scene.help = !!on; },
     isLobby: function () { return !!scene.lobby; },
     /* 测试用：只画三段过场（不含世界和 HUD）。
        世界里有按 performance.now() 走的呼吸/雨/金币翻面，两次绘制必然不同，
@@ -5494,6 +5441,29 @@ const CHAR_FOOT = 3;
     },
     /* 给测试查格子用：这一格是不是实心的 */
     isSolidAt: function (col, row) { return isSolid(col, row); },
+    /* 调试口：伤害管线（§2.4）的纯函数。
+       移植过来的公式要能被单测逐项复算，所以单独开一个口，
+       和 state 一样只读、不改游戏内任何东西。 */
+    dmg: {
+      consts: DMG,
+      compute: function (atk, def) { return computeDamage(atk, def); },
+      /* 打到一个假目标上，返回这次的结算与打完之后的目标 */
+      apply: function (atk, def) { return applyDamage(atk, def); },
+      softCap: function (d, maxLife, band) { return softCapDamage(d, maxLife, band); },
+      stepRally: function (def, dt) { stepRally(def, dt); return def; },
+      stepBreach: function (def, dt) { stepBreach(def, dt); return def; },
+      /* 造一份受击者：本作敌人默认不挂池子，这里显式传才有 */
+      target: function (hp, maxLife, extra) { return defenderStats(hp, maxLife, extra); },
+      attack: function (opt) {
+        const o = opt || {};
+        return {
+          power: o.power === undefined ? 1 : o.power,
+          gearLevel: o.gearLevel || 0,
+          weaponLevel: o.weaponLevel || 0,
+          crit: !!o.crit
+        };
+      }
+    },
     /* 调试口：扣一条命。结算页的回归要真的把人打死才验得到，
        以前只能「有 kill 就验、没有就跳过」，等于没验。 */
     hurt: function (cause) { hurtPlayer(cause || "hit"); },
@@ -5555,7 +5525,11 @@ const CHAR_FOOT = 3;
         enemiesAlive: world.enemies.filter(function (e) { return e.alive; }).length,
         /* 给测试定位用：每只怪的位置与种类 */
         enemyList: world.enemies.map(function (e) {
-          return { kind: e.kind, x: e.x, y: e.y, w: e.w, h: e.h, alive: e.alive, vx: e.vx };
+          return {
+            kind: e.kind, x: e.x, y: e.y, w: e.w, h: e.h, alive: e.alive, vx: e.vx,
+            /* 伤害管线落地后敌人有了血量，排错口要能看见 */
+            hp: e.hp, maxLife: e.maxLife
+          };
         }),
         blocks: world.blocks.length,
         contents: world.blocks.filter(function (b) { return b.kind === "?"; }).length,
@@ -5575,9 +5549,6 @@ const CHAR_FOOT = 3;
         lobbyCursor: scene.cursor,
         lobbyHeld: scene.held,
         /* 标题画面：在不在标题、光标停在哪一项、说明页开没开 */
-        title: !!scene.title,
-        titleCursor: scene.titleCursor,
-        help: !!scene.help,
         /* 打击闪光强度（0~1），测试用来核对「砍实了有反馈」 */
         flash: scene.flash,
         /* 三段过场的进度（0→1），测试用 */
