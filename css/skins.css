@@ -1123,17 +1123,16 @@ body.is-dino-visible .hnyz-pet {
 
 
 /* ---------------------------------------------------------------
-   街机厅那张卡：它现在是一套真皮肤（涂鸦背景 + 霓虹配色），
-   同时还保留一个「进机台」的入口 —— 机台是另一页，不是皮肤。
-   配色用街机风自己的三原色（青 / 品红 / 警告黄），
-   一眼就能和另外五套区分开。
+   街机厅那张卡：它不是配色，是另一页的入口。
+   刻意用 Kenney 那套色板（浅青底 + 深蓝灰 + 亮黄），
+   一眼就能和五套真皮肤区分开。
    --------------------------------------------------------------- */
 .style-card__glyph--arcade {
-  background: #0d1117;
-  color: #22e3e8;
-  border: 2px solid #22e3e8;
+  background: #dff6f5;
+  color: #434a5f;
+  border: 2px solid #434a5f;
   border-radius: 0;
-  box-shadow: 4px 4px 0 #ff2e63;
+  box-shadow: 4px 4px 0 #434a5f;
 }
 
 .style-card__glyph--arcade .arc-glyph {
@@ -1145,59 +1144,26 @@ body.is-dino-visible .hnyz-pet {
 
 .style-card__glyph--arcade .arc-glyph i {
   display: block;
-  background: #22e3e8;
+  background: #434a5f;
 }
 
 .style-card__glyph--arcade .arc-glyph i:nth-child(2) {
-  background: #ffc233;
+  background: #f4b41b;
 }
 
 .style-card[data-style-option="arcade"] .style-card__apply {
   border-radius: 0;
-  background: #ffc233;
-  color: #0d1117;
+  background: #f4b41b;
+  color: #434a5f;
   text-decoration: none;
   text-align: center;
-  box-shadow: 4px 4px 0 #ff2e63;
+  box-shadow: 4px 4px 0 #434a5f;
 }
 
 .style-card[data-style-option="arcade"] .style-card__apply:hover {
-  box-shadow: 2px 2px 0 #ff2e63;
+  box-shadow: 2px 2px 0 #434a5f;
   transform: translate(2px, 2px);
   filter: none;
-}
-
-/* 应用按钮下面那个「进机台」：它不是皮肤，只是个链接，别抢按钮的戏 */
-.style-card__actions {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  margin-top: auto;
-}
-
-.style-card__actions .style-card__apply {
-  margin-top: 0;
-}
-
-.style-card__jump {
-  font-family: var(--mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.1em;
-  color: #22e3e8;
-  text-decoration: none;
-  border-bottom: 1px dashed rgba(34, 227, 232, 0.55);
-  padding-bottom: 2px;
-}
-
-.style-card__jump:hover {
-  color: #ffc233;
-  border-bottom-color: rgba(255, 194, 51, 0.75);
-}
-
-.style-card__jump:focus-visible {
-  outline: 2px solid #ffffff;
-  outline-offset: 3px;
 }
 
 .style-deck__dots {

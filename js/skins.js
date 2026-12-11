@@ -1,13 +1,12 @@
 /* =========================================================
    HNYZ · 风格系统
    ---------------------------------------------------------
-   六个皮肤：
+   五个皮肤：
      term     主页。雾蓝终端：方角、单色、无阴影，首页是一台 HNYZ TTY
      default  蓝白科技风，光斑、角色排、桌宠都在
      hacker   深色终端黑客风（代码雨 / 气泡 / 进度条）
      halo     光场：整屏嵌入 halo.html（HALOFLUX 移植版）
      bare     棍木：整页空白，只留右上角的风格按钮和一句灰字
-     arcade   街机厅：涂鸦背景 + 霓虹配色，全站页面统一成一台街机
    顶栏的方块打开一个竖向卡片面板，切换时用整屏向上擦除。
    选择写进 localStorage，四个页面共用。
    没存过选择的访客直接落在 term（主页）。
@@ -21,22 +20,20 @@
   /* 主页改成终端前存过 "default" 的人，第一次进来跟新访客一样落到终端；
      落过一次就不再管，之后主动选蓝白会正常记住。 */
   const HOME_KEY = "hnyz:home-term";
-  const STYLES = ["term", "default", "hacker", "halo", "bare", "arcade"];
+  const STYLES = ["term", "default", "hacker", "halo", "bare"];
   const LABELS = {
     term: "TERM",
     default: "DEFAULT",
     hacker: "HACKER",
     halo: "HALO",
-    bare: "BARE",
-    arcade: "ARCADE"
+    bare: "BARE"
   };
   const NAMES = {
     term: "终端",
     default: "蓝白科技",
     hacker: "黑客终端",
     halo: "光场",
-    bare: "棍木",
-    arcade: "街机厅"
+    bare: "棍木"
   };
 
   const root = document.documentElement;
@@ -219,19 +216,16 @@
           <button class="style-card__apply" type="button" data-style-pick="bare">应用此风格</button>
         </article>
 
-        <article class="style-card" data-style-option="arcade">
+        <article class="style-card style-card--jump" data-style-option="arcade" data-style-jump="arcade.html">
           <div class="style-card__top"><span>06 / ARCADE</span><span class="style-card__current">当前风格</span></div>
           <div class="style-card__glyph style-card__glyph--arcade" aria-hidden="true"><span class="arc-glyph"><i></i><i></i><i></i><i></i></span></div>
           <p class="style-card__kicker">WORLD 1-1</p>
           <h3 class="style-card__title">街机厅</h3>
-          <p class="style-card__desc">涂鸦背景、霓虹描边、硬边按钮与像素角标，全站页面统一成一台街机；机台本身在另一页。</p>
+          <p class="style-card__desc">不是配色，是一整台游戏机。两百格横版跳跃，十二个问号方块里装着社团的全部内容。</p>
           <div class="style-card__swatches" aria-hidden="true">
-            <i style="--c:#22e3e8"></i><i style="--c:#ff2e63"></i><i style="--c:#ffc233"></i>
+            <i style="--c:#dff6f5"></i><i style="--c:#434a5f"></i><i style="--c:#f4b41b"></i>
           </div>
-          <div class="style-card__actions">
-            <button class="style-card__apply" type="button" data-style-pick="arcade">应用此风格</button>
-            <a class="style-card__jump" href="arcade.html" data-style-jump-link>进机台 ↗</a>
-          </div>
+          <a class="style-card__apply style-card__apply--jump" href="arcade.html" data-style-pick="arcade">进入机台 ↗</a>
         </article>
 
       </div>
@@ -267,6 +261,11 @@
     cards.forEach((card) => {
       const isCurrent = card.dataset.styleOption === current;
       card.dataset.current = String(isCurrent);
+      /* 跳转卡永远不是「当前风格」，按钮也永远保持「进入机台」 */
+      if (card.dataset.styleJump) {
+        card.dataset.current = "false";
+        return;
+      }
       const button = card.querySelector("[data-style-pick]");
       if (button) {
         button.disabled = isCurrent;
@@ -357,16 +356,26 @@
      用户会以为面板卡住了。按钮仍然走应用，卡片只负责滚到中间并高亮。 */
   cards.forEach((card, index) => {
     card.addEventListener("click", (event) => {
-      /* 「进机台」是个真链接，别把它当成选卡 */
-      if (event.target.closest("[data-style-pick], [data-style-jump-link]")) return;
+      if (event.target.closest("[data-style-pick]")) return;
       scrollToCard(index, true);
       setActive(index);
     });
   });
 
   pickButtons.forEach((button) => {
-    button.addEventListener("click", () => {
-      applyStyle(button.dataset.stylePick);
+    button.addEventListener("click", (event) => {
+      const next = button.dataset.stylePick;
+      /* 跳转卡不是皮肤：它只是把访客送到另一页，链接本身就能走 */
+      const card = button.closest("[data-style-jump]");
+      if (card) {
+        const href = card.dataset.styleJump;
+        if (href) {
+          event.preventDefault();
+          window.location.href = href;
+        }
+        return;
+      }
+      applyStyle(next);
     });
   });
 
@@ -504,7 +513,7 @@
     if (window.HNYZ_V) return decodeURIComponent(window.HNYZ_V);
     const own = document.querySelector('script[src*="/skins"]');
     const match = own && own.src.match(/[?&]v=([^&]+)/);
-    return match ? decodeURIComponent(match[1]) : "20261211a";
+    return match ? decodeURIComponent(match[1]) : "20261211b";
   })();
   let haloFrame = null;
 

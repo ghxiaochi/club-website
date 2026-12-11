@@ -24,12 +24,6 @@
           document.documentElement.dataset.lite = "2";
           location.replace("index.html");
         }
-        /* 风格预置：光场自己的 --white/--faint/--line2/--pink/--teal 在街机皮肤下会换色 */
-        var style = localStorage.getItem("hnyz:style");
-        document.documentElement.dataset.style =
-          style === "hacker" || style === "term" || style === "halo" || style === "bare" || style === "arcade"
-            ? style
-            : "default";
       } catch (error) { /* 隐私模式 */ }
     })();
   </script><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
@@ -214,7 +208,6 @@ header::-webkit-scrollbar{display:none}
   .status .big{font-size:9.5px}
 }
 </style>
-<link rel="stylesheet" href="css/arcade-skin.min.css?v=20261211a">
 </head>
 <body>
 <div class="app">

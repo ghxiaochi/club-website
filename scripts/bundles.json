@@ -1,8 +1,4 @@
 {
-  "404.html": {
-    "css": [],
-    "js": []
-  },
   "arcade.html": {
     "css": [
       [
@@ -165,10 +161,6 @@
       ]
     ]
   },
-  "halo.html": {
-    "css": [],
-    "js": []
-  },
   "index.html": {
     "css": [
       [
@@ -328,5 +320,13 @@
         "js/pwa.min.js"
       ]
     ]
+  },
+  "404.html": {
+    "css": [],
+    "js": []
+  },
+  "halo.html": {
+    "css": [],
+    "js": []
   }
 }
