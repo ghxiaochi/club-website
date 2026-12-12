@@ -134,8 +134,8 @@
     html[data-style="default"]{--bg:#fbfbfd;--bg-deep:#f5f5f7;--panel:#fff;--panel-2:#f5f5f7;--text:#1d1d1f;--border:rgba(0,0,0,.08);--blue:#0071e3}
     html[data-style="default"][data-theme="dark"]{--bg:#000;--bg-deep:#0a0a0a;--panel:#1c1c1e;--panel-2:#2c2c2e;--text:#f5f5f7;--border:rgba(255,255,255,.1);--blue:#0a84ff}
   </style>
-  <link rel="stylesheet" href="css/b-6484d77ff7.min.css?v=20261211b">
-  <script src="js/skin-boot.min.js?v=20261211b"></script>
+  <link rel="stylesheet" href="css/b-47e0ccbe34.min.css?v=20261212a">
+  <script src="js/skin-boot.min.js?v=20261212a"></script>
   <script>
     /* 轻量 / 极致预置：弱设备（2G、内存 ≤2G、核心 ≤2）首帧就走低配，
        避免先跑一遍动画再关。手动开过的以 localStorage 为准（1 轻量 / 2 极致）。
@@ -171,28 +171,28 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="css/b-2f6177e436.min.css?v=20261211b">
+  <link rel="stylesheet" href="css/b-2f6177e436.min.css?v=20261212a">
   <!-- 跑道样式：不阻塞首屏渲染，先按打印样式取回，到位就切回 all；
        没有 JS 的访客拿到 noscript 里那条正常加载的 -->
-  <link rel="preload" href="css/dino.min.css?v=20261211b" as="style">
-  <link rel="stylesheet" href="css/dino.min.css?v=20261211b" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="css/dino.min.css?v=20261211b"></noscript>
-  <link rel="preload" href="css/guestbook.min.css?v=20261211b" as="style">
-  <link rel="stylesheet" href="css/guestbook.min.css?v=20261211b" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="css/guestbook.min.css?v=20261211b"></noscript>
+  <link rel="preload" href="css/dino.min.css?v=20261212a" as="style">
+  <link rel="stylesheet" href="css/dino.min.css?v=20261212a" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="css/dino.min.css?v=20261212a"></noscript>
+  <link rel="preload" href="css/guestbook.min.css?v=20261212a" as="style">
+  <link rel="stylesheet" href="css/guestbook.min.css?v=20261212a" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="css/guestbook.min.css?v=20261212a"></noscript>
   <!-- 苹果风覆写层：只作用于默认皮肤，放最后才压得住各页自己的样式 -->
-  <link rel="stylesheet" href="css/b-9d3d37210d.min.css?v=20261211b">
+  <link rel="stylesheet" href="css/b-9d3d37210d.min.css?v=20261212a">
   <noscript><style>.loading-state { display: none; }</style></noscript>
 
   <!-- 项目卡片、全部项目折叠页和复制按钮由 js/main.js 驱动 -->
-  <script src="js/j-cd5a342e6a.min.js?v=20261211b" defer></script>
+  <script src="js/j-c4401c79c0.min.js?v=20261212a" defer></script>
   <script>
     /* 装饰性动效（校徽、桌宠、点击反馈、墨槽、光标轨迹）跟内容无关，
        首屏不该为它们抢带宽：等 load 之后、浏览器空闲了再按顺序拉进来。
        这五个脚本互不依赖初始化顺序，注入后各自 sync()；极致档一律不拉。
        想立刻用也可以——点一下右侧召唤按钮会马上开始加载。 */
     (function () {
-      var V = "?v=20261211b";
+      var V = "?v=20261212a";
       var NAMES = ["pet", "avatar-pet", "click-fx", "ink-slot", "cursor-trail"];
       var started = false;
 
@@ -260,7 +260,7 @@
         /* 极致档不养这条跑道：一份脚本 + 每帧重绘，不值得 */
         if (document.documentElement.dataset.lite === "2") return;
         var script = document.createElement("script");
-        script.src = "js/dino.min.js?v=20261211b";
+        script.src = "js/dino.min.js?v=20261212a";
         script.async = true;
         document.body.appendChild(script);
       }
@@ -338,7 +338,6 @@
           <li><a href="#projects">项目</a></li>
           <li><a href="#schedule">活动</a></li>
           <li><a href="#guestbook">留言板</a></li>
-          <li><a class="nav-game" href="arcade.html">街机厅</a></li>
         </ul>
         <a class="nav-cta" href="#join">
           加入我们
@@ -702,16 +701,6 @@
             <span class="wall-arrow" aria-hidden="true">→</span>
           </a>
 
-          <a class="wall-card" href="arcade.html">
-            <span class="wall-index">[ 00 ]</span>
-            <div class="wall-body">
-              <p class="wall-kicker">本站 / 街机</p>
-              <h3>跑完这一百六十八格</h3>
-              <p>一个能真跑真跳的横版小游戏。撞开问号方块看看每个板块，三根水管通着三个试玩页。</p>
-            </div>
-            <span class="wall-arrow" aria-hidden="true">→</span>
-          </a>
-
           <a class="wall-card" href="https://www.runoob.com/cplusplus/cpp-tutorial.html" target="_blank" rel="noopener noreferrer">
             <span class="wall-index">[ 02 ]</span>
             <div class="wall-body">
@@ -986,7 +975,6 @@
         <a href="arduino.html">点亮第一颗 LED</a>
         <a href="zaco.html">猜个数字</a>
         <a href="drawfunc.html">画条曲线</a>
-        <a href="arcade.html">街机厅</a>
         <a href="#schedule">活动</a>
         <a href="#wall">资源墙</a>
         <a href="gallery.html">图集</a>

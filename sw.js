@@ -34,7 +34,7 @@
    发版时改 VERSION，更老的缓存在 activate 里被清掉。
    ========================================================= */
 
-const VERSION = "20261211b";
+const VERSION = "20261212a";
 const CACHE = `hnyz-v${VERSION}`;
 
 /* 站内根路径：用 "./" 就地解析，
@@ -84,28 +84,25 @@ const CORE = [
   `./css/dino.min.css${V}`,
   `./css/guestbook.min.css${V}`,
   /* BUNDLES:BEGIN —— 这一区间由 scripts/bundle.mjs 自动维护，别手改 */
-  `./css/b-015f4775e3.min.css${V}`,
+  `./css/b-1cd87813d3.min.css${V}`,
   `./css/b-2f6177e436.min.css${V}`,
-  `./css/b-3041df04fb.min.css${V}`,
-  `./css/b-6484d77ff7.min.css${V}`,
-  `./css/b-6d83e5da9c.min.css${V}`,
-  `./css/b-7d39499cdc.min.css${V}`,
+  `./css/b-47e0ccbe34.min.css${V}`,
   `./css/b-9d3d37210d.min.css${V}`,
   `./css/b-9f68d5001c.min.css${V}`,
-  `./css/b-a57194f5bd.min.css${V}`,
-  `./css/b-b67561a327.min.css${V}`,
   `./css/b-bd501a6290.min.css${V}`,
+  `./css/b-bdf0e67a7d.min.css${V}`,
   `./css/b-cc27599fec.min.css${V}`,
+  `./css/b-e38a742186.min.css${V}`,
+  `./css/b-e93abe9898.min.css${V}`,
   `./css/b-fd9d1cd8ab.min.css${V}`,
-  `./js/j-48c4aab092.min.js${V}`,
-  `./js/j-691070913b.min.js${V}`,
-  `./js/j-6e2cd195e8.min.js${V}`,
-  `./js/j-74d1bc780a.min.js${V}`,
+  `./js/j-3030505b63.min.js${V}`,
+  `./js/j-512e6609d5.min.js${V}`,
   `./js/j-759e52904d.min.js${V}`,
-  `./js/j-86109f626b.min.js${V}`,
-  `./js/j-cd5a342e6a.min.js${V}`,
-  `./js/j-eef536d5c1.min.js${V}`,
-  `./js/j-f8c821ca2e.min.js${V}`,
+  `./js/j-7841c431f9.min.js${V}`,
+  `./js/j-bc3e658a11.min.js${V}`,
+  `./js/j-c4401c79c0.min.js${V}`,
+  `./js/j-e60f748952.min.js${V}`,
+  `./js/j-f7f1760e37.min.js${V}`,
   /* BUNDLES:END */
   /* 这个不能并：它是 <head> 里的同步脚本，必须在渲染前跑 */
   `./js/skin-boot.min.js${V}`,
@@ -177,30 +174,11 @@ const EXTRA = [
   "./images/project-website.svg",
   "./images/project-zaco.svg",
   "./assets/moon-sun-sprite.webp",
-  /* 街机：单独一页，只有真进去玩才用得上，不进首屏预缓存。
-     脚本已经并进 j-c51906adb9，所以这里只留页面本身。 */
-  "./arcade.html",
-  /* 街机自己的样式已经并进 b-015f4775e3 / b-3ad55d5cab 两个 bundle，
-     这里不用再列 arcade.min.css */
-  "./images/arcade/tiles.png",
-  "./images/arcade/chars.png",
-  "./images/arcade/background_top.png",
-  "./images/arcade/background_middle.png",
-  "./images/arcade/background_bottom.png",
-  /* 主角真帧表与打击火花、视差层：都是玩关才用得上，跟着街机页一起预缓存 */
-  "./images/arcade/hero.png",
-  "./images/arcade/fx_hit.png",
-  "./images/arcade/parallax_arch_0.png",
-  "./images/arcade/parallax_arch_1.png",
-  "./images/arcade/parallax_arch_2.png",
-  "./images/arcade/parallax_near.png",
   "./audio/back.mp3",
   "./audio/hit.mp3",
   "./audio/jump.mp3",
   "./audio/pat.mp3",
-  "./audio/view.mp3",
-  "./audio/bgm-loop.mp3",
-  "./audio/clear.mp3"
+  "./audio/view.mp3"
 ];
 
 /* 离线时用来兜底的页面：优先首页，其次是缓存里任意一页 */

@@ -24,7 +24,6 @@
 | 文件 | 作用 |
 | --- | --- |
 | `index.html` | 首页长页：首屏、关于、项目、活动、资源墙、FAQ、留言板、加入 |
-| `arcade.html` | 街机厅：一台不滚动的机台，里面是一关能真跑真跳的横版游戏，撞方块看板块、水管通向三个试玩页 |
 | `projects.html` | 全部项目，按成员折叠 |
 | `member.html` | 成员主页，`?u=<GitHub 用户名>` |
 | `gallery.html` | 图集，筛选 + 灯箱 |
@@ -303,126 +302,11 @@ window.HNYZ_MEMBER_EMBEDS = {
 三页都不进 service worker 的预缓存主批次以外的地方，`lite` 极致档下直接隐藏
 （`html[data-lite="2"] .ard{display:none}` 同理）。
 
-### 8.6 街机厅（`arcade.html`）
-
-`arcade.html` 是**单独一页**，整屏不滚动，一台机台：上面是灯箱，中间一块 16:9 画布，
-下面是操作台。它不占首页，也不进任何一套皮肤 —— 长页 `index.html` 与五套风格照旧。
-游戏跑在 canvas 上，没有引擎、没有 npm 依赖；长页上的每个板块都藏在关卡里。
-入口有两个：导航栏的「街机厅」，以及风格面板里第六张卡（点了直接跳过去，不是第六套皮肤）。
-
-- 关卡写在 `js/arcade.js` 的 `LEVELS` 表里：主关 200 格长、五个坑、六段浮空砖台、
-  **十二个问号方块**、三十四枚金币、十四只地面怪、六只飞行怪、五根水管，
-  中途第 100 格有检查点，终点旗杆在第 194 格。改关卡只动这张表，不用碰渲染与物理。
-- **五根水管各通向一段短关**（`LEVELS` 里的 1-A ~ 1-E，60~68 格）：站上管口
-  按 ↓ 进短关（1-A 宽路入门、1-B 有摆动踏板、1-C 坑多、1-D 灯与硬件、1-E 跑跳密集），
-  短关尽头有一根出口水管，站上去按 ↓ 回到主关原地。这五段短关同时是五个试玩页的入口
-  （arduino / zaco / drawfunc / halo / dino），关底给出一个按钮直接跳过去。
-  加新短关只要往 `LEVELS` 里 push 一个 `makeSub({...})`，再在主关 `pipes` 里加一根指向它的水管
-  —— `checkpoint` 默认取 `floor(cols/2)`、`zones` 默认整关一个天空，不写也行。
-- **十二个问号方块撞开只浮一行字**，不弹窗、不暂停、不跳页：方块上方飘出一句
-  该板块的摘要（前九个对应首页原本的九个板块 HOME / ABOUT / DOING / PROJECTS /
-  SCHEDULE / WALL / FAQ / GUESTBOOK / JOIN），人照旧站在关卡里、照旧能动。
-  原来那套「切进房间、正文逐字打出、按键回原处」的 `ROOMS` / `openRoom` /
-  `dismissRoom` / `drawRoom` 已经整个删掉 —— 玩的人只想跑，不想被一段话拦住。
-- 通关横幅按关区分：主关写「主关通关」，五个短关各写「1-A 通关」这种，
-  由 `clearTitle()` 取 `level.name` 去掉 `WORLD ` 前缀拼出来。
-- 手感参数是实测定的，不是拍的：`SPEED=150` / `ACCEL_GROUND=1500` / `JUMP=-392` /
-  `GRAVITY=980` → 跳高 4.13 格（74px）、滞空 0.78 秒、水平 108px（6 格），
-  正好跨过 4 格宽的坑（72px），头顶能撞到第 10、11 行的砖。
-  **所以砖块只放 10/11 两行、浮空台统一放第 12 行**——放高了一格就只能是
-  「跳上去撞一下、站不住」。改这几个数要连砖块行号一起改。
-- 机制：可碎砖（顶碎）、给币砖、**弹簧**（`SPRING_VY=-640`）、**尖刺**（`hazards`，
-  掉一条命）、**带刺怪**（`spikers`，不能踩，只能躲）、**五块摆动踏板**（`movers`，
-  x/y 轴往返）、三段天空色调（`zones`：dawn / day / dusk）、检查点、通关结算。
-- **水管是有碰撞体积的**：`buildWorld()` 里把每根水管的 2×2 格写进 `solid` 网格，
-  所以站得住、左右撞不穿；`tryEnterPipe()` 只负责判定「人踩在管口上并按了 ↓」，
-  不卡 `onGround`（刚落上去那一帧按下去也该进得去）。
-- 动效：粒子池（`MAX_PARTICLES=220`，金币、踩怪、受伤、弹簧、通关各一套颜色）、
-  屏震（`camera.shake`）、方块被顶的正弦位移、三层视差远山 + 像素云、
-  金币浮动、旗帜摆动。
-  **人物不做帧动画**：玩家只用 `C.PLAYER` 一帧，靠 `player.dir` 翻转方向
-  —— 两帧交替看起来不是跑步，是两个人在闪。敌人则各有各的帧循环（见下）。
-- 画面性能：整条地面（3024×54）在启动时预渲染进离屏 canvas，每帧一次 `drawImage`；
-  碰撞检测复用同一个 `scratch` 对象。实测 `drawImage` 从 118.8 次/帧降到 23.8 次/帧。
-- 像素素材来源（`images/arcade/`，每一行来自不同作者，许可证文件随图提交）：
-
-  | 图集行 | 内容 | 素材 | 作者 | 授权 |
-  |---|---|---|---|---|
-  | `chars.png` 第 0 行 | 玩家（武士） | [Samurai [Animated]](https://opengameart.org/content/samurai-animated) | DezrasDragons | CC0 |
-  | `chars.png` 第 1 行 | 走地怪（恶魔，6 帧跑循环） | [Red Demons](https://opengameart.org/content/red-demons-animated-classic-hero-edit) | Umz | CC0 |
-  | `chars.png` 第 2 行 | 飞行怪（蝙蝠，4 帧拍翅） | [Enemy Galore I](https://opengameart.org/content/enemy-galore-i) | Admurin | **CC-BY 4.0** |
-  | `chars.png` 第 3 行 | 刺球（史莱姆，6 帧刺伸缩） | [Enemy Galore I](https://opengameart.org/content/enemy-galore-i) | Admurin | **CC-BY 4.0** |
-  | `tiles.png` | 地形 | 手画的 18×18 | 本社 | — |
-  | `background_*.png` | 三段夜色 | [Kenney](https://kenney.nl/) *Pixel Platformer* 重映射 | Kenney | CC0 |
-
-  CC-BY 4.0 的两行**必须署名**：站内 `arcade.html` 页脚已列出作者与出处，
-  改动说明（裁帧、重排、蝙蝠调色板重映射）写在 `images/arcade/LICENSE-Galore-CC-BY-4.0.txt`。
-  重新生成：`python3 tools/build-samurai-sprites.py`（玩家）与
-  `python3 tools/build-enemy-sprites.py`（敌人，只重排第 1~3 行）。
-  水管在素材里没有正对立管，是 `drawPipe()` 按同一套色板程序化画的。
-- **配色换成了黑底霓虹**（原来那套是白天草原）。做法是**只换 RGB、不动尺寸和形状**：
-  `images/arcade/*.png` 是线上用的，`*.orig.png` 是换色前的原件（页面不引用、
-  SW 不预缓存），重新生成跑 `python3 tools/recolor-neon.py`，`--check` 只校验不写、
-  有像素没映射到就返回 1。因为网格坐标一个像素都没动，`T` / `C` 两张下标表不用改。
-  工具链是纯标准库：`tools/pngio.py` 读写 PNG（支持 1/2/4/8 位深），不依赖 PIL。
-  画布内自绘的东西也跟着换了：三段天空改成三套夜色（dawn / day / dusk）、
-  远山与云改成冷色半透明、碎砖粒子用 `#ff2e88`（否则跟地面同色看不见）、
-  HUD 数字改 `#b6f5ff`。
-- 声音：`audio/bgm-loop.mp3`（CC0，NES 风循环，进游戏才起）与 `audio/clear.mp3`
-  （通关小号，播完即弃）。顶栏有一个「声音 开/关」按钮，写 `aria-pressed`；
-  切到后台自动暂停 BGM；通关时 BGM 压低到 0.12 给小号让位，重开复原。
-- 触屏：操作台**只在 `pointer: coarse` 下出现**（桌面不摆）。左手是**摇杆**
-  （`[data-arcade-stick]`，118px 底盘 + 52px 握把，死区 0.22，过死区线性放大到满量程），
-  右手**四键**：斩（slash）、冲刺（dash）、进（下）、跳（上）。`pointerdown` 里
-  `setPointerCapture` 让手指滑出按键也不断；松手靠 `pointerup` / `pointercancel` /
-  `lostpointercapture` 三个事件一起兜（少一个，人物就会一直跑）。摇杆是连续量、
-  键盘是开关量，`step()` 里取绝对值大的那个，两边同时推不互相覆盖。
-  按键 `touch-action:none` + `-webkit-touch-callout:none` 防误触菜单与双击缩放；
-  按下给 8ms 震动（能震才震）。画布上点一下只负责「起声音」，不再抢方向。
-  整机台 `.cab-body` 是 `100dvh` + `overflow:hidden`，画布高度由 flex 吃掉剩余空间、
-  宽度按 16:9 反推并封顶，所以横屏矮屏、竖屏、超窄屏都是一屏装下、不出滚动条。
-- **外框是纯 CSS 的街机柜**（js 一行没碰）：顶部 marquee 灯箱（`text-shadow` 做灯管）、
-  两侧深色侧板（10 段横向渐变，外缘 `#05080d` 收进 `#33465c` 高光条再回到 `#0d1520`）、
-  底部控制台面板把摇杆和四键托住（`linear-gradient` 顶面受光、前沿更暗、
-  `inset` 高光压边），整体 `border-radius: 5px 5px 20px 13px` 的不对称圆角 +
-  `box-shadow: 4px 4px 0` 的硬阴影。侧板用**固定暗色不跟主题走**——它是机柜的物理材质，
-  不是 UI 表面；浅色皮肤下这块暗边正好把机台从页面里框出来。
-  键帽是**浅色不透明塑料**（`#f0f4f8` → `#dbe3ec`）配 3px 硬阴影当厚度，
-  按下去 `translateY(3px)` 且阴影收掉，像真按到底。
-  触屏下侧板收到 9px（竖屏 390px 上 14px×2 等于画面的 7%），矮屏横屏再收到 8px
-  并把屏幕边框从 6px 减到 4px。
-- **CRT 三层后期**，全都每帧现算、**不用 `getImageData`**（那条路太慢）：扫描线是
-  一张 1×3 的离屏图案 `createPattern` 平铺（`rgba(0,0,0,0.38)` 只占 1/3 高度，
-  整幅铺的时候 `globalAlpha=0.42`，等效约 0.13）；色差是把整帧用
-  `globalCompositeOperation="source-in"` 剪影染成 `#ff2e88` / `#00f0ff`
-  各画一张、`lighter` 叠在 ±1 设备像素上（`globalAlpha=0.16`）；
-  故障抖动每 2.2~6.7 秒抽一次、持续 0.06~0.18 秒，把当前帧拷进离屏 canvas
-  再横切 3~5 条各偏移 −4~4px。
-  这里要在 `renderScene()` 和 `applyPost()` 之间来回画，所以 `frame()` 被拆成
-  `renderScene(now)`（原来那套 save/shake/drawWorld/drawFloatText/drawHud/drawOverlay/restore）
-  加 `applyPost(dt)`，`frame()` 里顺序调用。
-- 后期**可关**：顶栏「画面 开/关」按钮（`[data-arcade-crt]`）翻 `crt.on`，写
-  `aria-pressed`；`lite` 极致档（`html[data-lite="2"]`）下 `applyPost()` 第一行就 return，
-  按钮自己也 `hidden`。关掉时会把画布清一次再重画，否则扫描线残留在屏上。
-- 无障碍：canvas 是 `role="application"` 带长 `aria-label`；碰撞与得分写进
-  `aria-live` 状态行；`prefers-reduced-motion` 下金币不晃、方块不弹、粒子仍留但不抖。
-  机台页不放长文说明：`arcade.html` 里的 `.arc__legend` 已删，原来的十二块内容
-  现在只以「撞开方块浮一行字」的形式出现。
-- 图集加载失败会加 `.arcade--failed`、收掉画布与操作台、留一句提示，不留半截残骸。
-- `arcade.html`、`css/arcade.min.css`、`js/arcade.min.js`、五张图集、两条音频
-  （`bgm-loop.mp3` / `clear.mp3`）**全在 `sw.js` 的 `EXTRA`** —— 街机是单独一页，
-  从导航或风格面板跳进去才用得上；没进去玩的人不该为它在装 SW 时先占一趟带宽。
-  真进去了会被运行时缓存接住，第二次秒开。
-- 调试口：`window.HNYZ_ARCADE` 有 `press(name,on)` / `tick(dt)` / `place(col,row)` /
-  `restart()` / `closePanel()` / `stick(v)` / `state`（含 `axis`），测试脚本靠它模拟按键、
-  推摇杆与瞬移，不必真跑一场。
-  `state.pipes[].solid` 专门用来断言「水管真的写进了碰撞网格」。
-
 ### 9. PWA 与离线
 
 - `manifest.webmanifest`：名称、图标、主题色、`display: standalone`。
 - `sw.js`：`VERSION` 控制缓存名，发版必须改。
-  - 安装时分两批：`CORE`（页面、基础 CSS/JS、字体、图标、数据）与 `EXTRA`（皮肤、按需脚本、角色图、图集、音频、**街机厅整页**）。`EXTRA` 串行补，失败不影响安装。
+  - 安装时分两批：`CORE`（页面、基础 CSS/JS、字体、图标、数据）与 `EXTRA`（皮肤、按需脚本、角色图、图集、音频）。`EXTRA` 串行补，失败不影响安装。
   - 页面网络优先，4.5 秒超时回缓存；带 `?v=` 的资源缓存优先；其余静态资源 stale-while-revalidate。
   - 带 `?v=` 的资源，缓存里没有这个版本号时**先问网络（3.5 秒）**，问不到才跨版本捞旧文件救急。顺序不能反：先捞旧文件会让「新 HTML + 上一版 CSS」凑一起，顶栏按钮还是旧尺寸，菜单键被挤出屏幕——版本号就是内容指纹，借用别的版本等于借错。
   - 换版只清更老的，保留最近两版：旧页面问旧 `?v=` 时按同路径借上一版顶一下，不会退成裸 HTML。
@@ -492,7 +376,7 @@ python3 -m http.server 8080
 
 ```
 .
-├─ index.html / arcade.html（街机厅） / projects.html / member.html / gallery.html / dino.html / halo.html / 404.html
+├─ index.html / projects.html / member.html / gallery.html / dino.html / halo.html / 404.html
 ├─ css/        style · type · skins · lite · skin-term · skin-halo · term-tui · 各页面样式
 ├─ js/         main · skins · lite · skin-boot · term-tui · cursor-trail · ink-slot · repo-sync …
 ├─ data/       repos.json（仓库快照）· ladder.json（天梯）· deepy.json（鲸鱼帧）
@@ -518,17 +402,5 @@ python3 -m http.server 8080
 
 **[歸藏设计](https://github.com/op7418/dsh-guizang-design) by op7418**（AGPL-3.0）
 字号阶梯、间距刻度与中文排版规则参考了它的网页排版 skill；只借鉴规则与取值，没有引入任何代码、样式文件或字体，本站仍是纯手写 CSS。
-
-**[Samurai [Animated]](https://opengameart.org/content/samurai-animated) by DezrasDragons**（CC0）
-街机厅玩家的那 9 帧武士。原作者基于 Jason-Em 的 *Classic Hero*。CC0 不要求署名，这里留个记录，因为这份素材是这个页面能像「武士」的全部原因。
-
-**[Red Demons [Animated] - Classic Hero Edit](https://opengameart.org/content/red-demons-animated-classic-hero-edit) by Umz**（CC0）
-街机厅走地怪（恶魔）的 9 帧。
-
-**[Enemy Galore I](https://opengameart.org/content/enemy-galore-i) by Admurin**（**CC-BY 4.0**）
-街机厅飞行怪（蝙蝠）与刺球（史莱姆）的各 9 帧。**CC-BY 4.0 要求署名**：本站 `arcade.html` 页脚已列出作者与出处；我们做了改动（裁帧重排进 28px 格子、蝙蝠调色板由暗紫重映射为青），按 4.0 第 3(a)(1)(B) 条在 `images/arcade/LICENSE-Galore-CC-BY-4.0.txt` 里写明了改动内容。二创或转载请一并保留该文件。
-
-**[Kenney](https://kenney.nl/) *Pixel Platformer***（CC0）
-三段夜色的底图（经 `tools/recolor-katana.py` 重映射为冷黑渐变）；`*.orig.png` 保留原图作对照。
 
 其余代码由社团成员手写。想复刻其中任何一部分，请先阅读上面各项目的授权条款。

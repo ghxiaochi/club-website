@@ -76,7 +76,7 @@
     return tier() === 2;
   }
 
-  /* 极致只认终端长页：index.html。arcade.html 是游戏，这一档跑不动 */
+  /* 极致只认终端长页：index.html。其余页面一律回首页这一档 */
   function onHome() {
     return /home\.html?$/i.test(location.pathname);
   }

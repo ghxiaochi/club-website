@@ -752,7 +752,7 @@ body.is-dino-visible .hnyz-pet {
   padding: 0;
   border: 0;
   outline: 0;
-  background: rgba(3, 7, 5, 0.9);
+  background: #030705;
   color: #f2f7f4;
   overflow: hidden;
   transition: background-color 0.08s ease;
@@ -1121,50 +1121,6 @@ body.is-dino-visible .hnyz-pet {
   box-shadow: none;
 }
 
-
-/* ---------------------------------------------------------------
-   街机厅那张卡：它不是配色，是另一页的入口。
-   刻意用 Kenney 那套色板（浅青底 + 深蓝灰 + 亮黄），
-   一眼就能和五套真皮肤区分开。
-   --------------------------------------------------------------- */
-.style-card__glyph--arcade {
-  background: #dff6f5;
-  color: #434a5f;
-  border: 2px solid #434a5f;
-  border-radius: 0;
-  box-shadow: 4px 4px 0 #434a5f;
-}
-
-.style-card__glyph--arcade .arc-glyph {
-  display: grid;
-  grid-template-columns: repeat(2, 8px);
-  grid-template-rows: repeat(2, 8px);
-  gap: 3px;
-}
-
-.style-card__glyph--arcade .arc-glyph i {
-  display: block;
-  background: #434a5f;
-}
-
-.style-card__glyph--arcade .arc-glyph i:nth-child(2) {
-  background: #f4b41b;
-}
-
-.style-card[data-style-option="arcade"] .style-card__apply {
-  border-radius: 0;
-  background: #f4b41b;
-  color: #434a5f;
-  text-decoration: none;
-  text-align: center;
-  box-shadow: 4px 4px 0 #434a5f;
-}
-
-.style-card[data-style-option="arcade"] .style-card__apply:hover {
-  box-shadow: 2px 2px 0 #434a5f;
-  transform: translate(2px, 2px);
-  filter: none;
-}
 
 .style-deck__dots {
   position: absolute;

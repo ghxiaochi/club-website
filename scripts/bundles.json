@@ -1,30 +1,4 @@
 {
-  "arcade.html": {
-    "css": [
-      [
-        "css/style.min.css",
-        "css/skins.min.css",
-        "css/lite.min.css"
-      ],
-      [
-        "css/arcade.min.css",
-        "css/type.min.css",
-        "css/motion.min.css",
-        "css/touch.min.css"
-      ]
-    ],
-    "js": [
-      [
-        "js/sfx.min.js",
-        "js/theme.min.js",
-        "js/theme-icon.min.js",
-        "js/arcade.min.js",
-        "js/skins.min.js",
-        "js/lite.min.js",
-        "js/pwa.min.js"
-      ]
-    ]
-  },
   "arduino.html": {
     "css": [
       [

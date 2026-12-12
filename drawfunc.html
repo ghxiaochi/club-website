@@ -62,8 +62,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="application-name" content="HNYZ">
 
-  <link rel="stylesheet" href="css/b-a57194f5bd.min.css?v=20261211b">
-  <script src="js/skin-boot.min.js?v=20261211b"></script>
+  <link rel="stylesheet" href="css/b-1cd87813d3.min.css?v=20261212a">
+  <script src="js/skin-boot.min.js?v=20261212a"></script>
   <script>
     /* 轻量 / 极致预置：弱设备首帧就走低配，避免先跑一遍动画再关。
        手动开过的以 localStorage 为准（1 轻量 / 2 极致）。 */
@@ -96,21 +96,21 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="css/b-9f68d5001c.min.css?v=20261211b">
+  <link rel="stylesheet" href="css/b-9f68d5001c.min.css?v=20261212a">
   <!-- 跑道样式：不阻塞首屏渲染，先按打印样式取回，到位就切回 all -->
-  <link rel="preload" href="css/dino.min.css?v=20261211b" as="style">
-  <link rel="stylesheet" href="css/dino.min.css?v=20261211b" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="css/dino.min.css?v=20261211b"></noscript>
+  <link rel="preload" href="css/dino.min.css?v=20261212a" as="style">
+  <link rel="stylesheet" href="css/dino.min.css?v=20261212a" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="css/dino.min.css?v=20261212a"></noscript>
   <!-- 苹果风覆写层：只作用于默认皮肤，放最后才压得住各页自己的样式 -->
-  <link rel="stylesheet" href="css/b-9d3d37210d.min.css?v=20261211b">
+  <link rel="stylesheet" href="css/b-9d3d37210d.min.css?v=20261212a">
 
-  <script src="js/j-f8c821ca2e.min.js?v=20261211b" defer></script>
+  <script src="js/j-f7f1760e37.min.js?v=20261212a" defer></script>
   <script>
     /* 装饰性动效（校徽、桌宠、点击反馈、墨槽、光标轨迹）跟内容无关，
        首屏不该为它们抢带宽：等 load 之后、浏览器空闲了再按顺序拉进来。
        想立刻用也可以——点一下右侧召唤按钮会马上开始加载。 */
     (function () {
-      var V = "?v=20261211b";
+      var V = "?v=20261212a";
       var NAMES = ["pet", "avatar-pet", "click-fx", "ink-slot", "cursor-trail"];
       var started = false;
 
@@ -163,7 +163,7 @@
         if (loaded) return;
         loaded = true;
         var script = document.createElement("script");
-        script.src = "js/dino.min.js?v=20261211b";
+        script.src = "js/dino.min.js?v=20261212a";
         script.async = true;
         document.body.appendChild(script);
       }
@@ -223,7 +223,6 @@
           <li><a href="index.html#projects">项目</a></li>
           <li><a href="index.html#schedule">活动</a></li>
           <li><a href="index.html#guestbook">留言板</a></li>
-          <li><a class="nav-game" href="arcade.html">街机厅</a></li>
         </ul>
         <a class="nav-cta" href="index.html#join">
           加入我们
@@ -420,7 +419,6 @@
         <a href="projects.html">全部项目</a>
         <a href="arduino.html">点亮第一颗 LED</a>
         <a href="zaco.html">猜数字</a>
-        <a href="arcade.html">街机厅</a>
         <a href="index.html#wall">资源墙</a>
         <a href="gallery.html">图集</a>
         <a href="index.html#guestbook">留言板</a>
