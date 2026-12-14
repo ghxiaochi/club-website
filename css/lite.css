@@ -141,6 +141,10 @@ html[data-lite] .click-fx {
 .lite-toggle.is-holding::after {
   content: "";
   position: absolute;
+  top: -3px; /* fallback: 旧内核 */
+  right: -3px; /* fallback: 旧内核 */
+  bottom: -3px; /* fallback: 旧内核 */
+  left: -3px; /* fallback: 旧内核 */
   inset: -3px;
   border-radius: 10px;
   border: 1px solid currentColor;
@@ -291,6 +295,7 @@ html[data-lite="2"] .tty {
      贴底会正好压住它们 */
   bottom: 88px;
   z-index: 9998;
+  width: 382px; /* fallback: 旧内核 */
   width: min(92vw, 382px);
   padding: 13px 16px 12px;
   border-radius: 12px;
@@ -344,6 +349,7 @@ html[data-lite="2"] .tty {
   left: 50%;
   bottom: 84px;
   z-index: 9998;
+  max-width: 460px; /* fallback: 旧内核 */
   max-width: min(92vw, 460px);
   padding: 11px 15px;
   border-radius: 10px;

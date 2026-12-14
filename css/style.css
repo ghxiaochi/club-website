@@ -55,7 +55,9 @@
 
   /* 字号阶梯：全站只用这七级，不再一处一个 rem
      尺子来自归藏设计系统（网页排版 skill）：body 17px、meta 12px */
+  --fs-display: 53.2px; /* fallback: 旧内核 */
   --fs-display: clamp(2.9rem, 5.2vw, 4.4rem);
+  --fs-heading: 34.8px; /* fallback: 旧内核 */
   --fs-heading: clamp(1.9rem, 3.4vw, 2.6rem);
   --fs-subhead: 1.5rem;
   --fs-lead: 1.125rem;
@@ -3028,6 +3030,10 @@ html[data-theme="dark"] .project-demo {
      所以抬到 132px，正好落在徽标上方 */
   bottom: 132px;
   z-index: 610;
+  /* 旧内核上 min() 整条作废。这里回退到 340px 而不是 calc(100vw - 32px)：
+     提示条只定了 right、没定 left，宽度本来就是收缩到内容的，窄屏上
+     内容自己会被可用宽度夹住；反过来给个视口宽会让它在桌面上拉成一条。 */
+  max-width: 340px; /* fallback: 旧内核 */
   max-width: min(340px, calc(100vw - 32px));
   padding: 12px 16px;
   border: 1px solid var(--border);
@@ -3185,7 +3191,9 @@ html[data-theme="dark"] .project-demo {
   .header-actions .sync-toggle,
   .header-actions .lite-toggle,
   .header-actions .nav-toggle {
+    width: 38px; /* fallback: 旧内核 */
     width: clamp(30px, 9vw, 38px);
+    height: 38px; /* fallback: 旧内核 */
     height: clamp(30px, 9vw, 38px);
     min-width: 0;
   }
@@ -3202,7 +3210,9 @@ html[data-theme="dark"] .project-demo {
   .header-actions .sync-toggle,
   .header-actions .lite-toggle,
   .header-actions .nav-toggle {
+    width: 34px; /* fallback: 旧内核 */
     width: clamp(26px, 9vw, 34px);
+    height: 34px; /* fallback: 旧内核 */
     height: clamp(26px, 9vw, 34px);
     min-width: 0;
   }
@@ -3570,6 +3580,10 @@ html[data-style="default"][data-theme="dark"] .cover-tag {
   right: 0;
   bottom: 0;
   left: 0;
+  top: 0; /* fallback: 旧内核 */
+  right: 0; /* fallback: 旧内核 */
+  bottom: 0; /* fallback: 旧内核 */
+  left: 0; /* fallback: 旧内核 */
   inset: 0;
   z-index: 520;
   width: 100%;

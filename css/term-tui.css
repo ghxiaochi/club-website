@@ -42,6 +42,10 @@
   --side-w: 216px;
 
   position: fixed;
+  top: 0; /* fallback: 旧内核 */
+  right: 0; /* fallback: 旧内核 */
+  bottom: 0; /* fallback: 旧内核 */
+  left: 0; /* fallback: 旧内核 */
   inset: 0;
   z-index: 500;
   display: flex;
@@ -346,6 +350,10 @@ html.tty-on .style-deck__shell {
    三层叠在一起：一层淡光晕、一层 1.8px 主线上、一层彗尾。 */
 .tty-path {
   position: absolute;
+  top: 0; /* fallback: 旧内核 */
+  right: 0; /* fallback: 旧内核 */
+  bottom: 0; /* fallback: 旧内核 */
+  left: 0; /* fallback: 旧内核 */
   inset: 0;
   z-index: 4;
   width: 100%;
@@ -548,6 +556,10 @@ html.tty-on .style-deck__shell {
    --------------------------------------------------------- */
 .tty-grid {
   position: absolute;
+  top: 0; /* fallback: 旧内核 */
+  right: 0; /* fallback: 旧内核 */
+  bottom: 0; /* fallback: 旧内核 */
+  left: 0; /* fallback: 旧内核 */
   inset: 0;
   z-index: 2;
   display: grid;
@@ -880,6 +892,7 @@ html:not([data-lite="1"]):not([data-lite="2"]) .tty__stage.is-tilting .tile {
 .tty-hero {
   display: flex;
   align-items: flex-end;
+  gap: 22.5px; /* fallback: 旧内核 */
   gap: clamp(12px, 2.2vw, 26px);
   margin: 2px 0 14px;
   flex-wrap: wrap;
@@ -888,6 +901,7 @@ html:not([data-lite="1"]):not([data-lite="2"]) .tty__stage.is-tilting .tile {
 /* 形象来自 dsh-TUI 的 Deepy：42×30 的像素画，一格一个 CSS 像素块。
    静态图先站着，脚本把帧数据取回来后再叠一层 canvas 播动画。 */
 .tty-deepy {
+  --cell: 4px; /* fallback: 旧内核 */
   --cell: clamp(2.6px, 0.44vw, 4px);
   position: relative;
   display: block;
@@ -908,6 +922,10 @@ html:not([data-lite="1"]):not([data-lite="2"]) .tty__stage.is-tilting .tile {
 
 .tty-deepy__cv {
   position: absolute;
+  top: 0; /* fallback: 旧内核 */
+  right: 0; /* fallback: 旧内核 */
+  bottom: 0; /* fallback: 旧内核 */
+  left: 0; /* fallback: 旧内核 */
   inset: 0;
   opacity: 0;
   transition: opacity 0.3s ease-out;
@@ -939,6 +957,10 @@ html[data-theme="dark"] .tty-deepy {
 
 .tty-whale {
   position: absolute;
+  top: 0; /* fallback: 旧内核 */
+  right: 0; /* fallback: 旧内核 */
+  bottom: 0; /* fallback: 旧内核 */
+  left: 0; /* fallback: 旧内核 */
   inset: 0;
   /* canvas 是替换元素：只给 inset 不会拉伸，会退回 300×150 的默认尺寸 */
   width: 100%;
@@ -975,6 +997,7 @@ html[data-theme="dark"] .tty-deepy {
 }
 
 .tty-pixel {
+  --px: 9.2px; /* fallback: 旧内核 */
   --px: clamp(6px, 0.9vw, 10px);
   display: grid;
   grid-template-columns: repeat(17, var(--px));
@@ -1061,6 +1084,7 @@ html[data-theme="dark"] .tty-deepy {
 .tty.is-on .tty-stack li,
 .tty.is-on .tty-repos .tty-ln {
   animation: ttyPrint 0.16s steps(2, end) both;
+  animation-delay: calc(var(--i, 0) * 30ms); /* fallback: 旧内核 */
   animation-delay: calc(min(var(--i, 0), 14) * 30ms);
 }
 

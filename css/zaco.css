@@ -462,6 +462,7 @@
 
   .zc__log {
     min-height: 246px;
+    max-height: 380px; /* fallback: 旧内核 */
     max-height: min(52vh, 380px);
     font-size: 13px;
     padding: 14px 14px 6px;
@@ -499,6 +500,7 @@
 
   .zc__log {
     min-height: 210px;
+    max-height: 300px; /* fallback: 旧内核 */
     max-height: min(46vh, 300px);
     font-size: 12.5px;
     line-height: 1.8;

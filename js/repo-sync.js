@@ -308,7 +308,10 @@
       if (field === "pushed_at" && before[field] && after[field]) {
         return Date.parse(before[field]) !== Date.parse(after[field]);
       }
-      return String(before[field] ?? "") !== String(after[field] ?? "");
+      /* 不用 ?? ：Safari 13.1 / Chrome 80 之前的解析器遇到它就是整个
+         文件的语法错误，整站 JS 一起停摆。这不是语法偏好，是硬约束。 */
+      return String(before[field] == null ? "" : before[field])
+        !== String(after[field] == null ? "" : after[field]);
     });
   }
 

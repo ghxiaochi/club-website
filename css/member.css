@@ -105,6 +105,7 @@
      外框按这个比例收，画面才不会被两边黑边夹住 */
   grid-template-columns: max-content minmax(0, 1fr);
   align-items: center;
+  gap: 26px 41px; /* fallback: 旧内核 */
   gap: 26px clamp(24px, 4vw, 56px);
   margin: 40px 0 6px;
 }
@@ -182,6 +183,7 @@
   position: relative;
   /* 高度定死、宽度由画布比例算出来：视窗和播放器的画布一样宽，
      画面正好铺满，两侧不会留两条黑边 */
+  height: 599px; /* fallback: 旧内核 */
   height: clamp(520px, 78vh, 760px);
   width: auto;
   aspect-ratio: 1111 / 1932;
@@ -212,6 +214,7 @@
   /* 播放器比一屏还高（19.5:9 的画布），居中会落到折叠线以下，
      人只看见一块黑。把提示放在容器上部三分之一处，首屏就能读到。 */
   justify-content: flex-start;
+  padding-top: 76.8px; /* fallback: 旧内核 */
   padding-top: clamp(48px, 10vh, 140px);
   gap: 14px;
   background:
@@ -436,6 +439,9 @@
   }
 
   .member-embed__frame {
+    /* min() 在旧内核上整条作废，width 会退回 auto 撑满栅格 */
+    width: 100%; /* fallback: 旧内核 */
+    max-width: 430px; /* fallback: 旧内核 */
     width: min(100%, 430px);
     margin-inline: auto;
   }

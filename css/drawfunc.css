@@ -412,6 +412,7 @@
 
   .df__canvas {
     min-height: 0;
+    height: 353.3px; /* fallback: 旧内核 */
     height: clamp(240px, 46vh, 380px);
   }
 
@@ -440,6 +441,7 @@
   }
 
   .df__canvas {
+    height: 320px; /* fallback: 旧内核 */
     height: clamp(210px, 42vh, 320px);
   }
 

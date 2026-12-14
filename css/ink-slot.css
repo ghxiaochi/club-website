@@ -185,6 +185,10 @@ html:not(.is-touch) .ink-slot:hover .ink-slot__wells i,
 .ink-slot.is-dip::after {
   content: "";
   position: absolute;
+  top: -1px; /* fallback: 旧内核 */
+  right: -1px; /* fallback: 旧内核 */
+  bottom: -1px; /* fallback: 旧内核 */
+  left: -1px; /* fallback: 旧内核 */
   inset: -1px;
   border-radius: 15px;
   border: 1px solid rgba(var(--ink-halo), 0.5);
@@ -335,6 +339,10 @@ html[data-lite] .ink-slot {
   .ink-slot::before {
     content: "";
     position: absolute;
+    top: -6px; /* fallback: 旧内核 */
+    right: -6px; /* fallback: 旧内核 */
+    bottom: -6px; /* fallback: 旧内核 */
+    left: -6px; /* fallback: 旧内核 */
     inset: -6px;
     border-radius: inherit;
   }
@@ -379,6 +387,10 @@ html[data-theme="dark"] .ink-slot:active {
   /* 视觉收到 30px，可点范围往外补到 44px：
      手指落点偏一点也能中，槽本身不用变胖 */
   .ink-slot::before {
+    top: -8px; /* fallback: 旧内核 */
+    right: -9px; /* fallback: 旧内核 */
+    bottom: -8px; /* fallback: 旧内核 */
+    left: -9px; /* fallback: 旧内核 */
     inset: -8px -9px;
   }
   .ink-slot__wells {
