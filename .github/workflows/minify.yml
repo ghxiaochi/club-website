@@ -15,15 +15,24 @@ on:
       - "css/**"
       - "js/**"
       - "scripts/minify.mjs"
+      - "scripts/bundle.mjs"
+      - "scripts/bundles.json"
+      - "scripts/compat-fallback.mjs"
+      - "scripts/verify.mjs"
+      - "sw.js"
+      - "*.html"
       - "package.json"
   workflow_dispatch:
 
 permissions:
   contents: write
 
+# 三个 bot 都往 main push，必须共用同一个组排队：
+# 分组名各不相同的话同时跑起来会互相把 push 顶掉。
+# 这里不能用 cancel-in-progress，否则会把别人正在推的那次直接杀掉。
 concurrency:
-  group: minify
-  cancel-in-progress: true
+  group: push-main
+  cancel-in-progress: false
 
 jobs:
   check:
@@ -43,23 +52,39 @@ jobs:
       - name: Check products are up to date
         id: check
         run: |
-          if node scripts/minify.mjs --check; then
-            echo "stale=0" >> "$GITHUB_OUTPUT"
+          stale=0
+          node scripts/minify.mjs --check || stale=1
+          # bundle 也要看：它改写页面里的 <link>/<script> 与 sw.js 的预缓存表，
+          # 漏跑同样会让改动上不了线，而且它检查的是 html，不在 minify 的视野里
+          node scripts/bundle.mjs --check || stale=1
+          # 旧内核降级也要有人盯：这个脚本以前没人调用，补完 304 行就停了，
+          # 之后新加的 clamp()/inset 一直缺回退值。--check 只统计不写。
+          node scripts/compat-fallback.mjs --check || stale=1
+          # 版本串/产物引用的硬断言，错就直接红，不靠「重建能修好」这条路
+          npm test
+          echo "stale=$stale" >> "$GITHUB_OUTPUT"
+          if [ "$stale" = "0" ]; then
             echo "产物与源码同步，无需处理"
           else
-            echo "stale=1" >> "$GITHUB_OUTPUT"
             echo "产物落后于源码，重新生成"
           fi
 
       - name: Rebuild if stale
         if: steps.check.outputs.stale == '1'
-        run: node scripts/minify.mjs
+        run: |
+          node scripts/compat-fallback.mjs
+          node scripts/minify.mjs
+          node scripts/bundle.mjs
 
       - name: Commit
         if: steps.check.outputs.stale == '1'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add css js
-          git commit -m "chore(min): 同步压缩产物（源码已变，产物落后）"
+          # bundle 会改页面与 sw.js，只 add css js 会把它们漏在提交外
+          git add css js sw.js '*.html'
+          git diff --cached --quiet && exit 0
+          git commit -m "chore(min): 同步压缩产物与 bundle（源码已变，产物落后）"
+          # 人工推送可能刚好插在 checkout 与 push 之间，rebase 一下再推
+          git pull --rebase --autostash origin main
           git push

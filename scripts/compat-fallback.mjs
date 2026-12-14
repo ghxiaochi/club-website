@@ -18,6 +18,7 @@
    用法：
      node scripts/compat-fallback.mjs          # 写入
      node scripts/compat-fallback.mjs --dry    # 只统计不写
+     node scripts/compat-fallback.mjs --check  # CI：有漏的降级就退出 1
 
    参考视口取 1024×768 / 根字号 16px，也就是安卓平板横屏，
    旧内核的主要使用场景。可重复运行（幂等）。
@@ -27,6 +28,10 @@ import fs from "node:fs";
 import path from "node:path";
 
 const DRY = process.argv.includes("--dry");
+/* --check 给 CI 用：和 --dry 一样只统计，但发现有该降级没降级时返回非 0。
+   这个脚本以前谁都不调用，结果 304 行补完就停在那一刻，之后新增的
+   clamp()/inset 一直没人补。放进 minify workflow 才不会回头再烂一次。 */
+const CHECK = process.argv.includes("--check");
 const CSS_DIR = path.join(process.cwd(), "css");
 
 const VIEW_W = 1024;
@@ -185,5 +190,11 @@ for (const name of fs.readdirSync(CSS_DIR).filter((f) => f.endsWith(".css")).sor
   }
 }
 
-console.log(`\n${DRY ? "[预演]" : "[写入]"} 共降级 ${total} 条声明`);
+console.log(`\n${DRY || CHECK ? "[预演]" : "[写入]"} 共降级 ${total} 条声明`);
 for (const [f, n] of perFile) console.log(`  ${f.padEnd(20)} ${n}`);
+
+if (CHECK && total > 0) {
+  console.error("\n有声明还没有旧内核回退值，跑一次 node scripts/compat-fallback.mjs");
+  process.exit(1);
+}
+if (CHECK) console.log("\n所有 clamp()/min()/max()/inset 都已有回退值。");

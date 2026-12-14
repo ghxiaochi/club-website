@@ -14,8 +14,9 @@ permissions:
   issues: read
 
 # 多人同时提交时排队跑，别让两个 job 同时改同一个文件
+# 与 minify / refresh-repos 共用同一个 push 组排队（详见 minify.yml 的注释）
 concurrency:
-  group: dino-ladder
+  group: push-main
   cancel-in-progress: false
 
 jobs:
@@ -91,4 +92,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/ladder.json
           git commit -m "chore(天梯): 汇总成绩 $(date -u +%Y-%m-%dT%H:%MZ)"
+          git pull --rebase --autostash origin main
           git push

@@ -5,7 +5,10 @@
   "description": "衡南一中编程社官网。站点本身是纯静态的，这里只登记压缩脚本用的开发依赖。",
   "scripts": {
     "minify": "node scripts/minify.mjs",
-    "check": "node scripts/minify.mjs --check"
+    "check": "node scripts/minify.mjs --check",
+    "bundle": "node scripts/bundle.mjs",
+    "compat": "node scripts/compat-fallback.mjs",
+    "test": "node scripts/verify.mjs"
   },
   "devDependencies": {
     "clean-css": "^5.3.3",
