@@ -2301,3 +2301,29 @@ html[data-style="hacker"] .project-grid > .project-card--more:hover {
   background: rgba(57, 255, 136, 0.08);
   box-shadow: 0 0 0 1px rgba(57, 255, 136, 0.35), 0 0 26px rgba(57, 255, 136, 0.12);
 }
+
+/* ============================================================
+   风之纸页（kaze）：风格面板里那张卡，和切过去时的幕布。
+   只对 data-style-option="kaze" / data-next="kaze" 生效，
+   其余五套皮肤的卡片与幕布不受影响。
+   ============================================================ */
+
+.style-card[data-style-option="kaze"] { --card-accent: rgba(232, 160, 76, 0.6); }
+
+.style-card__glyph--kaze {
+  border: 1px solid rgba(217, 205, 178, 0.5);
+  background: linear-gradient(180deg, #cfe6f0 0%, #f8f3e6 62%, #e9dfc8 100%);
+  color: #4f7f57;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+}
+
+.style-card__glyph--kaze svg {
+  display: block;
+  width: 52%;
+  height: auto;
+}
+
+.style-wipe[data-next="kaze"] {
+  background: #f8f3e6;
+  color: #4f7f57;
+}
