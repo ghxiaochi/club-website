@@ -213,6 +213,46 @@ html[data-style="kaze"] .nav-toggle:focus-visible {
   outline-offset: 2px;
 }
 
+/* 同步键的三档状态。
+   skins.css 里的 .sync-toggle.is-syncing / .is-done / .is-failed 只有 (0,2,0)，
+   压不过上面那条 html[data-style="kaze"] .header-actions > button（0,2,2）——
+   结果点下去只有图标在转，按钮本身从头到尾一个颜色，看不出在拉数据、
+   拉完了还是拉失败了。这里按 kaze 的画法把三档补回来：纯色块 + 墨框，
+   图标保持墨色（对明黄 / 薄荷绿 / 朱红的对比度都过 4.5:1）。 */
+html[data-style="kaze"] .header-actions > .sync-toggle.is-syncing {
+  background: var(--kaze-yellow);
+  border-color: var(--kaze-ink);
+  color: var(--kaze-ink);
+}
+
+html[data-style="kaze"] .header-actions > .sync-toggle.is-done {
+  background: var(--kaze-green);
+  border-color: var(--kaze-ink);
+  color: var(--kaze-ink);
+}
+
+html[data-style="kaze"] .header-actions > .sync-toggle.is-failed {
+  background: var(--kaze-red);
+  border-color: var(--kaze-ink);
+  color: var(--kaze-ink);
+}
+
+/* 同步键的轻提示：跟着改成漫画格子的画法，并抬到分镜条上方。
+   原规则是 .sync-toast（0,1,0）/ .sync-toast.is-error（0,2,0），
+   这里的 (0,2,1) / (0,3,1) 都能压过它们。 */
+html[data-style="kaze"] .sync-toast {
+  bottom: calc(var(--kaze-strip-h) + 24px);
+  border: var(--kaze-frame) solid var(--kaze-ink);
+  border-left: 6px solid var(--kaze-blue);
+  border-radius: 2px;
+  background: var(--kaze-paper);
+  box-shadow: var(--kaze-shadow);
+}
+
+html[data-style="kaze"] .sync-toast.is-error {
+  border-left-color: var(--kaze-red);
+}
+
 html[data-style="kaze"] .site-nav {
   background: var(--kaze-paper);
   border-bottom: 2px solid var(--kaze-ink);
@@ -1210,6 +1250,11 @@ html[data-style="kaze"] .style-deck__hint {
 
   html[data-style="kaze"] .kaze-speed {
     display: none;
+  }
+
+  /* 同步键转圈是 skins.css 的共享动画，motion.css 的降级名单里没有它 */
+  html[data-style="kaze"] .header-actions > .sync-toggle.is-syncing svg {
+    animation: none !important;
   }
 
   html[data-style="kaze"] .button:hover,
