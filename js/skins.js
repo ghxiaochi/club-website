@@ -35,7 +35,7 @@
     hacker: "黑客终端",
     halo: "光场",
     bare: "棍木",
-    kaze: "风之纸页"
+    kaze: "漫画分镜"
   };
 
   const root = document.documentElement;
@@ -221,13 +221,13 @@
         <article class="style-card" data-style-option="kaze">
           <div class="style-card__top"><span>06 / KAZE</span><span class="style-card__current">当前风格</span></div>
           <div class="style-card__glyph style-card__glyph--kaze" aria-hidden="true">
-            <svg viewBox="0 0 15 16" shape-rendering="crispEdges"><path fill="currentColor" d="M11 0h4v1h-4zM10 1h5v1h-5zM10 2h2v1h-2zM13 2h2v1h-2zM10 3h5v1h-5zM9 4h4v1h-4zM9 5h3v1h-3zM8 6h4v1h-4zM8 7h3v1h-3zM7 8h4v1h-4zM3 9h11v1h-11zM2 10h13v1h-13zM1 11h14v1h-14zM0 12h15v1h-15zM2 13h12v1h-12zM2 14h3v1h-3zM11 14h3v1h-3zM2 15h3v1h-3zM11 15h3v1h-3z"/></svg>
+            <svg viewBox="0 0 44 47" shape-rendering="crispEdges"><path fill="currentColor" d="M24 2h16v1h-16zM24 3h16v1h-16zM22 4h20v1h-20zM22 5h4v1h-4zM28 5h14v1h-14zM22 6h4v1h-4zM28 6h14v1h-14zM22 7h20v1h-20zM22 8h20v1h-20zM22 9h20v1h-20zM22 10h20v1h-20zM22 11h20v1h-20zM22 12h20v1h-20zM22 13h10v1h-10zM22 14h10v1h-10zM22 15h16v1h-16zM22 16h16v1h-16zM2 17h2v1h-2zM20 17h10v1h-10zM2 18h2v1h-2zM20 18h10v1h-10zM2 19h2v1h-2zM17 19h13v1h-13zM2 20h2v1h-2zM17 20h13v1h-13zM2 21h4v1h-4zM14 21h20v1h-20zM2 22h4v1h-4zM14 22h20v1h-20zM2 23h6v1h-6zM12 23h18v1h-18zM32 23h2v1h-2zM2 24h6v1h-6zM12 24h18v1h-18zM32 24h2v1h-2zM2 25h28v1h-28zM2 26h28v1h-28zM2 27h28v1h-28zM2 28h28v1h-28zM4 29h26v1h-26zM4 30h24v1h-24zM6 31h22v1h-22zM6 32h22v1h-22zM8 33h18v1h-18zM8 34h18v1h-18zM10 35h14v1h-14zM10 36h14v1h-14zM12 37h6v1h-6zM20 37h4v1h-4zM12 38h6v1h-6zM20 38h4v1h-4zM12 39h4v1h-4zM22 39h2v1h-2zM12 40h4v1h-4zM22 40h2v1h-2zM12 41h2v1h-2zM22 41h2v1h-2zM12 42h2v1h-2zM22 42h2v1h-2zM12 43h4v1h-4zM22 43h4v1h-4zM12 44h4v1h-4zM22 44h4v1h-4z"/></svg>
           </div>
-          <p class="style-card__kicker">PAPER // DINO_INDEX</p>
-          <h3 class="style-card__title">风之纸页</h3>
-          <p class="style-card__desc">纸色、衬线与水彩天光。页面横着翻，底部一条恐龙跑道当索引：小恐龙站在哪一格，你就在哪一页。</p>
+          <p class="style-card__kicker">MANGA // DINO_INDEX</p>
+          <h3 class="style-card__title">漫画分镜</h3>
+          <p class="style-card__desc">纸白墨线与网点。整页是一面分镜格墙，点一格放大成整页读；底部分镜条上，站点的小恐龙站在哪一格，你就在哪一页。</p>
           <div class="style-card__swatches" aria-hidden="true">
-            <i style="--c:#f8f3e6"></i><i style="--c:#4f7f57"></i><i style="--c:#e8a04c"></i>
+            <i style="--c:#fffdf6"></i><i style="--c:#17130f"></i><i style="--c:#e2452f"></i>
           </div>
           <button class="style-card__apply" type="button" data-style-pick="kaze">应用此风格</button>
         </article>

@@ -1,1113 +1,1241 @@
-/*!
- * HNYZ · kaze 皮肤样式
- * ---------------------------------------------------------------------------
- * 宫崎骏气质的「纸面 + 水彩」风格，恐龙跑道索引的视觉部分。
- *
- * 作用域分两层：
- *   html[data-style="kaze"]  纯视觉（配色 / 字体 / 组件外观），不依赖 JS；
- *   html.kaze-on             横向分页框架（跑道 / 画页 / 底部索引条），由 js/kaze.js 挂载。
- * 这样即使脚本没跑起来，页面也只是退回普通的纵向排布，不会坏。
- *
- * 独立性：不引用任何其他皮肤的规则；所有选择器都带 kaze 作用域，
- * 不会影响 term / default / hacker / halo / bare。
- */
+/* ============================================================
+   HNYZ · kaze —— 漫画分镜格墙
+   ------------------------------------------------------------
+   一张漫画页：整页是一面分镜格墙，每一格是一块内容；点一格把它放大成
+   整页阅读，其余格退场。底部分镜条是索引，站点自己的像素小恐龙站在
+   当前那一格上。
 
-/* ============================================================ 1. 颜色与尺度 */
+   独立实现：只对 html[data-style="kaze"] 生效，只用 .kaze- 前缀，
+   不引用其他任何皮肤的样式、模板或规则。
 
+   配色：纸白 + 墨黑 + 漫画专色（朱红 / 群青 / 明黄 / 薄荷绿）。
+   线条：粗黑格框、硬投影、网点、集中线、对话气泡、拟声词。
+   ============================================================ */
+
+/* ------------------------------------------------------------
+   1. 变量与站点 token 覆盖
+   ------------------------------------------------------------ */
 html[data-style="kaze"] {
-  /* 纸 */
-  --kaze-paper: #f8f3e6;
-  --kaze-paper-2: #f2ead8;
-  --kaze-paper-3: #e9dfc8;
-  --kaze-card: #fffdf6;
-  /* 墨 */
-  --kaze-ink: #2f3a34;
-  --kaze-ink-2: #4c5a52;
-  --kaze-ink-3: #6f7c73;
-  /* 线 */
-  --kaze-line: #d9cdb2;
-  --kaze-line-2: #c6b894;
-  /* 草木 */
-  --kaze-leaf: #4f7f57;
-  --kaze-leaf-2: #7fae6b;
-  --kaze-leaf-3: #a8c98a;
-  /* 天与日 */
-  --kaze-sky: #8fc4e0;
-  --kaze-sky-2: #cfe6f0;
-  --kaze-sun: #e8a04c;
-  --kaze-clay: #c26f4a;
+  --kaze-paper: #fffdf6;
+  --kaze-paper-2: #f5efdf;
+  --kaze-paper-3: #ebe3cd;
+  --kaze-ink: #17130f;
+  --kaze-ink-2: #3d362d;
+  --kaze-muted: #6b6154;
+  --kaze-red: #e2452f;
+  --kaze-blue: #2a6fdb;
+  --kaze-yellow: #ffd034;
+  --kaze-green: #2fa37a;
+  --kaze-pink: #f4a6b8;
 
-  --kaze-shadow: 0 10px 28px rgba(84, 72, 48, 0.1);
-  --kaze-shadow-2: 0 18px 44px rgba(84, 72, 48, 0.16);
-  --kaze-ease: cubic-bezier(0.32, 0.72, 0.28, 1);
-  --kaze-serif: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC",
-    "SimSun", Georgia, "Times New Roman", serif;
+  --kaze-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --kaze-strip-h: 96px;
+  --kaze-gap: 10px;
+  --kaze-frame: 3px;
+  --kaze-shadow: 4px 4px 0 var(--kaze-ink);
+  --kaze-shadow-sm: 2px 2px 0 var(--kaze-ink);
 
-  /* 让站点级公共组件跟着 kaze 走 */
+  /* 覆盖站点级 token：界面里的字色、底色、边框全部跟着走 */
   --bg: var(--kaze-paper);
   --bg-deep: var(--kaze-paper-2);
-  --panel: var(--kaze-card);
+  --panel: var(--kaze-paper);
   --panel-2: var(--kaze-paper-2);
   --panel-3: var(--kaze-paper-3);
-  --border: var(--kaze-line);
-  --border-strong: var(--kaze-line-2);
+  --border: rgba(23, 19, 15, 0.3);
+  --border-strong: var(--kaze-ink);
   --text: var(--kaze-ink);
   --text-soft: var(--kaze-ink-2);
-  --muted: var(--kaze-ink-3);
-  --dim: var(--kaze-ink-3);
-  --blue: var(--kaze-leaf);
-  --blue-bright: #3f6d47;
-  --green: var(--kaze-leaf-2);
-  --green-bright: var(--kaze-leaf);
-  --orange: var(--kaze-sun);
-  --red: var(--kaze-clay);
-  --purple: #7d6a94;
-  --cyan: #4f8fa8;
-  --cyan-bright: #3c7c95;
-  --indigo: #5b6b8c;
-  --violet: #7d6a94;
-  --mint: #5f9c86;
-  --blue-soft: rgba(79, 127, 87, 0.12);
-  --green-soft: rgba(127, 174, 107, 0.18);
-  --radius-sm: 10px;
-  --radius: 14px;
-  --radius-lg: 22px;
+  --muted: var(--kaze-muted);
+  --dim: var(--kaze-muted);
+  --blue: var(--kaze-blue);
+  --blue-bright: var(--kaze-blue);
+  --green: var(--kaze-green);
+  --green-bright: var(--kaze-green);
+  --orange: #c2570a;
+  --red: var(--kaze-red);
+  --purple: #6d28d9;
+  --cyan: var(--kaze-blue);
+  --cyan-bright: var(--kaze-blue);
+  --indigo: #4338ca;
+  --violet: #6d28d9;
+  --mint: var(--kaze-green);
+  --blue-soft: rgba(42, 111, 219, 0.12);
+  --green-soft: rgba(47, 163, 122, 0.14);
+  --radius-sm: 2px;
+  --radius: 3px;
+  --radius-lg: 4px;
+  --glow-blue: none;
+  --glow-green: none;
   --shadow-card: var(--kaze-shadow);
-  --glow-blue: 0 10px 26px rgba(79, 127, 87, 0.16);
-  --glow-green: 0 10px 26px rgba(127, 174, 107, 0.18);
+  --lh-body: 1.75;
+  --measure: 34em;
 
-  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
-    "Noto Sans SC", "Microsoft YaHei", "Segoe UI", sans-serif;
-  --mono: "SFMono-Regular", "Cascadia Code", Consolas, "Liberation Mono", Menlo, monospace;
-  --display: var(--kaze-serif);
+  --sans: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Source Han Sans SC",
+    "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+  --mono: "SFMono-Regular", "Cascadia Code", "JetBrains Mono", Consolas, Menlo,
+    "PingFang SC", "Microsoft YaHei", monospace;
+  --display: var(--sans);
   --display-tracking: 0.01em;
   --num: var(--mono);
-
-  /* 动效曲线比全站默认的更缓，像纸被风掀起来 */
-  --ease-spring: cubic-bezier(0.32, 0.72, 0.28, 1);
-  --ease-soft: cubic-bezier(0.32, 0.72, 0.28, 1);
 
   color-scheme: light;
 }
 
-html[data-style="kaze"][data-theme="dark"] {
-  --kaze-paper: #1c2622;
-  --kaze-paper-2: #222e29;
-  --kaze-paper-3: #2b3a33;
-  --kaze-card: #212c27;
-  --kaze-ink: #ece4d2;
-  --kaze-ink-2: #cfc6b2;
-  --kaze-ink-3: #9fa79b;
-  --kaze-line: #3a4a42;
-  --kaze-line-2: #4c5e54;
-  --kaze-leaf: #8fbe86;
-  --kaze-leaf-2: #6f9c6a;
-  --kaze-leaf-3: #5a8156;
-  --kaze-sky: #2f4c58;
-  --kaze-sky-2: #263a44;
-  --kaze-sun: #e0a860;
-  --kaze-clay: #d98a6a;
-  --kaze-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
-  --kaze-shadow-2: 0 18px 44px rgba(0, 0, 0, 0.42);
-  color-scheme: dark;
+/* ------------------------------------------------------------
+   2. 页面骨架：顶栏 / 分镜墙 / 分镜条 三段，页面本身不滚
+   ------------------------------------------------------------ */
+html.kaze-on {
+  overflow: hidden;
 }
 
-/* ============================================================ 2. 基座 */
-
-html[data-style="kaze"] body {
+html.kaze-on body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
   background-color: var(--kaze-paper);
-  color: var(--kaze-ink);
-  font-family: var(--sans);
-  line-height: 1.85;
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(23, 19, 15, 0.07) 1px, transparent 1.6px);
+  background-size: 8px 8px;
 }
 
-html[data-style="kaze"] ::selection {
-  background: var(--kaze-leaf-3);
-  color: #1f2a24;
+html.kaze-on .site-header {
+  position: relative;
+  top: auto;
+  flex: 0 0 auto;
+  z-index: 30;
 }
 
-html[data-style="kaze"] a {
-  color: var(--kaze-leaf);
-  text-underline-offset: 3px;
+html.kaze-on main {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
 }
 
-/* 墨槽只在 default / term 下出现，kaze 不需要它留出的右侧空位 */
-html[data-style="kaze"] .container {
-  padding-right: 0;
+html.kaze-on main > .kaze-wall {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* 内页的 main 只有一个外壳：它的内容被搬进分镜格后，外壳本身是空的，
+   必须收起来，否则会按 .section 的上下内边距白占一条。 */
+html.kaze-on main > *:not(.kaze-wall) {
+  display: none;
+}
+
+html.kaze-on .kaze-strip {
+  flex: 0 0 auto;
+}
+
+/* 页面上其余的浮层：钉成 fixed，不参与三段式布局 */
+html[data-style="kaze"] .boot,
+html[data-style="kaze"] .hnyz-pet,
+html[data-style="kaze"] .pet-summon,
+html[data-style="kaze"] .hnyz-avatar,
+html[data-style="kaze"] .skip-link {
+  position: fixed;
 }
 
 html[data-style="kaze"] .bg-orbs {
   display: none;
 }
 
-html[data-style="kaze"] .kaze-hide {
-  display: none !important;
+/* 浮层抬到分镜条之上，别压住恐龙 */
+html[data-style="kaze"] .hnyz-pet {
+  bottom: calc(var(--kaze-strip-h) + 14px);
 }
 
-/* ============================================================ 3. 天与云 */
-
-html[data-style="kaze"] body::before {
-  content: "";
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(46% 34% at 16% 12%, rgba(255, 255, 255, 0.72), transparent 68%),
-    radial-gradient(40% 30% at 82% 20%, rgba(255, 255, 255, 0.56), transparent 70%),
-    linear-gradient(180deg, var(--kaze-sky-2) 0%, var(--kaze-paper) 48%, var(--kaze-paper) 100%);
-}
-
-html[data-style="kaze"] body::after {
-  content: "";
-  position: fixed;
-  top: 0;
-  left: -20%;
-  z-index: -1;
-  width: 140%;
-  height: 46%;
-  pointer-events: none;
-  background:
-    radial-gradient(closest-side, rgba(255, 255, 255, 0.92), transparent) 8% 32% / 22% 30% no-repeat,
-    radial-gradient(closest-side, rgba(255, 255, 255, 0.82), transparent) 41% 16% / 18% 24% no-repeat,
-    radial-gradient(closest-side, rgba(255, 255, 255, 0.88), transparent) 70% 36% / 24% 32% no-repeat,
-    radial-gradient(closest-side, rgba(255, 255, 255, 0.72), transparent) 89% 20% / 16% 22% no-repeat;
-  animation: kaze-drift 96s linear infinite;
-}
-
-html[data-style="kaze"][data-theme="dark"] body::before {
-  background:
-    radial-gradient(46% 34% at 16% 12%, rgba(120, 160, 170, 0.16), transparent 68%),
-    radial-gradient(40% 30% at 82% 20%, rgba(120, 160, 170, 0.12), transparent 70%),
-    linear-gradient(180deg, var(--kaze-sky-2) 0%, var(--kaze-paper) 52%, var(--kaze-paper) 100%);
-}
-
-html[data-style="kaze"][data-theme="dark"] body::after {
-  opacity: 0.16;
-}
-
-@keyframes kaze-drift {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(7%, 0, 0);
-  }
-}
-
-/* ============================================================ 4. 顶栏 */
-
-html[data-style="kaze"] .site-header {
-  background: rgba(248, 243, 230, 0.72);
-  border-bottom: 1px solid var(--kaze-line);
-  -webkit-backdrop-filter: blur(14px) saturate(1.08);
-  backdrop-filter: blur(14px) saturate(1.08);
-}
-
-html[data-style="kaze"] .site-header.is-scrolled {
-  background: rgba(248, 243, 230, 0.92);
-}
-
-html[data-style="kaze"][data-theme="dark"] .site-header {
-  background: rgba(28, 38, 34, 0.78);
-}
-
-html[data-style="kaze"][data-theme="dark"] .site-header.is-scrolled {
-  background: rgba(28, 38, 34, 0.94);
-}
-
-html[data-style="kaze"] .brand-mark {
-  border: 1px solid var(--kaze-line-2);
-  border-radius: 14px;
-  background: linear-gradient(180deg, var(--kaze-sky-2), var(--kaze-card));
-  color: var(--kaze-leaf);
-}
-
-html[data-style="kaze"] .brand-copy strong {
-  font-family: var(--kaze-serif);
-  letter-spacing: 0.12em;
-}
-
-html[data-style="kaze"] .header-actions > button {
-  border-color: var(--kaze-line);
-  background: rgba(255, 253, 246, 0.72);
-  color: var(--kaze-ink-2);
-}
-
-html[data-style="kaze"] .header-actions > button:hover {
-  border-color: var(--kaze-leaf-2);
-  color: var(--kaze-leaf);
-}
-
-/* ============================================================ 5. 排版 */
-
-html[data-style="kaze"] h1,
-html[data-style="kaze"] h2,
-html[data-style="kaze"] h3,
-html[data-style="kaze"] .display-title {
-  font-family: var(--kaze-serif);
-  letter-spacing: 0.01em;
-}
-
-html[data-style="kaze"] .hero h1 {
-  max-width: 15em;
-  font-size: 47.1px; /* fallback: 旧内核 */
-  font-size: clamp(2.3rem, 4.6vw, 3.7rem);
-  line-height: 1.26;
-}
-
-html[data-style="kaze"] .section-head h2,
-html[data-style="kaze"] .join-copy h2,
-html[data-style="kaze"] .archive-head h1 {
-  font-size: 31.7px; /* fallback: 旧内核 */
-  font-size: clamp(1.75rem, 3.1vw, 2.5rem);
-  line-height: 1.3;
-}
-
-/* 重点词：一笔水彩底 */
-html[data-style="kaze"] .accent-text {
-  color: var(--kaze-leaf);
-  background: linear-gradient(
-    transparent 62%,
-    var(--kaze-leaf-3) 62%,
-    var(--kaze-leaf-3) 90%,
-    transparent 90%
-  );
-}
-
-html[data-style="kaze"] .section-label {
-  color: var(--kaze-leaf);
-  font-family: var(--kaze-serif);
-  font-size: 0.82rem;
-  letter-spacing: 0.22em;
-}
-
-html[data-style="kaze"] .section-label::before {
-  width: 30px;
-  height: 2px;
-  background: repeating-linear-gradient(
-    90deg,
-    var(--kaze-leaf-2) 0 6px,
-    transparent 6px 10px
-  );
-}
-
-html[data-style="kaze"] .section-label--light {
-  color: var(--kaze-leaf);
-}
-
-html[data-style="kaze"] .eyebrow {
-  color: var(--kaze-leaf);
-  font-family: var(--kaze-serif);
-  letter-spacing: 0.2em;
-}
-
-html[data-style="kaze"] .eyebrow-dot {
-  background: var(--kaze-sun);
-  animation: kaze-breathe 3.6s ease-in-out infinite;
-}
-
-@keyframes kaze-breathe {
-  0%,
-  100% {
-    opacity: 0.45;
-    transform: scale(0.9);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.15);
-  }
-}
-
-html[data-style="kaze"] .hero-lead,
-html[data-style="kaze"] .section-intro,
-html[data-style="kaze"] .join-lead {
-  color: var(--kaze-ink-2);
-}
-
-/* ============================================================ 6. 按钮 */
-
-html[data-style="kaze"] .button {
-  border-radius: 999px;
-  font-family: var(--sans);
-  letter-spacing: 0.04em;
-  transition:
-    transform 0.3s var(--kaze-ease),
-    box-shadow 0.3s var(--kaze-ease),
-    background-color 0.3s var(--kaze-ease),
-    border-color 0.3s var(--kaze-ease),
-    color 0.3s var(--kaze-ease);
-}
-
-html[data-style="kaze"] .button--primary {
-  border-color: var(--kaze-leaf);
-  background: var(--kaze-leaf);
-  color: #fffdf6;
-  box-shadow: 0 8px 20px rgba(79, 127, 87, 0.22);
-}
-
-html[data-style="kaze"] .button--primary:hover {
-  background: #44704c;
-  box-shadow: 0 12px 26px rgba(79, 127, 87, 0.28);
-  transform: translateY(-2px);
-}
-
-html[data-style="kaze"] .button--secondary {
-  border-color: var(--kaze-line-2);
-  background: rgba(255, 253, 246, 0.82);
-  color: var(--kaze-ink);
-}
-
-html[data-style="kaze"] .button--secondary:hover {
-  border-color: var(--kaze-leaf-2);
-  background: var(--kaze-card);
-  transform: translateY(-2px);
-}
-
-html[data-style="kaze"][data-theme="dark"] .button--primary {
-  color: #17211c;
-}
-
-/* ============================================================ 7. 卡片与面板 */
-
-html[data-style="kaze"] .quick-card,
-html[data-style="kaze"] .do-card,
-html[data-style="kaze"] .agenda-card,
-html[data-style="kaze"] .wall-card,
-html[data-style="kaze"] .member-profile,
-html[data-style="kaze"] .project-card,
-html[data-style="kaze"] .join-panel,
-html[data-style="kaze"] .join-contact {
-  border: 1px solid var(--kaze-line);
-  border-radius: var(--radius-lg);
-  background: linear-gradient(180deg, var(--kaze-card) 0%, var(--kaze-paper-2) 100%);
-  box-shadow: var(--kaze-shadow);
-}
-
-html[data-style="kaze"][data-theme="dark"] .quick-card,
-html[data-style="kaze"][data-theme="dark"] .do-card,
-html[data-style="kaze"][data-theme="dark"] .agenda-card,
-html[data-style="kaze"][data-theme="dark"] .wall-card,
-html[data-style="kaze"][data-theme="dark"] .member-profile,
-html[data-style="kaze"][data-theme="dark"] .project-card,
-html[data-style="kaze"][data-theme="dark"] .join-panel,
-html[data-style="kaze"][data-theme="dark"] .join-contact {
-  background: linear-gradient(180deg, #24302a 0%, #1d2723 100%);
-}
-
-/* 首屏那张「快速开始」卡：顶部一道天光 */
-html[data-style="kaze"] .quick-card::before {
-  height: 3px;
-  background: linear-gradient(90deg, var(--kaze-leaf-3), var(--kaze-sun), var(--kaze-sky));
-}
-
-html[data-style="kaze"] .quick-path {
-  background: rgba(207, 230, 240, 0.5);
-  color: var(--kaze-ink-3);
-}
-
-html[data-style="kaze"] .quick-dots i {
-  background: var(--kaze-leaf-3);
-}
-
-html[data-style="kaze"] .quick-dots i:nth-child(2) {
-  background: var(--kaze-sun);
-}
-
-html[data-style="kaze"] .quick-dots i:nth-child(3) {
-  background: var(--kaze-sky);
-}
-
-html[data-style="kaze"] .card-label {
-  color: var(--kaze-leaf);
-  font-family: var(--kaze-serif);
-}
-
-html[data-style="kaze"] .quick-lines {
-  border-top-color: var(--kaze-line);
-}
-
-html[data-style="kaze"] .quick-line {
-  border-bottom-color: var(--kaze-line);
-}
-
-html[data-style="kaze"] .quick-label {
-  color: var(--kaze-leaf-2);
-}
-
-html[data-style="kaze"] .quick-value {
-  color: var(--kaze-ink-2);
-}
-
-html[data-style="kaze"] .mini-button {
-  border-color: var(--kaze-line-2);
-  border-radius: 999px;
-  background: rgba(255, 253, 246, 0.7);
-  color: var(--kaze-ink-2);
-}
-
-html[data-style="kaze"] .mini-button.is-copied {
-  border-color: var(--kaze-leaf-2);
-  background: var(--kaze-leaf-3);
-  color: #1f2a24;
-}
-
-html[data-style="kaze"] .quick-note {
-  border-left-color: var(--kaze-leaf-2);
-  color: var(--kaze-ink-3);
-}
-
-/* 首屏数据 */
-html[data-style="kaze"] .hero-stats {
-  border-top-color: var(--kaze-line);
-}
-
-html[data-style="kaze"] .hero-stat + .hero-stat {
-  border-left-color: var(--kaze-line);
-}
-
-html[data-style="kaze"] .hero-stat dt {
-  font-family: var(--kaze-serif);
-  color: var(--kaze-leaf);
-}
-
-html[data-style="kaze"] .hero-stat dd {
-  color: var(--kaze-ink-3);
-}
-
-html[data-style="kaze"] .hero-tag {
-  border: 1px solid var(--kaze-line-2);
-  border-radius: 999px;
-  background: rgba(255, 253, 246, 0.72);
-  color: var(--kaze-ink-2);
-}
-
-/* 我们做什么 */
-html[data-style="kaze"] .do-card {
-  transition:
-    translate 0.35s var(--kaze-ease),
-    box-shadow 0.35s var(--kaze-ease),
-    border-color 0.35s var(--kaze-ease);
-}
-
-html[data-style="kaze"] .do-card:hover {
-  border-color: var(--kaze-leaf-2);
-  box-shadow: var(--kaze-shadow-2);
-  translate: 0 -3px;
-}
-
-html[data-style="kaze"] .do-num {
-  color: var(--kaze-sun);
-  font-family: var(--kaze-serif);
-  font-size: 1.1rem;
-}
-
-html[data-style="kaze"] .do-card h3 {
-  font-family: var(--kaze-serif);
-}
-
-html[data-style="kaze"] .do-card p {
-  color: var(--kaze-ink-3);
-}
-
-/* 项目 */
-html[data-style="kaze"] .code-line {
-  padding: 8px 16px;
-  border: 1px dashed var(--kaze-line-2);
-  border-radius: 999px;
-  background: rgba(255, 253, 246, 0.7);
-  color: var(--kaze-ink-3);
-}
-
-html[data-style="kaze"] .prompt {
-  color: var(--kaze-leaf);
-}
-
-html[data-style="kaze"] .project-count {
-  color: var(--kaze-ink-3);
-}
-
-html[data-style="kaze"] .render-note {
-  border-color: var(--kaze-sun);
-  background: rgba(232, 160, 76, 0.14);
-  color: #8a5a1e;
-}
-
-html[data-style="kaze"][data-theme="dark"] .render-note {
-  color: #f0c58a;
-}
-
-html[data-style="kaze"] .project-card {
-  overflow: hidden;
-  transition:
-    translate 0.35s var(--kaze-ease),
-    box-shadow 0.35s var(--kaze-ease),
-    border-color 0.35s var(--kaze-ease);
-}
-
-html[data-style="kaze"] .project-card:hover {
-  border-color: var(--kaze-leaf-2);
-  box-shadow: var(--kaze-shadow-2);
-  translate: 0 -4px;
-}
-
-/* 日程 */
-html[data-style="kaze"] .agenda-card {
-  padding: 28px;
-}
-
-html[data-style="kaze"] .agenda-list li {
-  border-bottom-color: var(--kaze-line);
-}
-
-html[data-style="kaze"] .agenda-time {
-  color: var(--kaze-leaf);
-}
-
-html[data-style="kaze"] .agenda-note {
-  color: var(--kaze-ink-3);
-}
-
-html[data-style="kaze"] .schedule-item {
-  border-left-color: var(--kaze-leaf-2);
-}
-
-/* 章节底色 */
-html[data-style="kaze"] .section--soft {
-  background: linear-gradient(
-    180deg,
-    rgba(207, 230, 240, 0.3),
-    rgba(242, 234, 216, 0.42)
-  );
-}
-
-html[data-style="kaze"][data-theme="dark"] .section--soft {
-  background: linear-gradient(
-    180deg,
-    rgba(47, 76, 88, 0.28),
-    rgba(34, 46, 41, 0.42)
-  );
-}
-
-/* 页脚 */
-html[data-style="kaze"] .site-footer {
-  border-top: 1px solid var(--kaze-line);
-  background: var(--kaze-paper-2);
-  color: var(--kaze-ink-2);
-}
-
-html[data-style="kaze"][data-theme="dark"] .site-footer {
-  background: #1a231f;
-}
-
-/* 小恐龙跑道：kaze 下是纸页上的一幅画框，白天配色 */
-html[data-style="kaze"] .dino-run {
-  --dino-ink: var(--kaze-ink);
-  --dino-accent: var(--kaze-leaf);
-  --dino-dim: var(--kaze-ink-3);
-  --dino-ground: rgba(79, 127, 87, 0.36);
-  --dino-gold: var(--kaze-sun);
-  --dino-gold-lit: #f7dca6;
-  --dino-moon: var(--kaze-sun);
-  overflow: hidden;
-  padding: 20px 0 24px;
-  border: 1px solid var(--kaze-line);
-  border-radius: var(--radius-lg);
-  color: var(--kaze-ink);
-  background-color: var(--kaze-card);
-  background-image:
-    radial-gradient(ellipse 70% 120% at 50% 110%, rgba(127, 174, 107, 0.22), transparent 70%),
-    linear-gradient(rgba(79, 127, 87, 0.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(79, 127, 87, 0.07) 1px, transparent 1px);
-  box-shadow: var(--kaze-shadow);
-}
-
-html[data-style="kaze"][data-theme="dark"] .dino-run {
-  border-color: #33423a;
-  background-color: #202b26;
-}
-
-/* ============================================================ 8. 内页区块 */
-
-html[data-style="kaze"] .project-toolbar {
-  gap: 12px;
-}
-
-html[data-style="kaze"] .archive-actions {
-  gap: 12px;
-}
-
-html[data-style="kaze"] .archive-foot,
-html[data-style="kaze"] .char-note {
-  color: var(--kaze-ink-3);
-}
-
-/* ============================================================ 9. 横向分页框架 */
-
-html.kaze-on {
-  --kaze-rail-h: 78px;
-  --kaze-ground: 23px;
-  overflow: hidden;
-}
-
-html.kaze-on body {
-  height: 100vh;
-  height: 100dvh;
-  overflow: hidden;
-}
-
-html.kaze-on #main {
-  height: calc(100vh - var(--kaze-head, 72px));
-  height: calc(100dvh - var(--kaze-head, 72px));
-}
-
-/* 内页：main 里唯一的 section 撑满跑道，里面的 .container 才是跑道本体 */
-html.kaze-on #main > section {
-  height: 100%;
-  padding: 0;
-}
-
-html.kaze-on #main > section > .kaze-track {
-  height: 100%;
+html[data-style="kaze"] .pet-summon {
+  bottom: calc(var(--kaze-strip-h) + 14px);
 }
 
-html.kaze-on .kaze-track {
-  display: flex;
-  flex-direction: row;
-  align-items: stretch;
-  width: 100%;
-  max-width: none;
-  margin: 0;
-  padding: 0;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scroll-snap-type: x mandatory;
-  scroll-behavior: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
+html[data-style="kaze"] .hnyz-avatar {
+  bottom: calc(var(--kaze-strip-h) + 14px);
 }
 
-html.kaze-on .kaze-track::-webkit-scrollbar {
+/* kaze 只有浅色稿：深浅色开关在 kaze 下不适用 */
+html[data-style="kaze"] .theme-toggle {
   display: none;
 }
 
-html.kaze-on .kaze-page {
-  flex: 0 0 100%;
-  width: 100%;
-  min-width: 0;
-  height: 100%;
-  overflow-x: hidden;
-  overflow-y: auto;
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
-  overscroll-behavior-y: contain;
-  padding-bottom: var(--kaze-rail-h, 78px);
-  -webkit-overflow-scrolling: touch;
+/* ------------------------------------------------------------
+   3. 顶栏
+   ------------------------------------------------------------ */
+html[data-style="kaze"] .site-header,
+html[data-style="kaze"] .site-header.is-scrolled {
+  background: var(--kaze-paper);
+  border-bottom: var(--kaze-frame) solid var(--kaze-ink);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
-html.kaze-on .kaze-page:focus {
-  outline: none;
-}
-
-html.kaze-on .kaze-page--inner {
-  padding-right: max(24px, calc((100% - 1180px) / 2));
-  padding-left: max(24px, calc((100% - 1180px) / 2));
-  padding-top: 34.6px; /* fallback: 旧内核 */
-  padding-top: clamp(24px, 4.5vh, 52px);
-}
-
-html.kaze-on .kaze-page > .section {
-  padding-top: 53.8px; /* fallback: 旧内核 */
-  padding-top: clamp(40px, 7vh, 76px);
-  padding-bottom: 53.8px; /* fallback: 旧内核 */
-  padding-bottom: clamp(40px, 7vh, 76px);
-}
-
-html.kaze-on .kaze-page > .hero {
-  padding-top: 46.1px; /* fallback: 旧内核 */
-  padding-top: clamp(32px, 6vh, 64px);
-  padding-bottom: 46.1px; /* fallback: 旧内核 */
-  padding-bottom: clamp(32px, 6vh, 64px);
-}
-
-/* 校徽与头像浮层抬到索引条上方，不被它压住 */
-html.kaze-on .hnyz-pet,
-html.kaze-on .hnyz-avatar {
-  bottom: calc(var(--kaze-rail-h, 78px) + 12px);
-}
-
-/* ============================================================ 10. 恐龙跑道索引 */
-
-html[data-style="kaze"] .kaze-rail {
-  position: fixed;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 60;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: var(--kaze-rail-h, 78px);
-  padding-right: 20px; /* fallback: 旧内核 */
-  padding-right: clamp(8px, 2vw, 20px);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-  padding-left: 20px; /* fallback: 旧内核 */
-  padding-left: clamp(8px, 2vw, 20px);
-  border-top: 1px solid var(--kaze-line);
-  background: linear-gradient(180deg, rgba(248, 243, 230, 0.88), var(--kaze-paper));
-  box-shadow: 0 -10px 26px rgba(84, 72, 48, 0.08);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-}
-
-html[data-style="kaze"][data-theme="dark"] .kaze-rail {
-  background: linear-gradient(180deg, rgba(28, 38, 34, 0.9), var(--kaze-paper));
-  box-shadow: 0 -10px 26px rgba(0, 0, 0, 0.32);
-}
-
-html[data-style="kaze"] .kaze-rail__arrow {
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  padding: 0 0 2px;
-  border: 1px solid var(--kaze-line-2);
-  border-radius: 50%;
-  background: var(--kaze-card);
-  color: var(--kaze-ink-2);
-  font-size: 20px;
-  line-height: 1;
-  cursor: pointer;
-  transition:
-    transform 0.25s var(--kaze-ease),
-    background-color 0.25s var(--kaze-ease),
-    border-color 0.25s var(--kaze-ease),
-    color 0.25s var(--kaze-ease);
-}
-
-html[data-style="kaze"] .kaze-rail__arrow:hover {
-  border-color: var(--kaze-leaf-2);
-  background: var(--kaze-leaf-3);
-  color: #1f2a24;
-  transform: translateY(-2px);
-}
-
-html[data-style="kaze"] .kaze-rail__arrow:active {
-  transform: translateY(0) scale(0.96);
-}
-
-html[data-style="kaze"] .kaze-rail__track {
-  position: relative;
-  flex: 1 1 auto;
-  min-width: 0;
-  height: 100%;
-}
-
-html[data-style="kaze"] .kaze-rail__ground {
-  position: absolute;
-  right: 0;
-  bottom: var(--kaze-ground, 23px);
-  left: 0;
-  height: 0;
-  border-top: 2px dashed var(--kaze-line-2);
-  pointer-events: none;
-}
-
-html[data-style="kaze"] .kaze-rail__stops {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0 6px;
-  list-style: none;
-}
-
-html[data-style="kaze"] .kaze-rail__stop {
-  flex: 1 1 0;
-  display: flex;
-  justify-content: center;
-  min-width: 0;
-}
-
-html[data-style="kaze"] .kaze-rail__pin {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  max-width: 100%;
-  padding: 4px 6px;
-  border: 0;
-  border-radius: 12px;
-  background: none;
-  color: var(--kaze-ink-3);
-  font: inherit;
-  cursor: pointer;
-  transition:
-    color 0.25s var(--kaze-ease),
-    transform 0.25s var(--kaze-ease);
-}
-
-html[data-style="kaze"] .kaze-rail__pin:hover {
+html[data-style="kaze"] .brand-mark {
+  border: 2px solid var(--kaze-ink);
+  border-radius: 2px;
+  background: var(--kaze-yellow);
   color: var(--kaze-ink);
-  transform: translateY(-2px);
 }
 
-html[data-style="kaze"] .kaze-rail__pin:focus-visible,
-html[data-style="kaze"] .kaze-rail__arrow:focus-visible {
-  outline: 2px solid var(--kaze-leaf);
+html[data-style="kaze"] .brand-copy strong {
+  color: var(--kaze-ink);
+  font-weight: 900;
+}
+
+html[data-style="kaze"] .header-actions > button {
+  border: 2px solid var(--kaze-ink);
+  border-radius: 2px;
+  background: var(--kaze-paper);
+  color: var(--kaze-ink);
+  box-shadow: var(--kaze-shadow-sm);
+}
+
+html[data-style="kaze"] .header-actions > button:hover {
+  background: var(--kaze-yellow);
+}
+
+html[data-style="kaze"] .header-actions > button:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--kaze-ink);
+}
+
+html[data-style="kaze"] .header-actions > button:focus-visible,
+html[data-style="kaze"] .style-toggle:focus-visible,
+html[data-style="kaze"] .nav-toggle:focus-visible {
+  outline: 3px solid var(--kaze-blue);
   outline-offset: 2px;
 }
 
-html[data-style="kaze"] .kaze-rail__cactus {
-  display: block;
-  width: 15px;
-  height: 24px;
-  color: var(--kaze-line-2);
-  transition: color 0.25s var(--kaze-ease);
+html[data-style="kaze"] .site-nav {
+  background: var(--kaze-paper);
+  border-bottom: 2px solid var(--kaze-ink);
 }
 
-html[data-style="kaze"] .kaze-rail__cactus-art {
-  display: block;
+html[data-style="kaze"] .nav-list a:hover,
+html[data-style="kaze"] .footer-nav a:hover {
+  color: var(--kaze-red);
+}
+
+/* ------------------------------------------------------------
+   4. 分镜格墙
+   ------------------------------------------------------------ */
+.kaze-wall {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: repeat(var(--kaze-rows, 3), minmax(0, 1fr));
+  gap: var(--kaze-gap);
+  min-width: 0;
+  min-height: 0;
+  padding: 14px clamp(12px, 2.2vw, 26px);
+  box-sizing: border-box;
+  background: var(--kaze-paper-2);
+}
+
+html.kaze-on .kaze-wall {
+  animation: kaze-wall-in 0.34s var(--kaze-ease) both;
+}
+
+@keyframes kaze-wall-in {
+  from { opacity: 0; transform: scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+.kaze-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: var(--kaze-frame) solid var(--kaze-ink);
+  border-radius: 2px;
+  background: var(--kaze-paper);
+}
+
+.kaze-panel.is-current {
+  box-shadow: var(--kaze-shadow);
+}
+
+/* 当前格叠一层集中线 */
+.kaze-wall:not(.is-reading) .kaze-panel.is-current::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.4;
+  background: repeating-conic-gradient(
+    from 0deg at 50% 50%,
+    rgba(23, 19, 15, 0.16) 0deg 2deg,
+    transparent 2deg 8deg
+  );
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 40%, #000 84%);
+  mask-image: radial-gradient(circle at 50% 50%, transparent 40%, #000 84%);
+}
+
+/* 整格一块点击区：鼠标、触摸、键盘都走它 */
+.kaze-panel__open {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 3;
   width: 100%;
   height: 100%;
-  fill: currentColor;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: transparent;
+  font-size: 0;
+  cursor: zoom-in;
 }
 
-html[data-style="kaze"] .kaze-rail__name {
-  max-width: 100%;
+.kaze-panel__open:focus-visible {
+  outline: 3px solid var(--kaze-blue);
+  outline-offset: -7px;
+}
+
+/* 格眉：格号 + 格名，读格时变成这一页的页眉 */
+.kaze-panel__head {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 5px 10px;
+  background: var(--kaze-ink);
+  color: var(--kaze-paper);
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+}
+
+.kaze-panel__no {
+  flex: 0 0 auto;
+  min-width: 1.6em;
+  padding: 0 5px;
+  background: var(--kaze-yellow);
+  color: var(--kaze-ink);
+  font-weight: 900;
+  text-align: center;
+}
+
+.kaze-panel__name {
+  flex: 1 1 auto;
+  min-width: 0;
   overflow: hidden;
-  font-size: 12px;
-  line-height: 1.3;
+  font-weight: 800;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-html[data-style="kaze"] .kaze-rail__pin[aria-current="true"] {
-  color: var(--kaze-leaf);
-}
-
-html[data-style="kaze"] .kaze-rail__pin[aria-current="true"] .kaze-rail__cactus {
-  color: var(--kaze-leaf-2);
-}
-
-html[data-style="kaze"] .kaze-rail__pin[aria-current="true"] .kaze-rail__name {
-  font-weight: 600;
-}
-
-/* 屏幕阅读器用的当前页播报；小屏上会变成索引条上方的一枚小标签 */
-html[data-style="kaze"] .kaze-rail__status {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  border: 0;
-  clip: rect(0 0 0 0);
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-html[data-style="kaze"] .kaze-dino {
-  position: absolute;
-  bottom: var(--kaze-ground, 23px);
-  left: 0;
-  width: 40px;
-  height: 43px;
+.kaze-panel__back {
+  display: none;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border: 2px solid var(--kaze-paper);
+  border-radius: 2px;
+  background: var(--kaze-paper);
   color: var(--kaze-ink);
-  pointer-events: none;
-  transform: translate3d(var(--kaze-dino-x, 0px), 0, 0);
-  transition: transform 0.6s var(--kaze-ease);
+  font-family: var(--sans);
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
 }
 
-html[data-style="kaze"] .kaze-dino__frame {
+.kaze-panel__back:hover {
+  background: var(--kaze-yellow);
+}
+
+.kaze-panel__back:focus-visible {
+  outline: 3px solid var(--kaze-blue);
+  outline-offset: 2px;
+}
+
+/* 格内正文：墙模式下只露一个头，点开才完整可读 */
+.kaze-panel__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  padding: 14px 16px 18px;
+  box-sizing: border-box;
+  opacity: 0.56;
+  pointer-events: none;
+}
+
+.kaze-panel.is-current .kaze-panel__body {
+  opacity: 0.94;
+}
+
+/* ------------------------------------------------------------
+   5. 读格：活动格铺满整页，其余格退场
+   ------------------------------------------------------------ */
+.kaze-wall.is-reading {
+  display: block;
+}
+
+.kaze-wall.is-reading .kaze-panel {
+  display: none;
+}
+
+.kaze-wall.is-reading .kaze-panel.is-active {
   position: absolute;
   top: 0;
   right: 0;
   bottom: 0;
   left: 0;
+  z-index: 5;
+  display: flex;
+  box-shadow: none;
+}
+
+.kaze-wall.is-reading .kaze-panel.is-active::before {
+  content: none;
+}
+
+.kaze-wall.is-reading .kaze-panel__open {
+  display: none;
+}
+
+.kaze-wall.is-reading .kaze-panel__head {
+  padding: 8px 14px;
+  font-size: 0.86rem;
+}
+
+.kaze-wall.is-reading .kaze-panel__back {
+  display: inline-flex;
+}
+
+.kaze-wall.is-reading .kaze-panel__body {
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 24px clamp(16px, 3.2vw, 44px) 44px;
+  opacity: 1;
+  pointer-events: auto;
+  background-color: var(--kaze-paper);
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(23, 19, 15, 0.06) 1px, transparent 1.6px);
+  background-size: 9px 9px;
+  scrollbar-width: thin;
+}
+
+/* ------------------------------------------------------------
+   6. 分镜条（索引）与小恐龙
+   ------------------------------------------------------------ */
+.kaze-strip {
+  position: relative;
+  z-index: 40;
+  display: flex;
+  align-items: stretch;
+  height: var(--kaze-strip-h);
+  border-top: var(--kaze-frame) solid var(--kaze-ink);
+  background: var(--kaze-paper);
+}
+
+.kaze-strip__arrow {
+  flex: 0 0 auto;
+  width: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--kaze-ink);
+  color: var(--kaze-paper);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.kaze-strip__arrow:hover {
+  background: var(--kaze-red);
+}
+
+.kaze-strip__arrow:focus-visible {
+  outline: 3px solid var(--kaze-blue);
+  outline-offset: -4px;
+}
+
+.kaze-strip__rail {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+}
+
+.kaze-strip__inner {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  width: max-content;
+  min-width: 100%;
+  height: 100%;
+  padding: 0 14px 8px;
+  box-sizing: border-box;
+}
+
+.kaze-strip__list {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kaze-strip__item {
+  flex: 1 1 0;
+  min-width: 54px;
+}
+
+.kaze-strip__cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 100%;
+  height: 34px;
+  margin: 0;
+  padding: 2px 6px;
+  overflow: hidden;
+  border: 2px solid var(--kaze-ink);
+  border-radius: 2px;
+  background: var(--kaze-paper);
+  color: var(--kaze-ink);
+  font-family: var(--mono);
+  font-size: 0.66rem;
+  line-height: 1.1;
+  cursor: pointer;
+}
+
+.kaze-strip__cell:hover {
+  background: var(--kaze-paper-3);
+}
+
+.kaze-strip__cell.is-current {
+  background: var(--kaze-yellow);
+  box-shadow: var(--kaze-shadow-sm);
+}
+
+.kaze-strip__cell:focus-visible {
+  outline: 3px solid var(--kaze-blue);
+  outline-offset: 2px;
+}
+
+.kaze-strip__no {
+  font-size: 0.82rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.kaze-strip__name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kaze-strip__status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* 小恐龙：站点页脚那只的同一份 44×47 位图，两帧跑动 */
+.kaze-dino {
+  position: absolute;
+  left: 0;
+  bottom: 44px;
+  width: 44px;
+  height: 47px;
+  color: var(--kaze-ink);
+  pointer-events: none;
+  transition: transform 0.42s var(--kaze-ease);
+}
+
+.kaze-dino__body {
+  display: block;
   width: 100%;
   height: 100%;
-  fill: currentColor;
+}
+
+.kaze-dino.is-flip .kaze-dino__body {
+  transform: scaleX(-1);
+}
+
+.kaze-dino__frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.kaze-dino__frame--b {
   opacity: 0;
 }
 
-html[data-style="kaze"] .kaze-dino__frame--a {
-  opacity: 1;
+.kaze-dino.is-running .kaze-dino__frame--a {
+  animation: kaze-dino-a 0.18s steps(1) infinite;
 }
 
-html[data-style="kaze"] .kaze-dino.is-running .kaze-dino__frame--a {
-  animation: kaze-dino-a 0.26s steps(1) infinite;
-}
-
-html[data-style="kaze"] .kaze-dino.is-running .kaze-dino__frame--b {
-  animation: kaze-dino-b 0.26s steps(1) infinite;
+.kaze-dino.is-running .kaze-dino__frame--b {
+  animation: kaze-dino-b 0.18s steps(1) infinite;
 }
 
 @keyframes kaze-dino-a {
-  0%,
-  49.9% {
-    opacity: 1;
-  }
-  50%,
-  100% {
-    opacity: 0;
-  }
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
 }
 
 @keyframes kaze-dino-b {
-  0%,
-  49.9% {
-    opacity: 0;
-  }
-  50%,
-  100% {
-    opacity: 1;
-  }
+  0%, 49% { opacity: 0; }
+  50%, 100% { opacity: 1; }
 }
 
-/* ============================================================ 11. 浮层与切换面板 */
+/* 速度线：跑动时拖在恐龙身后 */
+.kaze-speed {
+  position: absolute;
+  top: 8px;
+  right: 100%;
+  width: 110px;
+  height: 30px;
+  margin-right: 6px;
+  opacity: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--kaze-ink) 0 2px,
+    transparent 2px 9px
+  );
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 72%);
+  mask-image: linear-gradient(90deg, transparent, #000 72%);
+  transition: opacity 0.14s ease;
+}
 
+.kaze-dino.is-running .kaze-speed {
+  opacity: 0.6;
+}
+
+.kaze-dino.is-flip .kaze-speed {
+  right: auto;
+  left: 100%;
+  margin-right: 0;
+  margin-left: 6px;
+  transform: scaleX(-1);
+}
+
+/* 对话气泡：恐龙说当前这一格叫什么 */
+.kaze-say {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% - 2px);
+  z-index: 3;
+  max-width: 240px;
+  margin: 0;
+  padding: 6px 12px;
+  border: 2px solid var(--kaze-ink);
+  border-radius: 14px;
+  background: var(--kaze-paper);
+  color: var(--kaze-ink);
+  font-size: 0.82rem;
+  font-weight: 800;
+  line-height: 1.35;
+  box-shadow: var(--kaze-shadow-sm);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(6px) scale(0.92);
+  transform-origin: 14px 100%;
+  transition: opacity 0.2s ease, transform 0.26s var(--kaze-ease);
+}
+
+.kaze-say::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  bottom: -10px;
+  border: 6px solid transparent;
+  border-top-color: var(--kaze-ink);
+  border-bottom: 0;
+}
+
+.kaze-say::before {
+  content: "";
+  position: absolute;
+  left: 16px;
+  bottom: -7px;
+  z-index: 1;
+  border: 4px solid transparent;
+  border-top-color: var(--kaze-paper);
+  border-bottom: 0;
+}
+
+.kaze-say.is-on {
+  opacity: 1;
+  transform: none;
+}
+
+/* 拟声词 */
+.kaze-sfx {
+  position: absolute;
+  left: 0;
+  bottom: 50px;
+  margin: 0;
+  color: var(--kaze-red);
+  font-size: 1.3rem;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-shadow: 2px 2px 0 var(--kaze-ink);
+  opacity: 0;
+  pointer-events: none;
+  transform: rotate(-12deg) scale(0.6);
+  transition: opacity 0.18s ease, transform 0.3s var(--kaze-ease);
+}
+
+.kaze-sfx.is-on {
+  opacity: 1;
+  transform: rotate(-12deg) scale(1);
+}
+
+/* ------------------------------------------------------------
+   7. 格内排版：把站点现有组件改写成漫画版式
+   ------------------------------------------------------------ */
+html[data-style="kaze"] .kaze-panel__body .container {
+  width: 100%;
+  max-width: 1040px;
+  margin-inline: auto;
+  padding-inline: 0;
+}
+
+html[data-style="kaze"] .kaze-panel__body .section {
+  padding: 26px 0;
+}
+
+html[data-style="kaze"] .kaze-panel__body .hero {
+  padding: 0;
+}
+
+html[data-style="kaze"] .kaze-panel__body .section--soft {
+  margin: 18px 0;
+  padding: 22px;
+  border: 2px solid var(--kaze-ink);
+  border-radius: 3px;
+  background-color: var(--kaze-paper-2);
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(23, 19, 15, 0.09) 1px, transparent 1.6px);
+  background-size: 7px 7px;
+}
+
+html[data-style="kaze"] .hero-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 26px;
+}
+
+html[data-style="kaze"] h1,
+html[data-style="kaze"] h2,
+html[data-style="kaze"] h3,
+html[data-style="kaze"] h4 {
+  color: var(--kaze-ink);
+  font-weight: 900;
+  letter-spacing: 0.01em;
+}
+
+html[data-style="kaze"] .hero h1 {
+  font-size: 45.1px; /* fallback: 旧内核 */
+  font-size: clamp(2.2rem, 4.4vw, 3.4rem);
+  line-height: 1.18;
+}
+
+html[data-style="kaze"] .section-head {
+  max-width: none;
+  margin-bottom: 22px;
+}
+
+html[data-style="kaze"] .section-head h2 {
+  margin: 10px 0 12px;
+}
+
+html[data-style="kaze"] .section-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 10px;
+  border: 2px solid var(--kaze-ink);
+  border-radius: 2px;
+  background: var(--kaze-yellow);
+  color: var(--kaze-ink);
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  box-shadow: var(--kaze-shadow-sm);
+}
+
+html[data-style="kaze"] .section-label::before {
+  width: 8px;
+  height: 8px;
+  background: var(--kaze-red);
+}
+
+html[data-style="kaze"] .section-label--light {
+  background: var(--kaze-paper);
+}
+
+html[data-style="kaze"] .eyebrow {
+  color: var(--kaze-ink);
+  font-weight: 900;
+  letter-spacing: 0.12em;
+}
+
+html[data-style="kaze"] .eyebrow-dot {
+  background: var(--kaze-red);
+}
+
+html[data-style="kaze"] .hero-lead,
+html[data-style="kaze"] .section-intro {
+  color: var(--kaze-ink-2);
+}
+
+html[data-style="kaze"] .accent-text {
+  color: var(--kaze-red);
+}
+
+/* 按钮：硬边 + 硬投影 */
+html[data-style="kaze"] .button {
+  border: 2px solid var(--kaze-ink);
+  border-radius: 3px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  box-shadow: var(--kaze-shadow-sm);
+  transition: transform 0.16s var(--kaze-ease), box-shadow 0.16s var(--kaze-ease);
+}
+
+html[data-style="kaze"] .button:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--kaze-ink);
+}
+
+html[data-style="kaze"] .button:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--kaze-ink);
+}
+
+html[data-style="kaze"] .button--primary {
+  border-color: var(--kaze-ink);
+  background: var(--kaze-red);
+  color: #fff;
+}
+
+html[data-style="kaze"] .button--secondary {
+  border-color: var(--kaze-ink);
+  background: var(--kaze-paper);
+  color: var(--kaze-ink);
+}
+
+html[data-style="kaze"] .mini-button {
+  border: 2px solid var(--kaze-ink);
+  border-radius: 2px;
+  background: var(--kaze-paper);
+  color: var(--kaze-ink);
+  font-weight: 800;
+}
+
+html[data-style="kaze"] .mini-button:hover {
+  background: var(--kaze-yellow);
+}
+
+html[data-style="kaze"] .mini-button.is-copied {
+  background: var(--kaze-yellow);
+  color: var(--kaze-ink);
+}
+
+/* 卡片：统一成墨线框 + 硬投影 */
+html[data-style="kaze"] .quick-card,
+html[data-style="kaze"] .do-card,
+html[data-style="kaze"] .agenda-card,
+html[data-style="kaze"] .wall-card,
+html[data-style="kaze"] .join-contact,
+html[data-style="kaze"] .member-profile,
+html[data-style="kaze"] .faq-item,
+html[data-style="kaze"] .project-card,
+html[data-style="kaze"] .gallery-item,
+html[data-style="kaze"] .schedule-item {
+  border: 2px solid var(--kaze-ink);
+  border-radius: 3px;
+  background: var(--kaze-paper);
+  box-shadow: var(--kaze-shadow);
+}
+
+html[data-style="kaze"] .quick-card::before {
+  background: var(--kaze-red);
+}
+
+html[data-style="kaze"] .quick-path {
+  background: var(--kaze-paper-2);
+  border-bottom: 2px solid var(--kaze-ink);
+}
+
+html[data-style="kaze"] .quick-dots i {
+  border: 1px solid var(--kaze-ink);
+}
+
+html[data-style="kaze"] .quick-note,
+html[data-style="kaze"] .about-quote {
+  border-left: 6px solid var(--kaze-red);
+  background: var(--kaze-paper-2);
+}
+
+html[data-style="kaze"] .about-quote {
+  border-top: 2px solid var(--kaze-ink);
+  border-right: 2px solid var(--kaze-ink);
+  border-bottom: 2px solid var(--kaze-ink);
+  border-radius: 3px;
+  padding: 14px 16px;
+  font-family: var(--sans);
+}
+
+html[data-style="kaze"] .do-card:hover,
+html[data-style="kaze"] .wall-card:hover {
+  translate: -2px -2px;
+  border-color: var(--kaze-ink);
+  box-shadow: 6px 6px 0 var(--kaze-red);
+}
+
+html[data-style="kaze"] .do-num,
+html[data-style="kaze"] .card-label,
+html[data-style="kaze"] .wall-kicker {
+  color: var(--kaze-red);
+  font-weight: 900;
+}
+
+html[data-style="kaze"] .hero-stats {
+  border-top: 2px solid var(--kaze-ink);
+}
+
+html[data-style="kaze"] .hero-stat + .hero-stat {
+  border-left: 2px solid var(--kaze-ink);
+}
+
+html[data-style="kaze"] .hero-stat dt {
+  color: var(--kaze-ink);
+  font-weight: 900;
+}
+
+html[data-style="kaze"] .fact-list,
+html[data-style="kaze"] .quick-lines {
+  border-top: 2px solid var(--kaze-ink);
+}
+
+html[data-style="kaze"] .fact-list > div,
+html[data-style="kaze"] .quick-line {
+  border-bottom: 1px solid var(--border);
+}
+
+html[data-style="kaze"] .faq-icon {
+  border: 2px solid var(--kaze-ink);
+  background: var(--kaze-yellow);
+  color: var(--kaze-ink);
+}
+
+html[data-style="kaze"] .render-note {
+  border: 2px solid var(--kaze-ink);
+  border-radius: 3px;
+  background: var(--kaze-yellow);
+  color: var(--kaze-ink);
+  box-shadow: var(--kaze-shadow-sm);
+}
+
+html[data-style="kaze"] .code-line,
+html[data-style="kaze"] code,
+html[data-style="kaze"] pre {
+  border: 1px solid var(--kaze-ink);
+  border-radius: 2px;
+  background: var(--kaze-paper-2);
+  color: var(--kaze-ink);
+}
+
+html[data-style="kaze"] a {
+  color: var(--kaze-blue);
+  text-underline-offset: 3px;
+}
+
+html[data-style="kaze"] a:hover {
+  color: var(--kaze-red);
+}
+
+html[data-style="kaze"] img {
+  border: 2px solid var(--kaze-ink);
+  border-radius: 2px;
+}
+
+html[data-style="kaze"] .hnyz-pet__badge,
+html[data-style="kaze"] .hnyz-avatar__img,
+html[data-style="kaze"] .pet-summon__icon img {
+  border: 0;
+}
+
+html[data-style="kaze"] input,
+html[data-style="kaze"] select,
+html[data-style="kaze"] textarea {
+  border: 2px solid var(--kaze-ink);
+  border-radius: 2px;
+  background: var(--kaze-paper);
+  color: var(--kaze-ink);
+}
+
+html[data-style="kaze"] input:focus-visible,
+html[data-style="kaze"] select:focus-visible,
+html[data-style="kaze"] textarea:focus-visible {
+  outline: 3px solid var(--kaze-blue);
+  outline-offset: 1px;
+}
+
+/* 页脚格：做成漫画的「奥付」 */
+html[data-style="kaze"] .kaze-panel__body .site-footer {
+  padding: 6px 0 0;
+  border: 0;
+  background: transparent;
+}
+
+html[data-style="kaze"] .footer-nav a {
+  border-bottom: 1px solid transparent;
+}
+
+html[data-style="kaze"] .footer-nav a:hover {
+  border-bottom-color: var(--kaze-red);
+}
+
+/* 跑道格与小恐龙跑道 */
+html[data-style="kaze"] .kaze-panel__body .dino-run {
+  position: relative;
+  border: 2px solid var(--kaze-ink);
+  border-radius: 3px;
+  background: var(--kaze-paper-2);
+}
+
+html[data-style="kaze"] .kaze-panel__body .hnyz-ticker {
+  max-width: 100%;
+  overflow: hidden;
+  border: 2px solid var(--kaze-ink);
+  border-radius: 3px;
+  background: var(--kaze-paper-2);
+}
+
+/* ------------------------------------------------------------
+   8. 风格面板与首帧幕布
+   ------------------------------------------------------------ */
 html[data-style="kaze"] .boot {
   background: var(--kaze-paper);
   color: var(--kaze-ink);
 }
 
-/* ============================================================ 12. 响应式 */
+html[data-style="kaze"] .style-deck {
+  background: var(--kaze-paper);
+}
 
+html[data-style="kaze"] .style-card {
+  border: 2px solid var(--kaze-ink);
+  background: var(--kaze-paper-2);
+  color: var(--kaze-ink);
+  box-shadow: var(--kaze-shadow);
+  opacity: 0.5;
+}
+
+html[data-style="kaze"] .style-card.is-active {
+  opacity: 1;
+  box-shadow: 6px 6px 0 var(--kaze-red);
+}
+
+html[data-style="kaze"] .style-card__top,
+html[data-style="kaze"] .style-card__kicker,
+html[data-style="kaze"] .style-card__title,
+html[data-style="kaze"] .style-card__desc {
+  color: var(--kaze-ink);
+}
+
+html[data-style="kaze"] .style-card__apply {
+  border: 2px solid var(--kaze-ink);
+  background: var(--kaze-paper);
+  color: var(--kaze-ink);
+  box-shadow: var(--kaze-shadow-sm);
+}
+
+html[data-style="kaze"] .style-deck__dot {
+  border: 1px solid var(--kaze-ink);
+  background: var(--kaze-paper-3);
+}
+
+html[data-style="kaze"] .style-deck__dot[aria-current="true"] {
+  background: var(--kaze-red);
+}
+
+html[data-style="kaze"] .style-deck__hint {
+  color: var(--kaze-muted);
+}
+
+/* ------------------------------------------------------------
+   9. 响应式
+   ------------------------------------------------------------ */
 @media (max-width: 900px) {
-  html.kaze-on {
-    --kaze-rail-h: 70px;
-    --kaze-ground: 21px;
+  html[data-style="kaze"] {
+    --kaze-strip-h: 88px;
+    --kaze-gap: 7px;
+    --kaze-frame: 2px;
   }
 
-  html[data-style="kaze"] .kaze-rail__name {
-    font-size: 11px;
+  html[data-style="kaze"] .kaze-wall {
+    padding: 10px 10px;
   }
 
-  html[data-style="kaze"] .kaze-rail__cactus {
-    width: 12px;
-    height: 20px;
+  html[data-style="kaze"] .kaze-panel__head {
+    padding: 4px 8px;
+    font-size: 0.72rem;
+  }
+
+  html[data-style="kaze"] .kaze-panel__body {
+    padding: 10px 10px 12px;
+  }
+
+  html[data-style="kaze"] .kaze-strip__arrow {
+    width: 36px;
+    font-size: 1.3rem;
+  }
+
+  html[data-style="kaze"] .kaze-strip__item {
+    min-width: 42px;
+  }
+
+  html[data-style="kaze"] .kaze-strip__cell {
+    height: 30px;
+    padding: 2px 3px;
+  }
+
+  html[data-style="kaze"] .kaze-strip__name {
+    display: none;
   }
 
   html[data-style="kaze"] .kaze-dino {
-    width: 34px;
-    height: 36px;
+    bottom: 40px;
   }
 
-  html[data-style="kaze"] .hero-grid {
-    gap: 36px;
+  html[data-style="kaze"] .hero-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   html[data-style="kaze"] .do-grid,
+  html[data-style="kaze"] .about-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+
   html[data-style="kaze"] .project-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 560px) {
-  html.kaze-on {
-    --kaze-rail-h: 58px;
-    --kaze-ground: 8px;
+  html[data-style="kaze"] {
+    --kaze-strip-h: 84px;
   }
 
-  html[data-style="kaze"] .kaze-rail__arrow {
-    display: none;
-  }
-
-  html[data-style="kaze"] .kaze-rail__name {
-    display: none;
-  }
-
-  html[data-style="kaze"] .kaze-rail__pin {
-    padding: 4px 2px;
-  }
-
-  html[data-style="kaze"] .kaze-rail__status {
-    position: absolute;
-    bottom: calc(100% + 6px);
-    left: 50%;
-    width: auto;
-    height: auto;
-    margin: 0;
-    padding: 4px 12px;
-    overflow: visible;
-    border: 1px solid var(--kaze-line);
-    border-radius: 999px;
-    background: rgba(255, 253, 246, 0.94);
-    color: var(--kaze-ink-2);
-    font-size: 12px;
-    clip: auto;
-    clip-path: none;
-    transform: translateX(-50%);
-  }
-
-  html[data-style="kaze"] .kaze-dino {
+  html[data-style="kaze"] .kaze-strip__arrow {
     width: 30px;
-    height: 32px;
+    font-size: 1.15rem;
   }
 
-  html[data-style="kaze"] .hero-stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: 18px;
+  html[data-style="kaze"] .kaze-strip__item {
+    min-width: 36px;
   }
 
-  html[data-style="kaze"] .hero-stat + .hero-stat {
-    padding-left: 0;
-    border-left: 0;
+  html[data-style="kaze"] .kaze-say {
+    max-width: 62vw;
+    font-size: 0.76rem;
   }
 
-  html[data-style="kaze"] .do-grid,
   html[data-style="kaze"] .project-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  html[data-style="kaze"] .kaze-panel__body .section--soft {
+    padding: 14px;
+  }
 }
 
-/* ============================================================ 13. 降级 */
-
-/* 轻量档：不再跑持续动画，背景层退成静态 */
-html[data-lite][data-style="kaze"] body::after {
-  animation: none;
-}
-
-html[data-lite][data-style="kaze"] .kaze-rail,
-html[data-lite][data-style="kaze"] .site-header {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
+/* ------------------------------------------------------------
+   10. 降级
+   ------------------------------------------------------------ */
 @media (prefers-reduced-motion: reduce) {
-  html[data-style="kaze"] *,
-  html[data-style="kaze"] *::before,
-  html[data-style="kaze"] *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  html[data-style="kaze"] .kaze-wall,
+  html[data-style="kaze"] .kaze-dino,
+  html[data-style="kaze"] .kaze-say,
+  html[data-style="kaze"] .kaze-sfx,
+  html[data-style="kaze"] .kaze-speed,
+  html[data-style="kaze"] .button,
+  html[data-style="kaze"] .do-card,
+  html[data-style="kaze"] .wall-card {
+    transition: none !important;
+    animation: none !important;
   }
 
-  html[data-style="kaze"] body::after,
   html[data-style="kaze"] .kaze-dino.is-running .kaze-dino__frame--a,
   html[data-style="kaze"] .kaze-dino.is-running .kaze-dino__frame--b {
     animation: none !important;
   }
 
-  html[data-style="kaze"] .kaze-dino {
-    transition: none !important;
+  html[data-style="kaze"] .kaze-dino.is-running .kaze-dino__frame--b {
+    opacity: 0;
   }
 
-  html[data-style="kaze"] .kaze-dino__frame--b {
-    opacity: 0 !important;
+  html[data-style="kaze"] .kaze-speed {
+    display: none;
   }
 
-  html[data-style="kaze"] .kaze-dino__frame--a {
-    opacity: 1 !important;
+  html[data-style="kaze"] .button:hover,
+  html[data-style="kaze"] .button:active,
+  html[data-style="kaze"] .do-card:hover,
+  html[data-style="kaze"] .wall-card:hover {
+    transform: none;
+    translate: none;
   }
+}
+
+/* 轻量档：恐龙不跑动画，格与格之间直接跳 */
+html[data-lite] .kaze-dino,
+html[data-lite] .kaze-say,
+html[data-lite] .kaze-sfx,
+html[data-lite] .kaze-wall {
+  transition: none !important;
+  animation: none !important;
+}
+
+html[data-lite] .kaze-dino.is-running .kaze-dino__frame--a,
+html[data-lite] .kaze-dino.is-running .kaze-dino__frame--b {
+  animation: none !important;
+}
+
+html[data-lite] .kaze-dino__frame--b,
+html[data-lite] .kaze-speed {
+  display: none;
 }
