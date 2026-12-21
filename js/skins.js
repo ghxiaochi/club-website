@@ -20,22 +20,20 @@
   /* 主页改成终端前存过 "default" 的人，第一次进来跟新访客一样落到终端；
      落过一次就不再管，之后主动选蓝白会正常记住。 */
   const HOME_KEY = "hnyz:home-term";
-  const STYLES = ["term", "default", "hacker", "halo", "bare", "kaze"];
+  const STYLES = ["term", "default", "hacker", "halo", "bare"];
   const LABELS = {
     term: "TERM",
     default: "DEFAULT",
     hacker: "HACKER",
     halo: "HALO",
-    bare: "BARE",
-    kaze: "KAZE"
+    bare: "BARE"
   };
   const NAMES = {
     term: "终端",
     default: "蓝白科技",
     hacker: "黑客终端",
     halo: "光场",
-    bare: "棍木",
-    kaze: "漫画分镜"
+    bare: "棍木"
   };
 
   const root = document.documentElement;
@@ -54,7 +52,7 @@
   /* 切到全屏皮肤（终端/光场/棍木）前记下滚动位置，
      切回普通页面时放回去。以前从页面中段切一次风格就被送回顶部。 */
   let scrollMemo = 0;
-  const FIXED_STYLES = { term: true, halo: true, bare: true, kaze: true };
+  const FIXED_STYLES = { term: true, halo: true, bare: true };
 
   function readStored() {
     try {
@@ -218,19 +216,6 @@
           <button class="style-card__apply" type="button" data-style-pick="bare">应用此风格</button>
         </article>
 
-        <article class="style-card" data-style-option="kaze">
-          <div class="style-card__top"><span>06 / KAZE</span><span class="style-card__current">当前风格</span></div>
-          <div class="style-card__glyph style-card__glyph--kaze" aria-hidden="true">
-            <svg viewBox="0 0 44 47" shape-rendering="crispEdges"><path fill="currentColor" d="M24 2h16v1h-16zM24 3h16v1h-16zM22 4h20v1h-20zM22 5h4v1h-4zM28 5h14v1h-14zM22 6h4v1h-4zM28 6h14v1h-14zM22 7h20v1h-20zM22 8h20v1h-20zM22 9h20v1h-20zM22 10h20v1h-20zM22 11h20v1h-20zM22 12h20v1h-20zM22 13h10v1h-10zM22 14h10v1h-10zM22 15h16v1h-16zM22 16h16v1h-16zM2 17h2v1h-2zM20 17h10v1h-10zM2 18h2v1h-2zM20 18h10v1h-10zM2 19h2v1h-2zM17 19h13v1h-13zM2 20h2v1h-2zM17 20h13v1h-13zM2 21h4v1h-4zM14 21h20v1h-20zM2 22h4v1h-4zM14 22h20v1h-20zM2 23h6v1h-6zM12 23h18v1h-18zM32 23h2v1h-2zM2 24h6v1h-6zM12 24h18v1h-18zM32 24h2v1h-2zM2 25h28v1h-28zM2 26h28v1h-28zM2 27h28v1h-28zM2 28h28v1h-28zM4 29h26v1h-26zM4 30h24v1h-24zM6 31h22v1h-22zM6 32h22v1h-22zM8 33h18v1h-18zM8 34h18v1h-18zM10 35h14v1h-14zM10 36h14v1h-14zM12 37h6v1h-6zM20 37h4v1h-4zM12 38h6v1h-6zM20 38h4v1h-4zM12 39h4v1h-4zM22 39h2v1h-2zM12 40h4v1h-4zM22 40h2v1h-2zM12 41h2v1h-2zM22 41h2v1h-2zM12 42h2v1h-2zM22 42h2v1h-2zM12 43h4v1h-4zM22 43h4v1h-4zM12 44h4v1h-4zM22 44h4v1h-4z"/></svg>
-          </div>
-          <p class="style-card__kicker">MANGA // DINO_INDEX</p>
-          <h3 class="style-card__title">漫画分镜</h3>
-          <p class="style-card__desc">纸白墨线与网点。整页是一面分镜格墙，点一格放大成整页读；底部分镜条上，站点的小恐龙站在哪一格，你就在哪一页。</p>
-          <div class="style-card__swatches" aria-hidden="true">
-            <i style="--c:#fffdf6"></i><i style="--c:#17130f"></i><i style="--c:#e2452f"></i>
-          </div>
-          <button class="style-card__apply" type="button" data-style-pick="kaze">应用此风格</button>
-        </article>
 
       </div>
 
@@ -240,7 +225,6 @@
         <button class="style-deck__dot" type="button" data-style-dot="2" aria-label="第 3 个：黑客终端"></button>
         <button class="style-deck__dot" type="button" data-style-dot="3" aria-label="第 4 个：光场"></button>
         <button class="style-deck__dot" type="button" data-style-dot="4" aria-label="第 5 个：棍木"></button>
-        <button class="style-deck__dot" type="button" data-style-dot="5" aria-label="第 6 个：风之纸页"></button>
       </div>
 
       <p class="style-deck__hint">上下滑动 / ↑ ↓ 切换 · Esc 关闭</p>
@@ -517,7 +501,7 @@
     if (window.HNYZ_V) return decodeURIComponent(window.HNYZ_V);
     const own = document.querySelector('script[src*="/skins"]');
     const match = own && own.src.match(/[?&]v=([^&]+)/);
-    return match ? decodeURIComponent(match[1]) : "20261218c";
+    return match ? decodeURIComponent(match[1]) : "20261221a";
   })();
   let haloFrame = null;
 

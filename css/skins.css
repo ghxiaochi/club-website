@@ -2301,30 +2301,3 @@ html[data-style="hacker"] .project-grid > .project-card--more:hover {
   background: rgba(57, 255, 136, 0.08);
   box-shadow: 0 0 0 1px rgba(57, 255, 136, 0.35), 0 0 26px rgba(57, 255, 136, 0.12);
 }
-
-/* ============================================================
-   漫画分镜（kaze）：风格面板里那张卡，和切过去时的幕布。
-   只对 data-style-option="kaze" / data-next="kaze" 生效，
-   其余五套皮肤的卡片与幕布不受影响。
-   ============================================================ */
-
-.style-card[data-style-option="kaze"] { --card-accent: rgba(226, 69, 47, 0.72); }
-
-.style-card__glyph--kaze {
-  border: 2px solid #17130f;
-  border-radius: 4px;
-  background: #fffdf6;
-  color: #17130f;
-  box-shadow: 4px 4px 0 #17130f;
-}
-
-.style-card__glyph--kaze svg {
-  display: block;
-  width: 62%;
-  height: auto;
-}
-
-.style-wipe[data-next="kaze"] {
-  background: #fffdf6;
-  color: #17130f;
-}

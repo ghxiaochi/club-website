@@ -1,7 +1,7 @@
 /* =========================================================
    HNYZ · 皮肤样式按需加载
    ---------------------------------------------------------
-   以前每个页面都把六套皮肤的 CSS 全量挂在 <head> 里，
+   以前每个页面都把五套皮肤的 CSS 全量挂在 <head> 里，
    其中终端风的 skin-term + term-tui 加起来 45KB，
    光场还有一份——不用这些皮肤的人也在为它们付流量。
 
@@ -14,18 +14,11 @@
 (function () {
   "use strict";
 
-  var V = "?v=20261218c";
+  var V = "?v=20261221a";
 
   var SKINS = {
     term: ["css/skin-term.min.css", "css/term-tui.min.css"],
-    halo: ["css/skin-halo.min.css"],
-    kaze: ["css/skin-kaze.min.css"]
-  };
-
-  /* 有的皮肤除了样式表还带一段自己的运行逻辑（kaze 的横向跑道与恐龙索引），
-     跟样式表一样按需加载，不进页面 bundle */
-  var SKIN_SCRIPTS = {
-    kaze: ["js/kaze.min.js"]
+    halo: ["css/skin-halo.min.css"]
   };
 
   function loadedOf(href) {
@@ -45,39 +38,21 @@
     return link;
   }
 
-  function loadedScriptOf(href) {
-    var list = document.querySelectorAll("script[data-skin-js]");
-    for (var i = 0; i < list.length; i += 1) {
-      if (list[i].getAttribute("data-skin-js") === href) return list[i];
-    }
-    return null;
-  }
-
-  function addScript(href) {
-    var el = document.createElement("script");
-    el.src = href + V;
-    el.defer = true;
-    el.setAttribute("data-skin-js", href);
-    document.head.appendChild(el);
-    return el;
-  }
-
-  /* 确保某套皮肤的 CSS 与脚本已就位；没就位就插进去，加载完再回调 */
+  /* 确保某套皮肤的 CSS 已就位；没就位就插进去，加载完再回调 */
   function ensure(name, done) {
-    var css = SKINS[name] || [];
-    var js = SKIN_SCRIPTS[name] || [];
-    if (!css.length && !js.length) {
+    var list = SKINS[name] || [];
+    if (!list.length) {
       if (done) done();
       return;
     }
 
-    var pending = css.length + js.length;
+    var pending = list.length;
     function one() {
       pending -= 1;
       if (pending === 0 && done) done();
     }
 
-    css.forEach(function (href) {
+    list.forEach(function (href) {
       var link = loadedOf(href);
       if (link) {
         if (link.sheet) one();
@@ -85,16 +60,6 @@
         return;
       }
       var made = add(href);
-      made.addEventListener("load", one);
-      made.addEventListener("error", one);
-    });
-
-    js.forEach(function (href) {
-      if (loadedScriptOf(href)) {
-        one();
-        return;
-      }
-      var made = addScript(href);
       made.addEventListener("load", one);
       made.addEventListener("error", one);
     });
@@ -112,10 +77,11 @@
       var v = window.localStorage.getItem("hnyz:style");
       if (v === "halo") return "halo";
       if (v === "term") return "term";
-      if (v === "kaze") return "kaze";
       if (!v) return "term";
       if (v === "default" && !window.localStorage.getItem("hnyz:home-term")) return "term";
-      return "";
+      if (v === "bare" || v === "hacker" || v === "default") return "";
+      /* 已删除皮肤的旧存值落回终端，避免首帧没有样式 */
+      return "term";
     } catch (error) {
       return "term";
     }

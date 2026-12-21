@@ -34,7 +34,7 @@
    发版时改 VERSION，更老的缓存在 activate 里被清掉。
    ========================================================= */
 
-const VERSION = "20261218c";
+const VERSION = "20261221a";
 const CACHE = `hnyz-v${VERSION}`;
 
 /* 站内根路径：用 "./" 就地解析，
@@ -84,25 +84,25 @@ const CORE = [
   `./css/dino.min.css${V}`,
   `./css/guestbook.min.css${V}`,
   /* BUNDLES:BEGIN —— 这一区间由 scripts/bundle.mjs 自动维护，别手改 */
-  `./css/b-2e3a58b174.min.css${V}`,
+  `./css/b-124f98a2a5.min.css${V}`,
   `./css/b-2f6177e436.min.css${V}`,
+  `./css/b-3a29a76d12.min.css${V}`,
   `./css/b-3b547597a2.min.css${V}`,
-  `./css/b-475072a28e.min.css${V}`,
   `./css/b-6019837243.min.css${V}`,
   `./css/b-64658be44b.min.css${V}`,
   `./css/b-77bb5bb395.min.css${V}`,
   `./css/b-8f4c1180cd.min.css${V}`,
-  `./css/b-958dd2e7fc.min.css${V}`,
   `./css/b-bd501a6290.min.css${V}`,
-  `./css/b-fe96ee770e.min.css${V}`,
-  `./js/j-00db70df1e.min.js${V}`,
-  `./js/j-0daac95dd4.min.js${V}`,
-  `./js/j-27a2bead0a.min.js${V}`,
-  `./js/j-60b6c0bd22.min.js${V}`,
+  `./css/b-cfb152a3c8.min.css${V}`,
+  `./css/b-d46ac81219.min.css${V}`,
+  `./js/j-269a51cd44.min.js${V}`,
+  `./js/j-3d6351e255.min.js${V}`,
+  `./js/j-5c1a223663.min.js${V}`,
+  `./js/j-66d4acf091.min.js${V}`,
   `./js/j-759e52904d.min.js${V}`,
-  `./js/j-8caf7a518f.min.js${V}`,
-  `./js/j-c62d9496b7.min.js${V}`,
-  `./js/j-d7f8c07b90.min.js${V}`,
+  `./js/j-a24bf4aa8a.min.js${V}`,
+  `./js/j-b3cc45a441.min.js${V}`,
+  `./js/j-d8e98fa549.min.js${V}`,
   /* BUNDLES:END */
   /* 这个不能并：它是 <head> 里的同步脚本，必须在渲染前跑 */
   `./js/skin-boot.min.js${V}`,
@@ -127,9 +127,7 @@ const EXTRA = [
   `./css/skin-halo.min.css${V}`,
   `./css/skin-term.min.css${V}`,
   `./css/term-tui.min.css${V}`,
-  `./css/skin-kaze.min.css${V}`,
   `./js/term-tui.min.js${V}`,
-  `./js/kaze.min.js${V}`,
   `./js/matrix.min.js${V}`,
   `./js/dino.min.js${V}`,
   /* 装饰性动效：页面要等 load 之后空闲了才去拉，预缓存也不该在装 SW 时
