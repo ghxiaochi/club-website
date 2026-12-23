@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem("hnyz:lite") === "2") {
+          document.documentElement.dataset.lite = "2";
+          location.replace("index.html");
+        }
+      } catch (error) { /* 隐私模式 */ }
+    })();
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Deepy 深海突围：帮 Deepy 在深海代码缝隙里活下去。俯视角割草肉鸽，一局十分钟。">
+  <meta name="theme-color" content="#04111f">
+
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("hnyz:theme");
+        var theme = saved === "light" || saved === "dark"
+          ? saved
+          : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.dataset.theme = theme;
+      } catch (error) { /* 隐私模式 */ }
+    })();
+  </script>
+
+  <link rel="canonical" href="https://hnyzbcs.de5.net/surge.html">
+  <meta property="og:title" content="Deepy 深海突围｜HNYZ">
+  <meta property="og:description" content="俯视角割草肉鸽：移动、拾取、升级、进化，在 10 分钟里挡住三只深海 Boss。">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://hnyzbcs.de5.net/surge.html">
+  <meta property="og:site_name" content="HNYZ · 衡南一中编程社">
+  <meta property="og:image" content="https://hnyzbcs.de5.net/images/og-cover.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Deepy 深海突围｜HNYZ">
+  <meta name="twitter:description" content="俯视角割草肉鸽：移动、拾取、升级、进化，在 10 分钟里挡住三只深海 Boss。">
+  <meta name="twitter:image" content="https://hnyzbcs.de5.net/images/og-cover.jpg">
+
+  <title>Deepy 深海突围｜HNYZ · 衡南一中编程社</title>
+
+  <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="application-name" content="HNYZ">
+  <link rel="stylesheet" href="css/surge.min.css?v=20261223c">
+</head>
+<body class="surge-page">
+
+  <main class="surge-app" id="surge-app">
+    <header class="surge-top">
+      <a class="surge-back" href="./">
+        <span aria-hidden="true">←</span> 返回首页
+      </a>
+      <p class="surge-brand">Deepy 深海突围 <span>// SURGE</span></p>
+      <div class="surge-top-actions">
+        <button class="surge-icon-btn" type="button" data-sound-toggle aria-pressed="true" aria-label="关闭音效" title="关闭音效">♪</button>
+        <button class="surge-icon-btn" type="button" data-action="pause" aria-label="暂停游戏" title="暂停">Ⅱ</button>
+      </div>
+    </header>
+
+    <section class="surge-stage" id="surge-stage" aria-label="深海突围游戏区域">
+      <canvas id="surge-canvas" aria-label="Deepy 深海突围游戏画布，玩家只负责移动，武器自动攻击" tabindex="0"></canvas>
+
+      <div class="surge-hud" data-hud hidden>
+        <div class="surge-hud__row">
+          <span class="surge-hud__chip" data-hud="level">Lv.1</span>
+          <span class="surge-hud__timer" data-hud="time">00:00</span>
+          <span class="surge-hud__chip" data-hud="kills">击杀 0</span>
+          <span class="surge-hud__chip surge-hud__crystals" data-hud="run-crystals">+0 结晶</span>
+        </div>
+        <div class="surge-bars">
+          <div class="surge-bar surge-bar--hp"><i data-bar="hp"></i><span data-hud="hp-text">100 / 100</span></div>
+          <div class="surge-bar surge-bar--xp"><i data-bar="xp"></i><span data-hud="xp-text">0 / 10</span></div>
+        </div>
+        <div class="surge-hud__boss" data-hud="boss" hidden>
+          <span data-hud="boss-name">？？？</span>
+          <div class="surge-bar surge-bar--boss"><i data-bar="boss"></i></div>
+        </div>
+      </div>
+
+      <div class="surge-overlay surge-menu" id="surge-menu" role="dialog" aria-modal="true" aria-labelledby="surge-menu-title">
+        <div class="surge-panel surge-panel--menu">
+          <p class="surge-kicker">HNYZ · DEEP SEA ROGUELITE</p>
+          <h1 id="surge-menu-title">深海突围</h1>
+          <p class="surge-lead">只负责移动。武器自己开火，经验自己飞来，剩下的交给升级和一点运气。</p>
+
+          <p class="surge-best" data-best-summary>尚无战斗记录。</p>
+
+          <div class="surge-menu-actions">
+            <button class="surge-btn surge-btn--primary" type="button" data-action="start">出击</button>
+            <button class="surge-btn" type="button" data-action="daily">每日挑战</button>
+          </div>
+          <p class="surge-daily-note" data-daily-note>每日固定种子 · 固定 Deepy · 不启用永久强化</p>
+
+          <div class="surge-menu-grid">
+            <section class="surge-section" aria-labelledby="surge-chars-title">
+              <h2 id="surge-chars-title">角色</h2>
+              <div class="surge-card-grid" data-char-list></div>
+            </section>
+
+            <section class="surge-section" aria-labelledby="surge-diffs-title">
+              <h2 id="surge-diffs-title">难度</h2>
+              <div class="surge-chip-grid" data-diff-list></div>
+            </section>
+
+            <section class="surge-section" aria-labelledby="surge-arsenal-title">
+              <h2 id="surge-arsenal-title">武器图鉴</h2>
+              <div class="surge-arsenal" data-arsenal-list></div>
+            </section>
+
+            <section class="surge-section" aria-labelledby="surge-upgrades-title">
+              <h2 id="surge-upgrades-title">深海工坊 · 永久强化</h2>
+              <p class="surge-hint">结晶在每局结算时发放，解锁和强化会立刻存档。</p>
+              <div class="surge-upgrade-list" data-upgrade-list></div>
+            </section>
+
+            <section class="surge-section surge-section--code" aria-labelledby="surge-code-title">
+              <h2 id="surge-code-title">成绩码</h2>
+              <p class="surge-hint">成绩码由本机生成，只校验格式，纯前端无法防作弊；导入的记录不会覆盖你的最高分。</p>
+              <div class="surge-code-row">
+                <button class="surge-btn surge-btn--small" type="button" data-code-copy>复制我的最佳成绩码</button>
+                <button class="surge-btn surge-btn--small surge-btn--ghost" type="button" data-action="reset-save">重置存档</button>
+              </div>
+              <label class="surge-label" for="surge-code-input">导入成绩码</label>
+              <div class="surge-code-row">
+                <input class="surge-input" id="surge-code-input" data-code-input type="text" spellcheck="false" autocomplete="off" placeholder="DS1.…">
+                <button class="surge-btn surge-btn--small" type="button" data-code-import>导入</button>
+              </div>
+              <p class="surge-hint" data-code-msg role="status" aria-live="polite"></p>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <div class="surge-overlay" id="surge-levelup" role="dialog" aria-modal="true" aria-labelledby="surge-levelup-title" hidden>
+        <div class="surge-panel surge-panel--levelup">
+          <p class="surge-kicker">LEVEL UP</p>
+          <h2 id="surge-levelup-title">选一张强化</h2>
+          <p class="surge-hint">按 1 / 2 / 3 也可以直接选择。</p>
+          <div class="surge-cards" data-card-list></div>
+        </div>
+      </div>
+
+      <div class="surge-overlay" id="surge-pause" role="dialog" aria-modal="true" aria-labelledby="surge-pause-title" hidden>
+        <div class="surge-panel surge-panel--small">
+          <p class="surge-kicker">PAUSED</p>
+          <h2 id="surge-pause-title">暂停</h2>
+          <p class="surge-hint" data-pause-summary>海面暂时安静了。</p>
+          <div class="surge-menu-actions">
+            <button class="surge-btn surge-btn--primary" type="button" data-action="resume">继续</button>
+            <button class="surge-btn" type="button" data-action="restart">重新开始</button>
+            <button class="surge-btn surge-btn--ghost" type="button" data-action="quit">返回大厅</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="surge-overlay" id="surge-result" role="dialog" aria-modal="true" aria-labelledby="surge-result-title" hidden>
+        <div class="surge-panel surge-panel--result">
+          <p class="surge-kicker" data-result-kicker>RUN COMPLETE</p>
+          <h2 id="surge-result-title" data-result-title>突围失败</h2>
+          <div class="surge-result" data-result-body></div>
+          <div class="surge-menu-actions">
+            <button class="surge-btn surge-btn--primary" type="button" data-action="again">再来一局</button>
+            <button class="surge-btn" type="button" data-action="menu">返回大厅</button>
+            <button class="surge-btn surge-btn--ghost" type="button" data-copy-result>复制成绩码</button>
+          </div>
+          <p class="surge-hint" data-result-code role="status" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <p class="surge-toast" data-surge-toast role="status" aria-live="polite" hidden></p>
+    </section>
+  </main>
+
+  <script src="js/j-b078d62275.min.js?v=20261223c" defer></script>
+</body>
+</html>

@@ -41,6 +41,20 @@
       ]
     ]
   },
+  "club.html": {
+    "css": [
+      [
+        "css/style.min.css",
+        "css/club.min.css"
+      ]
+    ],
+    "js": [
+      [
+        "js/sfx.min.js",
+        "js/club-sim.min.js"
+      ]
+    ]
+  },
   "dino.html": {
     "css": [
       [
@@ -170,7 +184,8 @@
         "js/lite.min.js",
         "js/copy.min.js",
         "js/pwa.min.js",
-        "js/guestbook.min.js"
+        "js/guestbook.min.js",
+        "js/game-entry.min.js"
       ]
     ]
   },
@@ -252,6 +267,15 @@
         "js/lite.min.js",
         "js/copy.min.js",
         "js/pwa.min.js"
+      ]
+    ]
+  },
+  "surge.html": {
+    "css": [],
+    "js": [
+      [
+        "js/sfx.min.js",
+        "js/deepy-surge.min.js"
       ]
     ]
   },

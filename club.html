@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+
+  <script>
+    /* 极致模式只保留终端主页：这一页不是终端，首帧就回首页 */
+    (function () {
+      try {
+        if (localStorage.getItem("hnyz:lite") === "2") {
+          document.documentElement.dataset.lite = "2";
+          location.replace("index.html");
+        }
+      } catch (error) { /* 隐私模式 */ }
+    })();
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="HNYZ 社团经营模拟器：分配成员、交付项目、升级设备与房间，撑过一个又一个学期。">
+  <meta name="theme-color" content="#081426">
+
+  <script>
+    /* 主题预置：首帧前定好深浅，避免刷新闪白 */
+    (function () {
+      try {
+        var saved = localStorage.getItem("hnyz:theme");
+        var theme = saved === "light" || saved === "dark"
+          ? saved
+          : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.dataset.theme = theme;
+      } catch (error) { /* 隐私模式 */ }
+    })();
+  </script>
+
+  <link rel="canonical" href="https://hnyzbcs.de5.net/club.html">
+  <meta property="og:title" content="社团经营模拟器｜HNYZ">
+  <meta property="og:description" content="从机房两台电脑开始，把 HNYZ 编程社带过一个又一个学期。">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://hnyzbcs.de5.net/club.html">
+  <meta property="og:site_name" content="HNYZ · 衡南一中编程社">
+  <meta property="og:image" content="https://hnyzbcs.de5.net/images/og-cover.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="社团经营模拟器｜HNYZ">
+  <meta name="twitter:description" content="从机房两台电脑开始，把 HNYZ 编程社带过一个又一个学期。">
+  <meta name="twitter:image" content="https://hnyzbcs.de5.net/images/og-cover.jpg">
+  <meta name="twitter:image:alt" content="HNYZ 衡南一中编程社：把想法，写成代码。">
+
+  <title>社团经营模拟器｜HNYZ · 衡南一中编程社</title>
+
+  <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="application-name" content="HNYZ">
+
+  <link rel="stylesheet" href="css/b-9a83aad8e2.min.css?v=20261223c">
+</head>
+<body class="club-page">
+
+  <main class="club-app" id="club-app">
+
+    <header class="club-top">
+      <a class="club-back" href="./">
+        <span aria-hidden="true">←</span> 返回首页
+      </a>
+      <div class="club-brand">
+        <p class="club-eyebrow">HNYZ // CLUB SIM</p>
+        <h1>社团经营模拟器</h1>
+        <p class="club-sub">从机房两台电脑开始，把社团带过一年又一年。</p>
+      </div>
+      <div class="club-top-actions">
+        <button class="club-ghost-btn" type="button" data-open-help>玩法</button>
+        <button class="club-ghost-btn club-sound-btn" type="button" data-sound-toggle aria-pressed="true" aria-label="关闭音效" title="关闭音效">♪</button>
+      </div>
+    </header>
+
+    <div class="club-loading" id="club-loading">
+      <p class="club-loading__title">正在打开社团活动室…</p>
+      <p class="club-loading__hint">读取数据文件 <code>data/club-sim.json</code></p>
+    </div>
+    <div class="club-loading club-loading--error" id="club-load-error" hidden>
+      <p class="club-loading__title">数据没读出来</p>
+      <p class="club-loading__hint">检查网络后再试一次。如果本地打开文件，请用静态服务器访问。</p>
+      <button class="club-primary-btn" type="button" id="club-reload">重新加载</button>
+    </div>
+
+    <div class="club-shell" id="club-shell" hidden>
+
+      <section class="club-hud" aria-label="社团状态">
+        <div class="club-stat-grid">
+          <div class="club-stat">
+            <span class="club-stat__label">经费</span>
+            <strong class="club-stat__value" id="club-money">¥0</strong>
+          </div>
+          <div class="club-stat">
+            <span class="club-stat__label">声望</span>
+            <strong class="club-stat__value" id="club-rep">0</strong>
+          </div>
+          <div class="club-stat">
+            <span class="club-stat__label">传承点</span>
+            <strong class="club-stat__value club-stat__value--gold" id="club-legacy-points">0</strong>
+          </div>
+          <div class="club-stat club-stat--wide">
+            <span class="club-stat__label">库存 <em id="club-cap-label">上限 300</em></span>
+            <div class="club-stock-row" aria-live="polite">
+              <span class="club-stock club-stock--code">代码 <b id="club-stock-code">0</b></span>
+              <span class="club-stock club-stock--art">画图 <b id="club-stock-art">0</b></span>
+              <span class="club-stock club-stock--weld">焊板 <b id="club-stock-weld">0</b></span>
+            </div>
+          </div>
+        </div>
+        <div class="club-time-row">
+          <div class="club-week-box">
+            <div class="club-week-head">
+              <span id="club-week-label">第 1 学期 · 第 1 / 12 周</span>
+              <span class="club-policy-chip" id="club-policy-label">方针：未制定</span>
+            </div>
+            <div class="club-week-bar" aria-hidden="true"><i id="club-week-bar"></i></div>
+          </div>
+          <div class="club-speed-box" role="group" aria-label="时间倍速">
+            <span>倍速</span>
+            <button type="button" data-speed="1" class="is-active">1×</button>
+            <button type="button" data-speed="8">8×</button>
+            <button type="button" data-speed="32">32×</button>
+            <button type="button" data-speed="64">64×</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="club-grid">
+        <div class="club-col club-col--main">
+
+          <section class="club-card" aria-labelledby="club-members-title">
+            <header class="club-card__head">
+              <h2 id="club-members-title">成员</h2>
+              <span class="club-card__meta" id="club-seat-info">座位 0 / 2</span>
+            </header>
+            <p class="club-card__hint">给每个人分配岗位：代码、画图、焊板会按秒产出库存，摸鱼会恢复精力与心情。库存满了会自动停工。</p>
+            <div class="club-members" id="club-members-list"></div>
+            <div class="club-recruit">
+              <h3>招新</h3>
+              <div class="club-recruits" id="club-recruits"></div>
+            </div>
+          </section>
+
+          <section class="club-card" aria-labelledby="club-active-title">
+            <header class="club-card__head">
+              <h2 id="club-active-title">进行中的项目</h2>
+              <span class="club-card__meta" id="club-slot-info">委托 0 / 1</span>
+            </header>
+            <p class="club-card__hint">在倒计时结束前凑齐所需库存，点「交付项目」换成经费、声望和经验。超时会扣声望。</p>
+            <div class="club-projects" id="club-active-projects"></div>
+          </section>
+
+          <section class="club-card" aria-labelledby="club-catalog-title">
+            <header class="club-card__head">
+              <h2 id="club-catalog-title">项目委托</h2>
+              <span class="club-card__meta">需求随学期增长</span>
+            </header>
+            <div class="club-catalog" id="club-catalog"></div>
+          </section>
+
+        </div>
+
+        <aside class="club-col club-col--side">
+
+          <section class="club-card" id="club-room-card" aria-labelledby="club-room-title">
+            <header class="club-card__head">
+              <h2 id="club-room-title">活动室</h2>
+              <span class="club-card__meta" id="club-room-level">Lv.1</span>
+            </header>
+            <div id="club-room-body"></div>
+          </section>
+
+          <section class="club-card" aria-labelledby="club-equipment-title">
+            <header class="club-card__head">
+              <h2 id="club-equipment-title">设备</h2>
+              <span class="club-card__meta">一次性购买</span>
+            </header>
+            <div class="club-equipment" id="club-equipment-list"></div>
+          </section>
+
+          <section class="club-card" aria-labelledby="club-legacy-title">
+            <header class="club-card__head">
+              <h2 id="club-legacy-title">传承工坊</h2>
+              <span class="club-card__meta">换届后保留</span>
+            </header>
+            <p class="club-card__hint">每学期结束按表现获得传承点。传承点可兑换永久加成。</p>
+            <div class="club-legacy" id="club-legacy-list"></div>
+          </section>
+
+          <section class="club-card" aria-labelledby="club-codex-title">
+            <header class="club-card__head">
+              <h2 id="club-codex-title">图鉴与记录</h2>
+              <span class="club-card__meta" id="club-codex-summary">0 / 8</span>
+            </header>
+            <div class="club-codex" id="club-codex-list"></div>
+            <h3 class="club-subhead">最近动态</h3>
+            <ul class="club-log" id="club-log-list"></ul>
+          </section>
+
+        </aside>
+      </div>
+
+      <footer class="club-foot">
+        <p>进度自动保存在本机浏览器。关闭页面后按离线时间结算产出（上限 8 小时 + 传承加成），项目倒计时照常流逝。</p>
+        <button class="club-text-btn" type="button" data-reset>重置存档</button>
+      </footer>
+    </div>
+  </main>
+
+  <!-- 开场引导 -->
+  <div class="club-modal" id="club-intro" hidden role="dialog" aria-modal="true" aria-labelledby="club-intro-title">
+    <div class="club-modal__panel">
+      <p class="club-modal__eyebrow">NEW SEMESTER</p>
+      <h2 id="club-intro-title">欢迎来到 HNYZ 编程社</h2>
+      <p>你现在只有一间机房、两台电脑和两名初始成员。把这个小社团经营下去：</p>
+      <ol class="club-rules">
+        <li><b>分配岗位</b>：在成员卡片里选择代码 / 画图 / 焊板 / 摸鱼。前三种每秒产出资源，摸鱼恢复精力与心情。</li>
+        <li><b>承接项目</b>：接下委托后，在倒计时结束前凑齐库存并点「交付项目」，换取经费、声望和经验。</li>
+        <li><b>升级社团</b>：用经费招新、买设备、升级活动室；声望越高，能接的项目越高级。</li>
+        <li><b>学期换届</b>：12 周后结算传承点，兑换永久加成。成员等级、技能、装备、房间和图鉴会保留。</li>
+      </ol>
+      <p class="club-modal__note">焦急的时候可以切倍速。离线结算最多 8 小时（传承可延长），不用挂机也能慢慢推进。</p>
+      <button class="club-primary-btn" type="button" data-modal-close="intro">开学！</button>
+    </div>
+  </div>
+
+  <!-- 随机事件 -->
+  <div class="club-modal" id="club-event" hidden role="dialog" aria-modal="true" aria-labelledby="club-event-title">
+    <div class="club-modal__panel">
+      <p class="club-modal__eyebrow">CAMPUS EVENT</p>
+      <h2 id="club-event-title"></h2>
+      <p id="club-event-body" class="club-modal__body"></p>
+      <div class="club-event-options" id="club-event-options"></div>
+    </div>
+  </div>
+
+  <!-- 学期总结 -->
+  <div class="club-modal" id="club-summary" hidden role="dialog" aria-modal="true" aria-labelledby="club-summary-title">
+    <div class="club-modal__panel club-modal__panel--wide">
+      <p class="club-modal__eyebrow">SEMESTER REVIEW</p>
+      <h2 id="club-summary-title">学期总结</h2>
+      <div id="club-summary-body"></div>
+      <h3 class="club-subhead">下一学期方针</h3>
+      <p class="club-modal__note">方针只在下一学期生效，期间所有成员获得对应岗位产出加成。</p>
+      <div class="club-policy-list" id="club-summary-policies"></div>
+      <button class="club-primary-btn" type="button" data-summary-next>开始下一学期</button>
+    </div>
+  </div>
+
+  <!-- 离线结算 -->
+  <div class="club-modal" id="club-offline" hidden role="dialog" aria-modal="true" aria-labelledby="club-offline-title">
+    <div class="club-modal__panel">
+      <p class="club-modal__eyebrow">OFFLINE REPORT</p>
+      <h2 id="club-offline-title">离线结算</h2>
+      <div id="club-offline-body" class="club-modal__body"></div>
+      <button class="club-primary-btn" type="button" data-modal-close="offline">回到社团</button>
+    </div>
+  </div>
+
+  <!-- 玩法说明 -->
+  <div class="club-modal" id="club-help" hidden role="dialog" aria-modal="true" aria-labelledby="club-help-title">
+    <div class="club-modal__panel">
+      <p class="club-modal__eyebrow">HOW TO PLAY</p>
+      <h2 id="club-help-title">玩法说明</h2>
+      <ul class="club-rules club-rules--help">
+        <li><b>时间</b>：现实 1 秒 = 模拟 1 tick；1 周 7200 tick，1 学期 12 周（共 24 小时，可切倍速）。</li>
+        <li><b>产出</b>：每人每分钟大约产出「岗位属性 × 精力系数 × 心情系数 × 房间 / 设备 / 方针 / 传承加成」。离线产出再乘离线效率。</li>
+        <li><b>精力与心情</b>：工作时缓慢下降；摸鱼时恢复。精力或心情低会拖慢产出，但不会停工。</li>
+        <li><b>项目</b>：同一时间最多进行「活动室委托位」个项目；每个项目只能同时接一次。可重复项目每完成一次，需求和奖励都会提高。超时或放弃会扣声望。</li>
+        <li><b>换届</b>：学期结束时，经费、声望、库存、在途项目会清空；成员等级、技能点、设备、房间、图鉴和传承保留。新学期的开局经费与基础资金传承等级有关。</li>
+        <li><b>存档</b>：进度只存于当前浏览器 localStorage。清浏览器数据或换设备不会同步。</li>
+      </ul>
+      <button class="club-primary-btn" type="button" data-modal-close="help">知道了</button>
+    </div>
+  </div>
+
+  <div class="club-toasts" id="club-toasts" aria-live="polite" aria-atomic="false"></div>
+
+  <noscript>
+    <p class="club-noscript">这个页面需要启用 JavaScript 才能经营社团。</p>
+  </noscript>
+
+  <script src="js/j-296f365736.min.js?v=20261223c" defer></script>
+</body>
+</html>

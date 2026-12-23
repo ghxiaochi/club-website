@@ -1,0 +1,360 @@
+{
+  "schemaVersion": 1,
+  "constants": {
+    "weekTicks": 7200,
+    "semesterWeeks": 12,
+    "offlineCap": 28800,
+    "offlineEfficiency": 0.65,
+    "eventMinTicks": 900,
+    "eventMaxTicks": 1500
+  },
+  "members": [
+    {
+      "id": "ghxiaochi",
+      "name": "ghxiaochi",
+      "kind": "person",
+      "stats": { "code": 5, "art": 3, "weld": 4 },
+      "cost": 0,
+      "repReq": 0,
+      "quote": "先把官网做出来，再说别的。",
+      "accent": "#7dd3fc"
+    },
+    {
+      "id": "vveyin",
+      "name": "vveyin",
+      "kind": "person",
+      "stats": { "code": 4, "art": 4, "weld": 1 },
+      "cost": 0,
+      "repReq": 0,
+      "quote": "画图可以，焊板别找我。",
+      "accent": "#fbbf24"
+    },
+    {
+      "id": "dongfang-maye",
+      "name": "东方马也",
+      "kind": "mascot",
+      "stats": { "code": 2, "art": 5, "weld": 1 },
+      "cost": 800,
+      "repReq": 20,
+      "quote": "社团的门面，负责好看。",
+      "accent": "#c084fc"
+    },
+    {
+      "id": "deepy",
+      "name": "Deepy",
+      "kind": "mascot",
+      "stats": { "code": 3, "art": 4, "weld": 3 },
+      "cost": 1200,
+      "repReq": 35,
+      "quote": "什么都能搭一点，但别让它碰服务器。",
+      "accent": "#38bdf8"
+    }
+  ],
+  "projects": [
+    {
+      "id": "site",
+      "name": "社团官网 HNYZ",
+      "source": "club-website",
+      "requirements": { "code": 60, "art": 40, "weld": 0 },
+      "deadlineTicks": 1500,
+      "reward": { "money": 180, "rep": 15, "xp": 40 },
+      "repReq": 0,
+      "repeatable": true,
+      "desc": "维护官网页面、皮肤和这些小游戏本身。"
+    },
+    {
+      "id": "recruit-poster",
+      "name": "招新海报",
+      "source": "站内事务",
+      "requirements": { "code": 0, "art": 50, "weld": 0 },
+      "deadlineTicks": 1200,
+      "reward": { "money": 120, "rep": 12, "xp": 25 },
+      "repReq": 0,
+      "repeatable": true,
+      "desc": "给新学期招新摊位画一张能贴出去的海报。"
+    },
+    {
+      "id": "zaco",
+      "name": "Zaco 猜数字",
+      "source": "zaco-guess-number",
+      "requirements": { "code": 110, "art": 10, "weld": 40 },
+      "deadlineTicks": 2400,
+      "reward": { "money": 380, "rep": 28, "xp": 60 },
+      "repReq": 10,
+      "repeatable": false,
+      "desc": "把猜数字小游戏接上硬件外壳，再配一套界面。"
+    },
+    {
+      "id": "led",
+      "name": "LED 硬件实验",
+      "source": "led",
+      "requirements": { "code": 40, "art": 20, "weld": 90 },
+      "deadlineTicks": 2100,
+      "reward": { "money": 320, "rep": 24, "xp": 50 },
+      "repReq": 10,
+      "repeatable": false,
+      "desc": "点亮第一颗 LED，然后把整排灯都点亮。"
+    },
+    {
+      "id": "teach-kit",
+      "name": "面包板教学套件",
+      "source": "站内事务",
+      "requirements": { "code": 40, "art": 50, "weld": 140 },
+      "deadlineTicks": 3000,
+      "reward": { "money": 520, "rep": 35, "xp": 70 },
+      "repReq": 25,
+      "repeatable": false,
+      "desc": "给新社员准备一批能直接上手的面包板套件。"
+    },
+    {
+      "id": "promo-video",
+      "name": "招新宣传片",
+      "source": "站内事务",
+      "requirements": { "code": 30, "art": 120, "weld": 0 },
+      "deadlineTicks": 2700,
+      "reward": { "money": 460, "rep": 40, "xp": 70 },
+      "repReq": 30,
+      "repeatable": false,
+      "desc": "剪一支两分钟的宣传片，让新生知道这里在做什么。"
+    },
+    {
+      "id": "pet",
+      "name": "像素桌宠",
+      "source": "站内事务",
+      "requirements": { "code": 100, "art": 140, "weld": 0 },
+      "deadlineTicks": 3300,
+      "reward": { "money": 650, "rep": 50, "xp": 90 },
+      "repReq": 40,
+      "repeatable": false,
+      "desc": "给官网做一只会自己走路的像素桌宠。"
+    },
+    {
+      "id": "drawfunc",
+      "name": "f(x) 手表函数绘图器",
+      "source": "DrawFunc",
+      "requirements": { "code": 180, "art": 70, "weld": 0 },
+      "deadlineTicks": 3600,
+      "reward": { "money": 800, "rep": 65, "xp": 110 },
+      "repReq": 45,
+      "repeatable": false,
+      "desc": "把手表上的函数绘图器打磨到能拿出去展示。"
+    }
+  ],
+  "equipment": [
+    {
+      "id": "arduino-uno",
+      "name": "Arduino Uno",
+      "cost": 0,
+      "initial": true,
+      "effects": { "weld": 0.1 },
+      "desc": "开局就有一块，焊板产出 +10%。"
+    },
+    {
+      "id": "coffee",
+      "name": "咖啡机",
+      "cost": 700,
+      "effects": { "chill": 0.5 },
+      "desc": "摸鱼时精力恢复 +50%。"
+    },
+    {
+      "id": "soldering",
+      "name": "焊台",
+      "cost": 1500,
+      "effects": { "weld": 0.25 },
+      "desc": "焊板产出 +25%。"
+    },
+    {
+      "id": "scope",
+      "name": "逻辑分析仪",
+      "cost": 2200,
+      "effects": { "code": 0.15 },
+      "desc": "代码产出 +15%。"
+    },
+    {
+      "id": "printer",
+      "name": "3D 打印机",
+      "cost": 3600,
+      "effects": { "art": 0.2 },
+      "desc": "画图产出 +20%。"
+    },
+    {
+      "id": "server",
+      "name": "二手服务器",
+      "cost": 6000,
+      "effects": { "code": 0.25, "offline": 0.05 },
+      "desc": "代码产出 +25%，离线效率 +5%。"
+    }
+  ],
+  "rooms": [
+    {
+      "id": "machine-room",
+      "name": "机房",
+      "cost": 0,
+      "repReq": 0,
+      "desks": 2,
+      "projectSlots": 1,
+      "storageCap": 300,
+      "effects": {},
+      "desc": "一间机房，两台电脑，一块 Arduino。"
+    },
+    {
+      "id": "activity-room",
+      "name": "活动室",
+      "cost": 1800,
+      "repReq": 30,
+      "desks": 4,
+      "projectSlots": 2,
+      "storageCap": 450,
+      "effects": { "art": 0.1 },
+      "desc": "能摆开画板了。画图 +10%。"
+    },
+    {
+      "id": "maker-space",
+      "name": "创客空间",
+      "cost": 5200,
+      "repReq": 90,
+      "desks": 6,
+      "projectSlots": 3,
+      "storageCap": 700,
+      "effects": { "weld": 0.15 },
+      "desc": "有焊台和通风柜。焊板 +15%。"
+    },
+    {
+      "id": "cloud-lab",
+      "name": "云端实验室",
+      "cost": 12000,
+      "repReq": 200,
+      "desks": 8,
+      "projectSlots": 4,
+      "storageCap": 1000,
+      "effects": { "code": 0.15, "offline": 0.05 },
+      "desc": "代码 +15%，离线效率 +5%。"
+    }
+  ],
+  "events": [
+    {
+      "id": "burn-board",
+      "title": "烧板",
+      "weight": 20,
+      "minRep": 0,
+      "minWeek": 1,
+      "body": "一股焦味从实验台飘过来。刚接上的板子冒了烟。",
+      "options": [
+        { "label": "换新板", "hint": "经费 -180，不耽误进度", "effects": { "money": -180 } },
+        { "label": "自己焊", "hint": "焊板库存 -30，声望 +3", "effects": { "weld": -30, "rep": 3 } },
+        { "label": "找人帮忙", "hint": "经费 -60，声望 -4", "effects": { "money": -60, "rep": -4 } }
+      ]
+    },
+    {
+      "id": "network-down",
+      "title": "断网",
+      "weight": 18,
+      "minRep": 0,
+      "minWeek": 1,
+      "body": "校园网又断了，代码提交不上去，群里开始刷问号。",
+      "options": [
+        { "label": "拉网线", "hint": "经费 -100", "effects": { "money": -100 } },
+        { "label": "手机热点", "hint": "经费 -40，代码库存 -15", "effects": { "money": -40, "code": -15 } },
+        { "label": "放假半天", "hint": "全员精力 +20、心情 +8，声望 -2", "effects": { "allEnergy": 20, "allMood": 8, "rep": -2 } }
+      ]
+    },
+    {
+      "id": "club-fair",
+      "title": "社团招新",
+      "weight": 16,
+      "minRep": 10,
+      "minWeek": 1,
+      "body": "招新摊位就在教学楼下面，要不要去露个脸？",
+      "options": [
+        { "label": "摆摊", "hint": "经费 -120，声望 +18", "effects": { "money": -120, "rep": 18 } },
+        { "label": "线上宣传", "hint": "画图库存 -40，声望 +14", "effects": { "art": -40, "rep": 14 } },
+        { "label": "发传单", "hint": "经费 -40，声望 +8，全员精力 -5", "effects": { "money": -40, "rep": 8, "allEnergy": -5 } }
+      ]
+    },
+    {
+      "id": "deepy-visit",
+      "title": "Deepy 来捣乱",
+      "weight": 12,
+      "minRep": 0,
+      "minWeek": 1,
+      "body": "Deepy 从机箱后面探出头，尾巴一甩，把你们的排期表扫到了地上。",
+      "options": [
+        { "label": "投喂小鱼干", "hint": "经费 -60，全员心情 +8，声望 +4", "effects": { "money": -60, "allMood": 8, "rep": 4 } },
+        { "label": "让它当一日吉祥物", "hint": "画图库存 -30，声望 +10，全员心情 +5", "effects": { "art": -30, "rep": 10, "allMood": 5 } },
+        { "label": "请它离开", "hint": "声望 -4", "effects": { "rep": -4 } }
+      ]
+    },
+    {
+      "id": "major-bug",
+      "title": "线上事故",
+      "weight": 14,
+      "minRep": 20,
+      "minWeek": 2,
+      "body": "官网首页突然白屏，留言板里全是“在吗”。",
+      "options": [
+        { "label": "通宵修复", "hint": "全员精力 -25，声望 +16，全员经验 +20", "effects": { "allEnergy": -25, "rep": 16, "allXp": 20 } },
+        { "label": "回滚", "hint": "声望 -6", "effects": { "rep": -6 } },
+        { "label": "重构", "hint": "代码库存 -60，声望 +12", "effects": { "code": -60, "rep": 12 } }
+      ]
+    },
+    {
+      "id": "sponsor",
+      "title": "赞助来访",
+      "weight": 4,
+      "minRep": 50,
+      "minWeek": 2,
+      "body": "一位校友回学校看社团，对你们的小游戏很感兴趣。",
+      "options": [
+        { "label": "接受赞助", "hint": "经费 +500，声望 +4", "effects": { "money": 500, "rep": 4 } },
+        { "label": "婉拒", "hint": "声望 +2", "effects": { "rep": 2 } }
+      ]
+    }
+  ],
+  "policies": [
+    { "id": "code", "name": "技术优先", "desc": "下一学期全员代码产出 +15%。", "effects": { "code": 0.15 } },
+    { "id": "art", "name": "视觉优先", "desc": "下一学期全员画图产出 +15%。", "effects": { "art": 0.15 } },
+    { "id": "weld", "name": "创客优先", "desc": "下一学期全员焊板产出 +15%。", "effects": { "weld": 0.15 } }
+  ],
+  "legacyShop": [
+    {
+      "id": "startup",
+      "name": "启动资金",
+      "maxLv": 4,
+      "costs": [1, 2, 3, 4],
+      "perLv": { "startupMoney": 150 },
+      "desc": "换届后开局经费 +150 / 级（基础 200）。"
+    },
+    {
+      "id": "output",
+      "name": "生产效率",
+      "maxLv": 4,
+      "costs": [1, 2, 3, 5],
+      "perLv": { "output": 0.05 },
+      "desc": "全体成员产出 +5% / 级。"
+    },
+    {
+      "id": "rep",
+      "name": "口碑积累",
+      "maxLv": 3,
+      "costs": [2, 3, 4],
+      "perLv": { "rep": 0.1 },
+      "desc": "项目获得的声望 +10% / 级。"
+    },
+    {
+      "id": "deadline",
+      "name": "项目缓冲",
+      "maxLv": 3,
+      "costs": [2, 3, 5],
+      "perLv": { "deadline": 0.1 },
+      "desc": "项目工期 +10% / 级。"
+    },
+    {
+      "id": "offline",
+      "name": "离线延长",
+      "maxLv": 4,
+      "costs": [1, 2, 3, 4],
+      "perLv": { "offlineHours": 1 },
+      "desc": "离线结算上限 +1 小时 / 级（基础上限 8 小时）。"
+    }
+  ]
+}

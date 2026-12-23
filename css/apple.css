@@ -156,6 +156,7 @@ html[data-style="default"] .nav-list {
    系统无衬线，字号回落到基座的 13px 一档 —— 顶栏只有 56px 高，
    导航不该比品牌副标题（12px）和按钮（13px）更抢眼 */
 html[data-style="default"] .nav-list a,
+html[data-style="default"] .nav-games summary,
 html[data-style="default"] .nav-cta {
   font-family: var(--sans);
   font-size: var(--fs-caption);
@@ -166,7 +167,8 @@ html[data-style="default"] .nav-cta {
 /* 抽屉里是竖排列表，13px 摆在大块留白里会显得又小又空，
    手指按下去一行也只有 44px。这里单独回 15px，行高撑到 53 */
 @media (max-width: 900px) {
-  html[data-style="default"] .nav-list a {
+  html[data-style="default"] .nav-list a,
+  html[data-style="default"] .nav-list .nav-games summary {
     font-size: var(--fs-small);
     padding: 13px 0;
   }

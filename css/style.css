@@ -401,6 +401,100 @@ body.nav-locked {
 }
 
 
+/* 「游戏」入口：桌面端点开是两项小游戏的浮层，手机抽屉里直接展开成列表 */
+.nav-games > details {
+  position: relative;
+}
+
+.nav-games summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--fs-caption);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.nav-games summary::-webkit-details-marker {
+  display: none;
+}
+
+.nav-games summary::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.2s ease;
+}
+
+.nav-games details[open] summary {
+  color: var(--blue);
+}
+
+.nav-games details[open] summary::after {
+  transform: translateY(1px) rotate(-135deg);
+}
+
+.nav-games__menu {
+  position: absolute;
+  top: calc(100% + 16px);
+  left: 50%;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 204px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: 0 18px 40px rgba(30, 64, 175, 0.18);
+  transform: translateX(-50%);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+.nav-list .nav-games__menu a {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-family: var(--sans, inherit);
+  font-size: var(--fs-small);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.nav-list .nav-games__menu a:hover,
+.nav-list .nav-games__menu a:focus-visible {
+  color: var(--blue);
+  background: rgba(14, 165, 233, 0.08);
+}
+
+.nav-list .nav-games__menu a::after {
+  display: none;
+}
+
+.nav-games__menu strong {
+  font-weight: 600;
+}
+
+.nav-games__menu span {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0;
+}
+
 .nav-cta {
   display: inline-flex;
   align-items: center;
@@ -2375,6 +2469,38 @@ html[data-theme="dark"] .project-demo {
     display: block;
     padding: 10px 0;
     border-bottom: 1px solid var(--border);
+    font-size: var(--fs-small);
+  }
+
+  .nav-games > details {
+    width: 100%;
+  }
+
+  .nav-list .nav-games summary {
+    display: flex;
+    width: 100%;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: var(--fs-small);
+  }
+
+  .nav-list .nav-games__menu {
+    position: static;
+    min-width: 0;
+    padding: 4px 0 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    transform: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .nav-list .nav-games__menu a {
+    padding: 8px 0 8px 12px;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
     font-size: var(--fs-small);
   }
 
