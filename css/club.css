@@ -386,6 +386,18 @@ body.club-modal-open {
   gap: 8px 12px;
 }
 .club-member__who { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.club-member__avatar { display: inline-flex; flex: 0 0 auto; }
+.club-avatar {
+  display: block;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--panel);
+  image-rendering: pixelated;
+}
+.club-member__avatar .club-avatar { width: 38px; height: 38px; }
 .club-member__dot {
   width: 9px;
   height: 9px;
@@ -488,7 +500,9 @@ body.club-modal-open {
   border-radius: var(--radius);
   background: var(--panel);
 }
-.club-recruit-row__info { min-width: 0; }
+.club-recruit-row__avatar { display: inline-flex; flex: 0 0 auto; }
+.club-recruit-row__avatar .club-avatar { width: 38px; height: 38px; }
+.club-recruit-row__info { min-width: 0; flex: 1 1 auto; }
 .club-recruit-row__name { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: var(--fs-small); font-weight: 600; }
 .club-recruit-row__stats { display: block; margin-top: 2px; color: var(--muted); font-size: var(--fs-meta); }
 .club-recruit-row__quote { display: block; margin-top: 1px; color: var(--dim); font-size: var(--fs-meta); }
@@ -600,6 +614,34 @@ body.club-modal-open {
 .club-catalog-item__need { color: var(--red); }
 
 /* ---------- 房间 / 设备 / 传承 / 图鉴 ---------- */
+.club-scene {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0 0 10px;
+  border: 1px solid rgba(125, 211, 252, 0.28);
+  border-radius: 12px;
+  background: #061a2e;
+  box-shadow: inset 0 0 0 1px rgba(2, 13, 24, 0.6);
+}
+.club-scene__led { animation: club-led 1.8s steps(2, end) infinite; }
+.club-scene__led--gold { animation-delay: 0.55s; }
+.club-scene__led--rose { animation-delay: 1s; }
+.club-scene__float { animation: club-float 3.8s ease-in-out infinite; }
+.club-scene__float--late { animation-delay: 1.4s; }
+.club-scene__glow { animation: club-glow 2.8s ease-in-out infinite; }
+@keyframes club-led {
+  0%, 45% { opacity: 0.22; }
+  50%, 100% { opacity: 1; }
+}
+@keyframes club-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+@keyframes club-glow {
+  0%, 100% { opacity: 0.14; }
+  50% { opacity: 0.34; }
+}
 .club-room-name {
   display: flex;
   align-items: center;
@@ -951,3 +993,6 @@ html[data-lite="1"] .club-modal__panel,
 html[data-lite="1"] .club-toast { box-shadow: none; }
 html[data-lite="1"] .club-week-bar i,
 html[data-lite="1"] .club-meter__fill { transition: none; }
+html[data-lite="1"] .club-scene__led,
+html[data-lite="1"] .club-scene__float,
+html[data-lite="1"] .club-scene__glow { animation: none; }

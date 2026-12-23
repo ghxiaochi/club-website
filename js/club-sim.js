@@ -61,6 +61,133 @@
     return /^#[0-9a-fA-F]{3,8}$/.test(String(v || "")) ? v : "#2563eb";
   }
 
+  /* 像素头像与房间场景：纯内联 SVG，不依赖外部图片或主题变量 */
+  var AVATAR_PALETTE = {
+    ghxiaochi: { bg: "#0c4a6e", glow: "#38bdf8", skin: "#fde3c8", hair: "#1e293b", shirt: "#38bdf8", dark: "#0f172a", accent: "#fde68a" },
+    vveyin: { bg: "#422006", glow: "#fbbf24", skin: "#fde3c8", hair: "#7c2d12", shirt: "#f59e0b", dark: "#431407", accent: "#fef3c7" },
+    "dongfang-maye": { bg: "#3b0764", glow: "#c084fc", skin: "#e9d5ff", hair: "#581c87", shirt: "#a855f7", dark: "#2e1065", accent: "#fde68a" },
+    deepy: { bg: "#082f49", glow: "#7dd3fc", skin: "#7dd3fc", hair: "#0369a1", shirt: "#0ea5e9", dark: "#04111f", accent: "#f0f9ff" }
+  };
+
+  function avatarSvg(def) {
+    var id = (def && def.id) || "";
+    var p = AVATAR_PALETTE[id] || {
+      bg: "#1e3a5f", glow: "#7dd3fc", skin: "#fde3c8", hair: "#1e293b",
+      shirt: "#2563eb", dark: "#0f172a", accent: "#fde68a"
+    };
+    var s = '<svg class="club-avatar" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" focusable="false">';
+    s += '<rect width="16" height="16" fill="' + p.bg + '"/>';
+    s += '<rect x="1" y="2" width="1" height="1" fill="' + p.glow + '" opacity=".55"/>';
+    s += '<rect x="13" y="3" width="1" height="1" fill="' + p.glow + '" opacity=".45"/>';
+    s += '<rect x="2" y="12" width="1" height="1" fill="' + p.glow + '" opacity=".3"/>';
+    s += '<rect x="12" y="13" width="1" height="1" fill="' + p.glow + '" opacity=".35"/>';
+    if (id === "deepy") {
+      s += '<rect x="7" y="2" width="1" height="2" fill="' + p.glow + '"/>';
+      s += '<rect x="5" y="1" width="1" height="1" fill="' + p.glow + '" opacity=".8"/>';
+      s += '<rect x="9" y="1" width="1" height="1" fill="' + p.glow + '" opacity=".8"/>';
+      s += '<rect x="2" y="6" width="10" height="6" fill="' + p.skin + '"/>';
+      s += '<rect x="3" y="5" width="8" height="1" fill="' + p.skin + '"/>';
+      s += '<rect x="4" y="12" width="7" height="1" fill="' + p.hair + '"/>';
+      s += '<rect x="0" y="3" width="2" height="2" fill="' + p.skin + '"/>';
+      s += '<rect x="1" y="5" width="2" height="2" fill="' + p.skin + '"/>';
+      s += '<rect x="1" y="7" width="2" height="2" fill="' + p.hair + '"/>';
+      s += '<rect x="4" y="10" width="7" height="2" fill="' + p.accent + '"/>';
+      s += '<rect x="7" y="9" width="3" height="2" fill="' + p.shirt + '"/>';
+      s += '<rect x="9" y="7" width="1" height="1" fill="' + p.dark + '"/>';
+      s += '<rect x="10" y="9" width="2" height="1" fill="' + p.dark + '"/>';
+    } else if (def && def.kind === "mascot") {
+      s += '<rect x="5" y="1" width="1" height="2" fill="' + p.accent + '"/>';
+      s += '<rect x="10" y="1" width="1" height="2" fill="' + p.accent + '"/>';
+      s += '<rect x="3" y="2" width="2" height="3" fill="' + p.hair + '"/>';
+      s += '<rect x="11" y="2" width="2" height="3" fill="' + p.hair + '"/>';
+      s += '<rect x="4" y="3" width="1" height="1" fill="' + p.accent + '"/>';
+      s += '<rect x="11" y="3" width="1" height="1" fill="' + p.accent + '"/>';
+      s += '<rect x="2" y="8" width="2" height="3" fill="' + p.hair + '"/>';
+      s += '<rect x="12" y="8" width="2" height="3" fill="' + p.hair + '"/>';
+      s += '<rect x="4" y="5" width="8" height="7" fill="' + p.skin + '"/>';
+      s += '<rect x="6" y="7" width="1" height="2" fill="' + p.accent + '"/>';
+      s += '<rect x="9" y="7" width="1" height="2" fill="' + p.accent + '"/>';
+      s += '<rect x="7" y="9" width="2" height="1" fill="' + p.dark + '"/>';
+      s += '<rect x="4" y="12" width="8" height="3" fill="' + p.shirt + '"/>';
+      s += '<rect x="7" y="12" width="2" height="2" fill="' + p.accent + '"/>';
+    } else {
+      s += '<rect x="3" y="12" width="10" height="4" fill="' + p.shirt + '"/>';
+      s += '<rect x="6" y="12" width="4" height="1" fill="' + p.accent + '" opacity=".85"/>';
+      s += '<rect x="7" y="10" width="2" height="2" fill="' + p.skin + '"/>';
+      s += '<rect x="4" y="6" width="1" height="2" fill="' + p.skin + '"/>';
+      s += '<rect x="11" y="6" width="1" height="2" fill="' + p.skin + '"/>';
+      s += '<rect x="5" y="4" width="6" height="6" fill="' + p.skin + '"/>';
+      s += '<rect x="4" y="2" width="8" height="3" fill="' + p.hair + '"/>';
+      s += '<rect x="4" y="4" width="1" height="2" fill="' + p.hair + '"/>';
+      s += '<rect x="11" y="4" width="1" height="2" fill="' + p.hair + '"/>';
+      s += '<rect x="6" y="5" width="2" height="1" fill="' + p.hair + '"/>';
+      s += '<rect x="6" y="7" width="1" height="1" fill="' + p.dark + '"/>';
+      s += '<rect x="9" y="7" width="1" height="1" fill="' + p.dark + '"/>';
+      s += '<rect x="7" y="9" width="2" height="1" fill="' + p.dark + '"/>';
+      if (id === "ghxiaochi") {
+        s += '<rect x="4" y="2" width="8" height="1" fill="' + p.glow + '"/>';
+        s += '<rect x="3" y="6" width="1" height="3" fill="' + p.glow + '"/>';
+        s += '<rect x="12" y="6" width="1" height="3" fill="' + p.glow + '"/>';
+      } else if (id === "vveyin") {
+        s += '<rect x="4" y="1" width="8" height="2" fill="' + p.shirt + '"/>';
+        s += '<rect x="7" y="1" width="2" height="1" fill="' + p.accent + '"/>';
+        s += '<rect x="4" y="3" width="2" height="1" fill="' + p.shirt + '"/>';
+      }
+    }
+    return s + "</svg>";
+  }
+
+  function roomScene(room) {
+    var id = (room && room.id) || "";
+    var a = '<rect width="320" height="110" fill="#061a2e"/>' +
+      '<rect x="0" y="80" width="320" height="30" fill="#092238"/>' +
+      '<rect x="0" y="80" width="320" height="2" fill="#1e4e6b"/>' +
+      '<rect x="14" y="10" width="292" height="1" fill="#123c57"/>';
+    if (id === "machine-room") {
+      a += '<rect x="24" y="20" width="38" height="60" fill="#0a2a43" stroke="#1e5c7c"/>';
+      a += '<rect x="28" y="25" width="30" height="12" fill="#0e3a55"/><rect x="28" y="43" width="30" height="12" fill="#0e3a55"/><rect x="28" y="61" width="30" height="12" fill="#0e3a55"/>';
+      a += '<rect class="club-scene__led" x="31" y="29" width="4" height="4" fill="#7dd3fc"/><rect class="club-scene__led club-scene__led--gold" x="48" y="29" width="4" height="4" fill="#fbbf24"/>';
+      a += '<rect class="club-scene__led" x="31" y="47" width="4" height="4" fill="#39d98a"/><rect class="club-scene__led club-scene__led--rose" x="49" y="47" width="4" height="4" fill="#fb7185"/>';
+      a += '<rect class="club-scene__led club-scene__led--gold" x="31" y="65" width="4" height="4" fill="#fbbf24"/><rect class="club-scene__led" x="48" y="65" width="4" height="4" fill="#7dd3fc"/>';
+      a += '<rect x="252" y="24" width="44" height="56" fill="#0a2a43" stroke="#1e5c7c"/><rect x="257" y="30" width="34" height="16" fill="#0e3a55"/><rect x="257" y="52" width="34" height="16" fill="#0e3a55"/>';
+      a += '<rect class="club-scene__led" x="260" y="34" width="3" height="3" fill="#7dd3fc"/><rect class="club-scene__led club-scene__led--gold" x="283" y="58" width="3" height="3" fill="#fbbf24"/>';
+      a += '<rect x="100" y="68" width="130" height="8" fill="#123c55"/><rect x="108" y="76" width="6" height="11" fill="#0d2d44"/><rect x="216" y="76" width="6" height="11" fill="#0d2d44"/>';
+      a += '<rect x="126" y="34" width="54" height="31" fill="#0f3550" stroke="#38bdf8" stroke-opacity=".5"/><rect x="131" y="40" width="28" height="2" fill="#7dd3fc"/><rect x="131" y="46" width="40" height="2" fill="#39d98a" opacity=".8"/><rect x="131" y="52" width="20" height="2" fill="#fbbf24"/><rect x="149" y="65" width="8" height="4" fill="#1e5c7c"/>';
+      a += '<rect x="132" y="65" width="42" height="3" fill="#1e5c7c"/><rect x="12" y="68" width="10" height="10" fill="#0d2d44"/>';
+      a += '<rect class="club-scene__float" x="82" y="62" width="9" height="6" fill="#f8fafc" opacity=".85"/><rect x="187" y="63" width="8" height="5" fill="#fbbf24" opacity=".7"/>';
+    } else if (id === "activity-room") {
+      a += '<rect x="28" y="17" width="176" height="50" fill="#dbeafe" stroke="#7dd3fc" stroke-width="2"/>';
+      a += '<rect x="38" y="24" width="24" height="18" fill="#fde68a" transform="rotate(-3 50 33)"/><rect x="70" y="23" width="28" height="20" fill="#fbcfe8"/><rect x="108" y="25" width="22" height="17" fill="#bae6fd"/>';
+      a += '<path d="M138 56 L154 42 L168 47 L188 28" fill="none" stroke="#2563eb" stroke-width="2"/><circle cx="154" cy="42" r="2" fill="#fb7185"/><circle cx="188" cy="28" r="2" fill="#f59e0b"/>';
+      a += '<rect x="38" y="48" width="18" height="2" fill="#64748b"/><rect x="72" y="48" width="22" height="2" fill="#64748b"/><rect x="108" y="46" width="14" height="2" fill="#64748b"/><rect x="128" y="44" width="18" height="2" fill="#64748b"/>';
+      a += '<rect x="56" y="73" width="208" height="8" fill="#164e63"/><rect x="66" y="81" width="7" height="11" fill="#0d2d44"/><rect x="247" y="81" width="7" height="11" fill="#0d2d44"/>';
+      a += '<rect x="82" y="64" width="22" height="10" fill="#0e3a55"/><rect x="114" y="66" width="30" height="7" fill="#f8fafc" opacity=".8"/><rect x="166" y="64" width="18" height="9" fill="#fde68a"/><rect x="214" y="65" width="14" height="9" fill="#fb7185" opacity=".7"/>';
+      a += '<rect x="224" y="24" width="66" height="46" fill="#0a2a43" stroke="#1e5c7c"/><rect x="233" y="32" width="48" height="5" fill="#7dd3fc"/><rect x="233" y="42" width="32" height="4" fill="#39d98a"/><rect x="233" y="50" width="40" height="4" fill="#fbbf24"/>';
+      a += '<circle class="club-scene__float" cx="60" cy="12" r="4" fill="#fde68a"/><circle class="club-scene__float club-scene__float--late" cx="130" cy="10" r="3" fill="#fbcfe8"/><circle class="club-scene__float" cx="198" cy="12" r="4" fill="#7dd3fc"/>';
+    } else if (id === "maker-space") {
+      a += '<rect x="20" y="18" width="132" height="46" fill="#0b3048" stroke="#1e5c7c"/>';
+      a += '<rect x="32" y="28" width="26" height="5" fill="#94a3b8"/><rect x="32" y="32" width="5" height="20" fill="#94a3b8"/><circle cx="34" cy="52" r="4" fill="#0b3048" stroke="#94a3b8" stroke-width="2"/>';
+      a += '<rect x="70" y="31" width="8" height="20" fill="#fbbf24"/><rect x="72" y="24" width="4" height="8" fill="#cbd5e1"/><rect x="96" y="27" width="5" height="24" fill="#fb7185"/><rect x="104" y="29" width="5" height="18" fill="#fb7185"/><rect x="112" y="38" width="16" height="4" fill="#fb7185"/>';
+      a += '<rect x="20" y="54" width="10" height="26" fill="#0d2d44"/><rect x="22" y="56" width="6" height="4" fill="#7dd3fc" opacity=".6"/><rect x="22" y="64" width="6" height="4" fill="#fbbf24" opacity=".6"/>';
+      a += '<rect x="214" y="28" width="76" height="52" fill="#0a2a43" stroke="#38bdf8" stroke-opacity=".55"/><rect x="222" y="34" width="60" height="4" fill="#7dd3fc" opacity=".7"/><rect x="246" y="38" width="8" height="22" fill="#94a3b8"/><rect x="228" y="58" width="46" height="5" fill="#1e5c7c"/>';
+      a += '<rect x="244" y="48" width="14" height="10" fill="#fb923c"/><rect x="242" y="46" width="18" height="3" fill="#fdba74"/><rect class="club-scene__float" x="198" y="30" width="12" height="8" fill="#94a3b8"/><rect x="196" y="36" width="16" height="12" fill="#fbbf24" opacity=".6"/>';
+      a += '<rect x="160" y="64" width="52" height="8" fill="#123c55"/><rect x="164" y="72" width="6" height="12" fill="#0d2d44"/><rect x="204" y="72" width="6" height="12" fill="#0d2d44"/>';
+      a += '<rect x="176" y="60" width="24" height="4" fill="#fb7185" opacity=".65"/><circle class="club-scene__float" cx="190" cy="54" r="3" fill="#7dd3fc" opacity=".4"/><circle class="club-scene__float club-scene__float--late" cx="184" cy="48" r="4" fill="#7dd3fc" opacity=".25"/>';
+    } else if (id === "cloud-lab") {
+      a += '<rect x="18" y="14" width="122" height="52" fill="#08243e" stroke="#1e5c7c"/><rect x="26" y="22" width="2" height="2" fill="#fff" opacity=".8"/><rect x="46" y="30" width="2" height="2" fill="#fff" opacity=".6"/><rect x="72" y="20" width="2" height="2" fill="#fff" opacity=".7"/><rect x="108" y="28" width="2" height="2" fill="#fff" opacity=".65"/><rect x="122" y="40" width="2" height="2" fill="#fff" opacity=".5"/>';
+      a += '<circle cx="88" cy="42" r="17" fill="#0e7490" opacity=".35"/><rect x="76" y="40" width="26" height="7" fill="#0ea5e9" opacity=".85"/><rect x="82" y="34" width="14" height="8" fill="#38bdf8" opacity=".8"/>';
+      a += '<rect x="218" y="28" width="36" height="52" fill="#0a2a43" stroke="#1e5c7c"/><rect x="264" y="28" width="36" height="52" fill="#0a2a43" stroke="#1e5c7c"/>';
+      a += '<rect x="223" y="34" width="26" height="8" fill="#0e3a55"/><rect x="223" y="48" width="26" height="8" fill="#0e3a55"/><rect x="269" y="34" width="26" height="8" fill="#0e3a55"/><rect x="269" y="48" width="26" height="8" fill="#0e3a55"/>';
+      a += '<rect class="club-scene__led" x="226" y="37" width="3" height="3" fill="#7dd3fc"/><rect class="club-scene__led club-scene__led--gold" x="272" y="37" width="3" height="3" fill="#fbbf24"/><rect class="club-scene__led club-scene__led--rose" x="248" y="51" width="3" height="3" fill="#fb7185"/><rect class="club-scene__led" x="294" y="51" width="3" height="3" fill="#39d98a"/>';
+      a += '<rect x="98" y="64" width="122" height="8" fill="#123c55"/><rect x="106" y="72" width="6" height="12" fill="#0d2d44"/><rect x="206" y="72" width="6" height="12" fill="#0d2d44"/>';
+      a += '<path d="M158 56 L132 66 M158 56 L184 66" stroke="#38bdf8" stroke-opacity=".35" stroke-width="2"/>';
+      a += '<circle class="club-scene__glow" cx="158" cy="46" r="16" fill="#38bdf8" opacity=".18"/><rect x="148" y="42" width="24" height="8" fill="#7dd3fc"/><rect x="153" y="37" width="14" height="8" fill="#bae6fd"/><rect x="144" y="48" width="8" height="3" fill="#7dd3fc"/><rect x="166" y="48" width="8" height="3" fill="#7dd3fc"/>';
+    } else {
+      a += '<rect x="54" y="34" width="212" height="46" fill="#0c304a" stroke="#1e5c7c"/><rect x="72" y="48" width="40" height="18" fill="#38bdf8" opacity=".55"/><rect x="128" y="44" width="40" height="22" fill="#fbbf24" opacity=".45"/><rect x="184" y="48" width="40" height="18" fill="#fb7185" opacity=".45"/>';
+    }
+    return '<svg class="club-scene" viewBox="0 0 320 110" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">' + a + "</svg>";
+  }
+
   function fmtNum(v) {
     var n = Math.round(Number(v) || 0);
     return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
@@ -1180,6 +1307,7 @@
       return '<article class="club-member" data-member="' + esc(m.id) + '">' +
         '<div class="club-member__top">' +
           '<div class="club-member__who">' +
+            '<span class="club-member__avatar">' + avatarSvg(def) + "</span>" +
             '<span class="club-member__dot" style="background:' + safeColor(def.accent) + '"></span>' +
             '<span class="club-member__name" title="' + esc(def.quote || "") + '">' + esc(def.name) + "</span>" +
             '<span class="club-tag" title="经验 ' + m.xp + " / " + need + '">Lv.' + m.level + "</span>" +
@@ -1227,6 +1355,7 @@
         return ROLE_LABEL[r] + " " + fmtNum(def.stats ? def.stats[r] || 0 : 0);
       }).join(" · ");
       return '<div class="club-recruit-row">' +
+        '<span class="club-recruit-row__avatar">' + avatarSvg(def) + "</span>" +
         '<div class="club-recruit-row__info">' +
           '<div class="club-recruit-row__name">' + esc(def.name) +
             '<span class="club-tag">' + (def.kind === "mascot" ? "吉祥物" : "成员") + "</span>" +
@@ -1340,7 +1469,7 @@
     var room = CFG.rooms[idx] || CFG.rooms[0];
     var next = CFG.rooms[idx + 1];
     if (dom.roomLevel) dom.roomLevel.textContent = "Lv." + (idx + 1);
-    var html = '<div class="club-room-name">' + esc(room.name) +
+    var html = roomScene(room) + '<div class="club-room-name">' + esc(room.name) +
       '<span class="club-room-badge">' + esc(effectSummary(room.effects)) + "</span></div>" +
       '<p class="club-room-desc">' + esc(room.desc || "") + "</p>" +
       '<div class="club-room-stats">' +

@@ -138,6 +138,28 @@
       "repReq": 45,
       "repeatable": false,
       "desc": "把手表上的函数绘图器打磨到能拿出去展示。"
+    },
+    {
+      "id": "deepy-surge",
+      "name": "Deepy 深海突围",
+      "source": "surge",
+      "requirements": { "code": 150, "art": 90, "weld": 20 },
+      "deadlineTicks": 3900,
+      "reward": { "money": 900, "rep": 70, "xp": 120 },
+      "repReq": 55,
+      "repeatable": false,
+      "desc": "给 Deepy 加上潮涌冲刺、连击和一套更深的深海舞台。"
+    },
+    {
+      "id": "club-badge",
+      "name": "社团像素徽章",
+      "source": "站内事务",
+      "requirements": { "code": 70, "art": 130, "weld": 30 },
+      "deadlineTicks": 3000,
+      "reward": { "money": 620, "rep": 48, "xp": 95 },
+      "repReq": 42,
+      "repeatable": false,
+      "desc": "把四位成员、Deepy 和四间活动室画成一套像素徽章。"
     }
   ],
   "equipment": [
@@ -169,6 +191,13 @@
       "cost": 2200,
       "effects": { "code": 0.15 },
       "desc": "代码产出 +15%。"
+    },
+    {
+      "id": "drawing-tablet",
+      "name": "数位板",
+      "cost": 2800,
+      "effects": { "art": 0.18 },
+      "desc": "画图产出 +18%。"
     },
     {
       "id": "printer",
@@ -308,12 +337,39 @@
         { "label": "接受赞助", "hint": "经费 +500，声望 +4", "effects": { "money": 500, "rep": 4 } },
         { "label": "婉拒", "hint": "声望 +2", "effects": { "rep": 2 } }
       ]
+    },
+    {
+      "id": "culture-festival",
+      "title": "校园文化节",
+      "weight": 10,
+      "minRep": 28,
+      "minWeek": 2,
+      "body": "文化节给社团划了一个展位，路过的新生对你们的像素小游戏很好奇。",
+      "options": [
+        { "label": "摆互动展位", "hint": "经费 -160，声望 +22，全员心情 +5", "effects": { "money": -160, "rep": 22, "allMood": 5 } },
+        { "label": "办迷你比赛", "hint": "代码库存 -40，画图库存 -30，声望 +26，全员经验 +25", "effects": { "code": -40, "art": -30, "rep": 26, "allXp": 25 } },
+        { "label": "只发宣传单", "hint": "经费 -40，声望 +8", "effects": { "money": -40, "rep": 8 } }
+      ]
+    },
+    {
+      "id": "power-cut",
+      "title": "整层停电",
+      "weight": 9,
+      "minRep": 15,
+      "minWeek": 2,
+      "body": "晚自习上到一半，整层楼突然黑了，机箱风扇的声音也停了。",
+      "options": [
+        { "label": "手摇发电接着干", "hint": "焊板库存 -25，代码库存 -20，声望 +7", "effects": { "weld": -25, "code": -20, "rep": 7 } },
+        { "label": "全体去咖啡店", "hint": "经费 -130，全员心情 +9", "effects": { "money": -130, "allMood": 9 } },
+        { "label": "干脆提前收工", "hint": "全员精力 +18，声望 -3", "effects": { "allEnergy": 18, "rep": -3 } }
+      ]
     }
   ],
   "policies": [
     { "id": "code", "name": "技术优先", "desc": "下一学期全员代码产出 +15%。", "effects": { "code": 0.15 } },
     { "id": "art", "name": "视觉优先", "desc": "下一学期全员画图产出 +15%。", "effects": { "art": 0.15 } },
-    { "id": "weld", "name": "创客优先", "desc": "下一学期全员焊板产出 +15%。", "effects": { "weld": 0.15 } }
+    { "id": "weld", "name": "创客优先", "desc": "下一学期全员焊板产出 +15%。", "effects": { "weld": 0.15 } },
+    { "id": "balanced", "name": "三线并进", "desc": "下一学期全员代码、画图、焊板产出各 +8%。", "effects": { "code": 0.08, "art": 0.08, "weld": 0.08 } }
   ],
   "legacyShop": [
     {

@@ -46,7 +46,7 @@
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="application-name" content="HNYZ">
-  <link rel="stylesheet" href="css/surge.min.css?v=20261223c">
+  <link rel="stylesheet" href="css/surge.min.css?v=20261223d">
 </head>
 <body class="surge-page">
 
@@ -63,7 +63,7 @@
     </header>
 
     <section class="surge-stage" id="surge-stage" aria-label="深海突围游戏区域">
-      <canvas id="surge-canvas" aria-label="Deepy 深海突围游戏画布，玩家只负责移动，武器自动攻击" tabindex="0"></canvas>
+      <canvas id="surge-canvas" aria-label="Deepy 深海突围游戏画布，移动躲避并自动攻击，可用潮涌冲刺" tabindex="0"></canvas>
 
       <div class="surge-hud" data-hud hidden>
         <div class="surge-hud__row">
@@ -71,6 +71,7 @@
           <span class="surge-hud__timer" data-hud="time">00:00</span>
           <span class="surge-hud__chip" data-hud="kills">击杀 0</span>
           <span class="surge-hud__chip surge-hud__crystals" data-hud="run-crystals">+0 结晶</span>
+          <span class="surge-hud__chip surge-hud__combo" data-hud="combo" hidden>连击 ×0</span>
         </div>
         <div class="surge-bars">
           <div class="surge-bar surge-bar--hp"><i data-bar="hp"></i><span data-hud="hp-text">100 / 100</span></div>
@@ -82,11 +83,18 @@
         </div>
       </div>
 
+      <button class="surge-dash" type="button" data-action="dash" data-dash-btn hidden aria-label="潮涌冲刺">
+        <span class="surge-dash__name">潮涌冲刺</span>
+        <span class="surge-dash__state" data-hud="dash-label">就绪</span>
+        <span class="surge-dash__track"><i data-bar="dash"></i></span>
+      </button>
+
       <div class="surge-overlay surge-menu" id="surge-menu" role="dialog" aria-modal="true" aria-labelledby="surge-menu-title">
         <div class="surge-panel surge-panel--menu">
           <p class="surge-kicker">HNYZ · DEEP SEA ROGUELITE</p>
           <h1 id="surge-menu-title">深海突围</h1>
           <p class="surge-lead">只负责移动。武器自己开火，经验自己飞来，剩下的交给升级和一点运气。</p>
+          <p class="surge-hint">WASD / 方向键移动 · 空格 / Shift 或右下「潮涌冲刺」：短暂无敌突进，撞飞并伤害敌人。连续击杀累积连击，连击越高伤害越高，每 10 连击回复 2 点生命。</p>
 
           <p class="surge-best" data-best-summary>尚无战斗记录。</p>
 
@@ -176,6 +184,6 @@
     </section>
   </main>
 
-  <script src="js/j-b078d62275.min.js?v=20261223c" defer></script>
+  <script src="js/j-fc3425bb62.min.js?v=20261223d" defer></script>
 </body>
 </html>

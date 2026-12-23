@@ -402,7 +402,10 @@
     weapons: [], passives: {},
     boss: { active: false, isBoss: true, index: 0, name: "", hp: 0, maxHp: 0, x: 0, y: 0, r: 34, dmg: 10, speed: 40, t: 0, shotCd: 2, summonCd: 3, spiral: 0, shield: 0, phase2: false, phase3: false, hitFlash: 0, boomCast: 0, teleCd: 0, dashCd: 0, dashT: 0, dvx: 0, dvy: 0 },
     lastRecord: null, lastCode: "", lastVictory: false,
-    cardChoices: [], cardLock: false, cardPickFn: null, reduced: false
+    cardChoices: [], cardLock: false, cardPickFn: null, reduced: false,
+    dashCd: 0, dashCdMax: 3.2, dashT: 0, dashDirX: 0, dashDirY: 1,
+    dashSeq: 0, dashFxT: 0, dashRequest: false,
+    combo: 0, comboBest: 0, comboTimer: 0, comboPulse: 0
   };
 
   var ui = { charId: "deepy", diff: 0 };
@@ -467,6 +470,10 @@
     els.bossBox = $('[data-hud="boss"]');
     els.bossName = $('[data-hud="boss-name"]');
     els.bossBar = $('[data-bar="boss"]');
+    els.comboChip = $('[data-hud="combo"]');
+    els.dashBtn = $('[data-dash-btn]');
+    els.dashLabel = $('[data-hud="dash-label"]');
+    els.dashBar = $('[data-bar="dash"]');
   }
 
   /* ---------------- 关卡/菜单渲染 ---------------- */
@@ -546,6 +553,7 @@
     hideOverlays();
     els.menu.hidden = false;
     els.hud.hidden = true;
+    if (els.dashBtn) els.dashBtn.hidden = true;
     setText(els.codeMsg, save.shared.length ? "已导入 " + save.shared.length + " 条外部成绩（仅展示，不影响本地最高分）。" : "导入记录只写入共享列表，不覆盖你的最高分。");
     renderMenu();
   }
@@ -684,7 +692,10 @@
       boss: { active: false, isBoss: true, index: 0, name: "", hp: 0, maxHp: 0, x: 0, y: 0, r: 34, dmg: 10, speed: 40, t: 0, shotCd: 2, summonCd: 3, spiral: 0, shield: 0, phase2: false, phase3: false, hitFlash: 0, boomCast: 0, teleCd: 0, dashCd: 0, dashT: 0, dvx: 0, dvy: 0 },
       lastRecord: null, lastCode: "", lastVictory: false,
       cardChoices: [], cardLock: false, cardPickFn: null,
-      reduced: reducedMotion || liteMode === 1
+      reduced: reducedMotion || liteMode === 1,
+      dashCd: 0, dashCdMax: 3.2, dashT: 0, dashDirX: 0, dashDirY: 1,
+      dashSeq: 0, dashFxT: 0, dashRequest: false,
+      combo: 0, comboBest: 0, comboTimer: 0, comboPulse: 0
     };
   }
 
@@ -699,6 +710,7 @@
     els.pause.hidden = true;
     els.result.hidden = true;
     els.hud.hidden = false;
+    if (els.dashBtn) els.dashBtn.hidden = false;
     updateHud(true);
     setTimeout(function () { if (canvas) canvas.focus(); }, 0);
     sound("click", { volume: 0.28 });
@@ -838,6 +850,18 @@
     if (!e.active) return;
     e.active = false;
     G.kills++;
+    var prevCombo = G.combo || 0;
+    G.combo = Math.min(999, prevCombo + (e.elite ? 2 : 1));
+    G.comboBest = Math.max(G.comboBest || 0, G.combo);
+    G.comboTimer = 2.4;
+    G.comboPulse = 1;
+    if (Math.floor(G.combo / 10) > Math.floor(prevCombo / 10)) {
+      var pl = G.player;
+      pl.hp = Math.min(pl.maxHp, pl.hp + 2);
+      spawnBurst(pl.x, pl.y, 10, 1.4);
+      if (!G.reduced) G.shake = Math.max(G.shake, 1.2);
+      sound("view", { volume: 0.16 });
+    }
     spawnGem(e.x, e.y, e.xp);
     spawnBurst(e.x, e.y, e.elite ? 10 : 5, e.elite ? 2 : 1);
     if (e.type === "disconnect" && countActive(P.enemies) + 2 <= ENEMY_CAP) {
@@ -861,6 +885,10 @@
     b.active = false;
     G.bossKilled++;
     G.kills++;
+    G.combo = Math.min(999, (G.combo || 0) + 5);
+    G.comboBest = Math.max(G.comboBest || 0, G.combo);
+    G.comboTimer = 2.4;
+    G.comboPulse = 1;
     if (!G.reduced) G.shake = 10;
     spawnBurst(b.x, b.y, G.reduced ? 0 : 28, 3);
     sound("locked", { volume: 0.4 });
@@ -890,6 +918,8 @@
     if (p.iframes > 0 || G.phase !== "playing") return;
     p.hp -= amount;
     p.iframes = G.char.iframe;
+    G.combo = 0;
+    G.comboTimer = 0;
     if (!G.reduced) G.shake = Math.max(G.shake, 4);
     spawnBurst(p.x, p.y, 8, 2);
     sound("locked", { volume: 0.3 });
@@ -899,9 +929,50 @@
     }
   }
 
+  function startDash(mx, my) {
+    var p = G.player;
+    var dx = mx, dy = my;
+    if (Math.abs(dx) + Math.abs(dy) < 0.01) {
+      dx = p.dirX || 0;
+      dy = p.dirY || 1;
+    }
+    var len = Math.sqrt(dx * dx + dy * dy) || 1;
+    G.dashDirX = dx / len;
+    G.dashDirY = dy / len;
+    G.dashT = 0.22;
+    G.dashCd = G.dashCdMax || 3.2;
+    G.dashSeq = (G.dashSeq || 0) + 1;
+    G.dashFxT = 0;
+    p.dirX = G.dashDirX;
+    p.dirY = G.dashDirY;
+    spawnBurst(p.x, p.y, 8, 1.6);
+    sound("click", { volume: 0.24 });
+  }
+
+  function spawnDashTrail(x, y, dx, dy) {
+    if (!G || G.reduced) return;
+    for (var i = 0; i < 2; i++) {
+      var pt = spawn(P.particles);
+      if (!pt) break;
+      pt.x = x + (G.fxRng() - 0.5) * 14;
+      pt.y = y + (G.fxRng() - 0.5) * 14;
+      pt.vx = dx * (20 + G.fxRng() * 40) + (G.fxRng() - 0.5) * 30;
+      pt.vy = dy * (20 + G.fxRng() * 40) + (G.fxRng() - 0.5) * 30;
+      pt.life = pt.maxLife = 0.22 + G.fxRng() * 0.18;
+      pt.size = 2 + G.fxRng() * 2.5;
+      pt.color = (i + G.dashSeq) & 1;
+    }
+  }
+
   function updatePlayer(dt) {
     var p = G.player;
     p.iframes = Math.max(0, p.iframes - dt);
+    if (G.dashCd > 0) G.dashCd = Math.max(0, G.dashCd - dt);
+    if (G.comboTimer > 0) {
+      G.comboTimer -= dt;
+      if (G.comboTimer <= 0) { G.combo = 0; G.comboTimer = 0; }
+    }
+    if (G.comboPulse > 0) G.comboPulse = Math.max(0, G.comboPulse - dt * 2.6);
     G.shakeTime += dt;
     if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 18);
     var mx = 0, my = 0;
@@ -922,13 +993,55 @@
     var mlen = Math.sqrt(mx * mx + my * my);
     if (mlen > 1) { mx /= mlen; my /= mlen; }
     if (mlen > 0.001) { p.dirX = mx; p.dirY = my; }
+    if (G.dashRequest) {
+      if (G.dashCd <= 0 && G.dashT <= 0 && G.phase === "playing") startDash(mx, my);
+      G.dashRequest = false;
+    }
+    if (G.dashT > 0) {
+      G.dashT = Math.max(0, G.dashT - dt);
+      p.iframes = Math.max(p.iframes, 0.08);
+      var dashSpeed = Math.max(620, p.speed * 3.4);
+      p.x = clamp(p.x + G.dashDirX * dashSpeed * dt, -PLAYER_LIMIT, PLAYER_LIMIT);
+      p.y = clamp(p.y + G.dashDirY * dashSpeed * dt, -PLAYER_LIMIT, PLAYER_LIMIT);
+      G.dashFxT -= dt;
+      if (G.dashFxT <= 0) {
+        G.dashFxT = 0.035;
+        spawnDashTrail(p.x, p.y, -G.dashDirX, -G.dashDirY);
+      }
+      var dashDmg = rollDamage(15 + Math.min(20, G.level * 0.6));
+      var arr = P.enemies.active;
+      for (var i = 0; i < arr.length; i++) {
+        var e = arr[i];
+        if (!e.active || e.dashSeq === G.dashSeq) continue;
+        var ddx = e.x - p.x, ddy = e.y - p.y;
+        var rr = p.r + e.r + 14;
+        if (ddx * ddx + ddy * ddy <= rr * rr) {
+          e.dashSeq = G.dashSeq;
+          e.x = clamp(e.x + G.dashDirX * 16, -ARENA, ARENA);
+          e.y = clamp(e.y + G.dashDirY * 16, -ARENA, ARENA);
+          damageEnemy(e, dashDmg);
+          spawnBurst(e.x, e.y, 4, 1);
+        }
+      }
+      var b = G.boss;
+      if (b.active && G.bossDashSeq !== G.dashSeq) {
+        var bdx = b.x - p.x, bdy = b.y - p.y;
+        var br = p.r + b.r + 14;
+        if (bdx * bdx + bdy * bdy <= br * br) {
+          G.bossDashSeq = G.dashSeq;
+          damageBoss(rollDamage(20));
+          spawnBurst(b.x, b.y, 8, 1.6);
+        }
+      }
+      return;
+    }
     var speed = p.speed * (1 + 0.06 * (G.passives.thrust || 0));
     p.x = clamp(p.x + mx * speed * dt, -PLAYER_LIMIT, PLAYER_LIMIT);
     p.y = clamp(p.y + my * speed * dt, -PLAYER_LIMIT, PLAYER_LIMIT);
   }
 
   function rollDamage(base) {
-    var mult = 1 + 0.10 * (G.passives.power || 0) + G.dmgBonus;
+    var mult = 1 + 0.10 * (G.passives.power || 0) + G.dmgBonus + Math.min(0.25, (G.combo || 0) * 0.005);
     var dmg = base * mult;
     var crit = 0.06 * (G.passives.crit || 0) + (G.char.crit || 0);
     if (crit > 0 && G.rng() < crit) dmg *= 1.7;
@@ -1756,7 +1869,7 @@
     var win = Boolean(victory);
     var diff = G.diff || DIFFS[0];
     var bossKills = G.bossKilled;
-    var score = Math.floor(G.time * 2 + G.kills * 8 + G.level * 60 + bossKills * 250 + (win ? 1200 : 0));
+    var score = Math.floor(G.time * 2 + G.kills * 8 + G.level * 60 + bossKills * 250 + (G.comboBest || 0) * 2 + (win ? 1200 : 0));
     var baseCrystals = Math.floor(G.kills * 0.02 + G.time / 30 + G.level * 1.5 + bossKills * 10 + (win ? 45 : 0));
     var earned = Math.floor(baseCrystals * diff.crystal);
     var today = todayKey();
@@ -1804,6 +1917,7 @@
     els.pause.hidden = true;
     els.result.hidden = false;
     els.hud.hidden = false;
+    if (els.dashBtn) els.dashBtn.hidden = true;
     setText(els.resultKicker, G.daily ? "DAILY RUN · " + today : (win ? "RUN COMPLETE · VICTORY" : "RUN COMPLETE · DEFEAT"));
     setText(els.resultTitle, win ? "深海突围成功" : "突围失败");
     var weaponList = [];
@@ -1816,6 +1930,7 @@
       ["分数", String(score)],
       ["存活时间", formatTime(G.time)],
       ["击杀", String(G.kills)],
+      ["最高连击", "×" + (G.comboBest || 0)],
       ["等级", "Lv." + G.level],
       ["结晶", "+" + earned],
       ["Boss", bossKills + " / 3"],
@@ -1853,6 +1968,21 @@
     if (els.xpBar) els.xpBar.style.width = xpPct.toFixed(1) + "%";
     setText(els.hpHud, Math.ceil(p.hp) + " / " + p.maxHp);
     setText(els.xpHud, Math.floor(G.xp) + " / " + G.xpNeed);
+    var combo = G.combo || 0;
+    if (els.comboChip) {
+      els.comboChip.hidden = combo < 2;
+      setText(els.comboChip, "连击 ×" + combo);
+      els.comboChip.classList.toggle("is-hot", combo >= 10);
+      els.comboChip.style.setProperty("--combo-pulse", (G.comboPulse || 0).toFixed(2));
+    }
+    var dashReady = G.dashCd <= 0 && G.dashT <= 0;
+    if (els.dashBar) els.dashBar.style.width = (G.dashCdMax > 0 ? clamp(1 - G.dashCd / G.dashCdMax, 0, 1) * 100 : 100).toFixed(1) + "%";
+    if (els.dashLabel) setText(els.dashLabel, dashReady ? "就绪" : (G.dashT > 0 ? "冲刺中" : G.dashCd.toFixed(1) + "s"));
+    if (els.dashBtn) {
+      els.dashBtn.disabled = !dashReady;
+      els.dashBtn.classList.toggle("is-ready", dashReady);
+      els.dashBtn.setAttribute("aria-label", dashReady ? "潮涌冲刺" : (G.dashT > 0 ? "潮涌冲刺中" : "潮涌冲刺冷却中"));
+    }
     var b = G.boss;
     if (b && b.active) {
       els.bossBox.hidden = false;
@@ -1915,6 +2045,23 @@
     ctx.lineWidth = 2;
     ctx.strokeRect(-ARENA + ox, -ARENA + oy, ARENA * 2, ARENA * 2);
     if (!G.reduced) {
+      var beamCount = liteMode === 1 ? 2 : 4;
+      for (var bi = 0; bi < beamCount; bi++) {
+        var bx0 = w * (0.12 + bi * 0.24) + Math.sin(T * 0.22 + bi * 1.7) * 34;
+        var bw0 = 38 + (bi % 2) * 22;
+        var beam = ctx.createLinearGradient(bx0, 0, bx0 + 180, h);
+        beam.addColorStop(0, "rgba(125,211,252,0.085)");
+        beam.addColorStop(0.6, "rgba(56,189,248,0.025)");
+        beam.addColorStop(1, "rgba(56,189,248,0)");
+        ctx.fillStyle = beam;
+        ctx.beginPath();
+        ctx.moveTo(bx0 - bw0 * 0.4, 0);
+        ctx.lineTo(bx0 + bw0 * 0.5, 0);
+        ctx.lineTo(bx0 + bw0 * 1.8 + 180, h);
+        ctx.lineTo(bx0 + bw0 * 0.5 + 180, h);
+        ctx.closePath();
+        ctx.fill();
+      }
       for (var i = 0; i < 14; i++) {
         var bx = (Math.sin(i * 12.9898 + T * 0.16) * 0.5 + 0.5) * w;
         var by = (Math.cos(i * 7.233 + T * 0.21) * 0.5 + 0.5) * h;
@@ -1967,6 +2114,10 @@
       var r = e.r;
       if (x < -80 || x > viewW + 80 || y < -80 || y > viewH + 80) continue;
       var flash = e.hitFlash > 0;
+      if (!G.reduced) {
+        ctx.fillStyle = "rgba(0,8,18,0.38)";
+        ctx.beginPath(); ctx.ellipse(x, y + r * 0.85, r * 1.05, r * 0.38, 0, 0, Math.PI * 2); ctx.fill();
+      }
       if (e.type === "bug") {
         ctx.fillStyle = flash ? "#fff" : (e.elite ? "#fbbf24" : "#fb7185");
         ctx.fillRect(x - r, y - r * 0.75, r * 2, r * 1.5);
@@ -2025,6 +2176,15 @@
     var x = b.x + ox, y = b.y + oy;
     var r = b.r;
     var colors = b.index === 0 ? ["#c084fc", "#4c1d95"] : b.index === 1 ? ["#fbbf24", "#7c2d12"] : ["#fb7185", "#450a0a"];
+    if (!G.reduced) {
+      ctx.fillStyle = "rgba(0,8,18,0.45)";
+      ctx.beginPath(); ctx.ellipse(x, y + r * 0.95, r * 1.25, r * 0.42, 0, 0, Math.PI * 2); ctx.fill();
+      var aura = ctx.createRadialGradient(x, y, r * 0.6, x, y, r * 1.75);
+      aura.addColorStop(0, colors[0] + "33");
+      aura.addColorStop(1, colors[0] + "00");
+      ctx.fillStyle = aura;
+      ctx.beginPath(); ctx.arc(x, y, r * 1.75, 0, Math.PI * 2); ctx.fill();
+    }
     if (b.hitFlash > 0) ctx.fillStyle = "#fff";
     else ctx.fillStyle = colors[0];
     ctx.fillRect(x - r, y - r * 0.85, r * 2, r * 1.7);
@@ -2057,6 +2217,27 @@
     var blink = p.iframes > 0 && Math.floor((G.ambientT + G.time) * 20) % 2 === 0;
     var bob = G.reduced ? 0 : Math.sin((G.ambientT + G.time) * 4) * 1.5;
     ctx.save();
+    if (!G.reduced) {
+      ctx.fillStyle = "rgba(0,8,18,0.42)";
+      ctx.beginPath(); ctx.ellipse(x, y + 16, 18 + (G.dashT > 0 ? 7 : 0), 6, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    var combo = G.combo || 0;
+    if (combo >= 10 && !G.reduced) {
+      var ring = 0.35 + Math.min(0.4, combo * 0.004) + (G.comboPulse || 0) * 0.2;
+      ctx.strokeStyle = "rgba(251,191,36," + ring.toFixed(3) + ")";
+      ctx.lineWidth = 2 + Math.min(2, combo * 0.015);
+      ctx.beginPath(); ctx.arc(x, y, 28 + (G.comboPulse || 0) * 5, 0, Math.PI * 2); ctx.stroke();
+    }
+    if (G.dashT > 0 && !G.reduced) {
+      for (var di = 1; di <= 3; di++) {
+        ctx.globalAlpha = 0.16 / di;
+        ctx.fillStyle = "#7dd3fc";
+        ctx.beginPath();
+        ctx.ellipse(x - G.dashDirX * di * 15, y - G.dashDirY * di * 15 + bob, 22, 12, Math.atan2(G.dashDirY, G.dashDirX), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
     if (blink) ctx.globalAlpha = 0.45;
     if (deepyReady) {
       ctx.imageSmoothingEnabled = false;
@@ -2185,6 +2366,16 @@
     drawEBullets(ox, oy);
     drawParticles(ox, oy);
     drawJoystick();
+    if (!G.reduced && p.maxHp > 0 && p.hp / p.maxHp < 0.3) {
+      var low = clamp(1 - (p.hp / p.maxHp) / 0.3, 0, 1);
+      var pulse = 0.16 + Math.sin((G.ambientT + G.time) * 5) * 0.05;
+      var edge = ctx.createRadialGradient(viewW / 2, viewH / 2, Math.min(viewW, viewH) * 0.28, viewW / 2, viewH / 2, Math.max(viewW, viewH) * 0.7);
+      edge.addColorStop(0, "rgba(251,113,133,0)");
+      edge.addColorStop(0.72, "rgba(251,113,133,0)");
+      edge.addColorStop(1, "rgba(251,113,133," + ((pulse + low * 0.16)).toFixed(3) + ")");
+      ctx.fillStyle = edge;
+      ctx.fillRect(0, 0, viewW, viewH);
+    }
   }
 
   /* ---------------- 动画循环 ---------------- */
@@ -2337,7 +2528,10 @@
     var actionBtn = target.closest("[data-action]");
     if (!actionBtn) return;
     var action = actionBtn.getAttribute("data-action");
-    if (action === "start") {
+    if (action === "dash") {
+      if (G.phase === "playing" && G.dashCd <= 0 && G.dashT <= 0) G.dashRequest = true;
+      return;
+    } else if (action === "start") {
       ensureUiSelection();
       startRun(false);
     } else if (action === "daily") {
@@ -2382,6 +2576,7 @@
     }
     if (G.phase === "playing") {
       if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].indexOf(key) >= 0) event.preventDefault();
+      if ((key === " " || key === "shift") && !event.repeat && !keys[key]) G.dashRequest = true;
       keys[key] = true;
       if (key === "escape" || key === "p") { event.preventDefault(); pauseGame(); }
     } else if (G.phase === "paused") {
