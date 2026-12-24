@@ -34,7 +34,7 @@
    发版时改 VERSION，更老的缓存在 activate 里被清掉。
    ========================================================= */
 
-const VERSION = "20261224c";
+const VERSION = "20261224e";
 const CACHE = `hnyz-v${VERSION}`;
 
 /* 站内根路径：用 "./" 就地解析，
@@ -79,6 +79,7 @@ const CORE = [
   "./drawfunc.html",
   "./surge.html",
   "./club.html",
+  "./cells.html",
   "./manifest.webmanifest",
   "./data/repos.json",
   "./data/ladder.json",
@@ -87,6 +88,8 @@ const CORE = [
   `./css/dino.min.css${V}`,
   `./css/guestbook.min.css${V}`,
   `./css/surge.min.css${V}`,
+  `./css/cells.min.css${V}`,
+  `./js/cells.min.js${V}`,
   /* BUNDLES:BEGIN —— 这一区间由 scripts/bundle.mjs 自动维护，别手改 */
   `./css/b-048714be41.min.css${V}`,
   `./css/b-184b0d5892.min.css${V}`,
@@ -100,16 +103,16 @@ const CORE = [
   `./css/b-c7368ef352.min.css${V}`,
   `./css/b-ca659cc998.min.css${V}`,
   `./css/b-ee3f055787.min.css${V}`,
+  `./js/j-0ab3c45a99.min.js${V}`,
   `./js/j-182be924d7.min.js${V}`,
-  `./js/j-2bc0e7c021.min.js${V}`,
-  `./js/j-3978eaad2a.min.js${V}`,
-  `./js/j-3adb365487.min.js${V}`,
+  `./js/j-518885fb92.min.js${V}`,
   `./js/j-60a0be3717.min.js${V}`,
+  `./js/j-7587c42e1a.min.js${V}`,
   `./js/j-759e52904d.min.js${V}`,
-  `./js/j-9a88f3aced.min.js${V}`,
-  `./js/j-cc546d27ec.min.js${V}`,
-  `./js/j-ccad39f588.min.js${V}`,
-  `./js/j-f51de83898.min.js${V}`,
+  `./js/j-8f135811dc.min.js${V}`,
+  `./js/j-a97e86a50c.min.js${V}`,
+  `./js/j-c2be82a00e.min.js${V}`,
+  `./js/j-edc2546e83.min.js${V}`,
   /* BUNDLES:END */
   /* 这个不能并：它是 <head> 里的同步脚本，必须在渲染前跑 */
   `./js/skin-boot.min.js${V}`,

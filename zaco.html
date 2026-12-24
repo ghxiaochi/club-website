@@ -62,8 +62,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="application-name" content="HNYZ">
 
-  <link rel="stylesheet" href="css/b-1b2e6e131b.min.css?v=20261224c">
-  <script src="js/skin-boot.min.js?v=20261224c"></script>
+  <link rel="stylesheet" href="css/b-1b2e6e131b.min.css?v=20261224e">
+  <script src="js/skin-boot.min.js?v=20261224e"></script>
   <script>
     /* 轻量 / 极致预置：弱设备首帧就走低配，避免先跑一遍动画再关。
        手动开过的以 localStorage 为准（1 轻量 / 2 极致）。 */
@@ -96,21 +96,21 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="css/b-ca659cc998.min.css?v=20261224c">
+  <link rel="stylesheet" href="css/b-ca659cc998.min.css?v=20261224e">
   <!-- 跑道样式：不阻塞首屏渲染，先按打印样式取回，到位就切回 all -->
-  <link rel="preload" href="css/dino.min.css?v=20261224c" as="style">
-  <link rel="stylesheet" href="css/dino.min.css?v=20261224c" media="print" onload="this.media='all'">
-  <noscript><link rel="stylesheet" href="css/dino.min.css?v=20261224c"></noscript>
+  <link rel="preload" href="css/dino.min.css?v=20261224e" as="style">
+  <link rel="stylesheet" href="css/dino.min.css?v=20261224e" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="css/dino.min.css?v=20261224e"></noscript>
   <!-- 苹果风覆写层：只作用于默认皮肤，放最后才压得住各页自己的样式 -->
-  <link rel="stylesheet" href="css/b-7ddc5236a3.min.css?v=20261224c">
+  <link rel="stylesheet" href="css/b-7ddc5236a3.min.css?v=20261224e">
 
-  <script src="js/j-2bc0e7c021.min.js?v=20261224c" defer></script>
+  <script src="js/j-a97e86a50c.min.js?v=20261224e" defer></script>
   <script>
     /* 装饰性动效（校徽、桌宠、点击反馈、墨槽、光标轨迹）跟内容无关，
        首屏不该为它们抢带宽：等 load 之后、浏览器空闲了再按顺序拉进来。
        想立刻用也可以——点一下右侧召唤按钮会马上开始加载。 */
     (function () {
-      var V = "?v=20261224c";
+      var V = "?v=20261224e";
       var NAMES = ["pet", "avatar-pet", "click-fx", "ink-slot", "cursor-trail"];
       var started = false;
 
@@ -163,7 +163,7 @@
         if (loaded) return;
         loaded = true;
         var script = document.createElement("script");
-        script.src = "js/dino.min.js?v=20261224c";
+        script.src = "js/dino.min.js?v=20261224e";
         script.async = true;
         document.body.appendChild(script);
       }
@@ -229,6 +229,7 @@
               <div class="nav-games__menu">
                 <a href="surge.html"><strong>深海突围</strong><span>Deepy 割草肉鸽</span></a>
                 <a href="club.html"><strong>社团模拟器</strong><span>从机房到星辰大海</span></a>
+                <a href="cells.html"><strong>细胞回廊</strong><span>原创像素动作肉鸽</span></a>
               </div>
             </details>
           </li>

@@ -63,7 +63,7 @@
       var hit = src && /[?&]v=([^&]+)/.exec(src);
       ver = hit && hit[1];
     }
-    return "?v=" + (ver || "20261224c");
+    return "?v=" + (ver || "20261224e");
   })();
 
   var mq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
@@ -1904,7 +1904,8 @@
     if (document.documentElement.dataset.lite === "2" &&
         (k === "gallery" || k === "member" || k === "members" || k === "projects" || k === "repos" ||
          k === "arduino" || k === "led" || k === "zaco" || k === "guess" ||
-         k === "draw" || k === "drawfunc" || k === "fx" || k === "surge" || k === "dive" || k === "club")) {
+         k === "draw" || k === "drawfunc" || k === "fx" || k === "surge" || k === "dive" || k === "club" ||
+         k === "cells" || k === "rogue")) {
       echo("极致模式：只保留终端主页。项目与作品在这个终端的 <span class='t-cyn'>work</span> 板块。");
       return;
     }
@@ -1919,7 +1920,7 @@
             ? ""
             : "　<span class='t-cyn'>gallery member projects arduino</span>　打开对应页面<br>" +
               "　<span class='t-cyn'>zaco draw</span>　猜数字 / 画曲线<br>" +
-              "　<span class='t-cyn'>surge club</span>　深海突围 / 社团模拟器<br>") +
+              "　<span class='t-cyn'>surge club cells</span>　深海突围 / 社团模拟器 / 细胞回廊<br>") +
           "　<span class='t-cyn'>whoami clear</span>　我是谁 / 清屏");
         return;
       case "ls":
@@ -1969,6 +1970,11 @@
       case "club":
         echo("→ opening club.html");
         window.setTimeout(function () { window.location.href = "club.html"; }, 240);
+        return;
+      case "cells":
+      case "rogue":
+        echo("→ opening cells.html");
+        window.setTimeout(function () { window.location.href = "cells.html"; }, 240);
         return;
       /* ---------------------------------------------------
          没写进 help 的那几个。别在文档里列它们 —— 列出来就不叫彩蛋了。
@@ -2278,6 +2284,7 @@
       '  <span class="rail__games-hdr">GAMES / 游戏</span>' +
       '  <a class="rail__game" href="./surge.html"><span class="rail__no">G1</span><span class="rail__txt"><b>DEEPY</b><i>深海突围</i></span><span class="rail__dot" aria-hidden="true"></span></a>' +
       '  <a class="rail__game" href="./club.html"><span class="rail__no">G2</span><span class="rail__txt"><b>CLUB</b><i>社团模拟器</i></span><span class="rail__dot" aria-hidden="true"></span></a>' +
+      '  <a class="rail__game" href="./cells.html"><span class="rail__no">G3</span><span class="rail__txt"><b>CELLS</b><i>细胞回廊</i></span><span class="rail__dot" aria-hidden="true"></span></a>' +
       "</div>";
 
     var gridHtml = BLOCKS.map(function (b) {

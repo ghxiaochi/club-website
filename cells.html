@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+
+  <script>
+    (function () {
+      try {
+        if (localStorage.getItem("hnyz:lite") === "2") {
+          document.documentElement.dataset.lite = "2";
+          location.replace("index.html");
+        }
+      } catch (error) { /* 隐私模式 */ }
+    })();
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="细胞回廊：一款可以离线游玩的原创像素动作肉鸽。换一条命，再往下走一层。">
+  <meta name="theme-color" content="#060b12">
+
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("hnyz:theme");
+        var theme = saved === "light" || saved === "dark"
+          ? saved
+          : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.dataset.theme = theme;
+      } catch (error) { /* 隐私模式 */ }
+    })();
+  </script>
+
+  <link rel="canonical" href="https://hnyzbcs.de5.net/cells.html">
+  <meta property="og:title" content="细胞回廊｜HNYZ">
+  <meta property="og:description" content="原创像素动作肉鸽：翻滚、卷轴、诅咒与分支路线，换一条命，再往下走一层。">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://hnyzbcs.de5.net/cells.html">
+  <meta property="og:site_name" content="HNYZ · 衡南一中编程社">
+  <meta property="og:image" content="https://hnyzbcs.de5.net/images/og-cover.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="细胞回廊｜HNYZ">
+  <meta name="twitter:description" content="原创像素动作肉鸽：翻滚、卷轴、诅咒与分支路线，换一条命，再往下走一层。">
+  <meta name="twitter:image" content="https://hnyzbcs.de5.net/images/og-cover.jpg">
+  <meta name="twitter:image:alt" content="HNYZ 衡南一中编程社：把想法，写成代码。">
+
+  <title>细胞回廊｜HNYZ · 衡南一中编程社</title>
+
+  <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="application-name" content="HNYZ">
+  <link rel="stylesheet" href="css/cells.min.css?v=20261224e">
+</head>
+<body class="cells-page">
+
+  <main class="cells-app" id="cells-app">
+    <header class="cells-top">
+      <a class="cells-back" href="./">
+        <span aria-hidden="true">←</span> 返回首页
+      </a>
+      <p class="cells-brand">细胞回廊 <span>// ROGUE CELLS</span></p>
+      <div class="cells-top-actions">
+        <button class="cells-icon-btn" type="button" data-cells-sound aria-label="关闭音效" aria-pressed="true" title="关闭音效">♪</button>
+        <button class="cells-icon-btn" type="button" data-cells-fullscreen aria-label="全屏游玩" title="全屏游玩">⛶</button>
+        <button class="cells-icon-btn" type="button" data-cells-pause aria-label="暂停" title="暂停 (Esc)">Ⅱ</button>
+      </div>
+    </header>
+
+    <section class="cells-stage" id="cells-stage" aria-label="细胞回廊游戏区域">
+      <canvas id="cells-canvas" width="960" height="540" tabindex="0" aria-label="细胞回廊像素动作游戏画面。使用 A 和 D 移动，空格跳跃，J 攻击，K 翻滚，L 脉冲，Q 喝修复液，E 互动。"></canvas>
+      <div class="cells-scan" aria-hidden="true"></div>
+
+      <div class="cells-hud" data-cells-hud hidden>
+        <div class="cells-hud__left">
+          <div class="cells-hp">
+            <span class="cells-hp__label">生命</span>
+            <div class="cells-hp__track"><i data-cells-hpbar></i></div>
+            <span class="cells-hp__num" data-cells-hptext>100 / 100</span>
+          </div>
+          <div class="cells-hud__chips">
+            <span class="cells-chip cells-chip--flask" data-cells-flask>修复液 ×1</span>
+            <span class="cells-chip cells-chip--curse" data-cells-curse hidden>诅咒 0</span>
+          </div>
+        </div>
+        <div class="cells-hud__right">
+          <span class="cells-chip cells-chip--stage" data-cells-stage>1/5 · 锈牢</span>
+          <span class="cells-chip" data-cells-timer>00:00</span>
+          <span class="cells-chip cells-chip--gold" data-cells-gold>◆ 0</span>
+          <span class="cells-chip cells-chip--cell" data-cells-cells>✦ 0</span>
+          <span class="cells-chip cells-cell-hide" data-cells-kills>击杀 0</span>
+        </div>
+        <div class="cells-hud__bottom">
+          <span class="cells-weapon" data-cells-weapon>断钢刃</span>
+          <span class="cells-skill">
+            <b>脉冲</b>
+            <span class="cells-skill__track"><i data-cells-skillbar></i></span>
+            <span class="cells-skill__text" data-cells-skilltext>就绪</span>
+          </span>
+        </div>
+        <div class="cells-boss" data-cells-boss hidden>
+          <span class="cells-boss__name">回廊看守者</span>
+          <span class="cells-boss__track"><i data-cells-bossbar></i></span>
+        </div>
+      </div>
+
+      <div class="cells-prompt" data-cells-prompt hidden></div>
+      <p class="cells-toast" data-cells-toast role="status" aria-live="polite" hidden></p>
+
+      <div class="cells-overlay" id="cells-menu" role="dialog" aria-modal="true" aria-labelledby="cells-menu-title">
+        <div class="cells-panel cells-panel--menu">
+          <p class="cells-kicker">ROGUE CELLS // HNYZ ORIGINAL</p>
+          <h1 id="cells-menu-title">细胞回廊</h1>
+          <p class="cells-lead">在崩坏的实验回廊里，换一条命，再往下走一层。</p>
+          <div class="cells-section">
+            <div class="cells-section__head">
+              <h2>选择起手武器</h2>
+              <span data-cells-best>最佳：尚未下潜</span>
+            </div>
+            <div class="cells-weapons" data-cells-weapons role="group" aria-label="选择起手武器"></div>
+          </div>
+          <div class="cells-menu-actions">
+            <button class="cells-btn cells-btn--primary" type="button" data-cells-action="start">开始下潜</button>
+            <button class="cells-btn" type="button" data-cells-action="research">细胞研究 <b data-cells-menu-cells>0</b></button>
+          </div>
+          <p class="cells-menu-hint">A/D 移动 · 空格 跳跃/二段跳 · J 攻击 · K 翻滚 · L 脉冲 · Q 修复液 · E 互动 · Esc 暂停</p>
+          <a class="cells-link" href="#cells-guide">查看操作与规则 ↓</a>
+        </div>
+      </div>
+
+      <div class="cells-overlay" id="cells-meta" role="dialog" aria-modal="true" aria-labelledby="cells-meta-title" hidden>
+        <div class="cells-panel">
+          <p class="cells-kicker">CELL RESEARCH</p>
+          <h2 id="cells-meta-title">细胞研究</h2>
+          <p class="cells-panel__lead">每局带回的细胞可以在大厅永久升级。可用细胞：<b data-cells-meta-cells>0</b> ✦</p>
+          <div class="cells-meta-list" data-cells-meta-list></div>
+          <div class="cells-menu-actions">
+            <button class="cells-btn cells-btn--ghost" type="button" data-cells-action="close-meta">返回大厅</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="cells-overlay" id="cells-scroll" role="dialog" aria-modal="true" aria-labelledby="cells-scroll-title" hidden>
+        <div class="cells-panel">
+          <p class="cells-kicker">CHOOSE ONE SCROLL</p>
+          <h2 id="cells-scroll-title">选择一枚细胞卷轴</h2>
+          <p class="cells-panel__lead">三选一。卷轴只会让这一局变得更强，但你必须活着把它带出去。</p>
+          <div class="cells-scrolls" data-cells-scroll-cards></div>
+          <p class="cells-menu-hint">也可以按数字键 1 / 2 / 3 选择</p>
+        </div>
+      </div>
+
+      <div class="cells-overlay" id="cells-shop" role="dialog" aria-modal="true" aria-labelledby="cells-shop-title" hidden>
+        <div class="cells-panel">
+          <p class="cells-kicker">THE COLLECTOR</p>
+          <h2 id="cells-shop-title">流浪商人</h2>
+          <p class="cells-panel__lead">“命只有一条，钱别省着。” 当前金币：<b data-cells-shop-gold>0</b> ◆</p>
+          <div class="cells-shop-list" data-cells-shop-list></div>
+          <div class="cells-menu-actions">
+            <button class="cells-btn cells-btn--ghost" type="button" data-cells-action="close-shop">离开商店</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="cells-overlay" id="cells-pause" role="dialog" aria-modal="true" aria-labelledby="cells-pause-title" hidden>
+        <div class="cells-panel cells-panel--small">
+          <p class="cells-kicker">PAUSED</p>
+          <h2 id="cells-pause-title">暂停</h2>
+          <p class="cells-panel__lead" data-cells-pause-summary>回廊暂时安静了。</p>
+          <div class="cells-menu-actions">
+            <button class="cells-btn cells-btn--primary" type="button" data-cells-action="resume">继续下潜</button>
+            <button class="cells-btn" type="button" data-cells-action="restart">重新开始</button>
+            <button class="cells-btn cells-btn--danger" type="button" data-cells-action="quit">放弃本局</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="cells-overlay" id="cells-result" role="dialog" aria-modal="true" aria-labelledby="cells-result-title" hidden>
+        <div class="cells-panel cells-panel--result">
+          <p class="cells-kicker" data-cells-result-kicker>RUN OVER</p>
+          <h2 id="cells-result-title" data-cells-result-title>倒在了回廊里</h2>
+          <div class="cells-result" data-cells-result-body></div>
+          <div class="cells-menu-actions">
+            <button class="cells-btn cells-btn--primary" type="button" data-cells-action="again">再来一局</button>
+            <button class="cells-btn" type="button" data-cells-action="menu">返回大厅</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="cells-touch" aria-label="触控操作">
+      <div class="cells-touch__move">
+        <button type="button" class="cells-touch-btn cells-touch-btn--wide" data-cells-touch="left" aria-label="向左移动">◀</button>
+        <button type="button" class="cells-touch-btn cells-touch-btn--wide" data-cells-touch="right" aria-label="向右移动">▶</button>
+      </div>
+      <div class="cells-touch__act">
+        <button type="button" class="cells-touch-btn" data-cells-touch="interact" aria-label="互动">E</button>
+        <button type="button" class="cells-touch-btn" data-cells-touch="flask" aria-label="喝修复液">Q</button>
+        <button type="button" class="cells-touch-btn" data-cells-touch="skill" aria-label="释放脉冲">L</button>
+        <button type="button" class="cells-touch-btn" data-cells-touch="roll" aria-label="翻滚">K</button>
+        <button type="button" class="cells-touch-btn cells-touch-btn--jump" data-cells-touch="jump" aria-label="跳跃或二段跳">跳</button>
+        <button type="button" class="cells-touch-btn cells-touch-btn--atk" data-cells-touch="attack" aria-label="攻击">J</button>
+      </div>
+    </div>
+
+    <section class="cells-guide" id="cells-guide">
+      <div class="cells-guide__head">
+        <p class="cells-kicker">FIELD NOTES</p>
+        <h2>回廊生存守则</h2>
+        <p>一条命，五层回廊，随机分支。死了不算白死——带回来的细胞会让你下一次走得更远。</p>
+      </div>
+      <div class="cells-guide__grid">
+        <article class="cells-guide__card">
+          <h3>移动与战斗</h3>
+          <p><b>A / D</b> 移动，<b>空格</b> 跳跃（空中可再跳一次），<b>J</b> 攻击，<b>K</b> 翻滚。翻滚会穿过伤害并穿到敌人背后，但有短暂冷却；对着平台按下 + 空格可以落下。</p>
+        </article>
+        <article class="cells-guide__card">
+          <h3>武器与脉冲</h3>
+          <p>断钢刃连段挑飞，破城矛能击穿盾卫格挡，电弧弩可以穿透目标。<b>L</b> 释放脉冲震开近身敌人，<b>Q</b> 喝修复液，每层只能靠卷轴或商店补强。</p>
+        </article>
+        <article class="cells-guide__card">
+          <h3>卷轴与诅咒</h3>
+          <p>清空房间后可以选下一层：战斗、精英、宝库、诅咒宝箱、篝火或商店。打开<b>诅咒宝箱</b>会缠上诅咒：再次受伤会触发反噬，连续击杀可以解除。</p>
+        </article>
+        <article class="cells-guide__card">
+          <h3>研究成长</h3>
+          <p>每局结束把细胞带回大厅，在<b>细胞研究</b>里永久升级生命、修复液与伤害。阵亡只带回一半细胞，通关或主动撤离可少损失一些——活着回来才是硬道理。</p>
+        </article>
+      </div>
+    </section>
+
+    <footer class="cells-foot">
+      <p>原创像素动作肉鸽 · 键盘与触屏均可游玩 · 进度存于本机</p>
+      <p><a href="./">返回 HNYZ 首页</a> <a href="surge.html">深海突围</a> <a href="club.html">社团模拟器</a></p>
+    </footer>
+  </main>
+
+  <script src="js/cells.min.js?v=20261224e" defer></script>
+</body>
+</html>
