@@ -9,6 +9,8 @@
   background:
     radial-gradient(1200px 520px at 12% -10%, var(--blue-soft), transparent 62%),
     linear-gradient(180deg, var(--bg) 0%, var(--bg-deep) 100%);
+  background-size: 140% 120%, 100% 100%;
+  background-repeat: no-repeat;
   color: var(--text);
 }
 
@@ -981,9 +983,9 @@ body.club-modal-open {
   .club-page *,
   .club-page *::before,
   .club-page *::after {
-    animation-duration: .01ms !important;
+    animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: .01ms !important;
+    transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
 }
@@ -996,3 +998,85 @@ html[data-lite="1"] .club-meter__fill { transition: none; }
 html[data-lite="1"] .club-scene__led,
 html[data-lite="1"] .club-scene__float,
 html[data-lite="1"] .club-scene__glow { animation: none; }
+
+/* ---------- 玩法氛围动画 ---------- */
+.club-app {
+  position: relative;
+  z-index: 1;
+}
+.club-card {
+  transition: transform .28s cubic-bezier(.34, 1.56, .64, 1), box-shadow .28s ease, border-color .28s ease;
+}
+.club-primary-btn,
+.club-small-btn,
+.club-ghost-btn,
+.club-back {
+  transition:
+    transform .28s cubic-bezier(.34, 1.56, .64, 1),
+    background-color .16s ease,
+    border-color .16s ease,
+    color .16s ease;
+}
+.club-stat__value { transform-origin: left center; }
+
+@media (hover: hover) and (pointer: fine) {
+  .club-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--border-strong);
+    box-shadow: 0 12px 26px rgba(15, 39, 68, .11);
+  }
+  .club-primary-btn:hover:not(:disabled),
+  .club-small-btn:hover:not(:disabled),
+  .club-ghost-btn:hover,
+  .club-back:hover { transform: translateY(-2px); }
+}
+.club-primary-btn:active:not(:disabled),
+.club-small-btn:active:not(:disabled),
+.club-ghost-btn:active,
+.club-back:active { transform: translateY(0) scale(.97); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .club-page { animation: club-bg-drift 28s ease-in-out infinite alternate; }
+  .club-top,
+  .club-hud,
+  .club-grid .club-card {
+    animation: club-rise-in .5s cubic-bezier(.22, 1.28, .36, 1) both;
+  }
+  .club-hud { animation-delay: .06s; }
+  .club-grid .club-card:nth-child(2) { animation-delay: .08s; }
+  .club-grid .club-card:nth-child(3) { animation-delay: .14s; }
+  .club-grid .club-card:nth-child(4) { animation-delay: .2s; }
+  .club-modal:not([hidden]) .club-modal__panel {
+    animation: club-panel-in .32s cubic-bezier(.22, 1.28, .36, 1) both;
+  }
+  .club-stat__value.is-bump {
+    animation: club-value-bump .36s cubic-bezier(.34, 1.56, .64, 1);
+  }
+}
+
+@keyframes club-bg-drift {
+  from { background-position: 0% 0%, 0 0; }
+  to { background-position: 100% 0%, 0 0; }
+}
+@keyframes club-rise-in {
+  from { translate: 0 14px; }
+  to { translate: 0 0; }
+}
+@keyframes club-panel-in {
+  from { translate: 0 14px; scale: .97; }
+  to { translate: 0 0; scale: 1; }
+}
+@keyframes club-value-bump {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.09); }
+  100% { transform: scale(1); }
+}
+
+html[data-lite="1"] .club-page,
+html[data-lite="1"] .club-top,
+html[data-lite="1"] .club-hud,
+html[data-lite="1"] .club-grid .club-card,
+html[data-lite="1"] .club-modal__panel,
+html[data-lite="1"] .club-stat__value.is-bump {
+  animation: none !important;
+}

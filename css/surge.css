@@ -476,3 +476,158 @@ html[data-lite="1"] .surge-hud__combo { transition: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; }
 }
+
+/* =========================================================
+   界面动画：面板入场、HUD 落下、冲刺就绪呼吸、Boss 血条流光
+   ========================================================= */
+@media (prefers-reduced-motion: no-preference) {
+  .surge-overlay {
+    animation: sg-fade-in 0.22s ease both;
+  }
+  .surge-panel {
+    animation: sg-panel-in 0.34s cubic-bezier(0.22, 1.28, 0.36, 1) both;
+  }
+  .surge-hud:not([hidden]) {
+    animation: sg-hud-in 0.38s ease both;
+  }
+  .surge-panel h1 {
+    animation: sg-title-glow 5.5s ease-in-out infinite;
+  }
+  .surge-dash.is-ready {
+    animation: sg-dash-ready 1.7s ease-in-out infinite;
+  }
+  .surge-dash.is-ready .surge-dash__name {
+    animation: sg-ready-blink 1.7s ease-in-out infinite;
+  }
+  .surge-btn--primary:not(:disabled) {
+    animation: sg-primary-glow 3.2s ease-in-out infinite;
+  }
+  .surge-choice {
+    animation: sg-choice-in 0.42s cubic-bezier(0.22, 1.28, 0.36, 1) both;
+  }
+  .surge-choice:nth-child(2) { animation-delay: 0.07s; }
+  .surge-choice:nth-child(3) { animation-delay: 0.14s; }
+  .surge-toast:not([hidden]) {
+    animation: sg-toast-in 0.26s cubic-bezier(0.22, 1.28, 0.36, 1) both;
+  }
+  .surge-bar--boss i {
+    background-size: 220% 100%;
+    animation: sg-boss-shine 1.6s linear infinite;
+  }
+}
+
+@keyframes sg-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes sg-panel-in {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+    scale: 0.965;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes sg-hud-in {
+  from {
+    opacity: 0;
+    translate: 0 -10px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes sg-title-glow {
+  0%, 100% {
+    text-shadow: 0 0 0 rgba(125, 211, 252, 0);
+  }
+  50% {
+    text-shadow: 0 0 26px rgba(125, 211, 252, 0.42), 0 0 54px rgba(56, 189, 248, 0.18);
+  }
+}
+
+@keyframes sg-dash-ready {
+  0%, 100% {
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35), 0 0 0 rgba(125, 211, 252, 0);
+  }
+  50% {
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35), 0 0 22px rgba(125, 211, 252, 0.36);
+  }
+}
+
+@keyframes sg-ready-blink {
+  0%, 100% { text-shadow: 0 0 0 rgba(253, 230, 138, 0); }
+  50% { text-shadow: 0 0 12px rgba(253, 230, 138, 0.75); }
+}
+
+@keyframes sg-primary-glow {
+  0%, 100% {
+    box-shadow: 0 0 0 rgba(56, 189, 248, 0);
+  }
+  50% {
+    box-shadow: 0 0 20px rgba(56, 189, 248, 0.36);
+  }
+}
+
+@keyframes sg-choice-in {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes sg-toast-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes sg-boss-shine {
+  from { background-position: 180% 0; }
+  to { background-position: -40% 0; }
+}
+
+html[data-lite="1"] .surge-overlay,
+html[data-lite="1"] .surge-panel,
+html[data-lite="1"] .surge-hud,
+html[data-lite="1"] .surge-panel h1,
+html[data-lite="1"] .surge-dash,
+html[data-lite="1"] .surge-dash__name,
+html[data-lite="1"] .surge-btn--primary,
+html[data-lite="1"] .surge-choice,
+html[data-lite="1"] .surge-toast,
+html[data-lite="1"] .surge-bar--boss i {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .surge-overlay,
+  .surge-panel,
+  .surge-hud,
+  .surge-panel h1,
+  .surge-dash,
+  .surge-dash__name,
+  .surge-btn--primary,
+  .surge-choice,
+  .surge-toast,
+  .surge-bar--boss i {
+    animation: none !important;
+  }
+}

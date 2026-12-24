@@ -175,3 +175,116 @@ html.reveal-ready .project-card[data-reveal] {
     transform: none !important;
   }
 }
+
+/* ---------- 7. 全站轻量氛围动画 ----------
+   只动 transform / opacity / background-position，循环幅度很小；
+   lite.css 与 prefers-reduced-motion 会统一关掉。 */
+@media (prefers-reduced-motion: no-preference) {
+  .bg-orbs__orb {
+    animation: motion-orb-drift 28s ease-in-out infinite alternate;
+  }
+
+  .bg-orbs__orb--b {
+    animation-duration: 34s;
+    animation-delay: -9s;
+  }
+
+  .bg-orbs__orb--c {
+    animation-duration: 24s;
+    animation-delay: -4s;
+  }
+
+  .quick-card::before {
+    background-size: 220% 100%;
+    animation: motion-quick-line 5.2s ease-in-out infinite;
+  }
+
+  .quick-dots i:nth-child(2) {
+    animation: motion-dot-breathe 2.8s ease-in-out infinite;
+  }
+
+  .quick-dots i:nth-child(3) {
+    animation: motion-dot-breathe 2.8s ease-in-out 0.5s infinite;
+  }
+
+  .nav-games details[open] .nav-games__menu {
+    animation: motion-nav-menu 0.26s var(--ease-spring) both;
+  }
+
+  html.reveal-ready .section-head .section-label::before {
+    animation: motion-label-line 0.7s var(--ease-spring) both;
+    animation-play-state: paused;
+  }
+
+  html.reveal-ready .section-head.is-revealed .section-label::before {
+    animation-play-state: running;
+  }
+}
+
+@keyframes motion-orb-drift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-18px, 22px, 0) scale(1.035);
+  }
+  100% {
+    transform: translate3d(16px, 38px, 0) scale(1.06);
+  }
+}
+
+@keyframes motion-quick-line {
+  0%,
+  100% {
+    background-position: 140% 0;
+  }
+  50% {
+    background-position: -40% 0;
+  }
+}
+
+@keyframes motion-dot-breathe {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.68;
+    transform: scale(1.22);
+  }
+}
+
+@keyframes motion-nav-menu {
+  from {
+    opacity: 0;
+    translate: 0 -10px;
+    scale: 0.96;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes motion-label-line {
+  from {
+    width: 0;
+    opacity: 0;
+  }
+  to {
+    width: 26px;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-orbs__orb,
+  .quick-card::before,
+  .quick-dots i,
+  .nav-games__menu,
+  .section-head .section-label::before {
+    animation: none !important;
+  }
+}

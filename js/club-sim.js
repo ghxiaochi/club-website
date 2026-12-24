@@ -1250,15 +1250,30 @@
     el.innerHTML = html;
   }
 
+  var lastHud = {};
+
+  function setHudValue(el, key, text) {
+    if (!el) return;
+    if (lastHud[key] !== undefined && lastHud[key] !== text) {
+      el.classList.remove("is-bump");
+      void el.offsetWidth;
+      el.classList.add("is-bump");
+      window.clearTimeout(el.__clubBump);
+      el.__clubBump = window.setTimeout(function () { el.classList.remove("is-bump"); }, 420);
+    }
+    lastHud[key] = text;
+    el.textContent = text;
+  }
+
   function renderHud() {
     var room = currentRoom();
-    if (dom.money) dom.money.textContent = fmtMoney(state.money);
-    if (dom.rep) dom.rep.textContent = fmtNum(state.rep);
-    if (dom.legacyPoints) dom.legacyPoints.textContent = fmtNum(state.legacyPoints);
-    if (dom.capLabel) dom.capLabel.textContent = "上限 " + room.storageCap;
-    if (dom.stockCode) dom.stockCode.textContent = fmtNum(Math.floor(state.stock.code));
-    if (dom.stockArt) dom.stockArt.textContent = fmtNum(Math.floor(state.stock.art));
-    if (dom.stockWeld) dom.stockWeld.textContent = fmtNum(Math.floor(state.stock.weld));
+    setHudValue(dom.money, "money", fmtMoney(state.money));
+    setHudValue(dom.rep, "rep", fmtNum(state.rep));
+    setHudValue(dom.legacyPoints, "legacy", fmtNum(state.legacyPoints));
+    setHudValue(dom.capLabel, "cap", "上限 " + room.storageCap);
+    setHudValue(dom.stockCode, "stockCode", fmtNum(Math.floor(state.stock.code)));
+    setHudValue(dom.stockArt, "stockArt", fmtNum(Math.floor(state.stock.art)));
+    setHudValue(dom.stockWeld, "stockWeld", fmtNum(Math.floor(state.stock.weld)));
     var weeks = CFG.constants.semesterWeeks;
     var week = Math.min(state.week, weeks);
     if (dom.weekLabel) {

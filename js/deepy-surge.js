@@ -1996,6 +1996,27 @@
   /* ---------------- 绘制 ---------------- */
   var PARTICLE_COLORS = ["#7dd3fc", "#38bdf8", "#fbbf24", "#fb7185"];
 
+  function drawSeaBubbles(w, h, T, strength) {
+    if (!w || !h || reducedMotion || liteMode === 1) return;
+    var count = 12;
+    ctx.save();
+    ctx.lineWidth = 1;
+    for (var i = 0; i < count; i++) {
+      var r = 2.2 + (i % 4) * 1.55;
+      var speed = 12 + (i % 5) * 4.5;
+      var y = h + 28 - ((T * speed + i * 97) % (h + 86));
+      var x = ((i * 173.3 + T * (3.5 + (i % 3) * 1.6)) % (w + 40)) - 20 + Math.sin(T * 0.65 + i * 1.9) * (8 + (i % 4) * 4);
+      var fade = y < 64 ? Math.max(0, y / 64) : 1;
+      var a = (0.11 + (i % 3) * 0.035) * strength * fade;
+      ctx.fillStyle = "rgba(56,189,248," + ((a * 0.28).toFixed(3)) + ")";
+      ctx.strokeStyle = "rgba(125,211,252," + a.toFixed(3) + ")";
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = "rgba(224,242,254," + ((a * 0.95).toFixed(3)) + ")";
+      ctx.beginPath(); ctx.arc(x - r * 0.28, y - r * 0.28, Math.max(0.7, r * 0.42), Math.PI * 0.9, Math.PI * 1.45); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function drawAmbient() {
     var w = viewW, h = viewH;
     if (!w || !h) return;
@@ -2020,6 +2041,7 @@
         ctx.fillStyle = i % 3 === 0 ? "rgba(125,211,252,0.18)" : "rgba(56,189,248,0.10)";
         ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill();
       }
+      drawSeaBubbles(w, h, T, 1.25);
     }
     ctx.restore();
   }
@@ -2069,6 +2091,7 @@
         ctx.fillStyle = i % 3 === 0 ? "rgba(125,211,252,0.13)" : "rgba(56,189,248,0.07)";
         ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill();
       }
+      drawSeaBubbles(w, h, T, 1);
     }
     ctx.restore();
   }

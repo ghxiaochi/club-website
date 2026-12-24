@@ -34,7 +34,7 @@
    发版时改 VERSION，更老的缓存在 activate 里被清掉。
    ========================================================= */
 
-const VERSION = "20261223d";
+const VERSION = "20261224a";
 const CACHE = `hnyz-v${VERSION}`;
 
 /* 站内根路径：用 "./" 就地解析，
@@ -89,27 +89,27 @@ const CORE = [
   `./css/surge.min.css${V}`,
   /* BUNDLES:BEGIN —— 这一区间由 scripts/bundle.mjs 自动维护，别手改 */
   `./css/b-048714be41.min.css${V}`,
+  `./css/b-0d8c303476.min.css${V}`,
   `./css/b-184b0d5892.min.css${V}`,
   `./css/b-1b2e6e131b.min.css${V}`,
-  `./css/b-2f6177e436.min.css${V}`,
-  `./css/b-64658be44b.min.css${V}`,
-  `./css/b-77bb5bb395.min.css${V}`,
+  `./css/b-2280119b29.min.css${V}`,
   `./css/b-7ddc5236a3.min.css${V}`,
-  `./css/b-bd501a6290.min.css${V}`,
+  `./css/b-a1039401a7.min.css${V}`,
   `./css/b-c1e8ed943d.min.css${V}`,
   `./css/b-c314329936.min.css${V}`,
+  `./css/b-c7368ef352.min.css${V}`,
+  `./css/b-ca659cc998.min.css${V}`,
   `./css/b-ee3f055787.min.css${V}`,
-  `./css/b-fc5f4bb8fb.min.css${V}`,
-  `./js/j-17ab10f90e.min.js${V}`,
-  `./js/j-3c40edcd6b.min.js${V}`,
-  `./js/j-622b18320c.min.js${V}`,
-  `./js/j-73447c1978.min.js${V}`,
+  `./js/j-070edf6f40.min.js${V}`,
+  `./js/j-3ad0553da4.min.js${V}`,
+  `./js/j-4fc0ada389.min.js${V}`,
   `./js/j-759e52904d.min.js${V}`,
-  `./js/j-def4c9262e.min.js${V}`,
-  `./js/j-e16bfff8b0.min.js${V}`,
-  `./js/j-e563f5b354.min.js${V}`,
-  `./js/j-fc3425bb62.min.js${V}`,
-  `./js/j-fc72b7b415.min.js${V}`,
+  `./js/j-75f9fcf5bb.min.js${V}`,
+  `./js/j-a3894a593b.min.js${V}`,
+  `./js/j-a39e0c92c3.min.js${V}`,
+  `./js/j-c8102cccfe.min.js${V}`,
+  `./js/j-e0a1564620.min.js${V}`,
+  `./js/j-f841d14455.min.js${V}`,
   /* BUNDLES:END */
   /* 这个不能并：它是 <head> 里的同步脚本，必须在渲染前跑 */
   `./js/skin-boot.min.js${V}`,
