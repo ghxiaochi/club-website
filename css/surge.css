@@ -148,6 +148,15 @@ button, input { font: inherit; }
   transform: scale(calc(1 + var(--combo-pulse, 0) * 0.16));
   transition: transform 0.08s linear;
 }
+.surge-hud__supply, .surge-hud__bounty {
+  color: #fde68a;
+  border-color: rgba(251, 191, 36, 0.38);
+}
+.surge-hud__supply.is-hot, .surge-hud__bounty.is-hot {
+  color: #fff7ed;
+  border-color: #fbbf24;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.35);
+}
 .surge-hud__combo.is-hot {
   color: #fff7ed;
   border-color: #fbbf24;

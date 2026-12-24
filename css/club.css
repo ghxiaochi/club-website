@@ -1080,3 +1080,83 @@ html[data-lite="1"] .club-modal__panel,
 html[data-lite="1"] .club-stat__value.is-bump {
   animation: none !important;
 }
+
+/* ---------- 学期期望与校际交流赛 ---------- */
+.club-goal-list { display: flex; flex-direction: column; gap: 8px; }
+.club-goal-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color .16s ease, transform .16s ease, background-color .16s ease;
+}
+.club-goal-pick:hover {
+  border-color: var(--blue);
+  background: var(--blue-soft);
+  transform: translateY(-1px);
+}
+.club-goal-pick b { font-size: var(--fs-small); }
+.club-goal-pick span { color: var(--text-soft); font-size: var(--fs-meta); line-height: 1.55; }
+.club-goal-pick small { color: var(--orange); font-size: var(--fs-meta); }
+.club-goal-active {
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+}
+.club-goal-active.is-done { border-color: rgba(180, 83, 9, .45); }
+.club-goal-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--fs-small);
+}
+.club-goal-head span { color: var(--text-soft); font-size: var(--fs-meta); font-variant-numeric: tabular-nums; }
+.club-goal-desc { margin: 6px 0 8px; color: var(--text-soft); font-size: var(--fs-meta); line-height: 1.6; }
+.club-goal-bar { height: 8px; border-radius: 999px; overflow: hidden; background: var(--blue-soft); }
+.club-goal-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--blue), var(--orange));
+  transition: width .25s ease;
+}
+.club-goal-reward { margin: 8px 0 0; color: var(--orange); font-size: var(--fs-meta); line-height: 1.5; }
+.club-duel__opp {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 9px;
+  margin: 0 0 6px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  font-size: var(--fs-meta);
+}
+.club-duel__opp span { color: var(--dim); }
+.club-duel__opp b { color: var(--text); }
+.club-duel__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+.club-duel__role { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
+.club-duel__role b { font-size: var(--fs-small); }
+.club-duel__score { color: var(--text-soft); font-size: var(--fs-meta); font-variant-numeric: tabular-nums; }
+.club-duel__score--win { color: var(--blue); }
+.club-duel__score--lose { color: var(--red); }
+.club-duel__row .club-small-btn { flex: 0 0 auto; min-width: 68px; }

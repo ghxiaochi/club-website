@@ -8,6 +8,54 @@
     "eventMinTicks": 900,
     "eventMaxTicks": 1500
   },
+  "goals": [
+    {
+      "id": "projects",
+      "name": "项目不断",
+      "desc": "本学期交付 {target} 个项目。",
+      "stat": "semesterProjects",
+      "base": 2,
+      "step": 1,
+      "round": 1,
+      "reward": { "legacyPoints": 1, "money": 180, "xp": 45 }
+    },
+    {
+      "id": "rep",
+      "name": "声名在外",
+      "desc": "本学期赚取 {target} 点声望。",
+      "stat": "semesterRep",
+      "base": 24,
+      "step": 12,
+      "round": 4,
+      "reward": { "legacyPoints": 1, "money": 200, "xp": 50 }
+    },
+    {
+      "id": "income",
+      "name": "经费有余",
+      "desc": "本学期收入达到 {target}。",
+      "stat": "semesterMoneyEarned",
+      "base": 650,
+      "step": 250,
+      "round": 50,
+      "reward": { "legacyPoints": 1, "money": 250, "xp": 40 }
+    }
+  ],
+  "duel": {
+    "names": ["临江一中", "市二中", "云帆书院", "星火创客社", "南湖职院", "青岚中学"],
+    "energyCost": 20,
+    "baseScore": 3.4,
+    "scorePerSemester": 0.85,
+    "scorePerWeek": 0.36,
+    "spread": 2.4,
+    "winMoney": 90,
+    "winMoneyPerWeek": 10,
+    "winMoneyPerSemester": 25,
+    "winRep": 4,
+    "winXp": 35,
+    "loseMoney": 25,
+    "loseRep": 0,
+    "loseXp": 10
+  },
   "members": [
     {
       "id": "ghxiaochi",

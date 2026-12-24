@@ -248,6 +248,9 @@
   function policyDef(id) {
     return CFG ? CFG.policies.find(function (p) { return p.id === id; }) : null;
   }
+  function goalDef(id) {
+    return CFG ? CFG.goals.find(function (g) { return g.id === id; }) : null;
+  }
 
   function currentRoom() {
     return (state && roomDef(state.roomId)) || CFG.rooms[0];
@@ -294,10 +297,11 @@
 
   function validateConfig(data) {
     if (!data || typeof data !== "object") throw new Error("配置为空");
-    var needed = ["members", "projects", "equipment", "rooms", "events", "policies", "legacyShop"];
+    var needed = ["members", "projects", "equipment", "rooms", "events", "policies", "legacyShop", "goals"];
     needed.forEach(function (k) {
       if (!Array.isArray(data[k]) || !data[k].length) throw new Error("配置缺少 " + k);
     });
+    if (!data.duel || typeof data.duel !== "object") data.duel = {};
     if (!data.constants || !data.rooms[0]) throw new Error("配置缺少 constants / rooms");
     return data;
   }
@@ -348,6 +352,9 @@
       semesterRep: 0,
       semesterMoneyEarned: 0,
       semesterProjects: 0,
+      goalId: null,
+      goalDone: false,
+      duelDoneKey: "",
       totals: { projects: 0, failed: 0, events: 0 },
       pendingSummary: null,
       nextEventTick: 0,
@@ -412,6 +419,9 @@
       semesterRep: int(raw.semesterRep, 0, 1e12, 0),
       semesterMoneyEarned: int(raw.semesterMoneyEarned, 0, 1e12, 0),
       semesterProjects: int(raw.semesterProjects, 0, 1e9, 0),
+      goalId: raw.goalId && goalDef(raw.goalId) ? raw.goalId : null,
+      goalDone: false,
+      duelDoneKey: typeof raw.duelDoneKey === "string" ? raw.duelDoneKey.slice(0, 32) : "",
       totals: { projects: 0, failed: 0, events: 0 },
       pendingSummary: null,
       nextEventTick: 0,
@@ -421,6 +431,7 @@
 
     st.week = int(raw.week, 1, CFG.constants.semesterWeeks, 1);
     st.weekTick = int(raw.weekTick, 0, Math.max(0, CFG.constants.weekTicks - 1), 0);
+    st.goalDone = st.goalId ? Boolean(raw.goalDone) : false;
 
     var room = roomDef(raw.roomId) || CFG.rooms[0];
     st.roomId = room.id;
@@ -523,6 +534,7 @@
 
     if (raw.pendingSummary && typeof raw.pendingSummary === "object") {
       var ps = raw.pendingSummary;
+      var gps = ps.goal && typeof ps.goal === "object" ? ps.goal : null;
       st.pendingSummary = {
         semester: int(ps.semester, 1, 999, st.semester),
         points: int(ps.points, 0, 1e9, 0),
@@ -530,6 +542,12 @@
         moneyEarned: int(ps.moneyEarned, 0, 1e12, 0),
         projects: int(ps.projects, 0, 1e9, 0),
         unshipped: int(ps.unshipped, 0, 99, 0),
+        goal: gps ? {
+          name: typeof gps.name === "string" ? gps.name.slice(0, 40) : "学期期望",
+          done: Boolean(gps.done),
+          progress: int(gps.progress, 0, 1e12, 0),
+          target: int(gps.target, 1, 1e12, 1)
+        } : null,
         offlineNote: typeof ps.offlineNote === "string" ? ps.offlineNote.slice(0, 300) : ""
       };
     }
@@ -629,6 +647,187 @@
     return 1 + bonus;
   }
 
+  /* ---------------- 学期期望与校际交流赛 ---------------- */
+  function goalTarget(def) {
+    var round = Math.max(1, Number(def.round) || 1);
+    var raw = Math.max(1, Number(def.base) || 1) +
+      Math.max(0, state.semester - 1) * Math.max(0, Number(def.step) || 0);
+    return Math.max(round, Math.round(raw / round) * round);
+  }
+
+  function goalProgress(def) {
+    if (!def || !state) return 0;
+    return Math.max(0, Math.floor(Number(state[def.stat]) || 0));
+  }
+
+  function goalValueText(def, value) {
+    return def && def.stat === "semesterMoneyEarned" ? fmtMoney(value) : fmtNum(value);
+  }
+
+  function goalDesc(def) {
+    return String(def.desc || "").replace("{target}", goalValueText(def, goalTarget(def)));
+  }
+
+  function goalRewardText(def) {
+    var r = (def && def.reward) || {};
+    var parts = [];
+    if (Number(r.legacyPoints)) parts.push("传承 +" + fmtNum(Number(r.legacyPoints)));
+    if (Number(r.money)) parts.push("经费 " + fmtMoney(Number(r.money)));
+    if (Number(r.xp)) parts.push("全员经验 +" + fmtNum(Number(r.xp)));
+    return parts.join(" · ") || "无额外奖励";
+  }
+
+  function chooseGoal(id) {
+    if (!state || state.phase !== "running" || state.goalId) return;
+    var def = goalDef(id);
+    if (!def) return;
+    state.goalId = def.id;
+    state.goalDone = false;
+    state.lastSeen = Date.now();
+    addLog("本学期期望：「" + def.name + "」");
+    saveState();
+    sfx("select");
+    render();
+    toast("已定下本学期期望：" + def.name, "good");
+  }
+
+  function checkGoal(silent) {
+    if (!state || !state.goalId || state.goalDone) return false;
+    var def = goalDef(state.goalId);
+    if (!def) return false;
+    var target = goalTarget(def);
+    if (goalProgress(def) < target) return false;
+    state.goalDone = true;
+    var r = def.reward || {};
+    if (Number(r.legacyPoints)) state.legacyPoints += Math.max(0, Number(r.legacyPoints));
+    if (Number(r.money)) state.money += Math.max(0, Number(r.money));
+    if (Number(r.xp)) {
+      state.members.forEach(function (m) { awardXp(m, Number(r.xp)); });
+    }
+    addLog("学期期望「" + def.name + "」达成：" + goalRewardText(def));
+    if (!silent) {
+      sfx("view");
+      toast("学期期望达成：「" + def.name + "」 " + goalRewardText(def), "good");
+    }
+    return true;
+  }
+
+  function duelConfig() {
+    var c = (CFG && CFG.duel && typeof CFG.duel === "object") ? CFG.duel : {};
+    var names = Array.isArray(c.names) ? c.names.filter(function (n) { return typeof n === "string" && n; }) : [];
+    if (!names.length) names = ["隔壁社团"];
+    return {
+      names: names,
+      energyCost: num(c.energyCost, 5, 80, 20),
+      baseScore: num(c.baseScore, 1, 99, 3.4),
+      scorePerSemester: num(c.scorePerSemester, 0, 50, 0.85),
+      scorePerWeek: num(c.scorePerWeek, 0, 20, 0.36),
+      spread: num(c.spread, 0, 20, 2.4),
+      winMoney: num(c.winMoney, 0, 1e6, 90),
+      winMoneyPerWeek: num(c.winMoneyPerWeek, 0, 1e6, 10),
+      winMoneyPerSemester: num(c.winMoneyPerSemester, 0, 1e6, 25),
+      winRep: num(c.winRep, 0, 1e6, 4),
+      winXp: num(c.winXp, 0, 1e6, 35),
+      loseMoney: num(c.loseMoney, 0, 1e6, 25),
+      loseRep: num(c.loseRep, 0, 1e6, 0),
+      loseXp: num(c.loseXp, 0, 1e6, 10)
+    };
+  }
+
+  function duelHash(str) {
+    var h = 2166136261;
+    for (var i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function duelWeekKey() {
+    return state.semester + ":" + state.week;
+  }
+
+  function duelOpponent() {
+    var c = duelConfig();
+    var name = c.names[(state.semester * 5 + state.week * 3) % c.names.length];
+    var base = c.baseScore + c.scorePerSemester * (state.semester - 1) + c.scorePerWeek * (state.week - 1);
+    var scores = {};
+    ROLE_ORDER.forEach(function (role) {
+      var frac = (duelHash(name + "|" + state.semester + "|" + state.week + "|" + role) % 997) / 996;
+      scores[role] = Math.max(2, Math.round(base * (0.8 + 0.4 * frac)));
+    });
+    return { name: name, scores: scores };
+  }
+
+  function duelMemberScore(m, role) {
+    return Math.max(1, Math.round(
+      (memberStat(m, role) + 0.4 * m.level) *
+      effectMultiplier(role) *
+      energyFactor(m.energy) *
+      (0.85 + 0.15 * (m.mood / 100))
+    ));
+  }
+
+  function bestDuelMember(role) {
+    var cost = duelConfig().energyCost;
+    var best = null;
+    var bestScore = -1;
+    state.members.forEach(function (m) {
+      if (m.energy < cost) return;
+      var score = duelMemberScore(m, role);
+      if (!best || score > bestScore || (score === bestScore && m.energy > best.energy)) {
+        best = m;
+        bestScore = score;
+      }
+    });
+    return best ? { member: best, score: bestScore } : null;
+  }
+
+  function playDuel(role) {
+    if (!state || state.phase !== "running" || modal !== null) return;
+    if (ROLE_ORDER.indexOf(role) < 0) return;
+    if (state.duelDoneKey === duelWeekKey()) {
+      toast("本周已经参加过校际交流赛。", "warn");
+      sfx("locked");
+      return;
+    }
+    var c = duelConfig();
+    var pick = bestDuelMember(role);
+    if (!pick) {
+      toast("全员精力不足，交流赛至少需要 " + c.energyCost + " 精力。", "warn");
+      sfx("locked");
+      return;
+    }
+    var opp = duelOpponent();
+    var mine = pick.score;
+    var theirs = opp.scores[role];
+    var win = mine >= theirs;
+    var money = win
+      ? Math.round(c.winMoney + c.winMoneyPerWeek * (state.week - 1) + c.winMoneyPerSemester * (state.semester - 1))
+      : Math.round(c.loseMoney);
+    var rep = win ? Math.round(c.winRep + Math.floor((state.semester - 1) / 2)) : Math.round(c.loseRep);
+    var xp = Math.round(win ? c.winXp : c.loseXp);
+    state.money += money;
+    state.semesterMoneyEarned += money;
+    if (rep > 0) {
+      state.rep += rep;
+      state.semesterRep += rep;
+    }
+    pick.member.energy = Math.max(0, pick.member.energy - c.energyCost);
+    pick.member.mood = Math.max(0, Math.min(100, pick.member.mood + (win ? 4 : -2)));
+    awardXp(pick.member, xp);
+    state.duelDoneKey = duelWeekKey();
+    addLog("校际交流赛对 " + opp.name + "：" + ROLE_LABEL[role] + " " + mine + " 对 " + theirs +
+      (win ? "，获胜" : "，落败") + "；经费 +" + fmtMoney(money) +
+      (rep > 0 ? "，声望 +" + rep : "") + "，经验 +" + xp);
+    var goalHit = checkGoal(true);
+    state.lastSeen = Date.now();
+    saveState();
+    sfx(win ? "view" : "locked");
+    render();
+    toast((win ? "交流赛获胜！" : "交流赛惜败，下次换个岗位试试") + (goalHit ? " · 学期期望达成" : ""), win ? "good" : "warn");
+  }
+
   function memberRatePerMin(m) {
     if (m.assign === "off" || ROLE_ORDER.indexOf(m.assign) < 0) return 0;
     return memberStat(m, m.assign) * energyFactor(m.energy) * moodFactor(m.mood) * effectMultiplier(m.assign);
@@ -694,6 +893,7 @@
         Math.floor(state.semesterMoneyEarned / 2500) +
         state.semesterProjects
     );
+    var gd = state.goalId ? goalDef(state.goalId) : null;
     state.legacyPoints += points;
     state.pendingSummary = {
       semester: state.semester,
@@ -702,6 +902,12 @@
       moneyEarned: state.semesterMoneyEarned,
       projects: state.semesterProjects,
       unshipped: state.active.length,
+      goal: gd ? {
+        name: gd.name,
+        done: !!state.goalDone,
+        progress: goalProgress(gd),
+        target: goalTarget(gd)
+      } : null,
       offlineNote: ""
     };
     state.phase = "summary";
@@ -987,11 +1193,13 @@
     state.members.forEach(function (m) { awardXp(m, p.reward.xp); });
     addLog("交付「" + (def ? def.name : p.id) + "」：+" + fmtMoney(p.reward.money) +
       "，声望 +" + p.reward.rep + "，经验 +" + p.reward.xp);
+    var goalHit = checkGoal(true);
     state.lastSeen = Date.now();
     saveState();
     sfx("view");
     render();
-    toast("项目交付：" + (def ? def.name : p.id) + "，+" + fmtMoney(p.reward.money), "good");
+    toast("项目交付：" + (def ? def.name : p.id) + "，+" + fmtMoney(p.reward.money) +
+      (goalHit ? " · 学期期望达成！" : ""), "good");
   }
 
   function abandonProject(uid) {
@@ -1122,6 +1330,9 @@
     state.semesterRep = 0;
     state.semesterMoneyEarned = 0;
     state.semesterProjects = 0;
+    state.goalId = null;
+    state.goalDone = false;
+    state.duelDoneKey = "";
     state.members.forEach(function (m) {
       m.energy = 100;
       m.mood = 70;
@@ -1597,6 +1808,65 @@
     }
   }
 
+  function renderGoal() {
+    if (!dom.goalBody) return;
+    var def = state.goalId ? goalDef(state.goalId) : null;
+    if (!def) {
+      if (dom.goalMeta) dom.goalMeta.textContent = "三选一";
+      var picks = CFG.goals.map(function (g) {
+        var target = goalTarget(g);
+        var desc = String(g.desc || "").replace("{target}", goalValueText(g, target));
+        return '<button type="button" class="club-goal-pick" data-goal-pick="' + esc(g.id) + '">' +
+          "<b>" + esc(g.name) + "</b>" +
+          "<span>" + esc(desc) + "</span>" +
+          "<small>" + esc(goalRewardText(g)) + "</small>" +
+        "</button>";
+      }).join("");
+      setHTML(dom.goalBody,
+        '<p class="club-card__hint">为本学期定一个期望，达成后立即领取奖励。</p>' +
+        '<div class="club-goal-list">' + picks + "</div>");
+      return;
+    }
+    var target = goalTarget(def);
+    var progress = Math.min(target, goalProgress(def));
+    var pct = target > 0 ? Math.round(progress / target * 100) : 0;
+    if (dom.goalMeta) dom.goalMeta.textContent = state.goalDone ? "已达成" : "进行中";
+    setHTML(dom.goalBody,
+      '<div class="club-goal-active' + (state.goalDone ? " is-done" : "") + '">' +
+        '<div class="club-goal-head"><b>' + esc(def.name) + "</b>" +
+          "<span>" + esc(goalValueText(def, progress)) + " / " + esc(goalValueText(def, target)) + "</span></div>" +
+        '<p class="club-goal-desc">' + esc(goalDesc(def)) + "</p>" +
+        '<div class="club-goal-bar"><i style="width:' + pct + '%"></i></div>' +
+        '<p class="club-goal-reward">' + (state.goalDone ? "奖励已领取：" : "奖励：") + esc(goalRewardText(def)) + "</p>" +
+      "</div>");
+  }
+
+  function renderDuel() {
+    if (!dom.duelBody) return;
+    var c = duelConfig();
+    var opp = duelOpponent();
+    var done = state.duelDoneKey === duelWeekKey();
+    if (dom.duelMeta) dom.duelMeta.textContent = done ? "本周已完成" : "本周可挑战 1 次";
+    var html = '<p class="club-card__hint">每周挑战一次外校对手。选择岗位，用当前最合适的成员比拼；消耗 ' +
+      fmtNum(c.energyCost) + " 精力，获胜拿经费、声望和经验。</p>" +
+      '<div class="club-duel__opp"><span>本周对手</span><b>' + esc(opp.name) + "</b></div>";
+    ROLE_ORDER.forEach(function (role) {
+      var pick = bestDuelMember(role);
+      var their = opp.scores[role];
+      var mine = pick ? pick.score : null;
+      var can = !done && !!pick;
+      var label = done ? "已出战" : pick ? "出战" : "精力不足";
+      var mark = pick ? (mine >= their ? " club-duel__score--win" : " club-duel__score--lose") : "";
+      html += '<div class="club-duel__row">' +
+        '<div class="club-duel__role"><b>' + ROLE_LABEL[role] + "</b>" +
+          '<span class="club-duel__score' + mark + '">我方 ' + (pick ? mine : "—") + " · 对方 " + their + "</span></div>" +
+        '<button type="button" class="club-small-btn club-small-btn--primary" data-duel-role="' + role + '"' +
+          (can ? "" : " disabled") + ">" + label + "</button>" +
+      "</div>";
+    });
+    setHTML(dom.duelBody, html);
+  }
+
   function renderSummary() {
     if (!state || !state.pendingSummary) return;
     var ps = state.pendingSummary;
@@ -1608,6 +1878,8 @@
         '<div class="club-summary-item"><span>经费收入</span><b>' + fmtMoney(ps.moneyEarned) + "</b></div>" +
         '<div class="club-summary-item club-summary-item--gold"><span>获得传承点</span><b>+' + fmtNum(ps.points) + "</b></div>" +
       "</div>" +
+      (ps.goal ? '<p class="club-summary-text">本学期期望「' + esc(ps.goal.name) + "」：" +
+        (ps.goal.done ? "已达成 ✓" : "未完成（" + fmtNum(ps.goal.progress) + " / " + fmtNum(ps.goal.target) + "）") + "</p>" : "") +
       '<p class="club-summary-text">第 ' + ps.semester + " 学期结束。" +
         (ps.unshipped ? "有 " + ps.unshipped + " 个在途项目尚未交付，将随换届清空。" : "所有在途项目都已处理完。") +
         (ps.offlineNote ? " " + esc(ps.offlineNote) : "") + "</p>" +
@@ -1643,6 +1915,8 @@
     if (!state || !CFG) return;
     needsRender = false;
     renderHud();
+    renderGoal();
+    renderDuel();
     renderMembers();
     renderRecruits();
     renderActive();
@@ -1860,6 +2134,18 @@
 
     if (!state || state.phase === "intro" || state.phase === "summary") return;
 
+    var goalBtn = target.closest("[data-goal-pick]");
+    if (goalBtn) {
+      chooseGoal(goalBtn.getAttribute("data-goal-pick"));
+      return;
+    }
+
+    var duelBtn = target.closest("[data-duel-role]");
+    if (duelBtn) {
+      playDuel(duelBtn.getAttribute("data-duel-role"));
+      return;
+    }
+
     var skillBtn = target.closest("[data-skill]");
     if (skillBtn) {
       var bits = String(skillBtn.getAttribute("data-skill") || "").split(":");
@@ -1982,6 +2268,10 @@
       catalog: id("club-catalog"),
       roomLevel: id("club-room-level"),
       roomBody: id("club-room-body"),
+      goalMeta: id("club-goal-meta"),
+      goalBody: id("club-goal-body"),
+      duelMeta: id("club-duel-meta"),
+      duelBody: id("club-duel-body"),
       equipmentList: id("club-equipment-list"),
       legacyList: id("club-legacy-list"),
       codexSummary: id("club-codex-summary"),

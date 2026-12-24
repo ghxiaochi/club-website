@@ -405,7 +405,9 @@
     cardChoices: [], cardLock: false, cardPickFn: null, reduced: false,
     dashCd: 0, dashCdMax: 3.2, dashT: 0, dashDirX: 0, dashDirY: 1,
     dashSeq: 0, dashFxT: 0, dashRequest: false,
-    combo: 0, comboBest: 0, comboTimer: 0, comboPulse: 0
+    combo: 0, comboBest: 0, comboTimer: 0, comboPulse: 0,
+    crate: null, crateCd: 28, crateCount: 0,
+    bounty: null, bountyCd: 32, bountyKills: 0
   };
 
   var ui = { charId: "deepy", diff: 0 };
@@ -471,6 +473,8 @@
     els.bossName = $('[data-hud="boss-name"]');
     els.bossBar = $('[data-bar="boss"]');
     els.comboChip = $('[data-hud="combo"]');
+    els.supplyChip = $('[data-hud="supply"]');
+    els.bountyChip = $('[data-hud="bounty"]');
     els.dashBtn = $('[data-dash-btn]');
     els.dashLabel = $('[data-hud="dash-label"]');
     els.dashBar = $('[data-bar="dash"]');
@@ -695,7 +699,9 @@
       reduced: reducedMotion || liteMode === 1,
       dashCd: 0, dashCdMax: 3.2, dashT: 0, dashDirX: 0, dashDirY: 1,
       dashSeq: 0, dashFxT: 0, dashRequest: false,
-      combo: 0, comboBest: 0, comboTimer: 0, comboPulse: 0
+      combo: 0, comboBest: 0, comboTimer: 0, comboPulse: 0,
+      crate: null, crateCd: 28, crateCount: 0,
+      bounty: null, bountyCd: 32, bountyKills: 0
     };
   }
 
@@ -753,6 +759,7 @@
     e.cvx = 0; e.cvy = 0;
     e.hitFlash = 0;
     e.boomCast = 0;
+    e.bounty = false;
     return e;
   }
 
@@ -779,6 +786,111 @@
     var x = clamp(p.x + Math.cos(ang) * dist, -ARENA + 40, ARENA - 40);
     var y = clamp(p.y + Math.sin(ang) * dist, -ARENA + 40, ARENA - 40);
     return spawnEnemy(type, x, y);
+  }
+
+  /* ---------------- 空投补给与悬赏精英 ---------------- */
+  function spawnCrate() {
+    var p = G.player;
+    var ang = G.fxRng() * Math.PI * 2;
+    var dist = 155 + G.fxRng() * 130;
+    G.crate = {
+      x: clamp(p.x + Math.cos(ang) * dist, -ARENA + 40, ARENA - 40),
+      y: clamp(p.y + Math.sin(ang) * dist, -ARENA + 40, ARENA - 40),
+      r: 15, life: 22, t: 0
+    };
+    G.crateCd = 68;
+    showToast("空投补给已抵达附近", 1300);
+    sound("locked", { volume: 0.14 });
+  }
+
+  function openCrate() {
+    var p = G.player;
+    if (!G.crate) return;
+    G.crate = null;
+    G.crateCount = (G.crateCount || 0) + 1;
+    G.crateCd = 66;
+    var roll = Math.floor(G.fxRng() * 4);
+    var msg = "";
+    if (roll === 0) {
+      var heal = Math.max(25, Math.round(p.maxHp * 0.35));
+      p.hp = Math.min(p.maxHp, p.hp + heal);
+      msg = "急救凝胶，生命 +" + heal;
+    } else if (roll === 1) {
+      var arr = P.gems.active;
+      var gems = 0;
+      for (var i = arr.length - 1; i >= 0; i--) {
+        if (arr[i].active) {
+          addXp(arr[i].value);
+          arr[i].active = false;
+          gems++;
+        }
+      }
+      addXp(20 + Math.floor(G.time / 30));
+      spawnBurst(p.x, p.y, 12, 1.4);
+      msg = "经验磁暴，回收 " + gems + " 枚经验";
+    } else if (roll === 2) {
+      var targets = P.enemies.active.slice();
+      for (var j = 0; j < targets.length; j++) {
+        if (targets[j].active) damageEnemy(targets[j], 170 + G.time * 0.9);
+      }
+      if (G.boss.active) damageBoss(420 + G.time * 2);
+      if (!G.reduced) G.shake = Math.max(G.shake, 3);
+      spawnBurst(p.x, p.y, 18, 2);
+      msg = "声呐震爆，全场伤害";
+    } else {
+      G.dmgBonus += 0.06;
+      G.hyperStacks++;
+      msg = "超频芯片，伤害 +6%";
+    }
+    showToast("空投补给：" + msg, 1700);
+    sound("view", { volume: 0.3 });
+    if (G.pendingLevels > 0 && G.phase === "playing") openLevelUp();
+  }
+
+  function spawnBounty() {
+    var type = pickEnemyType();
+    var e = spawnEnemyAround(type);
+    if (!e) return;
+    var minute = G.time / 60;
+    var def = ENEMY_DEFS[type] || ENEMY_DEFS.bug;
+    var diff = G.diff || DIFFS[0];
+    e.bounty = true;
+    e.elite = true;
+    e.maxHp = Math.max(45, Math.round(def.hp * (1 + 0.10 * minute + 0.008 * minute * minute) * 2.8 * diff.hp));
+    e.hp = e.maxHp;
+    e.dmg *= 1.1;
+    e.r *= 1.18;
+    e.xp = Math.max(e.xp, Math.round(def.xp * 4 * diff.xp));
+    G.bounty = e;
+    showToast("悬赏目标出现：" + def.name, 1500);
+    sound("locked", { volume: 0.22 });
+  }
+
+  function updateSupply(dt) {
+    var p = G.player;
+    if (G.crate) {
+      G.crate.t += dt;
+      G.crate.life -= dt;
+      var cdx = p.x - G.crate.x;
+      var cdy = p.y - G.crate.y;
+      var crr = p.r + 22;
+      if (cdx * cdx + cdy * cdy <= crr * crr) openCrate();
+      else if (G.crate.life <= 0) {
+        G.crate = null;
+        G.crateCd = 64;
+      }
+    } else {
+      G.crateCd -= dt;
+      if (G.crateCd <= 0) spawnCrate();
+    }
+    if (G.bounty && !G.bounty.active) G.bounty = null;
+    if (!G.bounty) {
+      G.bountyCd -= dt;
+      if (G.bountyCd <= 0) {
+        spawnBounty();
+        G.bountyCd = 58;
+      }
+    }
   }
 
   function spawnBoss(index) {
@@ -867,6 +979,19 @@
     if (e.type === "disconnect" && countActive(P.enemies) + 2 <= ENEMY_CAP) {
       spawnEnemy("bug", clamp(e.x - 12, -ARENA, ARENA), clamp(e.y - 8, -ARENA, ARENA));
       spawnEnemy("bug", clamp(e.x + 12, -ARENA, ARENA), clamp(e.y + 8, -ARENA, ARENA));
+    }
+    if (e.bounty) {
+      if (G.bounty === e) G.bounty = null;
+      e.bounty = false;
+      G.bountyKills = (G.bountyKills || 0) + 1;
+      G.dmgBonus += 0.04;
+      G.hyperStacks++;
+      var bp = G.player;
+      var bountyHeal = Math.round(bp.maxHp * 0.15);
+      bp.hp = Math.min(bp.maxHp, bp.hp + bountyHeal);
+      spawnBurst(e.x, e.y, 16, 1.8);
+      showToast("悬赏精英击破：伤害 +4%，生命 +" + bountyHeal, 1600);
+      sound("view", { volume: 0.3 });
     }
     if (!G.reduced) G.shake = Math.max(G.shake, e.elite ? 2 : 0.7);
   }
@@ -1649,6 +1774,8 @@
     if (G.phase !== "playing") return;
     updateGems(dt);
     if (G.phase !== "playing") return;
+    updateSupply(dt);
+    if (G.phase !== "playing") return;
     updateParticles(dt);
     updateSpawner(dt);
   }
@@ -1869,7 +1996,9 @@
     var win = Boolean(victory);
     var diff = G.diff || DIFFS[0];
     var bossKills = G.bossKilled;
-    var score = Math.floor(G.time * 2 + G.kills * 8 + G.level * 60 + bossKills * 250 + (G.comboBest || 0) * 2 + (win ? 1200 : 0));
+    var crates = G.crateCount || 0;
+    var bounties = G.bountyKills || 0;
+    var score = Math.floor(G.time * 2 + G.kills * 8 + G.level * 60 + bossKills * 250 + (G.comboBest || 0) * 2 + crates * 40 + bounties * 150 + (win ? 1200 : 0));
     var baseCrystals = Math.floor(G.kills * 0.02 + G.time / 30 + G.level * 1.5 + bossKills * 10 + (win ? 45 : 0));
     var earned = Math.floor(baseCrystals * diff.crystal);
     var today = todayKey();
@@ -1933,6 +2062,7 @@
       ["最高连击", "×" + (G.comboBest || 0)],
       ["等级", "Lv." + G.level],
       ["结晶", "+" + earned],
+      ["空投 / 悬赏", crates + " / " + bounties],
       ["Boss", bossKills + " / 3"],
       ["角色 / 难度", G.char.name + " · " + diff.name],
       ["种子", String(G.seed)]
@@ -1974,6 +2104,17 @@
       setText(els.comboChip, "连击 ×" + combo);
       els.comboChip.classList.toggle("is-hot", combo >= 10);
       els.comboChip.style.setProperty("--combo-pulse", (G.comboPulse || 0).toFixed(2));
+    }
+    if (els.supplyChip) {
+      setText(els.supplyChip, G.crate ? "空投待拾取" : "空投 " + Math.max(0, Math.ceil(G.crateCd)) + "s");
+      els.supplyChip.classList.toggle("is-hot", !!G.crate);
+    }
+    if (els.bountyChip) {
+      var bountyText = G.bounty
+        ? "悬赏 " + Math.max(0, Math.ceil(clamp(G.bounty.hp / Math.max(1, G.bounty.maxHp), 0, 1) * 100)) + "%"
+        : "悬赏 " + Math.max(0, Math.ceil(G.bountyCd)) + "s";
+      setText(els.bountyChip, bountyText);
+      els.bountyChip.classList.toggle("is-hot", !!G.bounty);
     }
     var dashReady = G.dashCd <= 0 && G.dashT <= 0;
     if (els.dashBar) els.dashBar.style.width = (G.dashCdMax > 0 ? clamp(1 - G.dashCd / G.dashCdMax, 0, 1) * 100 : 100).toFixed(1) + "%";
@@ -2128,6 +2269,35 @@
     }
   }
 
+  function drawCrate(ox, oy) {
+    var c = G.crate;
+    if (!c) return;
+    var x = c.x + ox, y = c.y + oy;
+    if (x < -80 || x > viewW + 80 || y < -80 || y > viewH + 80) return;
+    var T = (G.ambientT || 0) + G.time;
+    var bob = G.reduced ? 0 : Math.sin(T * 3.2) * 3;
+    var by = y + bob;
+    ctx.save();
+    var rr = 25 + (G.reduced ? 0 : Math.sin(T * 4) * 4);
+    ctx.strokeStyle = "rgba(251,191,36,0.55)";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = "#fbbf24";
+    ctx.beginPath();
+    ctx.moveTo(x, y - 34 + bob);
+    ctx.lineTo(x - 8, y - 46 + bob);
+    ctx.lineTo(x + 8, y - 46 + bob);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#fbbf24";
+    ctx.fillRect(x - 15, by - 12, 30, 24);
+    ctx.fillStyle = "#78350f";
+    ctx.fillRect(x - 15, by - 3, 30, 6);
+    ctx.fillRect(x - 3, by - 12, 6, 24);
+    ctx.fillStyle = "#fef3c7";
+    ctx.fillRect(x - 11, by - 9, 5, 5);
+    ctx.restore();
+  }
+
   function drawEnemies(ox, oy) {
     var arr = P.enemies.active;
     for (var i = 0; i < arr.length; i++) {
@@ -2189,6 +2359,20 @@
         ctx.fillRect(x - bw / 2, y - r - 8, bw, 3);
         ctx.fillStyle = e.elite ? "#fbbf24" : "#fb7185";
         ctx.fillRect(x - bw / 2, y - r - 8, bw * clamp(e.hp / e.maxHp, 0, 1), 3);
+      }
+      if (e.bounty) {
+        var bt = (G.ambientT || 0) + G.time;
+        ctx.strokeStyle = "rgba(251,191,36,0.9)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(x, y, r + 8 + (G.reduced ? 0 : Math.sin(bt * 5 + e.x * 0.01) * 2), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "#fbbf24";
+        ctx.beginPath();
+        ctx.moveTo(x, y - r - 22);
+        ctx.lineTo(x - 6, y - r - 31);
+        ctx.lineTo(x + 6, y - r - 31);
+        ctx.closePath(); ctx.fill();
       }
     }
   }
@@ -2381,6 +2565,7 @@
     var oy = viewH / 2 - camY;
     drawBackground(ox, oy, camX, camY);
     drawZones(ox, oy);
+    drawCrate(ox, oy);
     drawGems(ox, oy);
     drawEnemies(ox, oy);
     drawBoss(ox, oy);
