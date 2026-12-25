@@ -38,6 +38,16 @@
       "step": 250,
       "round": 50,
       "reward": { "legacyPoints": 1, "money": 250, "xp": 40 }
+    },
+    {
+      "id": "duel",
+      "name": "赛场争锋",
+      "desc": "本学期校际交流赛获胜 {target} 次。",
+      "stat": "semesterDuelWins",
+      "base": 2,
+      "step": 1,
+      "round": 1,
+      "reward": { "legacyPoints": 1, "money": 220, "xp": 50 }
     }
   ],
   "duel": {
@@ -96,6 +106,39 @@
       "repReq": 35,
       "quote": "什么都能搭一点，但别让它碰服务器。",
       "accent": "#38bdf8"
+    },
+    {
+      "id": "linxi",
+      "name": "林溪",
+      "kind": "person",
+      "stats": { "code": 3, "art": 6, "weld": 3 },
+      "cost": 1500,
+      "repReq": 45,
+      "trait": { "name": "色彩直觉", "desc": "产出画图时效率 +15%。", "role": "art", "bonus": 0.15 },
+      "quote": "配色先过我这关。",
+      "accent": "#f472b6"
+    },
+    {
+      "id": "ahan",
+      "name": "阿涵",
+      "kind": "person",
+      "stats": { "code": 6, "art": 2, "weld": 5 },
+      "cost": 2200,
+      "repReq": 70,
+      "trait": { "name": "焊武帝", "desc": "产出焊板时效率 +15%。", "role": "weld", "bonus": 0.15 },
+      "quote": "焊点要圆，走线要直。",
+      "accent": "#34d399"
+    },
+    {
+      "id": "zhouye",
+      "name": "周夜",
+      "kind": "person",
+      "stats": { "code": 5, "art": 3, "weld": 3 },
+      "cost": 3000,
+      "repReq": 110,
+      "trait": { "name": "夜猫子", "desc": "摸鱼时精力恢复 +40%，所有岗位产出 +8%。", "role": "all", "bonus": 0.08, "chill": 0.4 },
+      "quote": "凌晨两点的机房才是主场。",
+      "accent": "#a78bfa"
     }
   ],
   "projects": [
@@ -208,6 +251,72 @@
       "repReq": 42,
       "repeatable": false,
       "desc": "把四位成员、Deepy 和四间活动室画成一套像素徽章。"
+    },
+    {
+      "id": "cell-lab",
+      "name": "细胞回廊观测站",
+      "source": "cells",
+      "requirements": { "code": 130, "art": 70, "weld": 30 },
+      "deadlineTicks": 3000,
+      "reward": { "money": 700, "rep": 55, "xp": 100 },
+      "repReq": 50,
+      "repeatable": false,
+      "desc": "给细胞回廊加一套观测面板，把每次演化都记录下来。"
+    },
+    {
+      "id": "dino-run",
+      "name": "恐龙跑酷挑战赛",
+      "source": "dino",
+      "requirements": { "code": 90, "art": 80, "weld": 10 },
+      "deadlineTicks": 2400,
+      "reward": { "money": 520, "rep": 42, "xp": 80 },
+      "repReq": 35,
+      "repeatable": true,
+      "desc": "给恐龙跑酷加上新赛道和排行榜，办一场社团内部挑战赛。"
+    },
+    {
+      "id": "halo-gallery",
+      "name": "Halo 光影画廊",
+      "source": "halo",
+      "requirements": { "code": 100, "art": 160, "weld": 20 },
+      "deadlineTicks": 3600,
+      "reward": { "money": 850, "rep": 60, "xp": 110 },
+      "repReq": 65,
+      "repeatable": false,
+      "desc": "把 Halo 里的光影作品整理成一面能在线浏览的画廊。"
+    },
+    {
+      "id": "arduino-car",
+      "name": "循迹小车竞速",
+      "source": "arduino",
+      "requirements": { "code": 70, "art": 40, "weld": 160 },
+      "deadlineTicks": 3000,
+      "reward": { "money": 720, "rep": 52, "xp": 95 },
+      "repReq": 48,
+      "repeatable": false,
+      "desc": "从面包板到整车上路，做一台能自己循迹的小车。"
+    },
+    {
+      "id": "hackathon",
+      "name": "48 小时创客马拉松",
+      "source": "校际竞赛",
+      "requirements": { "code": 150, "art": 80, "weld": 120 },
+      "deadlineTicks": 4600,
+      "reward": { "money": 1200, "rep": 90, "xp": 160 },
+      "repReq": 80,
+      "repeatable": false,
+      "desc": "四十八小时不眠不休，交出一个能跑能看的完整作品。"
+    },
+    {
+      "id": "open-day",
+      "name": "校园开放日展演",
+      "source": "站内事务",
+      "requirements": { "code": 80, "art": 120, "weld": 60 },
+      "deadlineTicks": 3200,
+      "reward": { "money": 780, "rep": 70, "xp": 110 },
+      "repReq": 60,
+      "repeatable": true,
+      "desc": "开放日当天摆出社团的看家作品，让家长和新生都停下来看两眼。"
     }
   ],
   "equipment": [
@@ -260,6 +369,27 @@
       "cost": 6000,
       "effects": { "code": 0.25, "offline": 0.05 },
       "desc": "代码产出 +25%，离线效率 +5%。"
+    },
+    {
+      "id": "air-purifier",
+      "name": "空气净化器",
+      "cost": 900,
+      "effects": { "chill": 0.3 },
+      "desc": "摸鱼时精力恢复 +30%。"
+    },
+    {
+      "id": "dual-monitor",
+      "name": "双屏显示器",
+      "cost": 2000,
+      "effects": { "code": 0.12, "art": 0.06 },
+      "desc": "代码 +12%，画图 +6%。"
+    },
+    {
+      "id": "laser-cutter",
+      "name": "激光切割机",
+      "cost": 4800,
+      "effects": { "art": 0.12, "weld": 0.12 },
+      "desc": "画图 +12%，焊板 +12%。"
     }
   ],
   "rooms": [
@@ -306,6 +436,28 @@
       "storageCap": 1000,
       "effects": { "code": 0.15, "offline": 0.05 },
       "desc": "代码 +15%，离线效率 +5%。"
+    },
+    {
+      "id": "studio",
+      "name": "星光工作室",
+      "cost": 26000,
+      "repReq": 320,
+      "desks": 10,
+      "projectSlots": 5,
+      "storageCap": 1400,
+      "effects": { "code": 0.12, "art": 0.12, "weld": 0.12 },
+      "desc": "整层最亮的一间。代码、画图、焊板各 +12%。"
+    },
+    {
+      "id": "innovation-hub",
+      "name": "创新工坊",
+      "cost": 45000,
+      "repReq": 520,
+      "desks": 12,
+      "projectSlots": 6,
+      "storageCap": 2000,
+      "effects": { "code": 0.2, "art": 0.15, "weld": 0.2, "offline": 0.08 },
+      "desc": "社团的终极基地。代码 +20%，画图 +15%，焊板 +20%，离线效率 +8%。"
     }
   ],
   "events": [
@@ -411,13 +563,104 @@
         { "label": "全体去咖啡店", "hint": "经费 -130，全员心情 +9", "effects": { "money": -130, "allMood": 9 } },
         { "label": "干脆提前收工", "hint": "全员精力 +18，声望 -3", "effects": { "allEnergy": 18, "rep": -3 } }
       ]
+    },
+    {
+      "id": "hackathon-invite",
+      "title": "创客马拉松邀请函",
+      "weight": 8,
+      "minRep": 35,
+      "minWeek": 3,
+      "body": "市里的创客马拉松发来邀请函，两天时间，做出一个能现场演示的作品。",
+      "options": [
+        { "label": "组队参赛", "hint": "经费 -150，声望 +24，全员经验 +30", "effects": { "money": -150, "rep": 24, "allXp": 30 } },
+        { "label": "通宵肝代码", "hint": "代码库存 -50，声望 +18，全员精力 -15", "effects": { "code": -50, "rep": 18, "allEnergy": -15 } },
+        { "label": "婉拒，专注课内", "hint": "全员心情 +4", "effects": { "allMood": 4 } }
+      ]
+    },
+    {
+      "id": "live-stream",
+      "title": "直播翻车",
+      "weight": 10,
+      "minRep": 20,
+      "minWeek": 2,
+      "body": "社团第一次直播演示，讲到一半电脑蓝屏，弹幕瞬间刷满了问号。",
+      "options": [
+        { "label": "紧急救场", "hint": "全员精力 -15，声望 +10，全员经验 +15", "effects": { "allEnergy": -15, "rep": 10, "allXp": 15 } },
+        { "label": "剪成花絮", "hint": "画图库存 -35，声望 +12，全员心情 +5", "effects": { "art": -35, "rep": 12, "allMood": 5 } },
+        { "label": "装死下播", "hint": "声望 -5", "effects": { "rep": -5 } }
+      ]
+    },
+    {
+      "id": "alumni-donation",
+      "title": "校友捐赠",
+      "weight": 6,
+      "minRep": 45,
+      "minWeek": 4,
+      "body": "毕业多年的学长回校，说当年也在机房熬夜，想给社团捐一批东西。",
+      "options": [
+        { "label": "收下设备", "hint": "经费 +420，焊板库存 +30", "effects": { "money": 420, "weld": 30 } },
+        { "label": "换成奖学金", "hint": "声望 +16，全员心情 +6", "effects": { "rep": 16, "allMood": 6 } },
+        { "label": "只要器材", "hint": "画图库存 +30，代码库存 +30，声望 +4", "effects": { "art": 30, "code": 30, "rep": 4 } }
+      ]
+    },
+    {
+      "id": "rival-challenge",
+      "title": "隔壁社团踢馆",
+      "weight": 9,
+      "minRep": 40,
+      "minWeek": 3,
+      "body": "隔壁机器人社扛着一台机器狗堵在门口，说要和你们比一场。",
+      "options": [
+        { "label": "接战", "hint": "全员精力 -20，声望 +20，全员经验 +25", "effects": { "allEnergy": -20, "rep": 20, "allXp": 25 } },
+        { "label": "以作品服人", "hint": "画图库存 -45，声望 +15", "effects": { "art": -45, "rep": 15 } },
+        { "label": "请他们喝奶茶", "hint": "经费 -80，全员心情 +8，声望 +5", "effects": { "money": -80, "allMood": 8, "rep": 5 } }
+      ]
+    },
+    {
+      "id": "final-defense",
+      "title": "期末答辩",
+      "weight": 7,
+      "minRep": 30,
+      "minWeek": 8,
+      "body": "学期进入尾声，指导老师要听你们讲这一学期的成果。",
+      "options": [
+        { "label": "全员上阵", "hint": "全员精力 -25，全员经验 +40，声望 +18", "effects": { "allEnergy": -25, "allXp": 40, "rep": 18 } },
+        { "label": "交作品集", "hint": "代码库存 -30，画图库存 -30，声望 +14，经费 +120", "effects": { "code": -30, "art": -30, "rep": 14, "money": 120 } },
+        { "label": "低调过关", "hint": "全员心情 +4", "effects": { "allMood": 4 } }
+      ]
+    },
+    {
+      "id": "graduation-gift",
+      "title": "学长毕业",
+      "weight": 5,
+      "minRep": 55,
+      "minWeek": 10,
+      "body": "带你们入门的第一届学长要毕业了，临走前把机房钥匙放在了桌上。",
+      "options": [
+        { "label": "办送别会", "hint": "经费 -100，全员心情 +12，声望 +8", "effects": { "money": -100, "allMood": 12, "rep": 8 } },
+        { "label": "请学长分享经验", "hint": "全员经验 +35，声望 +10", "effects": { "allXp": 35, "rep": 10 } },
+        { "label": "把机房钥匙交给他保管", "hint": "声望 +6，全员心情 +6", "effects": { "rep": 6, "allMood": 6 } }
+      ]
     }
   ],
   "policies": [
     { "id": "code", "name": "技术优先", "desc": "下一学期全员代码产出 +15%。", "effects": { "code": 0.15 } },
     { "id": "art", "name": "视觉优先", "desc": "下一学期全员画图产出 +15%。", "effects": { "art": 0.15 } },
     { "id": "weld", "name": "创客优先", "desc": "下一学期全员焊板产出 +15%。", "effects": { "weld": 0.15 } },
-    { "id": "balanced", "name": "三线并进", "desc": "下一学期全员代码、画图、焊板产出各 +8%。", "effects": { "code": 0.08, "art": 0.08, "weld": 0.08 } }
+    { "id": "balanced", "name": "三线并进", "desc": "下一学期全员代码、画图、焊板产出各 +8%。", "effects": { "code": 0.08, "art": 0.08, "weld": 0.08 } },
+    { "id": "maker", "name": "硬件狂潮", "desc": "下一学期全员焊板产出 +25%，代码产出 +5%。", "effects": { "weld": 0.25, "code": 0.05 } },
+    { "id": "design", "name": "设计驱动", "desc": "下一学期全员画图产出 +20%，代码产出 +10%。", "effects": { "art": 0.2, "code": 0.1 } }
+  ],
+  "achievements": [
+    { "id": "first-deliver", "name": "第一单", "title": "项目新星", "desc": "累计交付 1 个项目。", "condition": { "stat": "totals.projects", "gte": 1 } },
+    { "id": "team-full", "name": "全员到齐", "title": "社长", "desc": "社团成员达到 7 人。", "condition": { "stat": "members", "gte": 7 } },
+    { "id": "duel-fighter", "name": "赛场常客", "title": "赛场老手", "desc": "校际交流赛累计获胜 5 次。", "condition": { "stat": "totals.duelWins", "gte": 5 } },
+    { "id": "event-addict", "name": "校园百事通", "title": "万事通", "desc": "累计处理 10 个随机事件。", "condition": { "stat": "totals.events", "gte": 10 } },
+    { "id": "project-machine", "name": "流水线", "title": "交付机器", "desc": "累计交付 20 个项目。", "condition": { "stat": "totals.projects", "gte": 20 } },
+    { "id": "fundraiser", "name": "经费大户", "title": "金主", "desc": "累计收入达到 ¥5,000。", "condition": { "stat": "totals.moneyEarned", "gte": 5000 } },
+    { "id": "room-max", "name": "满配基地", "title": "基建狂魔", "desc": "把活动室升到最高级。", "condition": { "stat": "roomLevel", "gte": 6 } },
+    { "id": "semester-3", "name": "薪火相传", "title": "老社长", "desc": "迎来第 3 学期。", "condition": { "stat": "semester", "gte": 3 } },
+    { "id": "legend", "name": "全图鉴达成", "title": "传奇社长", "ending": "传奇社团", "desc": "完成图鉴中的全部项目委托。", "condition": { "stat": "codexProjects", "ratio": 1 } }
   ],
   "legacyShop": [
     {

@@ -52,7 +52,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="application-name" content="HNYZ">
 
-  <link rel="stylesheet" href="css/b-9a3ef2800b.min.css?v=20261225e">
+  <link rel="stylesheet" href="css/b-9cd62fc64f.min.css?v=20261226a">
 </head>
 <body class="club-page">
 
@@ -68,6 +68,7 @@
         <p class="club-sub">从机房两台电脑开始，把社团带过一年又一年。</p>
       </div>
       <div class="club-top-actions">
+        <span class="club-title-chip" id="club-title-chip">称号 · 新社长</span>
         <button class="club-ghost-btn" type="button" data-open-help>玩法</button>
         <button class="club-ghost-btn club-sound-btn" type="button" data-sound-toggle aria-pressed="true" aria-label="关闭音效" title="关闭音效">♪</button>
       </div>
@@ -84,6 +85,15 @@
     </div>
 
     <div class="club-shell" id="club-shell" hidden>
+
+      <div class="club-devbar" id="club-devbar" hidden role="status">
+        <span class="club-devbar__badge">DEV 开发者模式</span>
+        <span class="club-devbar__text">产出 / 经费 / 声望 ×5 · 精力心情锁定 · 行动必成 · 不限时</span>
+        <span class="club-devbar__actions">
+          <button type="button" class="club-small-btn" data-dev-grant>一键补给</button>
+          <button type="button" class="club-small-btn club-small-btn--danger" data-dev-off>关闭</button>
+        </span>
+      </div>
 
       <section class="club-hud" aria-label="社团状态">
         <div class="club-stat-grid">
@@ -166,7 +176,7 @@
           <section class="club-card" id="club-goal-card" aria-labelledby="club-goal-title">
             <header class="club-card__head">
               <h2 id="club-goal-title">学期期望</h2>
-              <span class="club-card__meta" id="club-goal-meta">三选一</span>
+              <span class="club-card__meta" id="club-goal-meta">四选一</span>
             </header>
             <div id="club-goal-body"></div>
           </section>
@@ -207,7 +217,7 @@
           <section class="club-card" aria-labelledby="club-codex-title">
             <header class="club-card__head">
               <h2 id="club-codex-title">图鉴与记录</h2>
-              <span class="club-card__meta" id="club-codex-summary">0 / 8</span>
+              <span class="club-card__meta" id="club-codex-summary">0 / 16</span>
             </header>
             <div class="club-codex" id="club-codex-list"></div>
             <h3 class="club-subhead">最近动态</h3>
@@ -284,11 +294,26 @@
         <li><b>产出</b>：每人每分钟大约产出「岗位属性 × 精力系数 × 心情系数 × 房间 / 设备 / 方针 / 传承加成」。离线产出再乘离线效率。</li>
         <li><b>精力与心情</b>：工作时缓慢下降；摸鱼时恢复。精力或心情低会拖慢产出，但不会停工。</li>
         <li><b>项目</b>：同一时间最多进行「活动室委托位」个项目；每个项目只能同时接一次。可重复项目每完成一次，需求和奖励都会提高。超时或放弃会扣声望。</li>
-        <li><b>学期期望</b>：开学后可在侧栏三选一定下一个学期目标，交付项目或交流赛带来的收入会计入进度；达成后立刻领取传承点、经费和全员经验。</li>
+        <li><b>学期期望</b>：开学后可在侧栏四选一定下一个学期目标，交付项目、交流赛胜利与收入会计入进度；达成后立刻领取传承点、经费和全员经验。</li>
         <li><b>校际交流赛</b>：每周可挑战一次外校对手，消耗出战成员 20 精力。选一个岗位，用当前最合适的成员与对手比拼；胜者拿经费、声望和经验。</li>
+        <li><b>特长与成就</b>：部分成员带专属特长（如焊武帝、夜猫子），在对应岗位自动生效。交付项目、招新、参赛、处理事件、升级基地会累积成就，解锁称号与最终结局「传奇社团」，可在图鉴栏查看。</li>
         <li><b>换届</b>：学期结束时，经费、声望、库存、在途项目会清空；成员等级、技能点、设备、房间、图鉴和传承保留。新学期的开局经费与基础资金传承等级有关。</li>
         <li><b>存档</b>：进度只存于当前浏览器 localStorage。清浏览器数据或换设备不会同步。</li>
       </ul>
+      <div class="club-cheat">
+        <p class="club-cheat__title">彩蛋 · 开发者模式</p>
+        <p class="club-cheat__desc">在页面任意位置（输入框、下拉框以外）依次按下键盘字母 <kbd>H</kbd><kbd>N</kbd><kbd>Y</kbd><kbd>Z</kbd>，即可开启 / 关闭开发者模式。也可以在这里输入彩蛋码：</p>
+        <form class="club-cheat__form" id="club-cheat-form" autocomplete="off">
+          <input class="club-cheat__input" id="club-cheat-input" type="text" maxlength="24" placeholder="输入 HNYZ / HNYZ OFF / HNYZ RICH" aria-label="输入彩蛋码">
+          <button class="club-small-btn club-small-btn--primary" type="submit">确认</button>
+        </form>
+        <ul class="club-cheat__list">
+          <li><b>HNYZ</b>（或 <b>HNYZ ON</b>）：开启开发者模式；再按一次 <b>HNYZ</b>，或输入 <b>HNYZ OFF</b> / 点顶部横幅的「关闭」即可退出。</li>
+          <li><b>HNYZ RICH</b>（或 <b>HNYZ 补给</b>）：开启并发放一次补给——经费 +100,000、声望 +999、传承点 +50，全员到齐（含未招募成员）、全部设备解锁、活动室直升最高级、传承全满。</li>
+          <li><b>效果</b>：产出、经费收入、声望获取全部 ×5（经验 ×3）；成员精力与心情锁定 100；项目交付不扣库存、不计超时；交流赛必胜且每周不限次数；招新、升房、买设备、传承升级无视声望 / 经费 / 传承点限制（免费）；随机事件忽略负面效果、正面效果 ×5。</li>
+          <li><b>兼容与开关</b>：开发者模式开关单独存在 localStorage 的 <code>hnyz:club:dev:v1</code>，不改动 v1 存档结构。关闭后一切恢复正常结算。</li>
+        </ul>
+      </div>
       <button class="club-primary-btn" type="button" data-modal-close="help">知道了</button>
     </div>
   </div>
@@ -299,6 +324,6 @@
     <p class="club-noscript">这个页面需要启用 JavaScript 才能经营社团。</p>
   </noscript>
 
-  <script src="js/j-60a0be3717.min.js?v=20261225e" defer></script>
+  <script src="js/j-716ae1c9c5.min.js?v=20261226a" defer></script>
 </body>
 </html>

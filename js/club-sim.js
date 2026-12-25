@@ -12,6 +12,7 @@
 
   var SAVE_KEY = "hnyz:club:v1";
   var BROKEN_KEY = SAVE_KEY + ":broken";
+  var DEV_KEY = "hnyz:club:dev:v1";
   var ROLE_ORDER = ["code", "art", "weld"];
   var ROLE_LABEL = { code: "代码", art: "画图", weld: "焊板" };
   var ASSIGNMENTS = ["off", "code", "art", "weld"];
@@ -22,6 +23,8 @@
   var activeEvent = null;
   var offlineReport = null;
   var speed = 1;
+  var devMode = false;
+  var cheatBuffer = "";
 
   var acc = 0;
   var lastFrame = 0;
@@ -66,7 +69,10 @@
     ghxiaochi: { bg: "#0c4a6e", glow: "#38bdf8", skin: "#fde3c8", hair: "#1e293b", shirt: "#38bdf8", dark: "#0f172a", accent: "#fde68a" },
     vveyin: { bg: "#422006", glow: "#fbbf24", skin: "#fde3c8", hair: "#7c2d12", shirt: "#f59e0b", dark: "#431407", accent: "#fef3c7" },
     "dongfang-maye": { bg: "#3b0764", glow: "#c084fc", skin: "#e9d5ff", hair: "#581c87", shirt: "#a855f7", dark: "#2e1065", accent: "#fde68a" },
-    deepy: { bg: "#082f49", glow: "#7dd3fc", skin: "#7dd3fc", hair: "#0369a1", shirt: "#0ea5e9", dark: "#04111f", accent: "#f0f9ff" }
+    deepy: { bg: "#082f49", glow: "#7dd3fc", skin: "#7dd3fc", hair: "#0369a1", shirt: "#0ea5e9", dark: "#04111f", accent: "#f0f9ff" },
+    linxi: { bg: "#500724", glow: "#f472b6", skin: "#fde3c8", hair: "#831843", shirt: "#ec4899", dark: "#3b0a1e", accent: "#fce7f3" },
+    ahan: { bg: "#052e2b", glow: "#34d399", skin: "#fde3c8", hair: "#064e3b", shirt: "#10b981", dark: "#022c22", accent: "#d1fae5" },
+    zhouye: { bg: "#1e1b4b", glow: "#a78bfa", skin: "#e0e7ff", hair: "#312e81", shirt: "#8b5cf6", dark: "#0f0a2e", accent: "#ede9fe" }
   };
 
   function avatarSvg(def) {
@@ -182,6 +188,26 @@
       a += '<rect x="98" y="64" width="122" height="8" fill="#123c55"/><rect x="106" y="72" width="6" height="12" fill="#0d2d44"/><rect x="206" y="72" width="6" height="12" fill="#0d2d44"/>';
       a += '<path d="M158 56 L132 66 M158 56 L184 66" stroke="#38bdf8" stroke-opacity=".35" stroke-width="2"/>';
       a += '<circle class="club-scene__glow" cx="158" cy="46" r="16" fill="#38bdf8" opacity=".18"/><rect x="148" y="42" width="24" height="8" fill="#7dd3fc"/><rect x="153" y="37" width="14" height="8" fill="#bae6fd"/><rect x="144" y="48" width="8" height="3" fill="#7dd3fc"/><rect x="166" y="48" width="8" height="3" fill="#7dd3fc"/>';
+    } else if (id === "studio") {
+      a += '<rect x="16" y="12" width="288" height="6" fill="#0d2d44"/>';
+      a += '<circle class="club-scene__float" cx="36" cy="26" r="4" fill="#fde68a"/><circle class="club-scene__float club-scene__float--late" cx="72" cy="30" r="3" fill="#fbcfe8"/><circle class="club-scene__float" cx="112" cy="24" r="4" fill="#a5f3fc"/><circle class="club-scene__float club-scene__float--late" cx="152" cy="28" r="3" fill="#fde68a"/><circle class="club-scene__float" cx="192" cy="24" r="4" fill="#fbcfe8"/><circle class="club-scene__float club-scene__float--late" cx="236" cy="28" r="3" fill="#a5f3fc"/><circle class="club-scene__float" cx="276" cy="24" r="4" fill="#fde68a"/>';
+      a += '<rect x="38" y="40" width="112" height="34" fill="#0b3048" stroke="#38bdf8" stroke-opacity=".45"/><rect x="46" y="47" width="42" height="20" fill="#0e3a55" stroke="#1e5c7c"/><rect x="96" y="47" width="42" height="20" fill="#0e3a55" stroke="#1e5c7c"/><rect x="49" y="51" width="24" height="2" fill="#7dd3fc"/><rect x="49" y="56" width="30" height="2" fill="#39d98a" opacity=".8"/><rect x="99" y="51" width="20" height="2" fill="#fbbf24"/><rect x="99" y="57" width="30" height="2" fill="#fbcfe8" opacity=".8"/>';
+      a += '<rect x="44" y="74" width="110" height="8" fill="#123c55"/><rect x="52" y="82" width="6" height="10" fill="#0d2d44"/><rect x="140" y="82" width="6" height="10" fill="#0d2d44"/>';
+      a += '<rect x="192" y="52" width="66" height="26" rx="6" fill="#1e3a5f"/><rect x="192" y="44" width="12" height="20" rx="5" fill="#1e3a5f"/><rect x="246" y="44" width="12" height="20" rx="5" fill="#1e3a5f"/><rect x="204" y="44" width="42" height="14" rx="5" fill="#2b4c72"/>';
+      a += '<rect x="268" y="36" width="30" height="46" fill="#0a2a43" stroke="#1e5c7c"/><rect x="273" y="42" width="20" height="7" fill="#0e3a55"/><rect x="273" y="53" width="20" height="7" fill="#0e3a55"/><rect x="273" y="64" width="20" height="7" fill="#0e3a55"/>';
+      a += '<rect class="club-scene__led" x="276" y="44" width="3" height="3" fill="#7dd3fc"/><rect class="club-scene__led club-scene__led--gold" x="276" y="55" width="3" height="3" fill="#fbbf24"/><rect class="club-scene__led club-scene__led--rose" x="276" y="66" width="3" height="3" fill="#fb7185"/>';
+      a += '<rect class="club-scene__float" x="162" y="52" width="8" height="8" fill="#fde68a" opacity=".8"/><rect x="170" y="56" width="10" height="5" fill="#fbbf24" opacity=".6"/>';
+    } else if (id === "innovation-hub") {
+      a += '<rect x="16" y="14" width="128" height="54" fill="#08243e" stroke="#1e5c7c"/><rect x="22" y="20" width="38" height="17" fill="#0e3a55"/><rect x="64" y="20" width="38" height="17" fill="#0e3a55"/><rect x="106" y="20" width="32" height="17" fill="#0e3a55"/><rect x="22" y="41" width="38" height="17" fill="#0e3a55"/><rect x="64" y="41" width="74" height="17" fill="#0e3a55"/>';
+      a += '<rect x="26" y="24" width="20" height="2" fill="#7dd3fc"/><rect x="26" y="28" width="28" height="2" fill="#39d98a" opacity=".8"/><rect x="68" y="24" width="28" height="2" fill="#fbbf24"/><rect x="68" y="29" width="18" height="2" fill="#38bdf8"/><rect x="110" y="25" width="22" height="2" fill="#fbcfe8"/><rect x="26" y="46" width="30" height="2" fill="#fbbf24"/><rect x="68" y="46" width="44" height="2" fill="#7dd3fc"/><rect x="68" y="52" width="26" height="2" fill="#39d98a"/>';
+      a += '<rect x="160" y="24" width="56" height="52" fill="#0a2a43" stroke="#1e5c7c"/>';
+      a += '<rect x="170" y="30" width="10" height="26" fill="#94a3b8"/><rect x="166" y="36" width="18" height="6" fill="#cbd5e1"/><rect x="192" y="34" width="16" height="18" fill="#fbbf24" opacity=".85"/><rect x="196" y="54" width="8" height="14" fill="#1e5c7c"/><circle cx="178" cy="60" r="5" fill="#0e3a55" stroke="#38bdf8" stroke-width="2"/>';
+      a += '<rect class="club-scene__float" x="188" y="20" width="10" height="8" fill="#94a3b8"/><rect x="186" y="26" width="14" height="6" fill="#38bdf8" opacity=".5"/>';
+      a += '<rect x="232" y="28" width="34" height="56" fill="#0a2a43" stroke="#1e5c7c"/><rect x="272" y="28" width="34" height="56" fill="#0a2a43" stroke="#1e5c7c"/><rect x="237" y="34" width="24" height="8" fill="#0e3a55"/><rect x="237" y="48" width="24" height="8" fill="#0e3a55"/><rect x="277" y="34" width="24" height="8" fill="#0e3a55"/><rect x="277" y="48" width="24" height="8" fill="#0e3a55"/>';
+      a += '<rect class="club-scene__led" x="240" y="37" width="3" height="3" fill="#7dd3fc"/><rect class="club-scene__led club-scene__led--gold" x="280" y="37" width="3" height="3" fill="#fbbf24"/><rect class="club-scene__led club-scene__led--rose" x="240" y="51" width="3" height="3" fill="#fb7185"/><rect class="club-scene__led" x="280" y="51" width="3" height="3" fill="#39d98a"/>';
+      a += '<rect x="244" y="66" width="52" height="12" fill="#0e3a55" stroke="#1e5c7c"/><rect x="252" y="60" width="14" height="10" fill="#fbbf24"/><rect x="264" y="62" width="6" height="8" fill="#fde68a"/><rect x="274" y="60" width="14" height="10" fill="#cbd5e1"/>';
+      a += '<rect x="20" y="74" width="122" height="8" fill="#123c55"/><rect x="28" y="82" width="6" height="10" fill="#0d2d44"/><rect x="128" y="82" width="6" height="10" fill="#0d2d44"/>';
+      a += '<circle class="club-scene__glow" cx="88" cy="50" r="18" fill="#38bdf8" opacity=".14"/>';
     } else {
       a += '<rect x="54" y="34" width="212" height="46" fill="#0c304a" stroke="#1e5c7c"/><rect x="72" y="48" width="40" height="18" fill="#38bdf8" opacity=".55"/><rect x="128" y="44" width="40" height="22" fill="#fbbf24" opacity=".45"/><rect x="184" y="48" width="40" height="18" fill="#fb7185" opacity=".45"/>';
     }
@@ -264,6 +290,191 @@
   function policyName(id) {
     var def = policyDef(id);
     return def ? def.name : "";
+  }
+
+  /* ---------------- 彩蛋 / 开发者模式 ---------------- */
+  function loadDevFlag() {
+    try { return window.localStorage.getItem(DEV_KEY) === "1"; } catch (e) { return false; }
+  }
+
+  function saveDevFlag() {
+    try { window.localStorage.setItem(DEV_KEY, devMode ? "1" : "0"); } catch (e) { /* 忽略 */ }
+  }
+
+  function devGain(kind, value) {
+    var v = Number(value) || 0;
+    if (!devMode) return v;
+    if (kind === "xp") return Math.round(v * 3);
+    return Math.round(v * 5);
+  }
+
+  function setDevMode(on, quiet) {
+    var next = !!on;
+    if (devMode === next) {
+      if (!quiet) toast(next ? "开发者模式已经开启了。" : "开发者模式已经关闭了。", "info");
+      return;
+    }
+    devMode = next;
+    saveDevFlag();
+    if (state) {
+      if (devMode) {
+        state.members.forEach(function (m) { m.energy = 100; m.mood = 100; });
+      }
+      addLog(devMode ? "彩蛋触发：开发者模式开启" : "开发者模式关闭");
+      state.lastSeen = Date.now();
+      saveState();
+      render();
+    }
+    updateDevBanner();
+    if (!quiet) {
+      toast(devMode
+        ? "开发者模式已开启：产出 / 经费 / 声望 ×5，精力心情锁定，行动必成。再次按 HNYZ 可关闭。"
+        : "开发者模式已关闭，游戏恢复正常规则。", devMode ? "good" : "info");
+      sfx(devMode ? "view" : "back");
+    }
+  }
+
+  function toggleDevMode() {
+    setDevMode(!devMode);
+  }
+
+  function devGrant() {
+    if (!state) return;
+    state.money = Math.max(0, state.money) + 100000;
+    state.rep += 999;
+    state.legacyPoints += 50;
+    CFG.equipment.forEach(function (e) {
+      if (state.equipment.indexOf(e.id) < 0) state.equipment.push(e.id);
+    });
+    CFG.members.forEach(function (m) {
+      if (!state.members.some(function (x) { return x.id === m.id; })) addMemberToState(state, m.id);
+    });
+    var lastRoom = CFG.rooms[CFG.rooms.length - 1];
+    if (lastRoom) state.roomId = lastRoom.id;
+    CFG.legacyShop.forEach(function (item) { state.legacy[item.id] = item.maxLv; });
+    addLog("开发者补给：全员到齐、设备齐全、经费 +100,000、声望 +999");
+    checkAchievements(true);
+    state.lastSeen = Date.now();
+    saveState();
+    render();
+    toast("开发者补给已发放：经费 +100,000、声望 +999，全员、设备与最高活动室全部解锁。", "good");
+    sfx("view");
+  }
+
+  function applyCheatInput() {
+    if (!dom.cheatInput) return;
+    var raw = String(dom.cheatInput.value || "").trim().toUpperCase().replace(/\s+/g, " ");
+    dom.cheatInput.value = "";
+    if (!raw) return;
+    if (raw === "HNYZ" || raw === "HNYZ ON" || raw === "HNYZ 开" || raw === "HNYZ 开启") { setDevMode(true); return; }
+    if (raw === "HNYZ OFF" || raw === "HNYZ 关" || raw === "HNYZ 关闭") { setDevMode(false); return; }
+    if (raw === "HNYZ RICH" || raw === "HNYZ 暴富" || raw === "HNYZ 补给") { setDevMode(true, true); devGrant(); return; }
+    toast("彩蛋码不对，再想想？", "warn");
+    sfx("locked");
+  }
+
+  function onCheatKey(event) {
+    if (!event || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+    var t = event.target;
+    if (t && t.tagName && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+    if (typeof event.key !== "string" || event.key.length !== 1) return;
+    if (!/[a-zA-Z]/.test(event.key)) { cheatBuffer = ""; return; }
+    cheatBuffer = (cheatBuffer + event.key.toLowerCase()).slice(-8);
+    if (cheatBuffer.indexOf("hnyz") >= 0) {
+      cheatBuffer = "";
+      toggleDevMode();
+    }
+  }
+
+  function updateDevBanner() {
+    if (dom.devbar) dom.devbar.hidden = !devMode;
+    if (document.body) document.body.classList.toggle("club-dev-on", devMode);
+  }
+
+  /* ---------------- 成员特长 / 成就与称号 ---------------- */
+  function memberTrait(m) {
+    var def = memberDef(m.id);
+    return def && def.trait && typeof def.trait === "object" ? def.trait : null;
+  }
+
+  function traitWorkMul(m, role) {
+    var t = memberTrait(m);
+    if (!t) return 1;
+    if (t.role === role || t.role === "all") return 1 + (Number(t.bonus) || 0);
+    return 1;
+  }
+
+  function traitChillMul(m) {
+    var t = memberTrait(m);
+    return t ? 1 + (Number(t.chill) || 0) : 1;
+  }
+
+  function roomIndex() {
+    return CFG && state ? CFG.rooms.findIndex(function (r) { return r.id === state.roomId; }) : -1;
+  }
+
+  function achievementStatValue(def) {
+    var c = (def && def.condition) || {};
+    switch (c.stat) {
+      case "totals.projects": return state.totals.projects || 0;
+      case "totals.events": return state.totals.events || 0;
+      case "totals.duelWins": return state.totals.duelWins || 0;
+      case "totals.moneyEarned": return state.totals.moneyEarned || 0;
+      case "members": return state.members.length;
+      case "roomLevel": return roomIndex() + 1;
+      case "equipment": return state.equipment.length;
+      case "semester": return state.semester;
+      case "maxLevel": return state.members.reduce(function (mx, m) { return Math.max(mx, m.level || 1); }, 1);
+      case "codexProjects": return state.codex.projects.length;
+      default: return 0;
+    }
+  }
+
+  function achievementMet(def) {
+    var c = (def && def.condition) || {};
+    var v = achievementStatValue(def);
+    if (c.ratio != null) {
+      var total = c.stat === "codexProjects" && CFG && Array.isArray(CFG.projects) ? CFG.projects.length : 0;
+      return total > 0 && v >= Math.ceil(total * Number(c.ratio));
+    }
+    return v >= (Number(c.gte) || 0);
+  }
+
+  function currentTitle() {
+    var list = (CFG && Array.isArray(CFG.achievements)) ? CFG.achievements : [];
+    var title = "新社长";
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] && state.achievements.indexOf(list[i].id) >= 0 && list[i].title) title = list[i].title;
+    }
+    return title;
+  }
+
+  function checkAchievements(silent) {
+    if (!state || !CFG) return [];
+    var list = Array.isArray(CFG.achievements) ? CFG.achievements : [];
+    var unlocked = [];
+    list.forEach(function (def) {
+      if (!def || !def.id) return;
+      if (state.achievements.indexOf(def.id) >= 0) return;
+      if (!achievementMet(def)) return;
+      state.achievements.push(def.id);
+      unlocked.push(def);
+      addLog("解锁成就「" + def.name + "」" + (def.ending ? "，达成结局「" + def.ending + "」" : "") +
+        "，称号：" + currentTitle());
+    });
+    if (!unlocked.length) return unlocked;
+    if (!silent) {
+      var lastOne = unlocked[unlocked.length - 1];
+      if (lastOne.ending) {
+        toast("达成结局「" + lastOne.ending + "」：" + (lastOne.desc || lastOne.name), "good");
+      } else {
+        toast("解锁成就「" + lastOne.name + "」" + (unlocked.length > 1 ? " 等 " + unlocked.length + " 项" : "") +
+          " · 称号：" + currentTitle(), "good");
+      }
+      sfx("view");
+    }
+    saveState();
+    return unlocked;
   }
 
   function effectSummary(effects) {
@@ -349,13 +560,15 @@
       active: [],
       completedCounts: {},
       codex: { projects: [], members: [] },
+      achievements: [],
       semesterRep: 0,
       semesterMoneyEarned: 0,
       semesterProjects: 0,
+      semesterDuelWins: 0,
       goalId: null,
       goalDone: false,
       duelDoneKey: "",
-      totals: { projects: 0, failed: 0, events: 0 },
+      totals: { projects: 0, failed: 0, events: 0, duelWins: 0, duelPlays: 0, moneyEarned: 0 },
       pendingSummary: null,
       nextEventTick: 0,
       log: [],
@@ -416,13 +629,15 @@
       active: [],
       completedCounts: {},
       codex: { projects: [], members: [] },
+      achievements: [],
       semesterRep: int(raw.semesterRep, 0, 1e12, 0),
       semesterMoneyEarned: int(raw.semesterMoneyEarned, 0, 1e12, 0),
       semesterProjects: int(raw.semesterProjects, 0, 1e9, 0),
+      semesterDuelWins: int(raw.semesterDuelWins, 0, 1e9, 0),
       goalId: raw.goalId && goalDef(raw.goalId) ? raw.goalId : null,
       goalDone: false,
       duelDoneKey: typeof raw.duelDoneKey === "string" ? raw.duelDoneKey.slice(0, 32) : "",
-      totals: { projects: 0, failed: 0, events: 0 },
+      totals: { projects: 0, failed: 0, events: 0, duelWins: 0, duelPlays: 0, moneyEarned: 0 },
       pendingSummary: null,
       nextEventTick: 0,
       log: [],
@@ -532,6 +747,13 @@
       if (st.codex.members.indexOf(m.id) < 0) st.codex.members.push(m.id);
     });
 
+    var achIds = Array.isArray(CFG.achievements) ? CFG.achievements.map(function (a) { return a && a.id; }) : [];
+    (Array.isArray(raw.achievements) ? raw.achievements : []).forEach(function (id) {
+      if (typeof id === "string" && achIds.indexOf(id) >= 0 && st.achievements.indexOf(id) < 0) {
+        st.achievements.push(id);
+      }
+    });
+
     if (raw.pendingSummary && typeof raw.pendingSummary === "object") {
       var ps = raw.pendingSummary;
       var gps = ps.goal && typeof ps.goal === "object" ? ps.goal : null;
@@ -570,7 +792,10 @@
     st.totals = {
       projects: int(rawTotals.projects, 0, 1e12, 0),
       failed: int(rawTotals.failed, 0, 1e12, 0),
-      events: int(rawTotals.events, 0, 1e12, 0)
+      events: int(rawTotals.events, 0, 1e12, 0),
+      duelWins: int(rawTotals.duelWins, 0, 1e12, 0),
+      duelPlays: int(rawTotals.duelPlays, 0, 1e12, 0),
+      moneyEarned: int(rawTotals.moneyEarned, 0, 1e12, 0)
     };
 
     return st;
@@ -615,10 +840,12 @@
   }
 
   function energyFactor(e) {
+    if (devMode) return 1;
     return e >= 30 ? 1 : 0.4 + 0.02 * e;
   }
 
   function moodFactor(m) {
+    if (devMode) return 1.1;
     return 0.9 + 0.2 * (m / 100);
   }
 
@@ -644,7 +871,8 @@
       if (pol && pol.effects && typeof pol.effects[role] === "number") bonus += pol.effects[role];
     }
     bonus += 0.05 * (state.legacy.output || 0);
-    return 1 + bonus;
+    var mult = 1 + bonus;
+    return devMode ? mult * 5 : mult;
   }
 
   /* ---------------- 学期期望与校际交流赛 ---------------- */
@@ -700,9 +928,14 @@
     state.goalDone = true;
     var r = def.reward || {};
     if (Number(r.legacyPoints)) state.legacyPoints += Math.max(0, Number(r.legacyPoints));
-    if (Number(r.money)) state.money += Math.max(0, Number(r.money));
+    if (Number(r.money)) {
+      var gm = devGain("money", Math.max(0, Number(r.money)));
+      state.money += gm;
+      state.totals.moneyEarned += gm;
+    }
     if (Number(r.xp)) {
-      state.members.forEach(function (m) { awardXp(m, Number(r.xp)); });
+      var gx = devGain("xp", Number(r.xp));
+      state.members.forEach(function (m) { awardXp(m, gx); });
     }
     addLog("学期期望「" + def.name + "」达成：" + goalRewardText(def));
     if (!silent) {
@@ -764,7 +997,8 @@
       (memberStat(m, role) + 0.4 * m.level) *
       effectMultiplier(role) *
       energyFactor(m.energy) *
-      (0.85 + 0.15 * (m.mood / 100))
+      (0.85 + 0.15 * (m.mood / 100)) *
+      traitWorkMul(m, role)
     ));
   }
 
@@ -773,7 +1007,7 @@
     var best = null;
     var bestScore = -1;
     state.members.forEach(function (m) {
-      if (m.energy < cost) return;
+      if (!devMode && m.energy < cost) return;
       var score = duelMemberScore(m, role);
       if (!best || score > bestScore || (score === bestScore && m.energy > best.energy)) {
         best = m;
@@ -786,7 +1020,7 @@
   function playDuel(role) {
     if (!state || state.phase !== "running" || modal !== null) return;
     if (ROLE_ORDER.indexOf(role) < 0) return;
-    if (state.duelDoneKey === duelWeekKey()) {
+    if (!devMode && state.duelDoneKey === duelWeekKey()) {
       toast("本周已经参加过校际交流赛。", "warn");
       sfx("locked");
       return;
@@ -801,26 +1035,41 @@
     var opp = duelOpponent();
     var mine = pick.score;
     var theirs = opp.scores[role];
-    var win = mine >= theirs;
-    var money = win
+    var win = devMode || mine >= theirs;
+    var baseMoney = win
       ? Math.round(c.winMoney + c.winMoneyPerWeek * (state.week - 1) + c.winMoneyPerSemester * (state.semester - 1))
       : Math.round(c.loseMoney);
-    var rep = win ? Math.round(c.winRep + Math.floor((state.semester - 1) / 2)) : Math.round(c.loseRep);
-    var xp = Math.round(win ? c.winXp : c.loseXp);
+    var baseRep = win ? Math.round(c.winRep + Math.floor((state.semester - 1) / 2)) : Math.round(c.loseRep);
+    var baseXp = Math.round(win ? c.winXp : c.loseXp);
+    var money = devGain("money", baseMoney);
+    var rep = devGain("rep", baseRep);
+    var xp = devGain("xp", baseXp);
     state.money += money;
     state.semesterMoneyEarned += money;
+    state.totals.moneyEarned += Math.max(0, money);
     if (rep > 0) {
       state.rep += rep;
       state.semesterRep += rep;
     }
-    pick.member.energy = Math.max(0, pick.member.energy - c.energyCost);
-    pick.member.mood = Math.max(0, Math.min(100, pick.member.mood + (win ? 4 : -2)));
+    state.totals.duelPlays += 1;
+    if (win) {
+      state.totals.duelWins += 1;
+      state.semesterDuelWins += 1;
+    }
+    if (devMode) {
+      pick.member.energy = 100;
+      pick.member.mood = 100;
+    } else {
+      pick.member.energy = Math.max(0, pick.member.energy - c.energyCost);
+      pick.member.mood = Math.max(0, Math.min(100, pick.member.mood + (win ? 4 : -2)));
+    }
     awardXp(pick.member, xp);
-    state.duelDoneKey = duelWeekKey();
+    if (!devMode) state.duelDoneKey = duelWeekKey();
     addLog("校际交流赛对 " + opp.name + "：" + ROLE_LABEL[role] + " " + mine + " 对 " + theirs +
-      (win ? "，获胜" : "，落败") + "；经费 +" + fmtMoney(money) +
+      (win ? (devMode ? "，开发者模式判定获胜" : "，获胜") : "，落败") + "；经费 +" + fmtMoney(money) +
       (rep > 0 ? "，声望 +" + rep : "") + "，经验 +" + xp);
     var goalHit = checkGoal(true);
+    checkAchievements();
     state.lastSeen = Date.now();
     saveState();
     sfx(win ? "view" : "locked");
@@ -830,7 +1079,8 @@
 
   function memberRatePerMin(m) {
     if (m.assign === "off" || ROLE_ORDER.indexOf(m.assign) < 0) return 0;
-    return memberStat(m, m.assign) * energyFactor(m.energy) * moodFactor(m.mood) * effectMultiplier(m.assign);
+    return memberStat(m, m.assign) * energyFactor(m.energy) * moodFactor(m.mood) *
+      effectMultiplier(m.assign) * traitWorkMul(m, m.assign);
   }
 
   function offlineFactor() {
@@ -851,6 +1101,7 @@
   }
 
   function canDeliver(p) {
+    if (devMode) return true;
     for (var i = 0; i < ROLE_ORDER.length; i++) {
       var r = ROLE_ORDER[i];
       if ((p.requirements[r] || 0) > state.stock[r] + 1e-7) return false;
@@ -966,29 +1217,39 @@
 
     for (var mi = 0; mi < state.members.length; mi++) {
       var m = state.members[mi];
+      if (devMode) {
+        m.energy = 100;
+        m.mood = 100;
+      }
       if (m.assign === "off") {
-        m.energy = Math.min(100, m.energy + 0.25 * chill);
-        m.mood = Math.min(100, m.mood + 0.012);
+        if (!devMode) {
+          m.energy = Math.min(100, m.energy + 0.25 * chill * traitChillMul(m));
+          m.mood = Math.min(100, m.mood + 0.012);
+        }
         continue;
       }
       if (ROLE_ORDER.indexOf(m.assign) < 0) {
         m.assign = "off";
-        m.energy = Math.min(100, m.energy + 0.25 * chill);
-        m.mood = Math.min(100, m.mood + 0.012);
+        if (!devMode) {
+          m.energy = Math.min(100, m.energy + 0.25 * chill * traitChillMul(m));
+          m.mood = Math.min(100, m.mood + 0.012);
+        }
         continue;
       }
       if (state.stock[m.assign] >= cap - 1e-9) continue;
       var gain = memberStat(m, m.assign) * energyFactor(m.energy) * moodFactor(m.mood) *
-        mult[m.assign] * (offline ? offlineEff : 1) / 60;
+        mult[m.assign] * traitWorkMul(m, m.assign) * (offline ? offlineEff : 1) / 60;
       state.stock[m.assign] = Math.min(cap, state.stock[m.assign] + gain);
-      m.energy = Math.max(0, m.energy - 0.03);
-      m.mood = Math.max(0, m.mood - 0.006);
+      if (!devMode) {
+        m.energy = Math.max(0, m.energy - 0.03);
+        m.mood = Math.max(0, m.mood - 0.006);
+      }
     }
 
     /* 项目期限：超时扣声望并释放委托位 */
     for (var pi = state.active.length - 1; pi >= 0; pi--) {
       var p = state.active[pi];
-      if (state.clock >= p.deadlineTick) {
+      if (!devMode && state.clock >= p.deadlineTick) {
         var pdef = projectDef(p.id);
         state.active.splice(pi, 1);
         state.rep = Math.max(0, state.rep - 5);
@@ -1021,17 +1282,30 @@
   function applyEffects(effects) {
     if (!effects || typeof effects !== "object") return;
     var room = currentRoom();
-    if (typeof effects.money === "number") state.money = Math.max(0, state.money + effects.money);
-    if (typeof effects.rep === "number") state.rep = Math.max(0, state.rep + effects.rep);
+    if (typeof effects.money === "number") {
+      var dm = devMode ? (effects.money > 0 ? devGain("money", effects.money) : 0) : effects.money;
+      state.money = Math.max(0, state.money + dm);
+      if (dm > 0) state.totals.moneyEarned += dm;
+    }
+    if (typeof effects.rep === "number") {
+      var dr = devMode ? (effects.rep > 0 ? devGain("rep", effects.rep) : 0) : effects.rep;
+      state.rep = Math.max(0, state.rep + dr);
+    }
     ROLE_ORDER.forEach(function (role) {
       if (typeof effects[role] === "number") {
-        state.stock[role] = clamp(state.stock[role] + effects[role], 0, room.storageCap);
+        var dv = devMode ? (effects[role] > 0 ? effects[role] * 5 : 0) : effects[role];
+        state.stock[role] = clamp(state.stock[role] + dv, 0, room.storageCap);
       }
     });
     state.members.forEach(function (m) {
-      if (typeof effects.allEnergy === "number") m.energy = clamp(m.energy + effects.allEnergy, 0, 100);
-      if (typeof effects.allMood === "number") m.mood = clamp(m.mood + effects.allMood, 0, 100);
-      if (typeof effects.allXp === "number") awardXp(m, effects.allXp);
+      if (devMode) {
+        m.energy = 100;
+        m.mood = 100;
+      } else {
+        if (typeof effects.allEnergy === "number") m.energy = clamp(m.energy + effects.allEnergy, 0, 100);
+        if (typeof effects.allMood === "number") m.mood = clamp(m.mood + effects.allMood, 0, 100);
+      }
+      if (typeof effects.allXp === "number") awardXp(m, devGain("xp", effects.allXp));
     });
   }
 
@@ -1100,24 +1374,25 @@
     var def = memberDef(id);
     if (!def || state.members.some(function (m) { return m.id === id; })) return;
     var room = currentRoom();
-    if (state.members.length >= room.desks) {
+    if (!devMode && state.members.length >= room.desks) {
       toast("工位已满，先升级活动室。", "warn");
       sfx("locked");
       return;
     }
-    if (state.rep < (def.repReq || 0)) {
+    if (!devMode && state.rep < (def.repReq || 0)) {
       toast("声望不够，招新需要 " + def.repReq + " 声望。", "warn");
       sfx("locked");
       return;
     }
-    if (state.money < (def.cost || 0)) {
+    if (!devMode && state.money < (def.cost || 0)) {
       toast("经费不够。", "warn");
       sfx("locked");
       return;
     }
-    state.money -= def.cost || 0;
+    if (!devMode) state.money -= def.cost || 0;
     addMemberToState(state, id);
     addLog("招新：" + def.name + " 加入社团");
+    checkAchievements();
     state.lastSeen = Date.now();
     saveState();
     sfx("select");
@@ -1135,7 +1410,7 @@
       sfx("locked");
       return;
     }
-    if (state.rep < (def.repReq || 0)) {
+    if (!devMode && state.rep < (def.repReq || 0)) {
       toast("声望不够，需要 " + def.repReq + " 声望。", "warn");
       sfx("locked");
       return;
@@ -1178,27 +1453,34 @@
       sfx("locked");
       return;
     }
-    ROLE_ORDER.forEach(function (role) {
-      state.stock[role] = Math.max(0, state.stock[role] - (p.requirements[role] || 0));
-    });
-    state.money += p.reward.money;
-    state.rep += p.reward.rep;
-    state.semesterMoneyEarned += p.reward.money;
-    state.semesterRep += p.reward.rep;
+    var moneyGain = devGain("money", p.reward.money);
+    var repGain = devGain("rep", p.reward.rep);
+    var xpGain = devGain("xp", p.reward.xp);
+    if (!devMode) {
+      ROLE_ORDER.forEach(function (role) {
+        state.stock[role] = Math.max(0, state.stock[role] - (p.requirements[role] || 0));
+      });
+    }
+    state.money += moneyGain;
+    state.rep += repGain;
+    state.semesterMoneyEarned += moneyGain;
+    state.semesterRep += repGain;
+    state.totals.moneyEarned += Math.max(0, moneyGain);
     state.semesterProjects += 1;
     state.totals.projects += 1;
     state.active.splice(idx, 1);
     state.completedCounts[p.id] = (state.completedCounts[p.id] || 0) + 1;
     if (state.codex.projects.indexOf(p.id) < 0) state.codex.projects.push(p.id);
-    state.members.forEach(function (m) { awardXp(m, p.reward.xp); });
-    addLog("交付「" + (def ? def.name : p.id) + "」：+" + fmtMoney(p.reward.money) +
-      "，声望 +" + p.reward.rep + "，经验 +" + p.reward.xp);
+    state.members.forEach(function (m) { awardXp(m, xpGain); });
+    addLog("交付「" + (def ? def.name : p.id) + "」：+" + fmtMoney(moneyGain) +
+      "，声望 +" + repGain + "，经验 +" + xpGain);
     var goalHit = checkGoal(true);
+    checkAchievements();
     state.lastSeen = Date.now();
     saveState();
     sfx("view");
     render();
-    toast("项目交付：" + (def ? def.name : p.id) + "，+" + fmtMoney(p.reward.money) +
+    toast("项目交付：" + (def ? def.name : p.id) + "，+" + fmtMoney(moneyGain) +
       (goalHit ? " · 学期期望达成！" : ""), "good");
   }
 
@@ -1227,19 +1509,20 @@
     var cur = CFG.rooms[idx];
     var next = CFG.rooms[idx + 1];
     if (!cur || !next) return;
-    if (state.rep < (next.repReq || 0)) {
+    if (!devMode && state.rep < (next.repReq || 0)) {
       toast("声望不够，升级需要 " + next.repReq + " 声望。", "warn");
       sfx("locked");
       return;
     }
-    if (state.money < (next.cost || 0)) {
+    if (!devMode && state.money < (next.cost || 0)) {
       toast("经费不够。", "warn");
       sfx("locked");
       return;
     }
-    state.money -= next.cost || 0;
+    if (!devMode) state.money -= next.cost || 0;
     state.roomId = next.id;
     addLog("活动室升级为「" + next.name + "」");
+    checkAchievements();
     state.lastSeen = Date.now();
     saveState();
     sfx("view");
@@ -1250,14 +1533,15 @@
   function buyEquipment(id) {
     var def = equipDef(id);
     if (!def || state.equipment.indexOf(id) >= 0) return;
-    if (state.money < (def.cost || 0)) {
+    if (!devMode && state.money < (def.cost || 0)) {
       toast("经费不够。", "warn");
       sfx("locked");
       return;
     }
-    state.money -= def.cost || 0;
+    if (!devMode) state.money -= def.cost || 0;
     state.equipment.push(id);
     addLog("购买了设备「" + def.name + "」");
+    checkAchievements();
     state.lastSeen = Date.now();
     saveState();
     sfx("view");
@@ -1271,14 +1555,15 @@
     var lv = state.legacy[id] || 0;
     if (lv >= def.maxLv) return;
     var cost = def.costs[lv];
-    if (state.legacyPoints < cost) {
+    if (!devMode && state.legacyPoints < cost) {
       toast("传承点不够。", "warn");
       sfx("locked");
       return;
     }
-    state.legacyPoints -= cost;
+    if (!devMode) state.legacyPoints -= cost;
     state.legacy[id] = lv + 1;
     addLog("传承升级：「" + def.name + "」Lv." + (lv + 1));
+    checkAchievements();
     state.lastSeen = Date.now();
     saveState();
     sfx("view");
@@ -1293,6 +1578,7 @@
     applyEffects(opt.effects);
     state.totals.events += 1;
     addLog("事件「" + activeEvent.title + "」：" + opt.label);
+    checkAchievements();
     activeEvent = null;
     modal = null;
     state.nextEventTick = state.clock + randEventTicks();
@@ -1330,12 +1616,13 @@
     state.semesterRep = 0;
     state.semesterMoneyEarned = 0;
     state.semesterProjects = 0;
+    state.semesterDuelWins = 0;
     state.goalId = null;
     state.goalDone = false;
     state.duelDoneKey = "";
     state.members.forEach(function (m) {
       m.energy = 100;
-      m.mood = 70;
+      m.mood = devMode ? 100 : 70;
       m.assign = "off";
     });
     state.policy = state.nextPolicy || state.policy || (CFG.policies[0] && CFG.policies[0].id) || null;
@@ -1347,6 +1634,7 @@
     modal = null;
     activeEvent = null;
     addLog("第 " + state.semester + " 学期开学，方针：" + (policyName(state.policy) || "未制定"));
+    checkAchievements();
     saveState();
     resumeClock();
     refreshModal();
@@ -1367,11 +1655,12 @@
     offlineReport = null;
     speed = 1;
     acc = 0;
+    cheatBuffer = "";
     resumeClock();
     updateSpeedButtons();
     refreshModal();
     render();
-    toast("存档已重置。", "info");
+    toast(devMode ? "存档已重置（开发者模式保持开启，可在顶部横幅关闭）。" : "存档已重置。", "info");
   }
 
   /* ---------------------------------------------------------
@@ -1498,6 +1787,9 @@
     if (dom.policyLabel) {
       dom.policyLabel.textContent = "方针：" + (policyName(state.policy) || "未制定");
     }
+    if (dom.titleChip) {
+      dom.titleChip.textContent = "称号 · " + currentTitle();
+    }
   }
 
   function renderMembers() {
@@ -1506,12 +1798,15 @@
     var html = state.members.map(function (m) {
       var def = memberDef(m.id) || { name: m.id, stats: {}, accent: "#2563eb" };
       var assign = ASSIGNMENTS.indexOf(m.assign) >= 0 ? m.assign : "off";
+      var trait = memberTrait(m);
+      var traitHtml = trait ? '<span class="club-tag club-tag--blue" title="' + esc(trait.desc || "") + '">' +
+        esc(trait.name || "特长") + "</span>" : "";
       var statHtml = ROLE_ORDER.map(function (r) {
         return ROLE_LABEL[r] + " <b>" + fmtNum(memberStat(m, r)) + "</b>";
       }).join(" · ");
       var status;
       if (assign === "off") {
-        status = "摸鱼中 · 精力恢复 " + (15 * chillFactor()).toFixed(1) + "/分";
+        status = "摸鱼中 · 精力恢复 " + (15 * chillFactor() * traitChillMul(m)).toFixed(1) + "/分";
       } else if (state.stock[assign] >= room.storageCap - 1e-6) {
         status = ROLE_LABEL[assign] + "库存已满 · 暂停产出";
       } else {
@@ -1536,6 +1831,7 @@
             '<span class="club-member__avatar">' + avatarSvg(def) + "</span>" +
             '<span class="club-member__dot" style="background:' + safeColor(def.accent) + '"></span>' +
             '<span class="club-member__name" title="' + esc(def.quote || "") + '">' + esc(def.name) + "</span>" +
+            traitHtml +
             '<span class="club-tag" title="经验 ' + m.xp + " / " + need + '">Lv.' + m.level + "</span>" +
             '<span class="club-tag' + (m.points > 0 ? " club-tag--gold" : "") + '">技能点 ' + m.points + "</span>" +
           "</div>" +
@@ -1572,9 +1868,9 @@
       return;
     }
     var html = recruits.map(function (def) {
-      var seatOk = state.members.length < room.desks;
-      var repOk = state.rep >= (def.repReq || 0);
-      var moneyOk = state.money >= (def.cost || 0);
+      var seatOk = devMode || state.members.length < room.desks;
+      var repOk = devMode || state.rep >= (def.repReq || 0);
+      var moneyOk = devMode || state.money >= (def.cost || 0);
       var reason = !seatOk ? "工位已满" : !repOk ? "声望不足" : !moneyOk ? "经费不足" : "";
       var disabled = !!reason;
       var stats = ROLE_ORDER.map(function (r) {
@@ -1585,9 +1881,11 @@
         '<div class="club-recruit-row__info">' +
           '<div class="club-recruit-row__name">' + esc(def.name) +
             '<span class="club-tag">' + (def.kind === "mascot" ? "吉祥物" : "成员") + "</span>" +
+            (def.trait && def.trait.name ? '<span class="club-tag club-tag--blue" title="' + esc(def.trait.desc || "") + '">' +
+              esc(def.trait.name) + "</span>" : "") +
           "</div>" +
           '<span class="club-recruit-row__stats">' + stats +
-            " · " + fmtMoney(def.cost || 0) + " · 声望 " + fmtNum(def.repReq || 0) +
+            " · " + (devMode ? "开发者免费" : fmtMoney(def.cost || 0)) + " · 声望 " + fmtNum(def.repReq || 0) +
             (reason ? " · " + reason : "") + "</span>" +
           (def.quote ? '<span class="club-recruit-row__quote">“' + esc(def.quote) + '”</span>' : "") +
         "</div>" +
@@ -1604,10 +1902,10 @@
       var need = requirements[role] || 0;
       if (!need) return;
       var have = state.stock[role];
-      var ok = have + 1e-7 >= need;
+      var ok = devMode || have + 1e-7 >= need;
       parts.push('<span class="club-req ' + (ok ? "club-req--ok" : "club-req--no") + '">' +
         "<b>" + ROLE_LABEL[role] + "</b> " + fmtNum(Math.floor(have)) + " / " + fmtNum(need) +
-        '<span class="club-req__stock">' + (ok ? "✓ 足够" : "待凑") + "</span></span>");
+        '<span class="club-req__stock">' + (devMode ? "DEV 免库存" : ok ? "✓ 足够" : "待凑") + "</span></span>");
     });
     if (!parts.length) parts.push('<span class="club-req club-req--ok">无需资源</span>');
     return parts.join("");
@@ -1624,14 +1922,19 @@
     var html = list.map(function (p) {
       var def = projectDef(p.id) || { name: p.id, source: "" };
       var remaining = Math.max(0, p.deadlineTick - state.clock);
-      var urgent = remaining <= 180;
+      var urgent = !devMode && remaining <= 180;
       var ok = canDeliver(p);
-      var reward = p.reward;
+      var reward = {
+        money: devGain("money", p.reward.money),
+        rep: devGain("rep", p.reward.rep),
+        xp: devGain("xp", p.reward.xp)
+      };
       return '<article class="club-project" data-uid="' + esc(p.uid) + '">' +
         '<div class="club-project__head">' +
           "<h3>" + esc(def.name) +
             (def.source ? '<span class="club-project__source">' + esc(def.source) + "</span>" : "") + "</h3>" +
-          '<span class="club-project__deadline' + (urgent ? " is-urgent" : "") + '">剩余 ' + fmtClock(remaining) + "</span>" +
+          '<span class="club-project__deadline' + (urgent ? " is-urgent" : "") + '">' +
+            (devMode ? "开发者模式 · 不限时" : "剩余 " + fmtClock(remaining)) + "</span>" +
         "</div>" +
         (def.desc ? '<p class="club-project__desc">' + esc(def.desc) + "</p>" : "") +
         '<div class="club-req-list">' + requirementHtml(p.requirements) + "</div>" +
@@ -1665,10 +1968,13 @@
       var spec = computeProjectSpec(def, completed, state);
       var active = state.active.some(function (p) { return p.id === def.id; });
       var repReq = def.repReq || 0;
-      var locked = state.rep < repReq;
+      var locked = !devMode && state.rep < repReq;
       var reason = active ? "进行中" : locked ? "声望不足" : slotsFull ? "委托位已满" : "";
       var label = active ? "进行中" : locked ? "声望不足" : slotsFull ? "委托位已满" : "承接";
       var repeatTag = def.repeatable && completed > 0 ? " · 第 " + (completed + 1) + " 次" : "";
+      var rewardMoney = devGain("money", spec.reward.money);
+      var rewardRep = devGain("rep", spec.reward.rep);
+      var rewardXp = devGain("xp", spec.reward.xp);
       return '<article class="club-catalog-item">' +
         '<div class="club-catalog-item__head">' +
           "<h3>" + esc(def.name) + repeatTag + "</h3>" +
@@ -1678,8 +1984,8 @@
         '<div class="club-req-list">' + requirementHtml(spec.requirements) + "</div>" +
         '<div class="club-catalog-item__foot">' +
           '<span class="club-catalog-item__meta">' +
-            "<b>" + fmtMoney(spec.reward.money) + "</b> · 声望 +" + fmtNum(spec.reward.rep) +
-            " · 经验 +" + fmtNum(spec.reward.xp) + "<br>工期 " + fmtClock(spec.deadline) +
+            "<b>" + fmtMoney(rewardMoney) + "</b> · 声望 +" + fmtNum(rewardRep) +
+            " · 经验 +" + fmtNum(rewardXp) + "<br>" + (devMode ? "开发者模式 · 不限时" : "工期 " + fmtClock(spec.deadline)) +
             (repReq > 0 ? ' · <span class="' + (locked ? "club-catalog-item__need" : "") + '">需要声望 ' + fmtNum(repReq) + "</span>" : "") +
           "</span>" +
           '<button type="button" class="club-small-btn" data-start="' + esc(def.id) + '"' +
@@ -1705,8 +2011,8 @@
         "<span>" + esc(effectSummary(room.effects)) + "</span>" +
       "</div>";
     if (next) {
-      var repOk = state.rep >= (next.repReq || 0);
-      var moneyOk = state.money >= (next.cost || 0);
+      var repOk = devMode || state.rep >= (next.repReq || 0);
+      var moneyOk = devMode || state.money >= (next.cost || 0);
       var can = repOk && moneyOk;
       var reason = !repOk ? "声望不足" : !moneyOk ? "经费不足" : "";
       html += '<div class="club-room-next">' +
@@ -1714,7 +2020,8 @@
           "工位 " + next.desks + " · 委托位 " + next.projectSlots + " · 库存上限 " + next.storageCap +
           " · " + esc(effectSummary(next.effects)) + "</p>" +
         '<div class="club-room-next__row">' +
-          '<span class="club-room-next__cost">' + fmtMoney(next.cost || 0) + " · 声望 " + fmtNum(next.repReq || 0) +
+          '<span class="club-room-next__cost">' + (devMode ? "开发者免费" : fmtMoney(next.cost || 0)) +
+            " · 声望 " + fmtNum(next.repReq || 0) +
             (reason ? "（" + reason + "）" : "") + "</span>" +
           '<button type="button" class="club-small-btn" data-room-upgrade' +
             (can ? "" : ' disabled title="' + esc(reason) + '"') + ">升级</button>" +
@@ -1729,8 +2036,8 @@
   function renderEquipment() {
     var html = CFG.equipment.map(function (eq) {
       var owned = state.equipment.indexOf(eq.id) >= 0;
-      var can = state.money >= (eq.cost || 0);
-      var label = owned ? "已拥有" : can ? "购买 " + fmtMoney(eq.cost || 0) : "经费不足";
+      var can = devMode || state.money >= (eq.cost || 0);
+      var label = owned ? "已拥有" : can ? (devMode ? "开发者免费领取" : "购买 " + fmtMoney(eq.cost || 0)) : "经费不足";
       return '<div class="club-equip' + (owned ? " club-equip--owned" : "") + '">' +
         '<div class="club-equip__info">' +
           '<div class="club-equip__name">' + esc(eq.name) +
@@ -1749,8 +2056,8 @@
       var lv = state.legacy[item.id] || 0;
       var maxed = lv >= item.maxLv;
       var cost = maxed ? 0 : item.costs[lv];
-      var can = !maxed && state.legacyPoints >= cost;
-      var label = maxed ? "已满级" : can ? "升级（" + cost + " 点）" : "需要 " + cost + " 点";
+      var can = !maxed && (devMode || state.legacyPoints >= cost);
+      var label = maxed ? "已满级" : can ? (devMode ? "开发者免费升级" : "升级（" + cost + " 点）") : "需要 " + cost + " 点";
       return '<div class="club-legacy-row">' +
         '<div class="club-legacy-row__info">' +
           '<div class="club-legacy-row__name">' + esc(item.name) +
@@ -1778,10 +2085,26 @@
       return '<span class="club-codex-chip ' + (got ? "club-codex-chip--done" : "club-codex-chip--todo") + '">' +
         esc(m.name) + (got ? " ✓" : "") + "</span>";
     }).join("");
+    var achs = Array.isArray(CFG.achievements) ? CFG.achievements : [];
+    var unlockedCount = achs.filter(function (a) { return state.achievements.indexOf(a.id) >= 0; }).length;
+    var achChips = achs.map(function (a) {
+      var got = state.achievements.indexOf(a.id) >= 0;
+      return '<span class="club-ach' + (got ? " club-ach--done" : "") + '" title="' + esc(a.desc || "") + '">' +
+        (got ? "★ " : "☆ ") + esc(a.name) + (got && a.title ? " · " + esc(a.title) : "") + "</span>";
+    }).join("");
+    var ending = null;
+    achs.forEach(function (a) {
+      if (a.ending && state.achievements.indexOf(a.id) >= 0) ending = a;
+    });
     setHTML(dom.codexList,
       '<div class="club-codex-chips">' + projectChips + "</div>" +
       '<p class="club-card__hint" style="margin:12px 0 6px">成员图鉴</p>' +
-      '<div class="club-codex-chips">' + memberChips + "</div>");
+      '<div class="club-codex-chips">' + memberChips + "</div>" +
+      '<p class="club-card__hint club-ach-head">成就 ' + unlockedCount + " / " + achs.length +
+        " · 当前称号 <b>" + esc(currentTitle()) + "</b></p>" +
+      '<div class="club-codex-chips club-ach-list">' +
+        (achChips || '<span class="club-codex-chip club-codex-chip--todo">暂无成就</span>') + "</div>" +
+      (ending ? '<p class="club-ending">达成结局「' + esc(ending.ending) + "」：" + esc(ending.desc || "") + "</p>" : ""));
   }
 
   function renderLog() {
@@ -1812,7 +2135,7 @@
     if (!dom.goalBody) return;
     var def = state.goalId ? goalDef(state.goalId) : null;
     if (!def) {
-      if (dom.goalMeta) dom.goalMeta.textContent = "三选一";
+      if (dom.goalMeta) dom.goalMeta.textContent = CFG.goals.length + " 选一";
       var picks = CFG.goals.map(function (g) {
         var target = goalTarget(g);
         var desc = String(g.desc || "").replace("{target}", goalValueText(g, target));
@@ -1845,8 +2168,8 @@
     if (!dom.duelBody) return;
     var c = duelConfig();
     var opp = duelOpponent();
-    var done = state.duelDoneKey === duelWeekKey();
-    if (dom.duelMeta) dom.duelMeta.textContent = done ? "本周已完成" : "本周可挑战 1 次";
+    var done = !devMode && state.duelDoneKey === duelWeekKey();
+    if (dom.duelMeta) dom.duelMeta.textContent = devMode ? "开发者模式 · 无限挑战" : done ? "本周已完成" : "本周可挑战 1 次";
     var html = '<p class="club-card__hint">每周挑战一次外校对手。选择岗位，用当前最合适的成员比拼；消耗 ' +
       fmtNum(c.energyCost) + " 精力，获胜拿经费、声望和经验。</p>" +
       '<div class="club-duel__opp"><span>本周对手</span><b>' + esc(opp.name) + "</b></div>";
@@ -1855,11 +2178,12 @@
       var their = opp.scores[role];
       var mine = pick ? pick.score : null;
       var can = !done && !!pick;
-      var label = done ? "已出战" : pick ? "出战" : "精力不足";
-      var mark = pick ? (mine >= their ? " club-duel__score--win" : " club-duel__score--lose") : "";
+      var label = done ? "已出战" : pick ? (devMode ? "必胜出战" : "出战") : "精力不足";
+      var mark = pick ? ((devMode || mine >= their) ? " club-duel__score--win" : " club-duel__score--lose") : "";
       html += '<div class="club-duel__row">' +
         '<div class="club-duel__role"><b>' + ROLE_LABEL[role] + "</b>" +
-          '<span class="club-duel__score' + mark + '">我方 ' + (pick ? mine : "—") + " · 对方 " + their + "</span></div>" +
+          '<span class="club-duel__score' + mark + '">我方 ' + (pick ? mine : "—") + " · 对方 " + their +
+            (devMode ? " · DEV 必胜" : "") + "</span></div>" +
         '<button type="button" class="club-small-btn club-small-btn--primary" data-duel-role="' + role + '"' +
           (can ? "" : " disabled") + ">" + label + "</button>" +
       "</div>";
@@ -1914,6 +2238,7 @@
   function render() {
     if (!state || !CFG) return;
     needsRender = false;
+    updateDevBanner();
     renderHud();
     renderGoal();
     renderDuel();
@@ -2103,6 +2428,17 @@
       return;
     }
 
+    if (target.closest("[data-dev-off]")) {
+      setDevMode(false);
+      return;
+    }
+
+    if (target.closest("[data-dev-grant]")) {
+      if (!devMode) setDevMode(true, true);
+      devGrant();
+      return;
+    }
+
     var closeBtn = target.closest("[data-modal-close]");
     if (closeBtn) {
       closeModal(closeBtn.getAttribute("data-modal-close"));
@@ -2218,6 +2554,13 @@
   function bindEvents() {
     document.addEventListener("click", onClick);
     document.addEventListener("change", onChange);
+    document.addEventListener("keydown", onCheatKey);
+    document.addEventListener("submit", function (event) {
+      if (event.target && event.target.id === "club-cheat-form") {
+        event.preventDefault();
+        applyCheatInput();
+      }
+    });
     var fieldFocused = function () {
       var ae = document.activeElement;
       return !!(ae && ae.matches && ae.matches("select, input, textarea"));
@@ -2288,6 +2631,10 @@
       offline: id("club-offline"),
       offlineBody: id("club-offline-body"),
       help: id("club-help"),
+      devbar: id("club-devbar"),
+      cheatInput: id("club-cheat-input"),
+      cheatForm: id("club-cheat-form"),
+      titleChip: id("club-title-chip"),
       toasts: id("club-toasts")
     };
   }
@@ -2295,6 +2642,11 @@
   function startGame() {
     var loaded = loadState();
     state = loaded.state;
+    devMode = loadDevFlag();
+    if (devMode) {
+      state.members.forEach(function (m) { m.energy = 100; m.mood = 100; });
+    }
+    checkAchievements(true);
     if (dom.loading) dom.loading.hidden = true;
     if (dom.loadError) dom.loadError.hidden = true;
     if (dom.shell) dom.shell.hidden = false;
@@ -2315,6 +2667,10 @@
     if (loaded.corrupted) {
       toast("存档损坏，已备份到 " + BROKEN_KEY + " 并重置。", "warn");
     }
+    if (devMode) {
+      toast("开发者模式已开启（按 HNYZ 或点顶部横幅的「关闭」可退出）。", "good");
+    }
+    updateDevBanner();
     resumeClock();
     window.requestAnimationFrame(frame);
   }

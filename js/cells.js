@@ -18,6 +18,29 @@
   var PARRY_INVULN = 0.28;
   var PARRY_HEAL = 3;
   var PARRY_RADIUS = 58;
+  var BINDS_KEY = "hnyz:cells-binds-v1";
+  var DEFAULT_BINDS = {
+    left: ["KeyA", "ArrowLeft"], right: ["KeyD", "ArrowRight"], down: ["KeyS", "ArrowDown"],
+    jump: ["Space"], attack: ["KeyJ"], roll: ["KeyK"], parry: ["KeyL"],
+    skill: ["KeyU"], flask: ["KeyI"], interact: ["KeyO"]
+  };
+  var BIND_ACTIONS = [
+    { id: "left", name: "向左移动", hint: "左手方向" },
+    { id: "right", name: "向右移动", hint: "左手方向" },
+    { id: "down", name: "下蹲 / 下平台", hint: "左手方向 + 跳跃" },
+    { id: "jump", name: "跳跃 / 二段跳", hint: "右手动作" },
+    { id: "attack", name: "攻击 / 连击", hint: "右手动作" },
+    { id: "roll", name: "翻滚 / 空中翻滚", hint: "右手动作" },
+    { id: "parry", name: "招架", hint: "右手动作" },
+    { id: "skill", name: "脉冲技能", hint: "右手动作" },
+    { id: "flask", name: "使用修复液", hint: "右手动作" },
+    { id: "interact", name: "互动", hint: "右手动作" }
+  ];
+  var TOUCH_SLOTS = ["s0", "s1", "s2", "s3", "s4", "s5", "s6"];
+  var TOUCH_POS = { s0: "右上肩键", s1: "右下肩键", s2: "右侧互动", s3: "右手 ▲", s4: "右手 ◀", s5: "右手 ▶", s6: "右手 ▼" };
+  var DEFAULT_TOUCH = { skill: "s0", flask: "s1", interact: "s2", parry: "s3", attack: "s4", jump: "s5", roll: "s6" };
+  var TOUCH_ACTIONS = ["skill", "flask", "interact", "parry", "attack", "jump", "roll"];
+  var ACTION_SHORT = { jump: "跳跃", attack: "攻击", roll: "翻滚", parry: "招架", skill: "脉冲", flask: "修复", interact: "互动" };
 
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
@@ -87,12 +110,28 @@
 
   /* ---------- 数据 ---------- */
 
+  var WORLDS = [
+    { id: "zero", name: "零号回廊", short: "零号", en: "ZERO GALLERY", sub: "锈蚀设施与失控实验体" },
+    { id: "eclipse", name: "星蚀五境", short: "星蚀", en: "ECLIPSE REACH", sub: "五片被裂隙撕开的异界" },
+    { id: "abyss", name: "深潜残域", short: "深潜", en: "DROWNED DEPTHS", sub: "旧日回廊最深处遗留的梦魇" }
+  ];
+
   var STAGES = [
     { name: "锈牢", en: "RUSTED KEEP", biome: "keep", target: 32 },
     { name: "菌光地窟", en: "MYCELIUM DEPTHS", biome: "fungi", target: 34 },
     { name: "齿轮库", en: "CLOCKWORK VAULT", biome: "clock", target: 36 },
     { name: "余烬尖塔", en: "EMBER SPIRE", biome: "ember", target: 38 },
-    { name: "终末王座", en: "THE WARDEN", biome: "throne", target: 0 }
+    { name: "终末王座", en: "THE WARDEN", biome: "throne", target: 0, boss: true, bossName: "回廊看守者", bossSub: "THE WARDEN", bossVariant: "warden" },
+    { name: "盐雾滩涂", en: "SALTWIND FLATS", biome: "brine", target: 44, hazard: "tide", pool: ["husk", "spitter", "bat", "hound", "spitter", "husk"] },
+    { name: "镜沙遗迹", en: "MIRRORED SANDS", biome: "mirror", target: 46, hazard: "beam", pool: ["guard", "spitter", "hound", "husk", "guard", "spitter"] },
+    { name: "雷暴天桥", en: "THUNDER VIADUCT", biome: "storm", target: 48, hazard: "storm", pool: ["bat", "hound", "wisp", "brute", "hound", "wisp"] },
+    { name: "织梦温室", en: "DREAM HARVEST", biome: "dream", target: 50, hazard: "bloom", pool: ["spitter", "bat", "wisp", "totem", "hound", "spitter"] },
+    { name: "星屑观测站", en: "STARFALL OBSERVATORY", biome: "astral", target: 0, boss: true, hazard: "gravity", bossName: "星蚀观测者", bossSub: "ECLIPSE WATCHER", bossVariant: "oracle" },
+    { name: "霜封回廊", en: "FROSTBOUND GALLERY", biome: "frost", target: 52, hazard: "storm", pool: ["guard", "hound", "spitter", "bat", "brute", "spitter"] },
+    { name: "铸炉深处", en: "THE FORGE", biome: "forge", target: 54, hazard: "beam", pool: ["brute", "guard", "wisp", "hound", "totem", "guard"] },
+    { name: "淤潮苗圃", en: "MIRE NURSERY", biome: "mire", target: 56, hazard: "bloom", pool: ["totem", "spitter", "wisp", "bat", "hound", "guard"] },
+    { name: "渊核裂谷", en: "THE ABYSS RIFT", biome: "core", target: 58, hazard: "gravity", pool: ["brute", "wisp", "totem", "spitter", "hound", "guard", "wisp"] },
+    { name: "终末王座", en: "THE ABYSS CROWN", biome: "core", target: 0, boss: true, final: true, bossName: "深渊织母", bossSub: "THE ABYSS CROWN", bossVariant: "mother" }
   ];
 
   var BIOMES = {
@@ -100,7 +139,16 @@
     fungi: { kind: "fungi", sky: "#080818", sky2: "#181132", far: "#221b45", mid: "#32255f", near: "#3c2b6c", tile: "#2a2148", tileTop: "#8577d6", tileDark: "#17112f", edge: "#6f61b5", accent: "#8ef0d2", glow: "#d58cff", fog: "rgba(60,40,110,.26)" },
     clock: { kind: "clock", sky: "#0c0b09", sky2: "#1e160d", far: "#2d2114", mid: "#43321d", near: "#513c23", tile: "#3a2a1b", tileTop: "#c18a4f", tileDark: "#1e150d", edge: "#8f6737", accent: "#ffd166", glow: "#ff9d4d", fog: "rgba(80,55,30,.25)" },
     ember: { kind: "ember", sky: "#120609", sky2: "#2b0d10", far: "#45171c", mid: "#632127", near: "#7a2b29", tile: "#3a1d21", tileTop: "#e07b52", tileDark: "#1e0e12", edge: "#9a4a37", accent: "#ffb454", glow: "#ff5d5d", fog: "rgba(120,40,35,.25)" },
-    throne: { kind: "throne", sky: "#080512", sky2: "#17102c", far: "#241443", mid: "#341a5d", near: "#45207a", tile: "#251a45", tileTop: "#9a7be0", tileDark: "#120b25", edge: "#7257ba", accent: "#ff5d8f", glow: "#b98cff", fog: "rgba(70,35,120,.25)" }
+    throne: { kind: "throne", sky: "#080512", sky2: "#17102c", far: "#241443", mid: "#341a5d", near: "#45207a", tile: "#251a45", tileTop: "#9a7be0", tileDark: "#120b25", edge: "#7257ba", accent: "#ff5d8f", glow: "#b98cff", fog: "rgba(70,35,120,.25)" },
+    frost: { kind: "frost", sky: "#071018", sky2: "#102536", far: "#193a4d", mid: "#23516a", near: "#2c6784", tile: "#1f3f52", tileTop: "#a8e6ff", tileDark: "#102532", edge: "#7cc6e4", accent: "#dcf6ff", glow: "#79c9ff", fog: "rgba(72,140,175,.26)" },
+    forge: { kind: "forge", sky: "#100907", sky2: "#26120c", far: "#3a1b10", mid: "#552818", near: "#6a3220", tile: "#3a2318", tileTop: "#eaa25f", tileDark: "#1d110b", edge: "#ad693d", accent: "#ffc16b", glow: "#ff6d3a", fog: "rgba(120,55,28,.28)" },
+    mire: { kind: "mire", sky: "#06100c", sky2: "#0f2319", far: "#183526", mid: "#214b36", near: "#2b6045", tile: "#1e4030", tileTop: "#79d29f", tileDark: "#0f2318", edge: "#589a78", accent: "#a8ffc2", glow: "#7ef0a4", fog: "rgba(38,90,62,.28)" },
+    core: { kind: "core", sky: "#090411", sky2: "#1d0a24", far: "#31123c", mid: "#461957", near: "#5b2070", tile: "#29163b", tileTop: "#d48cff", tileDark: "#130a1d", edge: "#9a5ccb", accent: "#ff73c8", glow: "#c18cff", fog: "rgba(95,40,130,.3)" },
+    brine: { kind: "brine", sky: "#041318", sky2: "#0b2527", far: "#143b3a", mid: "#1e554b", near: "#2b6f5e", tile: "#193a34", tileTop: "#8bd7c0", tileDark: "#0a1d1b", edge: "#529e8b", accent: "#c4ffe6", glow: "#ffd27a", fog: "rgba(38,105,95,.3)" },
+    mirror: { kind: "mirror", sky: "#0b0918", sky2: "#1c183a", far: "#2c245a", mid: "#3e327c", near: "#544494", tile: "#2c254f", tileTop: "#e4d8ff", tileDark: "#17112f", edge: "#9a83dd", accent: "#ffe8ff", glow: "#9ce8ff", fog: "rgba(85,68,145,.28)" },
+    storm: { kind: "storm", sky: "#050a13", sky2: "#0c1a2c", far: "#152b45", mid: "#1d3f63", near: "#27537e", tile: "#1a2e46", tileTop: "#a6dcff", tileDark: "#0a1728", edge: "#5da2d3", accent: "#d8f5ff", glow: "#ffe46b", fog: "rgba(42,84,125,.28)" },
+    dream: { kind: "dream", sky: "#0c0718", sky2: "#251335", far: "#3b1d52", mid: "#552c72", near: "#6e3a8b", tile: "#332147", tileTop: "#f1bcff", tileDark: "#1a1028", edge: "#a883cb", accent: "#b6ffd0", glow: "#ffb6e6", fog: "rgba(92,45,115,.3)" },
+    astral: { kind: "astral", sky: "#040511", sky2: "#0b0e28", far: "#131a46", mid: "#1c2862", near: "#27357c", tile: "#1b234b", tileTop: "#ffe0a0", tileDark: "#0c1028", edge: "#7586da", accent: "#ffe6a8", glow: "#9aa8ff", fog: "rgba(48,58,120,.28)" }
   };
 
   var WEAPONS = {
@@ -130,13 +178,33 @@
       combo: [
         { dmg: 12, dur: 0.22, hitAt: 0.04, speed: 335, knock: 50, pierce: 1, heavy: false }
       ]
+    },
+    scythe: {
+      name: "裂空镰", en: "VOID SCYTHE", role: "横扫", color: "#c79bff",
+      desc: "两段大范围横扫，第二段斩破格挡并把敌人挑飞。",
+      kind: "melee", breaksGuard: true,
+      combo: [
+        { dmg: 12, reach: 56, y0: -12, y1: 26, knock: 70, lift: 0, dur: 0.2, hitAt: 0.07, heavy: false },
+        { dmg: 20, reach: 64, y0: -16, y1: 28, knock: 180, lift: -90, dur: 0.28, hitAt: 0.1, heavy: true }
+      ]
+    },
+    scatter: {
+      name: "雷暴霰弹", en: "STORMBURST", role: "散射", color: "#8fd7ff",
+      desc: "近距离喷出三枚电弧弹丸，全中时爆发惊人。",
+      kind: "scatter",
+      combo: [
+        { dmg: 7, dur: 0.3, hitAt: 0.05, speed: 290, knock: 34, pierce: 0, pellets: 3, spread: 0.2, life: 0.3, heavy: true }
+      ]
     }
   };
 
   var SCROLLS = [
     { id: "power", name: "赤印 · 力", tag: "BRUTALITY", color: "#ff7a6a", desc: "所有伤害 +14%。", key: "power" },
     { id: "tactics", name: "湛印 · 巧", tag: "TACTICS", color: "#7ef0ff", desc: "脉冲伤害 +12%，冷却 -7%，暴击率 +6%。", key: "tactics" },
-    { id: "body", name: "翠印 · 体", tag: "SURVIVAL", color: "#8ff0b0", desc: "最大生命 +18，并回复 18 点生命。", key: "body" }
+    { id: "body", name: "翠印 · 体", tag: "SURVIVAL", color: "#8ff0b0", desc: "最大生命 +18，并回复 18 点生命。", key: "body" },
+    { id: "swift", name: "风印 · 迅", tag: "TEMPO", color: "#b9ffe6", desc: "移动速度 +6%，翻滚冷却 -15%。", key: "swift" },
+    { id: "leech", name: "蚀印 · 噬", tag: "LEECH", color: "#ff9db3", desc: "击败敌人回复 1 点生命，招架额外回复 1 点。", key: "leech" },
+    { id: "storm", name: "雷印 · 连锁", tag: "STORM", color: "#ffe28a", desc: "攻击命中时有概率引下连锁闪电，波及附近敌人。", key: "storm" }
   ];
 
   var UPGRADES = [
@@ -152,14 +220,26 @@
     cursed: { label: "诅咒宝箱", icon: "◈", desc: "打开会缠上诅咒 · 奖励更好" },
     rest: { label: "篝火", icon: "♨", desc: "回复生命 · 喘口气" },
     shop: { label: "商店", icon: "¤", desc: "花金币买补给与卷轴" },
-    boss: { label: "王座", icon: "♛", desc: "最终看守者" }
+    boss: { label: "王座", icon: "♛", desc: "世界首领 · 击败后开启下一世界" }
+  };
+
+  var HAZARD_INFO = {
+    tide: { name: "盐潮", short: "盐潮", color: "#7ef0ff" },
+    beam: { name: "镜光", short: "镜光", color: "#ffe8ff" },
+    storm: { name: "落雷", short: "落雷", color: "#ffe46b" },
+    bloom: { name: "孢爆", short: "孢爆", color: "#b6ffd0" },
+    gravity: { name: "超重场", short: "超重", color: "#c18cff" }
   };
 
   var ENEMY_BASE = {
     husk: { w: 12, h: 18, hp: 28, dmg: 12, speed: 26 },
     guard: { w: 16, h: 22, hp: 62, dmg: 16, speed: 22 },
     spitter: { w: 12, h: 18, hp: 24, dmg: 11, speed: 30 },
-    bat: { w: 12, h: 8, hp: 16, dmg: 10, speed: 52 }
+    bat: { w: 12, h: 8, hp: 16, dmg: 10, speed: 52 },
+    hound: { w: 16, h: 12, hp: 26, dmg: 12, speed: 48 },
+    totem: { w: 16, h: 24, hp: 46, dmg: 11, speed: 0 },
+    wisp: { w: 12, h: 12, hp: 22, dmg: 12, speed: 38 },
+    brute: { w: 24, h: 30, hp: 96, dmg: 18, speed: 16 }
   };
 
   var DEFAULT_SAVE = {
@@ -179,7 +259,7 @@
         if (WEAPONS[raw.weapon]) out.weapon = raw.weapon;
         out.wins = clamp(Math.floor(Number(raw.wins) || 0), 0, 999999);
         out.runs = clamp(Math.floor(Number(raw.runs) || 0), 0, 999999);
-        out.bestDepth = clamp(Math.floor(Number(raw.bestDepth) || 0), 0, 5);
+        out.bestDepth = clamp(Math.floor(Number(raw.bestDepth) || 0), 0, STAGES.length);
         out.bestTime = Math.max(0, Number(raw.bestTime) || 0);
         out.totalKills = clamp(Math.floor(Number(raw.totalKills) || 0), 0, 9999999);
         if (raw.upgrades && typeof raw.upgrades === "object") {
@@ -270,12 +350,288 @@
       case "slam": b(82, 35, 0.36, "triangle", 0.11); b(50, 30, 0.28, "sawtooth", 0.055, 0.03); break;
       case "die": b(220, 48, 0.5, "sawtooth", 0.06); break;
       case "portal": b(300, 700, 0.18, "sine", 0.035); b(500, 980, 0.16, "triangle", 0.025, 0.06); break;
+      case "teleport": b(960, 420, 0.16, "sine", 0.035); b(220, 880, 0.18, "triangle", 0.028, 0.07); break;
       default: b(520, 520, 0.04, "square", 0.02); break;
     }
   }
 
+  var BIOME_TONES = {
+    keep: [196, 247, 0.18, "square"],
+    fungi: [294, 370, 0.2, "triangle"],
+    clock: [392, 523, 0.16, "square"],
+    ember: [220, 165, 0.22, "sawtooth"],
+    throne: [147, 220, 0.28, "triangle"],
+    brine: [262, 330, 0.24, "sine"],
+    mirror: [440, 660, 0.16, "triangle"],
+    storm: [330, 494, 0.14, "square"],
+    dream: [523, 659, 0.22, "sine"],
+    astral: [392, 587, 0.24, "triangle"],
+    frost: [659, 880, 0.16, "sine"],
+    forge: [196, 131, 0.24, "sawtooth"],
+    mire: [247, 294, 0.22, "sine"],
+    core: [110, 165, 0.3, "sawtooth"]
+  };
+  var TONE_LAST = 0;
+  function biomeTone(biome) {
+    if (audio.muted) return;
+    var preset = BIOME_TONES[biome] || BIOME_TONES.keep;
+    var now = performance.now();
+    if (now - TONE_LAST < 90) return;
+    TONE_LAST = now;
+    var ctx = audio.ensure();
+    if (!ctx) return;
+    audio.beep(preset[0], preset[0] * 1.02, preset[2], preset[3], 0.016);
+    audio.beep(preset[1], preset[1] * 0.98, preset[2] * 0.85, preset[3], 0.012, preset[2] * 0.65);
+  }
+
   function writeSave() {
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(G.save)); } catch (err) { /* ignore */ }
+  }
+
+  /* ---------- 键位与设置 ---------- */
+
+  function keyLabel(code) {
+    if (!code) return "—";
+    if (code === "Space") return "空格";
+    if (code === "ArrowLeft") return "←";
+    if (code === "ArrowRight") return "→";
+    if (code === "ArrowUp") return "↑";
+    if (code === "ArrowDown") return "↓";
+    if (code === "Enter") return "回车";
+    if (code === "Tab") return "Tab";
+    if (code === "Escape") return "Esc";
+    if (code === "Backspace") return "退格";
+    if (code === "ShiftLeft") return "左Shift";
+    if (code === "ShiftRight") return "右Shift";
+    if (code === "ControlLeft") return "左Ctrl";
+    if (code === "ControlRight") return "右Ctrl";
+    if (code === "AltLeft") return "左Alt";
+    if (code === "AltRight") return "右Alt";
+    if (code.indexOf("Key") === 0) return code.slice(3);
+    if (code.indexOf("Digit") === 0) return code.slice(5);
+    if (code.indexOf("Numpad") === 0) return "小键盘" + code.slice(6);
+    if (/^F[0-9]+$/.test(code)) return code;
+    return code;
+  }
+  function validBindCode(code) {
+    if (typeof code !== "string" || !code) return false;
+    if (code === "Escape" || code === "Tab" || code === "MetaLeft" || code === "MetaRight" || code === "CapsLock" || code === "ContextMenu") return false;
+    if (code === "KeyH" || code === "KeyP" || /^(Digit|Numpad)[123]$/.test(code)) return false;
+    return /^(Key[A-Z]|Digit[0-9]|Numpad[0-9]|F[1-4]$|F6$|F7$|F8$|F9$|F10$|Space|Arrow(Left|Right|Up|Down)|Shift(Left|Right)|Control(Left|Right)|Alt(Left|Right)|Minus|Equal|BracketLeft|BracketRight|Backslash|Semicolon|Quote|Comma|Period|Slash|Backquote)$/.test(code);
+  }
+  function cloneBinds(src) {
+    var out = {};
+    BIND_ACTIONS.forEach(function (a) {
+      out[a.id] = (src && src[a.id] ? src[a.id] : DEFAULT_BINDS[a.id]).slice();
+    });
+    return out;
+  }
+  function normalizeBindState(raw) {
+    var state = { binds: cloneBinds(DEFAULT_BINDS), touch: {} };
+    if (raw && raw.binds && typeof raw.binds === "object") {
+      BIND_ACTIONS.forEach(function (a) {
+        var list = raw.binds[a.id];
+        if (!Array.isArray(list)) return;
+        var clean = [];
+        list.forEach(function (code) {
+          if (validBindCode(code) && clean.indexOf(code) < 0) clean.push(code);
+        });
+        if (clean.length) state.binds[a.id] = clean.slice(0, 2);
+      });
+    }
+    // 去掉重复键位，确保每个动作至少有一个有效键
+    var used = {};
+    BIND_ACTIONS.forEach(function (a) {
+      var src = state.binds[a.id] || [];
+      var clean = [];
+      src.forEach(function (code) {
+        if (used[code]) return;
+        if (code === "ArrowLeft" || code === "ArrowRight" || code === "ArrowUp" || code === "ArrowDown") {
+          // 方向键作为可选备用，不抢占其他动作的主键
+        }
+        used[code] = true;
+        clean.push(code);
+      });
+      if (!clean.length) {
+        var fallback = DEFAULT_BINDS[a.id].filter(function (c) { return !used[c]; });
+        if (!fallback.length) fallback = [DEFAULT_BINDS[a.id][0]];
+        clean.push(fallback[0]);
+        used[fallback[0]] = true;
+      }
+      if (a.id !== "left" && a.id !== "right" && a.id !== "down") clean = [clean[0]];
+      state.binds[a.id] = clean.slice(0, 2);
+    });
+    var slots = {};
+    if (raw && raw.touch && typeof raw.touch === "object") {
+      TOUCH_ACTIONS.forEach(function (act) {
+        var slot = raw.touch[act];
+        if (TOUCH_SLOTS.indexOf(slot) !== -1 && !slots[slot]) {
+          state.touch[act] = slot;
+          slots[slot] = act;
+        }
+      });
+    }
+    TOUCH_ACTIONS.forEach(function (act) {
+      if (state.touch[act]) return;
+      var slot = DEFAULT_TOUCH[act];
+      if (slots[slot]) {
+        slot = TOUCH_SLOTS.filter(function (s) { return !slots[s]; })[0];
+      }
+      if (!slot) slot = DEFAULT_TOUCH[act];
+      state.touch[act] = slot;
+      slots[slot] = act;
+    });
+    return state;
+  }
+  function loadBindState() {
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem(BINDS_KEY) || "null"); } catch (err) { raw = null; }
+    return normalizeBindState(raw);
+  }
+  function saveBindState() {
+    try {
+      localStorage.setItem(BINDS_KEY, JSON.stringify({ binds: G.binds, touch: G.touchMap }));
+    } catch (err) { /* ignore */ }
+  }
+  function actionForCode(code) {
+    if (!G.binds) return null;
+    for (var i = 0; i < BIND_ACTIONS.length; i++) {
+      var a = BIND_ACTIONS[i];
+      if (G.binds[a.id] && G.binds[a.id].indexOf(code) !== -1) return a.id;
+    }
+    return null;
+  }
+  function parryCooldown() { return PARRY_CD * (G.cheat ? 0.35 : 1); }
+  function touchActionForSlot(slot) {
+    for (var i = 0; i < TOUCH_ACTIONS.length; i++) {
+      if (G.touchMap[TOUCH_ACTIONS[i]] === slot) return TOUCH_ACTIONS[i];
+    }
+    return null;
+  }
+  function updateBindSummary() {
+    var txt = "方向 " + keyLabel(G.binds.left[0]) + keyLabel(G.binds.right[0]) + keyLabel(G.binds.down[0]) +
+      " · 跳 " + keyLabel(G.binds.jump[0]) + " · 攻 " + keyLabel(G.binds.attack[0]) +
+      " · 翻滚 " + keyLabel(G.binds.roll[0]) + " · 招架 " + keyLabel(G.binds.parry[0]) +
+      " · 脉冲 " + keyLabel(G.binds.skill[0]) + " · 修复 " + keyLabel(G.binds.flask[0]) +
+      " · 互动 " + keyLabel(G.binds.interact[0]);
+    $$("[data-cells-bind-summary]").forEach(function (el) { setText(el, txt); });
+  }
+  function applyBindings() {
+    if (!G.binds || !G.touchMap) return;
+    $$("[data-cells-slot]").forEach(function (btn) {
+      var slot = btn.getAttribute("data-cells-slot");
+      var act = touchActionForSlot(slot);
+      if (act) {
+        btn.setAttribute("data-cells-touch", act);
+        btn.removeAttribute("disabled");
+        var label = ACTION_SHORT[act] || act;
+        setText(btn.querySelector("[data-cells-btn-label]"), label);
+        setText(btn.querySelector("[data-cells-btn-key]"), keyLabel(G.binds[act] && G.binds[act][0]));
+        btn.setAttribute("aria-label", label + "（" + (TOUCH_POS[slot] || slot) + "）");
+      } else {
+        btn.removeAttribute("data-cells-touch");
+        btn.setAttribute("disabled", "disabled");
+      }
+    });
+    $$("[data-cells-key]").forEach(function (el) {
+      var action = el.getAttribute("data-cells-key");
+      var list = G.binds[action];
+      setText(el, list && list.length ? list.map(keyLabel).join(" / ") : "未绑定");
+    });
+    updateBindSummary();
+  }
+  function renderSettings() {
+    var list = $("[data-cells-settings-list]");
+    if (list) {
+      list.innerHTML = BIND_ACTIONS.map(function (a) {
+        var capturing = G.bindCapture === a.id;
+        var primary = G.binds[a.id] && G.binds[a.id][0];
+        var alt = G.binds[a.id] && G.binds[a.id][1];
+        var keyText = capturing ? "按下新键…" : keyLabel(primary) + (alt ? " / " + keyLabel(alt) : "");
+        var touchCell;
+        if (TOUCH_ACTIONS.indexOf(a.id) === -1) {
+          touchCell = '<span class="cells-bind-row__fixed">摇杆</span>';
+        } else {
+          var cur = G.touchMap[a.id];
+          touchCell = '<select data-cells-touch-bind="' + a.id + '" aria-label="' + a.name + ' 的触屏位置">' +
+            TOUCH_SLOTS.map(function (s) {
+              return '<option value="' + s + '"' + (s === cur ? " selected" : "") + ">" + TOUCH_POS[s] + "</option>";
+            }).join("") + "</select>";
+        }
+        return '<div class="cells-bind-row' + (capturing ? " is-capturing" : "") + '">' +
+          '<div class="cells-bind-row__name"><b>' + a.name + "</b><small>" + a.hint + "</small></div>" +
+          '<button type="button" class="cells-key-btn' + (capturing ? " is-capturing" : "") + '" data-cells-bind="' + a.id + '">' + keyText + "</button>" +
+          '<div class="cells-bind-row__touch">' + touchCell + "</div>" +
+          "</div>";
+      }).join("");
+    }
+    var status = $("[data-cells-cheat-status]");
+    if (status) {
+      status.textContent = G.cheat ? "开发者模式状态：已开启（无敌 / 伤害×4 / 必暴击 / 冷却缩减 / 移速提升）" : "开发者模式状态：未开启";
+      status.classList.toggle("is-on", !!G.cheat);
+    }
+    updateBindSummary();
+  }
+  function setBind(action, code) {
+    if (!validBindCode(code) || !G.binds[action]) return false;
+    var old = G.binds[action][0];
+    var owner = actionForCode(code);
+    BIND_ACTIONS.forEach(function (a) {
+      if (a.id === action) return;
+      G.binds[a.id] = G.binds[a.id].filter(function (c) { return c !== code; });
+    });
+    G.binds[action][0] = code;
+    var clean = [];
+    G.binds[action].forEach(function (c) { if (clean.indexOf(c) < 0) clean.push(c); });
+    G.binds[action] = clean.slice(0, 2);
+    if (owner && owner !== action && G.binds[owner]) {
+      if (G.binds[owner].length < 2 && G.binds[owner].indexOf(old) === -1) G.binds[owner].push(old);
+      if (!G.binds[owner].length) G.binds[owner].push(DEFAULT_BINDS[owner][0]);
+    }
+    saveBindState();
+    applyBindings();
+    return true;
+  }
+  function setTouchSlot(action, slot) {
+    if (!G.touchMap[action] || TOUCH_SLOTS.indexOf(slot) === -1) return;
+    var other = touchActionForSlot(slot);
+    var prev = G.touchMap[action];
+    if (other && other !== action) G.touchMap[other] = prev;
+    G.touchMap[action] = slot;
+    saveBindState();
+    applyBindings();
+  }
+  function resetBindings() {
+    G.binds = cloneBinds(DEFAULT_BINDS);
+    G.touchMap = {};
+    TOUCH_ACTIONS.forEach(function (act) { G.touchMap[act] = DEFAULT_TOUCH[act]; });
+    saveBindState();
+    applyBindings();
+    renderSettings();
+    addToast("已恢复默认键位");
+    sfx("ui");
+  }
+  function toggleCheat(force) {
+    var next = typeof force === "boolean" ? force : !G.cheat;
+    if (next === G.cheat) return;
+    G.cheat = next;
+    addToast(G.cheat ? "彩蛋已激活 · 回廊开发者模式" : "彩蛋已关闭 · 回到正常回廊");
+    sfx(G.cheat ? "scroll" : "deny");
+    if (G.run) updateHud(true);
+    renderSettings();
+  }
+  function handleCheatInput() {
+    var input = $("[data-cells-cheat-input]");
+    if (!input) return;
+    var code = input.value.trim().toUpperCase().replace(/\s+/g, "");
+    if (code === "HNYZ" || code === "DEEPSEEK") {
+      input.value = "";
+      toggleCheat();
+    } else {
+      input.value = "";
+      addToast("彩蛋码不正确");
+      sfx("deny");
+    }
   }
 
   /* ---------- 状态 ---------- */
@@ -297,8 +653,15 @@
     hudTimer: 0,
     scrollCards: [],
     lastToast: "",
-    helpReturn: null
+    helpReturn: null,
+    settingsReturn: null,
+    bindCapture: null,
+    cheat: false,
+    cheatBuf: ""
   };
+  var bindBoot = loadBindState();
+  G.binds = bindBoot.binds;
+  G.touchMap = bindBoot.touch;
   G.selected = G.save.weapon;
   audio.load();
 
@@ -336,7 +699,7 @@
     touch.attack = touch.roll = touch.skill = touch.flask = touch.interact = touch.parry = false;
     buf.jump = buf.attack = buf.roll = buf.skill = buf.flask = buf.interact = buf.parry = 0;
     resetStickInput();
-    $$("[data-cells-touch]").forEach(function (b) { b.classList.remove("is-down"); });
+    $$("[data-cells-slot]").forEach(function (b) { b.classList.remove("is-down"); });
   }
   function decayBuffers(dt) {
     Object.keys(buf).forEach(function (k) {
@@ -369,6 +732,7 @@
     dom.parryText = $("[data-cells-parrytext]");
     dom.boss = $("[data-cells-boss]");
     dom.bossBar = $("[data-cells-bossbar]");
+    dom.bossName = $(".cells-boss__name");
     dom.toast = $("[data-cells-toast]");
     dom.prompt = $("[data-cells-prompt]");
     dom.weapons = $("[data-cells-weapons]");
@@ -436,13 +800,13 @@
     return 1 + G.save.upgrades.flask;
   }
   function damageMultiplier(run) {
-    return (1 + G.save.upgrades.edge * 0.1) * (1 + run.power * 0.14) * (1 + (run.whet || 0) * 0.12);
+    return (1 + G.save.upgrades.edge * 0.1) * (1 + run.power * 0.14) * (1 + (run.whet || 0) * 0.12) * (G.cheat ? 4 : 1);
   }
   function critChance(run) {
-    return Math.min(0.45, run.tactics * 0.06);
+    return G.cheat ? 1 : Math.min(0.45, run.tactics * 0.06);
   }
   function skillCooldown(run) {
-    return 4.6 * Math.max(0.55, 1 - run.tactics * 0.07);
+    return 4.6 * Math.max(0.55, 1 - run.tactics * 0.07) * (G.cheat ? 0.35 : 1);
   }
   function rollDamage(base) {
     var run = G.run;
@@ -469,7 +833,7 @@
     }
     if (dom.best) {
       var bestText = G.save.runs
-        ? "最佳：第 " + G.save.bestDepth + " 层 · 通关 " + G.save.wins + " 次" + (G.save.bestTime ? " · 最快 " + fmtTime(G.save.bestTime) : "")
+        ? "最佳：第 " + G.save.bestDepth + "/15 层 · 通关 " + G.save.wins + " 次" + (G.save.bestTime ? " · 最快 " + fmtTime(G.save.bestTime) : "")
         : "最佳：尚未下潜";
       setText(dom.best, bestText);
     }
@@ -584,6 +948,9 @@
       power: 0,
       tactics: 0,
       body: 0,
+      swift: 0,
+      leech: 0,
+      storm: 0,
       bonusHp: 0,
       whet: 0,
       curse: 0,
@@ -650,11 +1017,19 @@
     player.healFlash = 0;
     resetInput();
     if (room.enemies.length === 0) clearRoom(room);
+    var roomInfo = STAGES[stage - 1];
     if (type === "boss") {
       sfx("boss");
-      addToast("回廊看守者 · 苏醒了");
+      addToast((roomInfo.bossName || "世界守卫") + " · 苏醒了");
+      biomeTone(roomInfo.biome);
+    } else if ((stage - 1) % 5 === 0 && stage > 1) {
+      var wi = Math.floor((stage - 1) / 5);
+      addToast("踏入新世界「" + WORLDS[wi].name + "」· 第 " + stage + " 层 " + roomInfo.name + " // " + ROOM_INFO[type].label);
+      biomeTone(roomInfo.biome);
     } else {
-      addToast("第 " + stage + " 层 · " + STAGES[stage - 1].name + " // " + ROOM_INFO[type].label);
+      var hz = roomInfo.hazard && HAZARD_INFO[roomInfo.hazard] ? " · 危险：" + HAZARD_INFO[roomInfo.hazard].name : "";
+      addToast("第 " + stage + " 层 · " + roomInfo.name + " // " + ROOM_INFO[type].label + hz);
+      if (stage % 5 === 1) biomeTone(roomInfo.biome);
     }
     updateHud(true);
   }
@@ -706,18 +1081,19 @@
     var r = G.result;
     if (!r) return;
     if (dom.resultKicker) setText(dom.resultKicker, r.victory ? "RUN COMPLETE" : r.reason === "abandon" ? "RUN ABANDONED" : "RUN OVER");
-    if (dom.resultTitle) setText(dom.resultTitle, r.victory ? "回廊尽头 · 通关" : r.reason === "abandon" ? "主动撤离回廊" : "倒在了回廊里");
+    if (dom.resultTitle) setText(dom.resultTitle, r.victory ? "三界尽头 · 通关" : r.reason === "abandon" ? "主动撤离回廊" : "倒在了回廊里");
     if (!dom.resultBody) return;
     var w = WEAPONS[r.weapon];
+    var world = WORLDS[Math.floor((r.stage - 1) / 5)] || WORLDS[0];
     var reasonLine = r.victory
-      ? "看守者倒下了。你带着 " + r.banked + " 个细胞回到大厅。"
+      ? "深渊织母倒下了。三片回廊重归寂静，你带着 " + r.banked + " 个细胞回到大厅。"
       : r.reason === "abandon"
         ? "活着回来就是胜利。带回了 " + r.banked + " 个细胞。"
         : "只带回一半细胞。下一次，记得翻滚。";
     dom.resultBody.innerHTML =
       '<p class="cells-result__line">' + reasonLine + "</p>" +
       '<div class="cells-result__grid">' +
-      "<div><span>抵达</span><b>第 " + r.stage + " 层 · " + r.stageName + "</b></div>" +
+      "<div><span>抵达</span><b>第 " + r.stage + "/15 层 · " + world.name + " · " + r.stageName + "</b></div>" +
       "<div><span>用时</span><b>" + fmtTime(r.time) + "</b></div>" +
       "<div><span>击杀</span><b>" + r.kills + "</b></div>" +
       "<div><span>肃清房间</span><b>" + r.rooms + "</b></div>" +
@@ -731,7 +1107,19 @@
 
   function chooseNext(stage) {
     var next = stage + 1;
-    if (next >= 5) return [{ type: "boss", label: "王座", icon: "♛" }];
+    if (next > STAGES.length) return [];
+    var info = STAGES[next - 1];
+    if (stage % 5 === 0 && !STAGES[stage - 1].final) {
+      var world = WORLDS[Math.floor((next - 1) / 5)] || WORLDS[0];
+      return [{
+        type: "world",
+        label: world.name + "·" + info.name,
+        icon: world.id === "eclipse" ? "☄" : world.id === "abyss" ? "◈" : "✦",
+        nextStage: next,
+        startType: "combat"
+      }];
+    }
+    if (info && info.boss) return [{ type: "boss", label: info.bossName || "王座", icon: "♛", nextStage: next, startType: "boss" }];
     var types;
     if (next === 2) {
       var special = (G.run.seed % 2 === 0) ? "shop" : "treasure";
@@ -745,12 +1133,12 @@
     }
     if (Math.random() < 0.5) types.reverse();
     return types.map(function (t) {
-      return { type: t, label: ROOM_INFO[t].label, icon: ROOM_INFO[t].icon };
+      return { type: t, label: ROOM_INFO[t].label, icon: ROOM_INFO[t].icon, nextStage: next, startType: t };
     });
   }
 
   function setupPortals(room) {
-    if (!room.nextChoices || !room.nextChoices.length || room.stage >= 5) { room.portals = []; return; }
+    if (!room.nextChoices || !room.nextChoices.length || room.stage >= STAGES.length) { room.portals = []; return; }
     if (room.nextChoices.length === 1) {
       room.portals = [{ x: Math.round(room.worldW - 68), y: GY - 18, choice: room.nextChoices[0], index: 0 }];
     } else {
@@ -758,6 +1146,71 @@
         { x: Math.round(room.worldW - 112), y: GY - 18, choice: room.nextChoices[0], index: 0 },
         { x: Math.round(room.worldW - 52), y: GY - 18, choice: room.nextChoices[1], index: 1 }
       ];
+    }
+  }
+
+  function layoutPlatforms(room, info, rng, worldW, type) {
+    if (type === "shop" || type === "rest") {
+      room.platforms.push({ x: Math.round(worldW * 0.28), y: 188, w: 52, seed: 11 });
+      room.platforms.push({ x: Math.round(worldW * 0.62), y: 188, w: 52, seed: 29 });
+      return;
+    }
+    var b = info.biome;
+    var out = [];
+    function add(fx, y, w, salt) {
+      var x = clamp(Math.round(worldW * fx - w / 2), 84, worldW - 126 - w);
+      for (var i = 0; i < out.length; i++) {
+        var o = out[i];
+        if (Math.abs(o.x - x) < 34 && Math.abs(o.y - y) < 30) return;
+      }
+      out.push({ x: x, y: y, w: w, seed: 100 + salt * 13 });
+    }
+    if (b === "brine") {
+      add(0.12, 190, 72, 1); add(0.32, 176, 58, 2); add(0.52, 194, 88, 3);
+      add(0.72, 178, 66, 4); add(0.88, 190, 48, 5);
+    } else if (b === "mirror") {
+      add(0.22, 186, 56, 1); add(0.78, 186, 56, 2); add(0.35, 146, 50, 3);
+      add(0.65, 146, 50, 4); add(0.5, 110, 42, 5);
+    } else if (b === "storm") {
+      add(0.12, 184, 38, 1); add(0.3, 154, 34, 2); add(0.5, 124, 32, 3);
+      add(0.7, 154, 34, 4); add(0.88, 184, 38, 5);
+    } else if (b === "dream") {
+      add(0.1, 196, 40, 1); add(0.28, 174, 34, 2); add(0.46, 152, 32, 3);
+      add(0.64, 160, 34, 4); add(0.82, 186, 42, 5);
+    } else if (b === "astral") {
+      add(0.16, 174, 80, 1); add(0.5, 132, 88, 2); add(0.84, 174, 80, 3);
+    } else if (b === "frost") {
+      add(0.2, 192, 88, 1); add(0.48, 164, 54, 2); add(0.72, 192, 88, 3); add(0.86, 146, 40, 4);
+    } else if (b === "forge") {
+      add(0.16, 188, 64, 1); add(0.38, 158, 46, 2); add(0.6, 182, 72, 3); add(0.82, 150, 50, 4);
+    } else if (b === "mire") {
+      add(0.1, 196, 42, 1); add(0.25, 172, 34, 2); add(0.4, 194, 42, 3);
+      add(0.56, 170, 34, 4); add(0.72, 194, 42, 5); add(0.88, 174, 36, 6);
+    } else if (b === "core") {
+      add(0.18, 182, 58, 1); add(0.38, 138, 42, 2); add(0.62, 182, 58, 3); add(0.82, 138, 42, 4);
+    }
+    if (out.length) {
+      room.platforms = out;
+      return;
+    }
+    var pcount = 4 + (rng() < 0.35 ? 1 : 0);
+    var guard = 0;
+    while (room.platforms.length < pcount && guard++ < 120) {
+      var pw = 44 + Math.floor(rng() * 42);
+      var px = 84 + Math.floor(rng() * Math.max(1, worldW - 190 - pw));
+      if (px < 88 || px + pw > worldW - 104) continue;
+      var ok = true;
+      for (var pi = 0; pi < room.platforms.length; pi++) {
+        var pl = room.platforms[pi];
+        if (!(px + pw + 24 < pl.x || px > pl.x + pl.w + 24)) { ok = false; break; }
+      }
+      if (!ok) continue;
+      room.platforms.push({
+        x: Math.round(px),
+        y: rng() < 0.58 ? 184 : 136,
+        w: Math.round(pw),
+        seed: Math.floor(rng() * 100000)
+      });
     }
   }
 
@@ -777,6 +1230,7 @@
       pickups: [],
       particles: [],
       floaters: [],
+      bolts: [],
       portals: [],
       pedestal: null,
       chest: null,
@@ -785,7 +1239,19 @@
       shop: null,
       cleared: false,
       clearTime: 0,
-      timedTarget: (stage < 5 && (type === "combat" || type === "elite" || type === "cursed")) ? info.target + (type === "elite" ? 5 : 0) : 0,
+      hazard: info.hazard || null,
+      hazardT: 1.2 + rng() * 1.4,
+      hazardWarn: 0,
+      hazardActive: 0,
+      hazardX: 0,
+      hazardDir: rng() < 0.5 ? -1 : 1,
+      hazardTick: 0,
+      hazardPulse: 0,
+      hazardMarks: [],
+      hazardWarnMax: 0,
+      hazardActiveMax: 0,
+      hazardStruck: false,
+      timedTarget: (!info.boss && (type === "combat" || type === "elite" || type === "cursed")) ? info.target + (type === "elite" ? 5 : 0) : 0,
       timedReward: false,
       nextChoices: null,
       interact: null,
@@ -793,25 +1259,7 @@
     };
 
     if (!boss) {
-      var pcount = (type === "shop" || type === "rest") ? 2 : 4 + (rng() < 0.35 ? 1 : 0);
-      var guard = 0;
-      while (room.platforms.length < pcount && guard++ < 120) {
-        var pw = 44 + Math.floor(rng() * 42);
-        var px = 84 + Math.floor(rng() * Math.max(1, worldW - 190 - pw));
-        if (px < 88 || px + pw > worldW - 104) continue;
-        var ok = true;
-        for (var pi = 0; pi < room.platforms.length; pi++) {
-          var pl = room.platforms[pi];
-          if (!(px + pw + 24 < pl.x || px > pl.x + pl.w + 24)) { ok = false; break; }
-        }
-        if (!ok) continue;
-        room.platforms.push({
-          x: Math.round(px),
-          y: rng() < 0.58 ? 184 : 136,
-          w: Math.round(pw),
-          seed: Math.floor(rng() * 100000)
-        });
-      }
+      layoutPlatforms(room, info, rng, worldW, type);
       room.platforms.sort(function (a, b) { return a.x - b.x; });
     }
 
@@ -821,27 +1269,45 @@
     if (type === "cursed") room.chest = { x: Math.round(worldW * 0.5), opened: false };
 
     if (boss) {
-      room.enemies.push(makeBoss(worldW - 180));
+      room.enemies.push(makeBoss(worldW - 180, stage));
     } else if (type === "combat" || type === "elite" || type === "cursed") {
       var defs = [];
       if (type === "elite") {
-        defs.push({ t: stage % 2 === 1 ? "guard" : "husk", elite: true });
-        defs.push({ t: "husk" });
+        var eliteT = stage <= 2 ? (stage === 1 ? "guard" : "spitter") : stage <= 4 ? (stage === 3 ? "guard" : "totem") : stage <= 6 ? (stage === 5 ? "guard" : "brute") : stage === 7 ? "hound" : stage === 8 ? "totem" : "brute";
+        defs.push({ t: eliteT, elite: true });
+        defs.push({ t: stage >= 5 ? "hound" : "husk" });
         defs.push({ t: "bat" });
-        if (stage >= 2) defs.push({ t: "spitter" });
+        if (stage >= 2) defs.push({ t: stage >= 7 ? "wisp" : "spitter" });
+        if (stage >= 4) defs.push({ t: stage >= 7 ? "totem" : "guard" });
+        if (stage >= 6) defs.push({ t: stage >= 8 ? "brute" : "hound" });
+      } else if (info.pool && info.pool.length) {
+        var count = type === "cursed" ? 3 : 3 + Math.min(3, Math.floor((stage - 1) / 2));
+        for (var pi2 = 0; pi2 < count; pi2++) {
+          var pickType = info.pool[Math.floor(rng() * info.pool.length)];
+          if (pi2 === 0) pickType = info.pool[0];
+          if ((pickType === "spitter" || pickType === "bat" || pickType === "wisp" || pickType === "totem") && pi2 > 0 && pi2 % 2 === 0) {
+            pickType = info.pool.filter(function (t) { return t === "hound" || t === "brute" || t === "guard" || t === "husk"; })[0] || "husk";
+          }
+          defs.push({ t: pickType });
+        }
       } else {
-        var n = type === "cursed" ? 3 : 3 + Math.min(2, stage - 1);
+        var n = type === "cursed" ? 3 : 3 + Math.min(3, Math.floor((stage - 1) / 2));
         if (stage === 1) {
           defs.push({ t: "spitter" });
           for (var hi = 1; hi < n; hi++) defs.push({ t: hi % 2 === 1 ? "husk" : "bat" });
         } else {
           defs.push({ t: "guard" });
-          defs.push({ t: "spitter" });
-          var pool = stage === 2 ? ["husk", "bat", "guard", "spitter"] : ["husk", "guard", "bat", "spitter", "bat", "husk"];
+          defs.push({ t: stage >= 7 ? "wisp" : "spitter" });
+          var pool;
+          if (stage === 2) pool = ["husk", "bat", "guard", "spitter"];
+          else if (stage <= 4) pool = ["husk", "guard", "bat", "spitter", "hound", "husk"];
+          else if (stage === 5) pool = ["husk", "guard", "bat", "spitter", "hound", "hound"];
+          else if (stage <= 7) pool = ["hound", "guard", "bat", "spitter", "totem", "wisp", "husk"];
+          else pool = ["hound", "guard", "bat", "wisp", "totem", "brute", "spitter"];
           for (var ei = 2; ei < n; ei++) {
             var tt = pool[Math.floor(rng() * pool.length)];
             // 避免一屋子全是远程，近战至少占一半
-            if ((tt === "spitter" || tt === "bat") && ei >= 3 && ei % 2 === 0) tt = "husk";
+            if ((tt === "spitter" || tt === "bat" || tt === "wisp" || tt === "totem") && ei >= 3 && ei % 2 === 0) tt = stage >= 5 ? (ei % 4 === 0 ? "hound" : "guard") : "husk";
             defs.push({ t: tt });
           }
         }
@@ -861,7 +1327,7 @@
     var base = ENEMY_BASE[type];
     var hp = Math.round(base.hp * (1 + (stage - 1) * 0.27) * (1 + (elite ? 0.55 : 0)));
     var dmg = Math.round(base.dmg * (1 + (stage - 1) * 0.13) * (elite ? 1.2 : 1));
-    var fly = type === "bat";
+    var fly = type === "bat" || type === "wisp";
     var e = {
       type: type,
       x: Math.max(20, x),
@@ -875,7 +1341,7 @@
       maxHp: hp,
       dmg: dmg,
       speed: base.speed + stage * 1.5 + (elite ? 5 : 0),
-      mode: fly ? "hover" : "walk",
+      mode: type === "totem" ? "idle" : type === "wisp" ? "float" : fly ? "hover" : "walk",
       t: 0,
       cool: 0.7 + Math.random() * 1.1,
       stunT: 0,
@@ -888,19 +1354,26 @@
       shieldUp: type === "guard",
       hitOnce: false,
       bob: Math.random() * TAU,
-      baseY: 0
+      baseY: 0,
+      burstT: 0,
+      homeX: Math.max(20, x)
     };
     if (type === "spitter") e.mode = "move";
     return e;
   }
 
-  function makeBoss(x) {
+  function makeBoss(x, stage) {
+    var info = STAGES[(stage || 5) - 1] || STAGES[4];
+    var variant = info.bossVariant || "warden";
+    var finalBoss = variant === "mother";
     return {
-      type: "boss", x: x, y: GY - 42, w: 32, h: 42, vx: 0, vy: 0,
-      facing: -1, hp: 540, maxHp: 540, dmg: 16, speed: 40,
+      type: "boss", x: x, y: GY - (finalBoss ? 48 : 42), w: finalBoss ? 38 : 32, h: finalBoss ? 48 : 42, vx: 0, vy: 0,
+      facing: -1, hp: finalBoss ? 920 : 540, maxHp: finalBoss ? 920 : 540, dmg: finalBoss ? 20 : 16, speed: finalBoss ? 46 : 40,
       mode: "intro", t: 0, phase: 1, invuln: 0, hitFlash: 0,
       dead: false, deadT: 0, elite: false, onGround: true,
-      shieldUp: false, hitOnce: false, lastAction: "", summonLeft: 2
+      shieldUp: false, hitOnce: false, lastAction: "", summonLeft: finalBoss ? 3 : 2,
+      variant: variant, finalBoss: finalBoss, name: info.bossName || "回廊看守者",
+      stunT: 0, shieldT: 0
     };
   }
 
@@ -916,12 +1389,15 @@
       addToast("速通奖励 +" + bonus + " ◆");
       spawnFloater(player.x + player.w / 2, player.y - 10, "速通 +" + bonus + "◆", "#ffd166", 8);
       sfx("coin");
-    } else if (room.type !== "elite") {
+    } else if (room.type !== "elite" && room.type !== "boss") {
       addToast("回廊已肃清 · 选择下一层");
     }
     if (room.type === "elite") {
       room.pedestal = { x: Math.round(room.worldW * 0.5), used: false, treasure: false };
       addToast("精英倒下 · 卷轴浮现");
+    } else if (room.type === "boss") {
+      room.pedestal = { x: Math.round(room.worldW * 0.5), used: false, treasure: false, bossReward: true };
+      addToast("守卫倒下 · 收取秘宝并选择前路");
     }
     room.nextChoices = chooseNext(room.stage);
     setupPortals(room);
@@ -979,6 +1455,13 @@
     room.floaters.push({ x: x, y: y, text: text, color: color || "#ffffff", size: size || 8, life: 0.72, maxLife: 0.72 });
   }
 
+  function spawnBolt(x1, y1, x2, y2, color, life) {
+    var room = G.run && G.run.room;
+    if (!room) return;
+    if (room.bolts.length > 24) room.bolts.shift();
+    room.bolts.push({ x1: x1, y1: y1, x2: x2, y2: y2, color: color || "#ffe28a", life: life || 0.22, maxLife: life || 0.22, seed: Math.random() * 100 });
+  }
+
   function doJump(isDouble) {
     if (isDouble) {
       player.vy = -352;
@@ -1021,6 +1504,26 @@
       });
       p.vx -= p.facing * 18;
       spawnParticles(p.x + p.w / 2 + p.facing * 9, p.y + 9, 2, { color: w.color, speed: 45, life: 0.14, gravity: 0, size: 1 });
+      sfx("shoot");
+      return;
+    }
+    if (w.kind === "scatter") {
+      var pellets = hit.pellets || 3;
+      var spread = hit.spread || 0.2;
+      for (var pi = 0; pi < pellets; pi++) {
+        var ang = pellets === 1 ? 0 : (pi / (pellets - 1) - 0.5) * spread;
+        run.projectiles.push({
+          friendly: true, kind: "pellet",
+          x: p.x + p.w / 2 + p.facing * 9, y: p.y + 10 + (pi - (pellets - 1) / 2) * 2,
+          vx: p.facing * Math.cos(ang) * hit.speed,
+          vy: Math.sin(ang) * hit.speed * 0.55,
+          dmg: hit.dmg, knock: hit.knock, pierce: 0,
+          life: hit.life || 0.3, color: w.color, hitList: []
+        });
+      }
+      p.vx -= p.facing * 34;
+      spawnParticles(p.x + p.w / 2 + p.facing * 10, p.y + 10, 7, { color: w.color, speed: 90, life: 0.2, gravity: 0, size: 1 });
+      G.shake = Math.max(G.shake, 0.9);
       sfx("shoot");
       return;
     }
@@ -1094,7 +1597,7 @@
   function startParry() {
     var p = player;
     p.parryT = PARRY_WINDOW;
-    p.parryCd = PARRY_CD;
+    p.parryCd = parryCooldown();
     p.parryDir = p.facing;
     p.parryFlash = 0;
     p.attack = null;
@@ -1126,7 +1629,8 @@
     var pcx = p.x + p.w / 2;
     var pcy = p.y + p.h / 2;
     var before = run.hp;
-    if (run.hp < maxHp(run)) run.hp = Math.min(maxHp(run), run.hp + PARRY_HEAL);
+    var healAmt = PARRY_HEAL + (run.leech > 0 ? 1 : 0);
+    if (run.hp < maxHp(run)) run.hp = Math.min(maxHp(run), run.hp + healAmt);
     var healed = run.hp - before;
     spawnFloater(pcx, p.y - 10, healed > 0 ? "招架! +" + healed : "招架!", "#b9ffe6", 10);
     spawnParticles(pcx, pcy, 18, { color: "#7ef0ff", speed: 190, life: 0.38, gravity: 0 });
@@ -1162,8 +1666,9 @@
     var run = G.run;
     var p = player;
     if (!run || !p || p.dead || G.state !== "playing" || G.pending) return;
+    if (G.cheat) return;
     if (p.invuln > 0 || p.rollT > 0) return;
-    if (p.parryT > 0) {
+    if (p.parryT > 0 && !opts.hazard) {
       var pdir = p.parryDir || p.facing;
       if ((sourceX - (p.x + p.w / 2)) * pdir >= -4) {
         resolveParry();
@@ -1229,6 +1734,7 @@
     var run = G.run;
     var p = player;
     var room = run.room;
+    var gravScale = room.hazard === "gravity" && room.hazardActive > 0 ? 1.7 : 1;
     p.invuln = Math.max(0, p.invuln - dt);
     p.hurtFlash = Math.max(0, p.hurtFlash - dt);
     p.healFlash = Math.max(0, p.healFlash - dt);
@@ -1305,7 +1811,7 @@
         p.rollT = airRoll ? 0.2 : 0.22;
         p.rollDir = mx !== 0 ? mx : p.facing;
         p.facing = p.rollDir;
-        p.rollCd = 0.5;
+        p.rollCd = Math.max(0.2, 0.5 * (1 - 0.15 * run.swift));
         p.rollSpeed = airRoll ? 230 : 244;
         p.attack = null;
         p.comboStep = 0;
@@ -1327,7 +1833,7 @@
     if (p.rollT > 0) {
       p.rollT = Math.max(0, p.rollT - dt);
       p.vx = p.rollDir * p.rollSpeed;
-      p.vy = Math.min(680, p.vy + GRAV * dt);
+      p.vy = Math.min(680, p.vy + GRAV * gravScale * dt);
       p.rollTrailT -= dt;
       if (p.rollTrailT <= 0) {
         p.rollTrailT = 0.035;
@@ -1374,7 +1880,7 @@
         }
       }
 
-      var speed = 132;
+      var speed = 132 * (1 + 0.06 * run.swift);
       var accel = p.onGround ? 1500 : 1100;
       if (mx !== 0 && p.vx * mx < 0) accel *= 2.2;
       var targetVx = mx * speed * moveScale;
@@ -1383,7 +1889,7 @@
       if (p.parryT > 0) targetVx *= 0.5;
       p.vx = approach(p.vx, targetVx, accel * dt);
       if (mx !== 0 && !p.attack && p.castLock <= 0 && p.parryT <= 0) p.facing = mx;
-      p.vy = Math.min(680, p.vy + GRAV * dt);
+      p.vy = Math.min(680, p.vy + GRAV * gravScale * dt);
     }
 
     var prevBottom = p.y + p.h;
@@ -1451,6 +1957,9 @@
     }
     e.hp -= dmg;
     e.hitFlash = 0.15;
+    if (!blocked && run && run.storm > 0 && (opts.kind === "melee" || opts.kind === "ranged" || opts.kind === "pellet") && Math.random() < Math.min(0.7, 0.18 + 0.09 * run.storm)) {
+      chainStorm(e);
+    }
     if (e.hp <= 0) {
       spawnFloater(e.x + e.w / 2, e.y - 6, blocked ? "格挡" : "-" + dmg + (roll.crit ? "!" : ""), blocked ? "#9fb4c8" : roll.crit ? "#ffe16a" : "#fff3d6", roll.crit ? 9 : 8);
       killEnemy(e);
@@ -1494,6 +2003,36 @@
     if (e.type === "boss" && e.phase === 1 && e.hp <= e.maxHp * 0.5 && e.hp > 0) startBossPhase(e);
   }
 
+  function chainStorm(source) {
+    var run = G.run;
+    var room = run && run.room;
+    if (!room || !source) return;
+    var sx = source.x + source.w / 2;
+    var sy = source.y + source.h / 2;
+    var targets = [];
+    for (var i = 0; i < room.enemies.length; i++) {
+      var e = room.enemies[i];
+      if (e === source || e.dead || e.invuln > 0) continue;
+      if (dist(sx, sy, e.x + e.w / 2, e.y + e.h / 2) <= 118) targets.push(e);
+    }
+    targets.sort(function (a, b) {
+      return dist(sx, sy, a.x + a.w / 2, a.y + a.h / 2) - dist(sx, sy, b.x + b.w / 2, b.y + b.h / 2);
+    });
+    targets = targets.slice(0, 2);
+    if (!targets.length) return;
+    var dmg = 6 + run.tactics * 2 + run.storm * 3;
+    var fromX = sx;
+    var fromY = source.y - 2;
+    targets.forEach(function (e) {
+      var tx = e.x + e.w / 2;
+      var ty = e.y + e.h / 2;
+      spawnBolt(fromX, fromY, tx, ty, "#ffe28a", 0.22);
+      spawnParticles(tx, ty, 5, { color: "#fff3b0", speed: 90, life: 0.24, gravity: 40, size: 1 });
+      sfx("parry_hit");
+      hitEnemy(e, dmg, { kind: "storm", srcX: fromX, srcY: fromY, knock: 18 });
+    });
+  }
+
   function killEnemy(e) {
     if (e.dead) return;
     e.dead = true;
@@ -1520,7 +2059,15 @@
       run.projectiles = run.projectiles.filter(function (pr) { return pr.friendly; });
       resetInput();
       dom.prompt.hidden = true;
-      G.pending = { victory: true, delay: 1.35, reason: "victory" };
+      if (e.finalBoss) {
+        G.pending = { victory: true, delay: 1.35, reason: "victory" };
+      } else {
+        var nextWorld = WORLDS[Math.floor(run.stage / 5)] || null;
+        if (nextWorld) {
+          addToast(e.name + " 倒下了 · 裂缝通往「" + nextWorld.name + "」");
+        }
+        G.pending = { bossClear: true, delay: 1.25, room: room };
+      }
       updateHud(true);
       return;
     }
@@ -1536,6 +2083,9 @@
     var cellChance = e.elite ? 1 : (e.type === "guard" || e.type === "spitter" ? 0.28 : 0.14) + run.stage * 0.02;
     if (Math.random() < cellChance) addPickup("cell", e.x + e.w / 2, e.y + e.h / 2 - 4, 1);
     if (Math.random() < 0.07) addPickup("heart", e.x + e.w / 2, e.y + e.h / 2 - 4, 1);
+    if (run.leech > 0 && run.hp < maxHp(run)) {
+      run.hp = Math.min(maxHp(run), run.hp + Math.min(3, run.leech));
+    }
     if (run.curse > 0) {
       run.curse--;
       if (run.curse <= 0) {
@@ -1580,6 +2130,10 @@
       else if (e.type === "guard") updateGuard(e, dt, p, room);
       else if (e.type === "spitter") updateSpitter(e, dt, p, room);
       else if (e.type === "bat") updateBat(e, dt, p, room);
+      else if (e.type === "hound") updateHound(e, dt, p, room);
+      else if (e.type === "totem") updateTotem(e, dt, p, room);
+      else if (e.type === "wisp") updateWisp(e, dt, p, room);
+      else if (e.type === "brute") updateBrute(e, dt, p, room);
       else if (e.type === "boss") updateBoss(e, dt, p, room);
     }
     list = list.filter(function (en) { return !(en.dead && en.deadT >= 0.34); });
@@ -1777,6 +2331,201 @@
     integrateBat(e, room, dt);
   }
 
+  function updateHound(e, dt, p, room) {
+    stepGroundEnemy(e, dt);
+    if (enemyStunned(e, dt)) { applyEnemyX(e, room, dt); return; }
+    var pcx = p.x + p.w / 2;
+    var dx = pcx - (e.x + e.w / 2);
+    e.cool = Math.max(0, e.cool - dt);
+    if (e.mode === "windup") {
+      e.t += dt;
+      e.vx = approach(e.vx, 0, 700 * dt);
+      if (e.t >= 0.28) {
+        e.mode = "dash";
+        e.t = 0;
+        e.hitOnce = false;
+        e.vx = e.facing * (215 + room.stage * 4);
+        sfx("telegraph");
+      }
+    } else if (e.mode === "dash") {
+      e.t += dt;
+      if (!e.hitOnce && overlap(e.x, e.y, e.w, e.h, p.x, p.y, p.w, p.h)) {
+        e.hitOnce = true;
+        hurtPlayer(e.dmg, e.x + e.w / 2, { knock: 125 });
+      }
+      if (e.t >= 0.3 || Math.abs(e.vx) < 50) {
+        e.mode = "recover";
+        e.t = 0;
+        e.vx *= 0.25;
+      }
+    } else if (e.mode === "recover") {
+      e.t += dt;
+      e.vx = approach(e.vx, 0, 560 * dt);
+      if (e.t >= 0.5) {
+        e.mode = "walk";
+        e.t = 0;
+        e.cool = 0.55 + Math.random() * 0.45;
+      }
+    } else {
+      e.mode = "walk";
+      e.facing = dx >= 0 ? 1 : -1;
+      var adx = Math.abs(dx);
+      if (e.cool <= 0 && adx < 155 && Math.abs((p.y + p.h) - (e.y + e.h)) < 38) {
+        e.mode = "windup";
+        e.t = 0;
+        e.vx = 0;
+        sfx("telegraph");
+      } else if (adx > 62) {
+        e.vx = approach(e.vx, e.facing * e.speed, 280 * dt);
+      } else {
+        e.vx = approach(e.vx, -e.facing * e.speed * 0.35, 250 * dt);
+      }
+    }
+    applyEnemyX(e, room, dt);
+  }
+
+  function updateTotem(e, dt, p, room) {
+    e.y = GY - e.h;
+    e.onGround = true;
+    e.vx = 0;
+    if (enemyStunned(e, dt)) return;
+    var pcx = p.x + p.w / 2;
+    var pcy = p.y + p.h / 2;
+    e.facing = pcx >= e.x + e.w / 2 ? 1 : -1;
+    e.cool = Math.max(0, e.cool - dt);
+    if (e.mode === "charge") {
+      e.t += dt;
+      if (e.t >= 0.62) {
+        var cx = e.x + e.w / 2;
+        var cy = e.y + 8;
+        var base = Math.atan2(pcy - cy, pcx - cx);
+        var n = room.stage >= 8 ? 5 : 3;
+        for (var i = 0; i < n; i++) {
+          var ang = base + (i - (n - 1) / 2) * 0.23;
+          var sp = 100 + room.stage * 4;
+          G.run.projectiles.push({
+            friendly: false, kind: "orb", x: cx, y: cy,
+            vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
+            dmg: e.dmg, life: 4, color: "#ff9a6b", r: 3
+          });
+        }
+        e.mode = "idle";
+        e.t = 0;
+        e.cool = 1.9 + Math.random() * 0.5;
+        sfx("orb");
+      }
+    } else {
+      e.mode = "idle";
+      e.t += dt;
+      if (e.cool <= 0 && Math.abs(pcx - (e.x + e.w / 2)) < 330) {
+        e.mode = "charge";
+        e.t = 0;
+        sfx("telegraph");
+      }
+    }
+  }
+
+  function updateWisp(e, dt, p, room) {
+    var pcx = p.x + p.w / 2;
+    var pcy = p.y + p.h / 2;
+    var cx = e.x + e.w / 2;
+    var cy = e.y + e.h / 2;
+    e.cool = Math.max(0, e.cool - dt);
+    if (e.stunT > 0) {
+      e.stunT = Math.max(0, e.stunT - dt);
+      e.vx = approach(e.vx, 0, 260 * dt);
+      e.vy = approach(e.vy, 70, 200 * dt);
+      e.mode = "stun";
+      integrateBat(e, room, dt);
+      return;
+    }
+    if (e.mode === "stun") { e.mode = "float"; e.t = 0; }
+    if (e.mode === "windup") {
+      e.t += dt;
+      e.vx = approach(e.vx, 0, 420 * dt);
+      e.vy = approach(e.vy, 0, 420 * dt);
+      if (e.t >= 0.46) {
+        var base = Math.atan2(pcy - cy, pcx - cx);
+        var n = room.stage >= 12 ? 4 : 3;
+        for (var i = 0; i < n; i++) {
+          var ang = base + (i - (n - 1) / 2) * 0.26;
+          var sp = 112 + room.stage * 3;
+          G.run.projectiles.push({
+            friendly: false, kind: "orb", x: cx, y: cy,
+            vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
+            dmg: e.dmg, life: 4, color: "#b98cff", r: 3
+          });
+        }
+        e.mode = "recover";
+        e.t = 0;
+        e.cool = 1.3 + Math.random() * 0.7;
+        sfx("shoot");
+      }
+    } else if (e.mode === "recover") {
+      e.t += dt;
+      e.vy = approach(e.vy, -20, 160 * dt);
+      e.vx = approach(e.vx, 0, 180 * dt);
+      if (e.t >= 0.55) { e.mode = "float"; e.t = 0; }
+    } else {
+      e.mode = "float";
+      e.bob += dt * 3.6;
+      e.facing = pcx >= cx ? 1 : -1;
+      var targetX = pcx - e.facing * 86;
+      var targetY = 92 + Math.sin(e.bob) * 18 + (room.stage % 2 ? 12 : 0);
+      e.vx = approach(e.vx, clamp((targetX - cx) * 1.1, -1, 1) * e.speed, 170 * dt);
+      e.vy = approach(e.vy, (targetY - cy) * 2.1, 190 * dt);
+      if (e.cool <= 0 && Math.abs(pcx - cx) < 270) {
+        e.mode = "windup";
+        e.t = 0;
+        sfx("telegraph");
+      }
+    }
+    integrateBat(e, room, dt);
+  }
+
+  function updateBrute(e, dt, p, room) {
+    stepGroundEnemy(e, dt);
+    if (enemyStunned(e, dt)) { applyEnemyX(e, room, dt); return; }
+    var pcx = p.x + p.w / 2;
+    var dx = pcx - (e.x + e.w / 2);
+    e.cool = Math.max(0, e.cool - dt);
+    if (e.mode === "slam_wind") {
+      e.t += dt;
+      e.vx = approach(e.vx, 0, 700 * dt);
+      if (e.t >= 0.64) {
+        e.mode = "slam";
+        e.t = 0;
+        G.shake = Math.max(G.shake, 2.4);
+        var cx = e.x + e.w / 2;
+        spawnParticles(cx, GY - 3, 18, { color: "#ffcf7a", speed: 200, life: 0.45, gravity: 360 });
+        spawnShock(cx, -1, 125, Math.round(e.dmg * 0.68));
+        spawnShock(cx, 1, 125, Math.round(e.dmg * 0.68));
+        if (overlap(cx - 30, GY - 20, 60, 20, p.x, p.y, p.w, p.h)) {
+          hurtPlayer(e.dmg, cx, { knock: 190 });
+        }
+        sfx("slam");
+      }
+    } else if (e.mode === "slam") {
+      e.t += dt;
+      e.vx = approach(e.vx, 0, 800 * dt);
+      if (e.t >= 0.55) { e.mode = "walk"; e.t = 0; }
+    } else {
+      e.mode = "walk";
+      e.facing = dx >= 0 ? 1 : -1;
+      if (e.cool <= 0 && Math.abs(dx) < 94 && Math.abs((p.y + p.h) - (e.y + e.h)) < 44) {
+        e.mode = "slam_wind";
+        e.t = 0;
+        e.vx = 0;
+        sfx("telegraph");
+      } else if (Math.abs(dx) > 34) {
+        e.vx = approach(e.vx, e.facing * e.speed, 130 * dt);
+      } else {
+        e.vx = approach(e.vx, 0, 200 * dt);
+      }
+    }
+    applyEnemyX(e, room, dt);
+  }
+
   function integrateBat(e, room, dt) {
     e.x += e.vx * dt;
     e.y += e.vy * dt;
@@ -1802,7 +2551,7 @@
     spawnParticles(e.x + e.w / 2, e.y + e.h / 2, 26, { color: "#ff5d8a", speed: 210, life: 0.7, gravity: 100 });
     spawnParticles(e.x + e.w / 2, e.y + e.h / 2, 16, { color: "#c18cff", speed: 150, life: 0.8, gravity: 0 });
     sfx("boss");
-    addToast("看守者进入狂怒 · 注意落雷与冲撞");
+    addToast((e.name || "世界首领") + " 进入狂怒 · 注意弹幕与冲撞");
     updateHud(true);
   }
 
@@ -1823,11 +2572,21 @@
 
   function chooseBossAction(e) {
     var action;
-    if (e.phase === 2 && e.summonLeft > 0 && e.lastAction !== "summon" && Math.random() < 0.32) {
+    var variant = e.variant || "warden";
+    if (e.phase === 2 && e.summonLeft > 0 && e.lastAction !== "summon" && (variant === "mother" || Math.random() < 0.32)) {
       action = "summon";
     } else {
-      var opts = ["charge", "slam", "volley"];
-      if (e.phase === 2) opts.push("volley");
+      var opts;
+      if (variant === "oracle") {
+        opts = ["volley", "slam", "teleport"];
+        if (e.phase === 2) opts.push("ring");
+      } else if (variant === "mother") {
+        opts = ["slam", "volley", "ring"];
+        if (e.phase === 2) opts.push("charge");
+      } else {
+        opts = ["charge", "slam", "volley"];
+        if (e.phase === 2) opts.push("ring");
+      }
       action = pick(opts);
       if (action === e.lastAction && Math.random() < 0.7) {
         var idx = (opts.indexOf(action) + 1 + Math.floor(Math.random() * (opts.length - 1))) % opts.length;
@@ -1840,6 +2599,8 @@
     if (action === "charge") e.mode = "charge_wind";
     else if (action === "slam") e.mode = "slam_wind";
     else if (action === "volley") e.mode = "volley_wind";
+    else if (action === "ring") e.mode = "ring_wind";
+    else if (action === "teleport") e.mode = "teleport_out";
     else { e.mode = "summon"; e.summonLeft--; }
     sfx("telegraph");
   }
@@ -1957,20 +2718,61 @@
         e.t = 0;
         sfx("shoot");
       }
+    } else if (e.mode === "ring_wind") {
+      e.t += dt;
+      e.vx = 0;
+      if (e.t >= (e.phase === 2 ? 0.42 : 0.54)) {
+        var rn = e.variant === "mother" ? 10 : 8;
+        var off = (e.phase === 2 ? 0.22 : 0) + (e.variant === "oracle" ? 0.18 : 0);
+        for (var ri = 0; ri < rn; ri++) {
+          var ra = off + ri * (TAU / rn);
+          var rsp = (e.variant === "oracle" ? 112 : 96) + e.phase * 17;
+          spawnBossOrb(e.x + e.w / 2, e.y + e.h * 0.4, Math.cos(ra) * rsp, Math.sin(ra) * rsp, e.dmg - 3);
+        }
+        e.mode = "recover";
+        e.t = 0;
+        sfx("shoot");
+      }
+    } else if (e.mode === "teleport_out") {
+      e.t += dt;
+      e.vx = 0;
+      e.invuln = Math.max(e.invuln, 0.02);
+      if (e.t >= 0.28) {
+        spawnParticles(e.x + e.w / 2, e.y + e.h / 2, 14, { color: "#ffe8ff", speed: 150, life: 0.4, gravity: 0 });
+        var nextX = pcx < room.worldW * 0.5 ? room.worldW - 128 : 62;
+        e.x = clamp(nextX, 8, room.worldW - 8 - e.w);
+        e.facing = (p.x + p.w / 2) >= e.x + e.w / 2 ? 1 : -1;
+        e.mode = "teleport_in";
+        e.t = 0;
+        spawnParticles(e.x + e.w / 2, e.y + e.h / 2, 16, { color: "#ffe8ff", speed: 170, life: 0.45, gravity: 0 });
+        sfx("teleport");
+      }
+    } else if (e.mode === "teleport_in") {
+      e.t += dt;
+      e.vx = 0;
+      e.invuln = Math.max(e.invuln, 0.02);
+      if (e.t >= 0.3) {
+        e.invuln = 0.12;
+        e.mode = "volley_wind";
+        e.t = 0;
+        sfx("telegraph");
+      }
     } else if (e.mode === "summon") {
       e.t += dt;
       e.vx = 0;
       if (e.t >= 0.45) {
-        for (var bi = 0; bi < 2; bi++) {
-          var bat = makeEnemy("bat", e.x + (bi === 0 ? -18 : e.w + 8), 5, false);
-          bat.y = 90 + bi * 22;
-          room.enemies.push(bat);
-          spawnParticles(bat.x + 6, bat.y + 4, 6, { color: "#c18cff", speed: 90, life: 0.35, gravity: 0 });
+        var minion = e.variant === "mother" ? "wisp" : e.variant === "oracle" ? "wisp" : "bat";
+        var count = e.variant === "mother" ? 3 : 2;
+        for (var bi = 0; bi < count; bi++) {
+          var m = makeEnemy(minion, e.x + (bi - 1) * 20 + e.w * 0.5, G.run.stage, false);
+          m.y = 82 + bi * 20;
+          room.enemies.push(m);
+          spawnParticles(m.x + m.w / 2, m.y + m.h / 2, 6, { color: e.variant === "mother" ? "#ff5d8a" : "#c18cff", speed: 90, life: 0.35, gravity: 0 });
         }
         e.mode = "recover";
         e.t = 0;
         sfx("boss");
-        addToast("看守者召来了蝠群");
+        addToast((e.name || "世界首领") + " 召来了援军");
       }
     } else if (e.mode === "recover") {
       e.t += dt;
@@ -1999,7 +2801,7 @@
       pr.life -= dt;
       if (pr.life <= 0) continue;
       var alive = true;
-      if (pr.kind === "arrow") {
+      if (pr.kind === "arrow" || pr.kind === "pellet") {
         pr.x += pr.vx * dt;
         pr.y += pr.vy * dt;
         for (var j = 0; j < room.enemies.length; j++) {
@@ -2008,7 +2810,7 @@
           if (pr.hitList && pr.hitList.indexOf(e) !== -1) continue;
           if (overlap(pr.x - 4, pr.y - 2, 8, 4, e.x, e.y, e.w, e.h)) {
             pr.hitList.push(e);
-            hitEnemy(e, pr.dmg, { knock: pr.knock, srcX: pr.x, srcY: pr.y, kind: "ranged" });
+            hitEnemy(e, pr.dmg, { knock: pr.knock, srcX: pr.x, srcY: pr.y, kind: pr.kind === "pellet" ? "pellet" : "ranged" });
             if (pr.pierce > 0) pr.pierce--;
             else { alive = false; break; }
           }
@@ -2143,6 +2945,15 @@
       fk.push(f);
     }
     room.floaters = fk;
+    var bs = room.bolts;
+    var bk = [];
+    for (i = 0; i < bs.length; i++) {
+      var b = bs[i];
+      b.life -= dt;
+      if (b.life <= 0) continue;
+      bk.push(b);
+    }
+    room.bolts = bk;
     if (room.skillFx) {
       room.skillFx.t += dt;
       if (room.skillFx.t >= room.skillFx.dur) room.skillFx = null;
@@ -2156,6 +2967,7 @@
     if (!p || p.dead || !room) return null;
     if (p.y + p.h < GY - 24) return null;
     var pcx = p.x + p.w / 2;
+    var ik = keyLabel(G.binds.interact[0]);
     var best = null;
     var bestD = 1e9;
     function consider(x, label, range, action, data) {
@@ -2165,24 +2977,28 @@
         bestD = dx;
       }
     }
-    if (room.cleared && room.nextChoices && room.nextChoices.length && room.stage < 5 && room.type !== "boss") {
+    if (room.cleared && room.nextChoices && room.nextChoices.length) {
       room.portals.forEach(function (pt, idx) {
         var c = room.nextChoices[idx];
         if (!c) return;
-        consider(pt.x, c.type === "boss" ? "E · 踏入王座" : "E · 前往「" + c.label + "」· 第 " + (room.stage + 1) + " 层", 27, "portal", idx);
+        var label;
+        if (c.type === "boss") label = ik + " · 踏入「" + c.label + "」· 第 " + c.nextStage + " 层";
+        else if (c.type === "world") label = ik + " · 穿过世界裂缝 → " + c.label + " · 第 " + c.nextStage + " 层";
+        else label = ik + " · 前往「" + c.label + "」· 第 " + c.nextStage + " 层";
+        consider(pt.x, label, 27, "portal", idx);
       });
     }
     if (room.pedestal && !room.pedestal.used) {
-      consider(room.pedestal.x, room.pedestal.treasure ? "E · 打开宝库卷轴" : "E · 读取细胞卷轴", 28, "scroll");
+      consider(room.pedestal.x, ik + (room.pedestal.treasure ? " · 打开宝库卷轴" : " · 读取细胞卷轴"), 28, "scroll");
     }
     if (room.chest && !room.chest.opened) {
-      consider(room.chest.x, "E · 打开诅咒宝箱", 29, "chest");
+      consider(room.chest.x, ik + " · 打开诅咒宝箱", 29, "chest");
     }
     if (room.fire && !room.fire.used) {
-      consider(room.fire.x, "E · 在篝火旁休息", 31, "fire");
+      consider(room.fire.x, ik + " · 在篝火旁休息", 31, "fire");
     }
     if (room.vendor) {
-      consider(room.vendor.x, "E · 光顾流浪商人", 35, "shop");
+      consider(room.vendor.x, ik + " · 光顾流浪商人", 35, "shop");
     }
     return best;
   }
@@ -2196,8 +3012,7 @@
       var choice = room.nextChoices[hit.data];
       if (!choice) return false;
       sfx("portal");
-      if (choice.type === "boss") startRoom(5, "boss");
-      else startRoom(room.stage + 1, choice.type);
+      startRoom(choice.nextStage || (room.stage + 1), choice.startType || choice.type);
       return true;
     }
     if (hit.action === "scroll") {
@@ -2262,7 +3077,12 @@
   }
 
   function scrollCount(run, id) {
-    return id === "power" ? run.power : id === "tactics" ? run.tactics : run.body;
+    if (id === "power") return run.power;
+    if (id === "tactics") return run.tactics;
+    if (id === "swift") return run.swift;
+    if (id === "leech") return run.leech;
+    if (id === "storm") return run.storm;
+    return run.body;
   }
 
   function renderScrollCards() {
@@ -2285,6 +3105,9 @@
     if (!run) return;
     if (id === "power") run.power++;
     else if (id === "tactics") run.tactics++;
+    else if (id === "swift") run.swift++;
+    else if (id === "leech") run.leech++;
+    else if (id === "storm") run.storm++;
     else {
       run.body++;
       run.hp = Math.min(maxHp(run), run.hp + 18);
@@ -2432,6 +3255,148 @@
     }
   }
 
+  function hazardHitPlayer(amount, sourceX, knock) {
+    var run = G.run;
+    var p = player;
+    if (!run || !p || p.dead || G.state !== "playing" || G.pending) return;
+    hurtPlayer(amount, sourceX, { hazard: true, knock: knock || 130, ignoreCurse: false });
+  }
+
+  function updateHazard(dt) {
+    var run = G.run;
+    var room = run && run.room;
+    if (!room || !room.hazard || room.cleared) return;
+    var p = player;
+    if (!p || p.dead) return;
+    var h = room.hazard;
+    var pcx = p.x + p.w / 2;
+    room.hazardTick = Math.max(0, room.hazardTick - dt);
+    if (h === "gravity") {
+      // 超重场只改变重力，不造成直接伤害
+    }
+    if (room.hazardWarn > 0) {
+      room.hazardWarn = Math.max(0, room.hazardWarn - dt);
+      if (h === "storm") {
+        for (var si = 0; si < room.hazardMarks.length; si++) {
+          var mk = room.hazardMarks[si];
+          if (mk && !mk.struck && room.hazardWarn <= mk.at) {
+            mk.struck = true;
+            spawnBolt(mk.x + (mk.seed - 0.5) * 20, -8, mk.x, GY, "#ffe46b", 0.26);
+            sfx("telegraph");
+          }
+        }
+      }
+      if (room.hazardWarn <= 0) {
+        if (h === "tide") {
+          room.hazardActive = 1.35;
+          room.hazardActiveMax = 1.35;
+          room.hazardX = room.hazardDir > 0 ? -26 : room.worldW + 26;
+        } else if (h === "beam") {
+          room.hazardActive = 0.3;
+          room.hazardActiveMax = 0.3;
+          room.hazardStruck = false;
+          room.hazardX = clamp(pcx, 24, room.worldW - 24);
+        } else if (h === "bloom") {
+          room.hazardActive = 0.68;
+          room.hazardActiveMax = 0.68;
+          room.hazardStruck = false;
+          room.hazardX = clamp(pcx, 30, room.worldW - 30);
+        } else if (h === "storm") {
+          room.hazardActive = 0.72;
+          room.hazardActiveMax = 0.72;
+        } else if (h === "gravity") {
+          room.hazardActive = 1.35;
+          room.hazardActiveMax = 1.35;
+          addToast("超重场启动 · 跳跃下坠更快");
+        }
+      }
+      return;
+    }
+    if (room.hazardActive > 0) {
+      room.hazardActive = Math.max(0, room.hazardActive - dt);
+      var elapsed = room.hazardActiveMax - room.hazardActive;
+      if (h === "tide") {
+        room.hazardX += room.hazardDir * 610 * dt;
+        if (room.hazardX > room.worldW + 40 || room.hazardX < -40) {
+          room.hazardActive = 0;
+          room.hazardT = 3.2;
+          room.hazardDir *= -1;
+        } else if (room.hazardTick <= 0 && Math.abs(pcx - room.hazardX) < 31 && (p.y + p.h) > GY - 34) {
+          room.hazardTick = 0.7;
+          hazardHitPlayer(12 + Math.floor(run.stage * 0.85), room.hazardX, 170);
+        }
+      } else if (h === "beam") {
+        if (!room.hazardStruck && Math.abs(pcx - room.hazardX) < 17 && p.y + p.h > 0) {
+          room.hazardStruck = true;
+          hazardHitPlayer(15 + Math.floor(run.stage * 0.8), room.hazardX, 100);
+        }
+        if (room.hazardActive <= 0) {
+          room.hazardT = 2.9;
+        }
+      } else if (h === "bloom") {
+        var prog = clamp(elapsed / room.hazardActiveMax, 0, 1);
+        var rad = 16 + prog * 74;
+        var ddx = pcx - room.hazardX;
+        var ddy = (p.y + p.h * 0.5) - GY;
+        if (!room.hazardStruck && Math.sqrt(ddx * ddx + ddy * ddy) <= rad + 8) {
+          room.hazardStruck = true;
+          hazardHitPlayer(12 + Math.floor(run.stage * 0.8), room.hazardX, 135);
+        }
+        if (room.hazardActive <= 0) room.hazardT = 3.0;
+      } else if (h === "storm") {
+        for (var sj = 0; sj < room.hazardMarks.length; sj++) {
+          var m2 = room.hazardMarks[sj];
+          if (m2 && !m2.struck && elapsed >= m2.at) {
+            m2.struck = true;
+            spawnBolt(m2.x + (m2.seed - 0.5) * 24, -8, m2.x, GY, "#ffe46b", 0.3);
+            spawnParticles(m2.x, GY - 4, 9, { color: "#fff3b0", speed: 135, life: 0.32, gravity: 120, size: 1 });
+            if (Math.abs(pcx - m2.x) < 25) {
+              hazardHitPlayer(14 + Math.floor(run.stage * 0.75), m2.x, 90);
+            }
+          }
+        }
+        if (room.hazardActive <= 0) room.hazardT = 3.3;
+      } else if (h === "gravity") {
+        if (room.hazardActive <= 0) room.hazardT = 3.7;
+      }
+      return;
+    }
+    room.hazardT -= dt;
+    if (room.hazardT <= 0) {
+      room.hazardStruck = false;
+      if (h === "tide") {
+        room.hazardWarnMax = 0.85;
+        room.hazardWarn = 0.85;
+        room.hazardDir = pcx > room.worldW - 200 ? -1 : 1;
+      } else if (h === "beam") {
+        room.hazardWarnMax = 0.85;
+        room.hazardWarn = 0.85;
+        room.hazardX = clamp(pcx, 24, room.worldW - 24);
+      } else if (h === "bloom") {
+        room.hazardWarnMax = 0.82;
+        room.hazardWarn = 0.82;
+        room.hazardX = clamp(pcx, 30, room.worldW - 30);
+      } else if (h === "storm") {
+        room.hazardWarnMax = 0.95;
+        room.hazardWarn = 0.95;
+        room.hazardMarks = [];
+        var span = 58;
+        var baseX = pcx;
+        for (var k = 0; k < 3; k++) {
+          room.hazardMarks.push({
+            x: clamp(baseX + (k - 1) * span + (Math.random() * 28 - 14), 22, room.worldW - 22),
+            at: 0.68 - k * 0.19,
+            seed: Math.random(),
+            struck: false
+          });
+        }
+      } else if (h === "gravity") {
+        room.hazardWarnMax = 0.95;
+        room.hazardWarn = 0.95;
+      }
+    }
+  }
+
   function updateRoom(dt) {
     var run = G.run;
     var room = run.room;
@@ -2442,6 +3407,7 @@
       }
       if (allDead) clearRoom(room);
     }
+    updateHazard(dt);
     updatePrompt(room);
   }
 
@@ -2471,6 +3437,35 @@
     sfx("ui");
   }
 
+  function openSettings() {
+    if (G.overlay === "settings") return;
+    if (G.state === "playing") {
+      if (G.pending || !player || player.dead) return;
+      pauseGame();
+    } else if (G.state !== "menu" && G.state !== "paused") {
+      return;
+    }
+    G.settingsReturn = { state: G.state, overlay: G.overlay };
+    G.bindCapture = null;
+    renderSettings();
+    showOverlay("settings");
+    focusOverlay("cells-settings");
+    sfx("ui");
+  }
+
+  function closeSettings() {
+    if (G.overlay !== "settings") return;
+    G.bindCapture = null;
+    var back = G.settingsReturn;
+    G.settingsReturn = null;
+    var overlay = back && back.overlay ? back.overlay : (G.state === "paused" ? "pause" : "menu");
+    var target = overlay ? (overlay.indexOf("cells-") === 0 ? overlay : "cells-" + overlay) : null;
+    showOverlay(overlay);
+    if (target) focusOverlay(target);
+    else focusGame();
+    sfx("ui");
+  }
+
   function pauseGame() {
     if (G.state !== "playing" || G.pending || !player || player.dead) return;
     G.state = "paused";
@@ -2478,7 +3473,8 @@
     dom.prompt.hidden = true;
     var run = G.run;
     if (dom.pauseSummary) {
-      dom.pauseSummary.textContent = "第 " + run.stage + " 层 · " + WEAPONS[run.weapon].name + " · 击杀 " + run.kills + " · 已肃清 " + run.roomsCleared + " 间 · 用时 " + fmtTime(run.time);
+      var pw = WORLDS[Math.floor((run.stage - 1) / 5)] || WORLDS[0];
+      dom.pauseSummary.textContent = pw.name + " · 第 " + run.stage + "/15 层 · " + WEAPONS[run.weapon].name + " · 击杀 " + run.kills + " · 已肃清 " + run.roomsCleared + " 间 · 用时 " + fmtTime(run.time);
     }
     showOverlay("pause");
     focusOverlay("cells-pause");
@@ -2492,6 +3488,27 @@
     resetInput();
     focusGame();
     updateHud(true);
+  }
+
+  function confirmAction() {
+    if (G.bindCapture) return;
+    if (G.overlay === "settings") { closeSettings(); return; }
+    if (G.overlay === "help") { closeHelp(); return; }
+    if (G.state === "scroll") {
+      if (G.scrollCards && G.scrollCards[0]) chooseScroll(G.scrollCards[0].id);
+      return;
+    }
+    if (G.state === "shop") { closeShop(); return; }
+    if (G.state === "paused") { resumeGame(); return; }
+    if (G.state === "menu") {
+      if (G.overlay === "meta") { closeMeta(); return; }
+      sfx("ui");
+      beginRun(G.selected);
+      return;
+    }
+    if (G.state === "result") {
+      if (G.run) { sfx("ui"); beginRun(G.run.weapon); }
+    }
   }
 
   function restartRun() {
@@ -2532,7 +3549,13 @@
       if (G.pending.delay <= 0) {
         var info = G.pending;
         G.pending = null;
-        finishRun(info.victory, info.reason);
+        if (info.bossClear && info.room) {
+          clearRoom(info.room);
+          updateHud(true);
+          focusGame();
+        } else {
+          finishRun(info.victory, info.reason);
+        }
       }
     }
   }
@@ -2822,9 +3845,123 @@
     });
   }
 
+  function drawHazard(room, time) {
+    if (!room.hazard || room.cleared) return;
+    var h = room.hazard;
+    var hi = HAZARD_INFO[h] || { name: h, color: "#ff8a8a" };
+    var col = hi.color;
+    var pulse = 0.5 + 0.5 * Math.sin(time * 8);
+    if (room.hazardWarn > 0) {
+      var wp = clamp(room.hazardWarn / (room.hazardWarnMax || 1), 0, 1);
+      if (h === "tide") {
+        var sideX = room.hazardDir > 0 ? 18 : room.worldW - 18;
+        for (var ti = 0; ti < 3; ti++) {
+          var ax = sideX + room.hazardDir * (ti * 12 + 3 + Math.sin(time * 9 + ti) * 2);
+          rect(ax - 8, GY - 22 - ti * 9, 16, 2, rgba(col, 0.75 * (1 - wp * 0.5)));
+          rect(ax - 2 * room.hazardDir, GY - 25 - ti * 9, 4, 8, rgba(col, 0.75 * (1 - wp * 0.5)));
+        }
+        drawLabel("盐潮将至", sideX === 18 ? 58 : room.worldW - 58, GY - 74, col, 7);
+      } else if (h === "beam" || h === "bloom") {
+        var rw = h === "beam" ? 18 : 16 + (1 - wp) * 70;
+        ctx.save();
+        ctx.strokeStyle = rgba(col, 0.55 + pulse * 0.3);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(room.hazardX, GY - 1, rw, Math.max(5, rw * 0.28), 0, 0, TAU);
+        ctx.stroke();
+        if (h === "beam") {
+          rect(room.hazardX - 1, 0, 2, GY - 2, rgba(col, 0.15 + pulse * 0.15));
+          rect(room.hazardX - 10, GY - 3, 20, 2, rgba(col, 0.45));
+        }
+        ctx.restore();
+        drawLabel(h === "beam" ? "镜光锁定" : "孢爆预警", room.hazardX, GY - 38, col, 7);
+      } else if (h === "storm") {
+        room.hazardMarks.forEach(function (mk) {
+          var rad = 12 + (1 - wp) * 8;
+          ctx.save();
+          ctx.strokeStyle = rgba(col, 0.55 + pulse * 0.35);
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.ellipse(mk.x, GY - 1, rad, 4, 0, 0, TAU);
+          ctx.stroke();
+          ctx.restore();
+          rect(mk.x - 1, 0, 2, GY - 1, rgba(col, 0.12 + pulse * 0.15));
+        });
+        drawLabel("落雷预警", player.x + player.w / 2, GY - 42, col, 7);
+      } else if (h === "gravity") {
+        for (var gi = 0; gi < 5; gi++) {
+          var gx = 60 + gi * (room.worldW - 120) / 4;
+          rect(gx, 20 + mod(time * 70 + gi * 31, 140), 2, 12, rgba(col, 0.25 + pulse * 0.25));
+        }
+        drawLabel("超重场将至", player.x + player.w / 2, GY - 42, col, 7);
+      }
+      return;
+    }
+    if (room.hazardActive <= 0) return;
+    var ap = clamp(room.hazardActive / (room.hazardActiveMax || 1), 0, 1);
+    if (h === "tide") {
+      var wx = room.hazardX;
+      glow(wx, GY - 4, 30, col, 0.2);
+      rect(wx - 20, GY - 34, 40, 34, rgba(col, 0.25 + pulse * 0.12));
+      rect(wx - 16, GY - 32, 32, 4, rgba("#ffffff", 0.45));
+      rect(wx - 22, GY - 12, 44, 4, rgba(col, 0.65));
+      for (var wi = 0; wi < 5; wi++) {
+        var wy = GY - 28 + wi * 6;
+        rect(wx - 24 + ((wi % 2) * 5), wy, 48 - (wi % 2) * 10, 2, rgba(col, 0.32));
+      }
+      for (var wj = 0; wj < 6; wj++) {
+        rect(wx + (wj % 3 - 1) * 12 + Math.sin(time * 18 + wj) * 3, GY - 36 - (wj % 2) * 4, 3, 3, rgba("#ffffff", 0.5));
+      }
+    } else if (h === "beam") {
+      ctx.save();
+      rect(room.hazardX - 13, 0, 26, GY, rgba(col, 0.2 + (1 - ap) * 0.2));
+      rect(room.hazardX - 5, 0, 10, GY, rgba("#ffffff", 0.45 + pulse * 0.25));
+      glow(room.hazardX, GY - 2, 24, col, 0.35);
+      ctx.restore();
+    } else if (h === "bloom") {
+      var bp = 1 - ap;
+      var br = 16 + bp * 74;
+      ctx.save();
+      ctx.fillStyle = rgba(col, 0.18 * ap + 0.05);
+      ctx.beginPath();
+      ctx.arc(room.hazardX, GY, br, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = rgba(col, 0.75 * ap);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(room.hazardX, GY, br, 0, TAU);
+      ctx.stroke();
+      for (var bi = 0; bi < 5; bi++) {
+        var bxx = room.hazardX + Math.cos(bi * 1.26 + time * 3) * br * 0.7;
+        var byy = GY - 12 - Math.abs(Math.sin(bi * 1.9 + time * 5)) * br * 0.45;
+        rect(bxx, byy, 2, 2, rgba("#ffffff", 0.5 * ap));
+      }
+      ctx.restore();
+    } else if (h === "storm") {
+      for (var sj = 0; sj < room.hazardMarks.length; sj++) {
+        var mk = room.hazardMarks[sj];
+        if (!mk.struck) continue;
+        glow(mk.x, GY - 2, 14, col, 0.22 * ap);
+        rect(mk.x - 5, GY - 2, 10, 2, rgba("#fff6c8", 0.7 * ap));
+      }
+    } else if (h === "gravity") {
+      ctx.save();
+      ctx.fillStyle = rgba(col, 0.05 + 0.04 * pulse);
+      ctx.fillRect(camera.x, 0, W, GY);
+      for (var gk = 0; gk < 6; gk++) {
+        var gxx = 36 + gk * (room.worldW - 72) / 5;
+        var gyy = 12 + mod(time * 110 + gk * 37, 150);
+        rect(gxx, gyy, 1, 20, rgba(col, 0.35 + pulse * 0.2));
+        rect(gxx - 2, gyy + 17, 5, 2, rgba(col, 0.45));
+      }
+      ctx.restore();
+      drawLabel("超重场", player.x + player.w / 2, GY - 42, col, 7);
+    }
+  }
+
   function drawPortal(pt, room, time, index) {
     var c = pt.choice;
-    var col = c.type === "boss" ? "#ff5d7a" : c.type === "shop" ? "#ffd166" : c.type === "rest" ? "#ffb06b" : c.type === "treasure" ? "#7ef0ff" : c.type === "elite" ? "#ff7ad1" : c.type === "cursed" ? "#d68cff" : "#8ff0c8";
+    var col = c.type === "boss" ? "#ff5d7a" : c.type === "world" ? "#ffe28a" : c.type === "shop" ? "#ffd166" : c.type === "rest" ? "#ffb06b" : c.type === "treasure" ? "#7ef0ff" : c.type === "elite" ? "#ff7ad1" : c.type === "cursed" ? "#d68cff" : "#8ff0c8";
     var pulse = 0.5 + 0.5 * Math.sin(time * 3 + index * 1.7);
     glow(pt.x, GY - 2, 17, col, 0.12);
     rect(pt.x - 12, GY - 36, 3, 36, "#09121a");
@@ -3140,7 +4277,7 @@
     if (e.invuln > 0 && Math.floor(e.invuln * 20) % 2 === 0) alpha = 0.6;
     ctx.save();
     ctx.globalAlpha = alpha;
-    if (e.type !== "bat") shadowAt(cx, GY - 1, e.type === "boss" ? 19 : e.w * 0.5, e.type === "boss" ? 0.42 : 0.32);
+    if (e.type !== "bat" && e.type !== "wisp") shadowAt(cx, GY - 1, e.type === "boss" ? 19 : e.w * 0.5, e.type === "boss" ? 0.42 : 0.32);
     if (e.elite) {
       ctx.strokeStyle = rgba("#ff6aa8", 0.42 + 0.15 * Math.sin(time * 5));
       ctx.lineWidth = 1;
@@ -3150,6 +4287,10 @@
     else if (e.type === "guard") drawGuard(e, time);
     else if (e.type === "spitter") drawSpitter(e, time);
     else if (e.type === "bat") drawBat(e, time);
+    else if (e.type === "hound") drawHound(e, time);
+    else if (e.type === "totem") drawTotem(e, time);
+    else if (e.type === "wisp") drawWisp(e, time);
+    else if (e.type === "brute") drawBrute(e, time);
     else if (e.type === "boss") drawBoss(e, time, bio);
     if (e.hitFlash > 0) {
       ctx.globalAlpha = Math.min(0.75, e.hitFlash * 4.5);
@@ -3278,7 +4419,261 @@
     ctx.restore();
   }
 
+  function drawHound(e, time) {
+    var cx = Math.round(e.x + e.w / 2);
+    var by = Math.round(e.y + e.h);
+    ctx.save();
+    ctx.translate(cx, by);
+    if (e.facing < 0) ctx.scale(-1, 1);
+    var crouch = e.mode === "windup" ? 2 : 0;
+    var stride = e.mode === "dash" ? 4 : Math.sin(time * 12 + e.x) * 1.5;
+    var glow = e.mode === "windup" || e.mode === "dash";
+    if (e.mode === "dash") {
+      for (var d = 0; d < 3; d++) rect(-11 - d * 5, -9 + d * 2, 7, 2, rgba("#ff9d5c", 0.28));
+    }
+    rect(-8, -3 - crouch, 4, 3, "#3a2224");
+    rect(-3, -2 - crouch, 4, 2, "#3a2224");
+    rect(6, -3 - crouch, 4, 3, "#3a2224");
+    // 躯干
+    rect(-9, -8 - crouch, 14, 5, "#5c2d2e");
+    rect(-8, -10 - crouch, 11, 3, "#7c3a34");
+    rect(-7, -11 - crouch, 4, 2, "#a34e3a");
+    // 尾巴
+    rect(-13 - stride, -11 - crouch, 5, 2, "#7c3a34");
+    rect(-15 - stride, -13 - crouch, 3, 2, "#a34e3a");
+    // 头
+    rect(4, -12 - crouch, 7, 5, "#7c3a34");
+    rect(9, -10 - crouch, 4, 3, "#a34e3a");
+    rect(10, -9 - crouch, 2, 1, "#fff0d0");
+    rect(5, -12 - crouch, 2, 2, "#ffb454");
+    rect(5, -11 - crouch, 1, 1, glow ? "#fff3b0" : "#ff5d5d");
+    rect(2, -14 - crouch, 2, 3, "#5c2d2e");
+    rect(7, -14 - crouch, 2, 3, "#5c2d2e");
+    if (e.mode === "dash" || e.mode === "windup") {
+      line(-10, -8, 10, -8, rgba("#ffb454", 0.35), 2);
+    }
+    ctx.restore();
+  }
+
+  function drawTotem(e, time) {
+    var cx = Math.round(e.x + e.w / 2);
+    var by = Math.round(e.y + e.h);
+    ctx.save();
+    ctx.translate(cx, by);
+    var charge = e.mode === "charge";
+    var p = charge ? clamp(e.t / 0.62, 0, 1) : 0;
+    var bob = Math.sin(time * 2.2 + e.x) * 0.6;
+    rect(-7, -4, 14, 4, "#2e3138");
+    rect(-6, -8 + bob, 12, 4, "#3c4048");
+    rect(-5, -18 + bob, 10, 10, "#4b4f59");
+    rect(-4, -23 + bob, 8, 5, "#5c626e");
+    rect(-7, -24 + bob, 2, 7, "#363a42");
+    rect(5, -24 + bob, 2, 7, "#363a42");
+    rect(-2, -20 + bob, 4, 5, rgba("#ff9a6b", 0.5 + p * 0.5));
+    rect(-1, -19 + bob, 2, 3, charge ? "#fff0c8" : "#ffd166");
+    rect(-4, -15 + bob, 8, 1, "#2a2d33");
+    rect(-5, -12 + bob, 10, 1, rgba("#ffb454", 0.55));
+    rect(-2, -9 + bob, 1, 3, "#ffd166");
+    rect(2, -9 + bob, 1, 3, "#ffd166");
+    if (charge) {
+      glow(0, -18 + bob, 10 + p * 8, "#ff9a6b", 0.15 + p * 0.15);
+      ctx.strokeStyle = rgba("#ffb454", 0.55 * p);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(0, -18 + bob, 9 + p * 5, 0, TAU);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawWisp(e, time) {
+    var cx = Math.round(e.x + e.w / 2);
+    var cy = Math.round(e.y + e.h / 2);
+    ctx.save();
+    ctx.translate(cx, cy);
+    var bob = Math.sin(time * 4 + e.bob) * 1.5;
+    var charge = e.mode === "windup";
+    glow(0, bob, 14, "#b98cff", 0.12 + (charge ? 0.12 : 0));
+    // 飘带
+    for (var i = 0; i < 3; i++) {
+      var ox = Math.sin(time * 4 + i * 1.8) * 4;
+      rect(-7 + i * 4 + ox * 0.4, 3 + bob + i * 2, 4, 2, rgba("#b98cff", 0.35 - i * 0.07));
+    }
+    // 核心
+    rect(-5, -5 + bob, 10, 10, "#4a2d7c");
+    rect(-4, -6 + bob, 8, 10, "#6d45ae");
+    rect(-2, -4 + bob, 4, 4, charge ? "#fff3b0" : "#d9b6ff");
+    rect(-1, -3 + bob, 2, 2, "#ffffff");
+    // 兜帽角
+    rect(-6, -10 + bob, 3, 5, "#3a2364");
+    rect(3, -10 + bob, 3, 5, "#3a2364");
+    rect(-6, -2 + bob, 2, 4, "#7f5cc4");
+    rect(4, -2 + bob, 2, 4, "#7f5cc4");
+    if (charge) {
+      glow(0, bob, 18, "#d9b6ff", 0.14);
+      ctx.strokeStyle = rgba("#ffe8ff", 0.55);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(0, bob, 11 + Math.sin(time * 12) * 2, 0, TAU);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawBrute(e, time) {
+    var cx = Math.round(e.x + e.w / 2);
+    var by = Math.round(e.y + e.h);
+    ctx.save();
+    ctx.translate(cx, by);
+    if (e.facing < 0) ctx.scale(-1, 1);
+    var lift = e.mode === "slam_wind" ? -8 : (e.mode === "slam" ? 2 : 0);
+    var anim = Math.abs(e.vx) > 8 ? Math.sin(time * 8 + e.x) * 1.5 : 0;
+    // 腿
+    rect(-11, -8, 6, 8, "#3c2a26");
+    rect(5, -8, 6, 8, "#3c2a26");
+    rect(-12, -2, 8, 2, "#9c7b57");
+    rect(4, -2, 8, 2, "#9c7b57");
+    // 身体
+    rect(-12, -24 + anim, 24, 17, "#5d3b32");
+    rect(-10, -22 + anim, 20, 11, "#7a4e3c");
+    rect(-8, -26 + anim, 16, 4, "#4a2e29");
+    rect(-6, -20 + anim, 12, 4, "#9c5d46");
+    rect(-3, -21 + anim, 6, 6, rgba("#ffb454", 0.35));
+    // 肩甲
+    rect(-16, -26 + anim + lift, 7, 9, "#3a2a28");
+    rect(11, -26 + anim + lift, 7, 9, "#3a2a28");
+    rect(-15, -28 + anim + lift, 5, 3, "#b27a4f");
+    rect(12, -28 + anim + lift, 5, 3, "#b27a4f");
+    // 头
+    rect(-6, -31 + anim + lift, 12, 7, "#4a2e29");
+    rect(-4, -29 + anim + lift, 8, 4, "#6b4437");
+    rect(-3, -28 + anim + lift, 2, 2, "#ffd166");
+    rect(2, -28 + anim + lift, 2, 2, "#ffd166");
+    rect(-2, -26 + anim + lift, 5, 1, "#2a1a18");
+    // 巨锤
+    rect(10, -22 + anim + lift, 4, 22, "#7a6045");
+    rect(7, -28 + anim + lift, 12, 8, "#8a8f99");
+    rect(8, -27 + anim + lift, 10, 3, "#c3cad3");
+    rect(8, -22 + anim + lift, 10, 2, "#5a616b");
+    if (e.mode === "slam_wind") {
+      glow(0, -6, 20, "#ffb454", 0.12);
+    }
+    ctx.restore();
+  }
+
   function drawBoss(e, time, bio) {
+    if (e.variant === "oracle") { drawOracle(e, time); return; }
+    if (e.variant === "mother") { drawMother(e, time); return; }
+    drawWarden(e, time, bio);
+  }
+
+  function drawOracle(e, time) {
+    var cx = Math.round(e.x + e.w / 2);
+    var by = Math.round(e.y + e.h);
+    ctx.save();
+    ctx.translate(cx, by);
+    if (e.facing < 0) ctx.scale(-1, 1);
+    var bob = Math.sin(time * 2.8) * 2;
+    var enraged = e.phase === 2;
+    var wind = e.mode === "volley_wind" || e.mode === "ring_wind" || e.mode === "slam_wind" || e.mode === "teleport_in";
+    glow(0, -24 + bob, 27, enraged ? "#ff8ad8" : "#9ce8ff", 0.09 + (wind ? 0.07 : 0));
+    // 旋转星环
+    ctx.save();
+    ctx.translate(0, -34 + bob);
+    ctx.rotate(time * (enraged ? 1.8 : 0.9));
+    ctx.strokeStyle = rgba(enraged ? "#ff8ad8" : "#ffe6a8", 0.8);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 21, 6, 0, 0, TAU);
+    ctx.stroke();
+    for (var oi = 0; oi < 4; oi++) {
+      var oa = oi * (TAU / 4);
+      rect(Math.cos(oa) * 21 - 1, Math.sin(oa) * 6 - 1, 3, 3, enraged ? "#ffc2ef" : "#fff3c4");
+    }
+    ctx.restore();
+    // 长袍
+    rect(-13, -24 + bob, 26, 24, "#2a2358");
+    rect(-10, -27 + bob, 20, 9, "#3c3480");
+    rect(-12, -11 + bob, 24, 11, "#342c6e");
+    rect(-8, -20 + bob, 16, 12, "#4a4194");
+    rect(-3, -18 + bob, 6, 11, enraged ? "#ff8ad8" : "#9ce8ff");
+    rect(-1, -16 + bob, 2, 7, "#ffffff");
+    // 飘带
+    rect(-17 + Math.sin(time * 3) * 2, -18 + bob, 5, 15, rgba("#6d61c9", 0.65));
+    rect(12 - Math.sin(time * 3) * 2, -18 + bob, 5, 15, rgba("#6d61c9", 0.65));
+    // 兜帽头部与面具
+    rect(-9, -39 + bob, 18, 13, "#221c4a");
+    rect(-7, -40 + bob, 14, 4, "#494096");
+    rect(-6, -35 + bob, 12, 8, "#f0ebff");
+    rect(-4, -32 + bob, 8, 2, enraged ? "#ff5d8a" : "#6b5bd1");
+    rect(-3, -32 + bob, 2, 2, "#ffffff");
+    rect(2, -32 + bob, 2, 2, "#ffffff");
+    rect(-2, -28 + bob, 4, 1, "#a79bd9");
+    // 悬浮镜片
+    rect(-17, -30 + bob, 2, 9, "#ffe6a8");
+    rect(15, -30 + bob, 2, 9, "#ffe6a8");
+    rect(-18, -27 + bob, 4, 3, enraged ? "#ff8ad8" : "#9ce8ff");
+    rect(14, -27 + bob, 4, 3, enraged ? "#ff8ad8" : "#9ce8ff");
+    if (wind) {
+      ctx.strokeStyle = rgba(enraged ? "#ff8ad8" : "#9ce8ff", 0.55 + 0.25 * Math.sin(time * 18));
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0, -24 + bob, 15 + Math.sin(time * 9) * 3, 0, TAU);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawMother(e, time) {
+    var cx = Math.round(e.x + e.w / 2);
+    var by = Math.round(e.y + e.h);
+    ctx.save();
+    ctx.translate(cx, by);
+    if (e.facing < 0) ctx.scale(-1, 1);
+    var bob = Math.sin(time * 2.2) * 1.6;
+    var enraged = e.phase === 2;
+    var wind = e.mode === "volley_wind" || e.mode === "ring_wind" || e.mode === "slam_wind" || e.mode === "summon";
+    glow(0, -26 + bob, 34, enraged ? "#ff5d8a" : "#c18cff", 0.1 + (wind ? 0.06 : 0));
+    // 触手
+    for (var i = 0; i < 5; i++) {
+      var sway = Math.sin(time * 3 + i * 1.4) * 4;
+      rect(-18 + i * 8 + sway * 0.3, -15 + bob, 6, 16, rgba("#4a1740", 0.9));
+      rect(-19 + i * 8 + sway, -2, 5, 4, rgba("#7a234e", 0.9));
+      rect(-17 + i * 8 + sway * 0.6, -7, 3, 5, rgba("#ff73a8", 0.45));
+    }
+    // 躯体与甲壳
+    rect(-15, -40 + bob, 30, 28, "#2e1338");
+    rect(-12, -42 + bob, 24, 20, "#421b4c");
+    rect(-9, -37 + bob, 18, 15, enraged ? "#6b1e4a" : "#4d2460");
+    rect(-5, -34 + bob, 10, 9, rgba(enraged ? "#ff5d8a" : "#c18cff", 0.7 + 0.2 * Math.sin(time * 6)));
+    rect(-2, -32 + bob, 4, 5, "#ffffff");
+    rect(-11, -40 + bob, 4, 17, rgba("#7ef0d2", 0.35));
+    rect(8, -40 + bob, 4, 17, rgba("#7ef0d2", 0.35));
+    // 三眼与冠角
+    rect(-9, -50 + bob, 18, 11, "#24102c");
+    rect(-7, -52 + bob, 14, 4, "#4b1d55");
+    rect(-8, -47 + bob, 5, 3, enraged ? "#ff5d8a" : "#7ef0d2");
+    rect(4, -47 + bob, 5, 3, enraged ? "#ff5d8a" : "#7ef0d2");
+    rect(-2, -49 + bob, 4, 4, "#ffe6a8");
+    rect(-1, -48 + bob, 2, 2, "#ffffff");
+    rect(-13, -56 + bob, 3, 9, "#9a3d86");
+    rect(11, -56 + bob, 3, 9, "#9a3d86");
+    rect(-4, -60 + bob, 2, 9, enraged ? "#ff5d8a" : "#c18cff");
+    rect(3, -60 + bob, 2, 9, enraged ? "#ff5d8a" : "#c18cff");
+    // 胸前护符
+    rect(-4, -24 + bob, 8, 2, "#ffe6a8");
+    rect(-2, -22 + bob, 4, 5, enraged ? "#ff5d8a" : "#7ef0d2");
+    if (wind) {
+      ctx.strokeStyle = rgba(enraged ? "#ff5d8a" : "#c18cff", 0.45 + 0.25 * Math.sin(time * 16));
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(0, GY - e.y - e.h + 2, 32 + Math.sin(time * 8) * 4, 7, 0, 0, TAU);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawWarden(e, time, bio) {
     var cx = Math.round(e.x + e.w / 2);
     var by = Math.round(e.y + e.h);
     ctx.save();
@@ -3348,7 +4743,7 @@
       rect(x - 1, y - 1, w + 2, 4, "rgba(5,9,14,.75)");
       rect(x, y, Math.round(w * clamp(e.hp / e.maxHp, 0, 1)), 2, e.elite ? "#ff6aa8" : "#e25b5b");
     }
-    var warning = e.mode === "windup" || e.mode === "aim" || e.mode === "charge_wind" || e.mode === "slam_wind" || e.mode === "volley_wind";
+    var warning = e.mode === "windup" || e.mode === "aim" || e.mode === "charge" || e.mode === "charge_wind" || e.mode === "slam_wind" || e.mode === "volley_wind" || e.mode === "ring_wind" || e.mode === "teleport_in";
     if (warning) {
       var tx = Math.round(e.x + e.w / 2);
       var ty = Math.round(e.y - (e.type === "boss" ? 15 : 12) + Math.sin(time * 18) * 1.5);
@@ -3395,6 +4790,11 @@
         rect(pr.x + 2 * dir, pr.y - 2, 3, 4, pr.color);
         rect(pr.x - 6 * dir, pr.y - 2, 2, 1, pr.color);
         rect(pr.x - 6 * dir, pr.y + 1, 2, 1, pr.color);
+      } else if (pr.kind === "pellet") {
+        glow(pr.x, pr.y, 6, pr.color, 0.22);
+        rect(pr.x - 2, pr.y - 2, 4, 4, "#fff6cc");
+        rect(pr.x - 3, pr.y - 1, 6, 2, pr.color);
+        rect(pr.x - 1, pr.y - 3, 2, 6, pr.color);
       } else if (pr.kind === "orb") {
         var r = pr.r || 3;
         glow(pr.x, pr.y, r + 5, pr.color, 0.2);
@@ -3409,6 +4809,39 @@
         rect(pr.x + 5, GY - 2, 4, 2, rgba(pr.color, 0.5));
       }
     });
+  }
+
+  function drawBolts(room, time) {
+    if (!room.bolts || !room.bolts.length) return;
+    ctx.save();
+    room.bolts.forEach(function (b) {
+      var a = clamp(b.life / b.maxLife, 0, 1);
+      var segs = 7;
+      var pts = [{ x: b.x1, y: b.y1 }];
+      for (var i = 1; i < segs; i++) {
+        var t = i / segs;
+        var nx = b.x1 + (b.x2 - b.x1) * t;
+        var ny = b.y1 + (b.y2 - b.y1) * t;
+        var off = ((Math.sin(b.seed + i * 12.7) * 0.5 + Math.sin(time * 42 + i * 3.3) * 0.5) * 9) * (1 - Math.abs(t - 0.5));
+        var dx = b.x2 - b.x1;
+        var dy = b.y2 - b.y1;
+        var len = Math.sqrt(dx * dx + dy * dy) || 1;
+        pts.push({ x: nx - dy / len * off, y: ny + dx / len * off });
+      }
+      pts.push({ x: b.x2, y: b.y2 });
+      ctx.strokeStyle = rgba(b.color, 0.35 * a);
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      pts.forEach(function (p, idx) { if (idx === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); });
+      ctx.stroke();
+      ctx.strokeStyle = rgba("#fffbe6", 0.95 * a);
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      pts.forEach(function (p, idx) { if (idx === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); });
+      ctx.stroke();
+      glow(b.x2, b.y2, 9, b.color, 0.28 * a);
+    });
+    ctx.restore();
   }
 
   function drawParticles(room) {
@@ -3551,12 +4984,14 @@
     ctx.translate(-Math.round(cam), 0);
     drawGround(room, time);
     drawPlatforms(room);
+    drawHazard(room, time);
     drawProps(room, time);
     room.portals.forEach(function (pt, i) { drawPortal(pt, room, time, i); });
     drawPickups(room);
     room.enemies.forEach(function (e) { drawEnemy(e, time); });
     drawPlayer(player, time);
     drawProjectiles(room, time);
+    drawBolts(room, time);
     drawSkillFx(room);
     drawFloaters(room);
     drawParticles(room);
@@ -3583,7 +5018,9 @@
     dom.flask.classList.toggle("is-empty", run.flasks <= 0);
     dom.curse.hidden = run.curse <= 0;
     if (run.curse > 0) setText(dom.curse, "诅咒 " + run.curse);
-    setText(dom.stageChip, run.stage + "/5 · " + STAGES[run.stage - 1].name);
+    var worldIndex = Math.floor((run.stage - 1) / 5);
+    var world = WORLDS[worldIndex] || WORLDS[0];
+    setText(dom.stageChip, world.short + " " + ((run.stage - 1) % 5 + 1) + "/5 · " + STAGES[run.stage - 1].name);
     setText(dom.timer, fmtTime(run.time));
     setText(dom.gold, "◆ " + run.gold);
     setText(dom.cells, "✦ " + run.cells);
@@ -3594,7 +5031,7 @@
     dom.skillBar.style.width = ((1 - ratio) * 100).toFixed(1) + "%";
     dom.skillBar.classList.toggle("is-ready", p.skillCd <= 0);
     setText(dom.skillText, p.skillCd <= 0 ? "就绪" : p.skillCd.toFixed(1) + "s");
-    var parryRatio = clamp(p.parryCd / PARRY_CD, 0, 1);
+    var parryRatio = clamp(p.parryCd / parryCooldown(), 0, 1);
     dom.parryBar.style.width = ((1 - parryRatio) * 100).toFixed(1) + "%";
     dom.parryBar.classList.toggle("is-ready", p.parryCd <= 0);
     setText(dom.parryText, p.parryT > 0 ? "招架!" : p.parryCd <= 0 ? "就绪" : p.parryCd.toFixed(1) + "s");
@@ -3606,6 +5043,7 @@
     }
     if (run.room && run.room.type === "boss" && boss) {
       dom.boss.hidden = false;
+      setText(dom.bossName, boss.name || STAGES[run.stage - 1].bossName || "世界首领");
       dom.bossBar.style.width = clamp(boss.hp / boss.maxHp, 0, 1) * 100 + "%";
       dom.bossBar.classList.toggle("is-rage", boss.phase === 2);
     } else {
@@ -3615,22 +5053,60 @@
 
   /* ---------- 输入 ---------- */
 
-  var KEY_ACTIONS = {
-    KeyA: "left", ArrowLeft: "left",
-    KeyD: "right", ArrowRight: "right",
-    KeyS: "down", ArrowDown: "down",
-    Space: "jump", KeyW: "jump", ArrowUp: "jump",
-    KeyJ: "attack", KeyX: "attack",
-    KeyK: "roll", ShiftLeft: "roll", ShiftRight: "roll",
-    KeyC: "parry",
-    KeyL: "skill",
-    KeyQ: "flask", KeyR: "flask",
-    KeyE: "interact", KeyF: "interact"
-  };
   var BUFFER_ACTIONS = { jump: true, attack: true, roll: true, skill: true, flask: true, interact: true, parry: true };
 
   function onKeyDown(e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var target = e.target;
+    var typing = !!(target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT"));
+    if (G.bindCapture) {
+      e.preventDefault();
+      if (e.code === "Escape") {
+        G.bindCapture = null;
+        renderSettings();
+        sfx("deny");
+        return;
+      }
+      if (validBindCode(e.code)) {
+        var captured = G.bindCapture;
+        G.bindCapture = null;
+        if (setBind(captured, e.code)) {
+          renderSettings();
+          sfx("ui");
+        }
+      } else {
+        addToast("该按键为系统保留键，请换一个");
+        sfx("deny");
+      }
+      return;
+    }
+    if (typing) {
+      if (e.code === "Enter" && target.hasAttribute("data-cells-cheat-input")) {
+        e.preventDefault();
+        handleCheatInput();
+      } else if (e.code === "Escape") {
+        target.blur();
+      }
+      return;
+    }
+    if (!e.repeat && /^Key[A-Z]$/.test(e.code)) {
+      G.cheatBuf = (G.cheatBuf + e.code.slice(3)).slice(-16);
+      if (G.cheatBuf.slice(-8) === "DEEPSEEK" || G.cheatBuf.slice(-4) === "HNYZ") {
+        G.cheatBuf = "";
+        toggleCheat();
+        e.preventDefault();
+        return;
+      }
+    } else if (!e.repeat) {
+      G.cheatBuf = "";
+    }
+    if (G.overlay === "settings") {
+      if (e.code === "Escape") {
+        e.preventDefault();
+        closeSettings();
+      }
+      return;
+    }
     if (e.code === "KeyH") {
       e.preventDefault();
       if (G.overlay === "help") closeHelp();
@@ -3658,7 +5134,7 @@
       return;
     }
     if (G.state !== "playing") return;
-    var action = KEY_ACTIONS[e.code];
+    var action = actionForCode(e.code);
     if (!action) return;
     e.preventDefault();
     keys[action] = true;
@@ -3666,7 +5142,7 @@
   }
 
   function onKeyUp(e) {
-    var action = KEY_ACTIONS[e.code];
+    var action = actionForCode(e.code);
     if (!action) return;
     if (keys[action]) {
       keys[action] = false;
@@ -3699,6 +5175,10 @@
         else if (act === "close-meta") closeMeta();
         else if (act === "help") openHelp();
         else if (act === "close-help") closeHelp();
+        else if (act === "settings") openSettings();
+        else if (act === "close-settings") closeSettings();
+        else if (act === "reset-binds") resetBindings();
+        else if (act === "cheat-submit") handleCheatInput();
         else if (act === "resume") resumeGame();
         else if (act === "restart") { sfx("ui"); restartRun(); }
         else if (act === "quit") { sfx("ui"); finishRun(false, "abandon"); }
@@ -3707,12 +5187,26 @@
         else if (act === "menu") { sfx("ui"); quitToMenu(); }
         return;
       }
+      var bind = t.closest("[data-cells-bind]");
+      if (bind) {
+        G.bindCapture = bind.getAttribute("data-cells-bind");
+        renderSettings();
+        sfx("ui");
+        return;
+      }
       var scroll = t.closest("[data-cells-scroll]");
       if (scroll) { chooseScroll(scroll.getAttribute("data-cells-scroll")); return; }
       var buy = t.closest("[data-cells-buy]");
       if (buy) { buyOffer(buy.getAttribute("data-cells-buy")); return; }
       var up = t.closest("[data-cells-upgrade]");
       if (up) { buyUpgrade(up.getAttribute("data-cells-upgrade")); return; }
+    });
+    document.addEventListener("change", function (ev) {
+      var sel = ev.target;
+      if (!sel || !sel.matches || !sel.matches("[data-cells-touch-bind]")) return;
+      setTouchSlot(sel.getAttribute("data-cells-touch-bind"), sel.value);
+      renderSettings();
+      sfx("ui");
     });
 
     var soundBtn = dom.soundBtn;
@@ -3746,21 +5240,27 @@
         else if (G.state === "paused") resumeGame();
       });
     }
-    $$("[data-cells-touch]").forEach(function (btn) {
-      var act = btn.getAttribute("data-cells-touch");
+    $$("[data-cells-slot], [data-cells-touch='confirm']").forEach(function (btn) {
       var release = function () {
         btn.classList.remove("is-down");
-        if (Object.prototype.hasOwnProperty.call(touch, act)) touch[act] = false;
+        var act = btn.getAttribute("data-cells-touch");
+        if (act && Object.prototype.hasOwnProperty.call(touch, act)) touch[act] = false;
       };
       btn.addEventListener("pointerdown", function (ev) {
+        var act = btn.getAttribute("data-cells-touch");
+        if (!act) return;
         ev.preventDefault();
         if (btn.setPointerCapture) {
           try { btn.setPointerCapture(ev.pointerId); } catch (err) { /* ignore */ }
         }
         btn.classList.add("is-down");
+        audio.ensure();
+        if (act === "confirm") {
+          confirmAction();
+          return;
+        }
         if (Object.prototype.hasOwnProperty.call(touch, act)) touch[act] = true;
         if (BUFFER_ACTIONS[act] && G.state === "playing") queueAction(act);
-        audio.ensure();
       });
       btn.addEventListener("pointerup", release);
       btn.addEventListener("pointercancel", release);
@@ -3879,6 +5379,8 @@
     updateFullscreenButton();
     renderMenu();
     renderMeta();
+    applyBindings();
+    renderSettings();
     showOverlay("menu");
     setupInput();
     updateSoundButton();

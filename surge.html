@@ -13,7 +13,7 @@
     })();
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="description" content="Deepy 深海突围：帮 Deepy 在深海代码缝隙里活下去。俯视角割草肉鸽，一局十分钟。">
+  <meta name="description" content="Deepy 深海突围：帮 Deepy 在深海代码缝隙里活下去。俯视角割草肉鸽，一局十分钟起，挡下四只深海 Boss。">
   <meta name="theme-color" content="#04111f">
 
   <script>
@@ -30,14 +30,14 @@
 
   <link rel="canonical" href="https://hnyzbcs.de5.net/surge.html">
   <meta property="og:title" content="Deepy 深海突围｜HNYZ">
-  <meta property="og:description" content="俯视角割草肉鸽：移动、拾取、升级、进化，在 10 分钟里挡住三只深海 Boss。">
+  <meta property="og:description" content="俯视角割草肉鸽：移动、拾取、升级、进化，在 13 分钟里挡住四只深海 Boss。">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://hnyzbcs.de5.net/surge.html">
   <meta property="og:site_name" content="HNYZ · 衡南一中编程社">
   <meta property="og:image" content="https://hnyzbcs.de5.net/images/og-cover.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Deepy 深海突围｜HNYZ">
-  <meta name="twitter:description" content="俯视角割草肉鸽：移动、拾取、升级、进化，在 10 分钟里挡住三只深海 Boss。">
+  <meta name="twitter:description" content="俯视角割草肉鸽：移动、拾取、升级、进化，在 13 分钟里挡住四只深海 Boss。">
   <meta name="twitter:image" content="https://hnyzbcs.de5.net/images/og-cover.jpg">
 
   <title>Deepy 深海突围｜HNYZ · 衡南一中编程社</title>
@@ -46,7 +46,7 @@
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="application-name" content="HNYZ">
-  <link rel="stylesheet" href="css/surge.min.css?v=20261225e">
+  <link rel="stylesheet" href="css/surge.min.css?v=20261226a">
 </head>
 <body class="surge-page">
 
@@ -74,6 +74,7 @@
           <span class="surge-hud__chip surge-hud__combo" data-hud="combo" hidden>连击 ×0</span>
           <span class="surge-hud__chip surge-hud__supply" data-hud="supply">空投 30s</span>
           <span class="surge-hud__chip surge-hud__bounty" data-hud="bounty">悬赏 30s</span>
+          <span class="surge-hud__chip surge-hud__dev" data-hud="dev" hidden>DEV 开发者模式</span>
         </div>
         <div class="surge-bars">
           <div class="surge-bar surge-bar--hp"><i data-bar="hp"></i><span data-hud="hp-text">100 / 100</span></div>
@@ -96,7 +97,7 @@
           <p class="surge-kicker">HNYZ · DEEP SEA ROGUELITE</p>
           <h1 id="surge-menu-title">深海突围</h1>
           <p class="surge-lead">只负责移动。武器自己开火，经验自己飞来，剩下的交给升级和一点运气。</p>
-          <p class="surge-hint">WASD / 方向键移动 · 空格 / Shift 或右下「潮涌冲刺」：短暂无敌突进，撞飞并伤害敌人。连续击杀累积连击、连击增伤；金色空投会定期落点补给，悬赏精英击破后全队增伤并回血。</p>
+          <p class="surge-hint">WASD / 方向键移动 · 空格 / Shift 或右下「潮涌冲刺」：短暂无敌突进，撞飞并伤害敌人。连续击杀累积连击、连击增伤；金色空投会定期落点补给，悬赏精英击破后全队增伤并回血。第 13:00 会迎来最终 Boss「深渊母核」。</p>
 
           <p class="surge-best" data-best-summary>尚无战斗记录。</p>
 
@@ -105,6 +106,7 @@
             <button class="surge-btn" type="button" data-action="daily">每日挑战</button>
           </div>
           <p class="surge-daily-note" data-daily-note>每日固定种子 · 固定 Deepy · 不启用永久强化</p>
+          <p class="surge-hint surge-cheat-note" data-cheat-hint>彩蛋：任意界面依次键入 DEEPSEEK 或 HNYZ 可切换开发者模式（无敌、伤害×4、攻速×2.5、移速 +50%、经验×3），再输入一次关闭。当前：未开启</p>
 
           <div class="surge-menu-grid">
             <section class="surge-section" aria-labelledby="surge-chars-title">
@@ -179,6 +181,7 @@
             <button class="surge-btn surge-btn--ghost" type="button" data-copy-result>复制成绩码</button>
           </div>
           <p class="surge-hint" data-result-code role="status" aria-live="polite"></p>
+          <p class="surge-hint surge-cheat-note">彩蛋：任意界面（含暂停 / 结算）依次键入 DEEPSEEK 或 HNYZ 可切换开发者模式：无敌、伤害×4、暴击必中、武器冷却×0.4、移速 +50%、经验与结晶×2；再输一次关闭，本页内重新开始仍保留。</p>
         </div>
       </div>
 
@@ -186,6 +189,6 @@
     </section>
   </main>
 
-  <script src="js/j-182be924d7.min.js?v=20261225e" defer></script>
+  <script src="js/j-0c27cbd0ec.min.js?v=20261226a" defer></script>
 </body>
 </html>

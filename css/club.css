@@ -1160,3 +1160,139 @@ html[data-lite="1"] .club-stat__value.is-bump {
 .club-duel__score--win { color: var(--blue); }
 .club-duel__score--lose { color: var(--red); }
 .club-duel__row .club-small-btn { flex: 0 0 auto; min-width: 68px; }
+
+/* ---------- 彩蛋 / 开发者模式 / 称号与成就 ---------- */
+.club-title-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(37, 99, 235, .35);
+  background: var(--panel-2);
+  color: var(--blue);
+  font-size: var(--fs-meta);
+  white-space: nowrap;
+}
+
+.club-devbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border: 1px dashed var(--orange);
+  border-radius: var(--radius);
+  background: rgba(180, 83, 9, .12);
+  font-size: var(--fs-small);
+}
+.club-devbar[hidden] { display: none; }
+.club-devbar__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--orange);
+  color: #fff;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--fs-meta);
+  letter-spacing: .08em;
+}
+.club-devbar__text { flex: 1 1 220px; color: var(--text-soft); line-height: 1.5; }
+.club-devbar__actions { display: inline-flex; gap: 6px; margin-left: auto; }
+
+.club-ach-head { margin: 12px 0 6px; }
+.club-ach {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px dashed var(--border);
+  background: var(--panel-2);
+  color: var(--dim);
+  font-size: var(--fs-meta);
+}
+.club-ach--done {
+  border: 1px solid rgba(37, 99, 235, .35);
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+.club-ending {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border: 1px solid rgba(180, 83, 9, .4);
+  border-radius: var(--radius-sm);
+  background: rgba(180, 83, 9, .1);
+  color: var(--orange);
+  font-size: var(--fs-meta);
+  line-height: 1.6;
+}
+
+.club-cheat {
+  margin: 4px 0 16px;
+  padding: 12px 14px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+}
+.club-cheat__title {
+  margin: 0 0 6px;
+  color: var(--blue);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  letter-spacing: .04em;
+}
+.club-cheat__desc {
+  margin: 0 0 8px;
+  color: var(--text-soft);
+  font-size: var(--fs-meta);
+  line-height: 1.7;
+}
+.club-cheat kbd {
+  display: inline-block;
+  min-width: 18px;
+  padding: 1px 5px;
+  margin: 0 1px;
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--fs-meta);
+  text-align: center;
+}
+.club-cheat__form { display: flex; gap: 6px; margin: 0 0 8px; }
+.club-cheat__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 6px 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  color: var(--text);
+  font-size: var(--fs-small);
+}
+.club-cheat__input:focus { outline: none; border-color: var(--blue); }
+.club-cheat__list {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-soft);
+  font-size: var(--fs-meta);
+  line-height: 1.7;
+}
+.club-cheat__list li + li { margin-top: 4px; }
+.club-cheat code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: var(--blue);
+}
+
+@media (max-width: 720px) {
+  .club-devbar { padding: 9px 10px; }
+  .club-devbar__actions { margin-left: 0; width: 100%; }
+  .club-devbar__actions .club-small-btn { flex: 1 1 auto; }
+}
+@media (max-width: 430px) {
+  .club-title-chip { display: none; }
+}

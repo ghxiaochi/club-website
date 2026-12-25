@@ -13,9 +13,9 @@
   var ARENA = 1800;
   var PLAYER_LIMIT = 1760;
   var ENEMY_CAP = 140;
-  var BOSS_TIMES = [180, 360, 600];
+  var BOSS_TIMES = [180, 360, 600, 780];
 
-  var WEAPON_ORDER = ["inkSpike", "eelCoil", "bubbleMine", "sonarCalf", "codeBoom"];
+  var WEAPON_ORDER = ["inkSpike", "eelCoil", "bubbleMine", "sonarCalf", "codeBoom", "auroraLance", "shardFan"];
   var WEAPONS = {
     inkSpike: {
       name: "墨刺", glyph: "✦", price: 0,
@@ -56,6 +56,22 @@
       evolvedDesc: "一次三枚回旋镖，单枚伤害 12。",
       evoNeed: "推进器 5 级",
       evolve: "thrust"
+    },
+    auroraLance: {
+      name: "极光长矛", glyph: "➶", price: 520,
+      desc: "每 1.6 秒射出笔直长矛，伤害 16，可贯穿 4 个敌人，射速快但射界窄。",
+      evolvedName: "极光裁决", evolvedGlyph: "➹",
+      evolvedDesc: "每 1.2 秒并排两束长矛，单束伤害 24，穿透 7。",
+      evoNeed: "暴击核心 5 级",
+      evolve: "crit"
+    },
+    shardFan: {
+      name: "碎晶散射", glyph: "✺", price: 700,
+      desc: "每 1.1 秒向四周迸射 6 枚碎晶，单枚伤害 9，射程较短，贴脸极强。",
+      evolvedName: "晶爆风暴", evolvedGlyph: "❋",
+      evolvedDesc: "每 0.85 秒迸射 10 枚碎晶，单枚伤害 14，射程略增。",
+      evoNeed: "装甲板 5 级",
+      evolve: "armor"
     }
   };
 
@@ -66,14 +82,18 @@
     { id: "thrust", name: "推进器", glyph: "➤", desc: "移速 +6%，弹速 +8% / 级" },
     { id: "magnet", name: "磁力线圈", glyph: "◉", desc: "拾取半径 +25% / 级" },
     { id: "armor", name: "装甲板", glyph: "▣", desc: "最大生命 +15，并立即回复 15 / 级" },
-    { id: "crit", name: "暴击核心", glyph: "✸", desc: "暴击率 +6%，暴击 ×1.7 / 级" }
+    { id: "crit", name: "暴击核心", glyph: "✸", desc: "暴击率 +6%，暴击 ×1.7 / 级" },
+    { id: "regen", name: "再生珊瑚", glyph: "♻", desc: "每 2 秒回复 1 点生命 / 级" },
+    { id: "shield", name: "气泡护盾", glyph: "⬡", desc: "获得 10 点护盾 / 级，脱战 4.5 秒后自动充满" }
   ];
 
   var CHARS = [
     { id: "deepy", name: "Deepy", price: 0, weapon: "inkSpike", hp: 100, speed: 180, pickup: 60, iframe: 0.45, crit: 0, desc: "社团看板鲸。均衡，没有明显短板。" },
     { id: "xiaochao", name: "小鲸阿潮", price: 160, weapon: "sonarCalf", hp: 90, speed: 195, pickup: 72, iframe: 0.45, crit: 0, desc: "HP 90，移速 195，拾取 +20%。" },
     { id: "mech", name: "机械 Deepy", price: 420, weapon: "eelCoil", hp: 115, speed: 170, pickup: 60, iframe: 0.45, crit: 0, desc: "HP 115，移速 170，武器冷却 -10%。" },
-    { id: "ghost", name: "幽灵 Deepy", price: 800, weapon: "codeBoom", hp: 85, speed: 190, pickup: 60, iframe: 0.65, crit: 0.15, desc: "HP 85，移速 190，暴击 +15%，无敌时间 +0.2s。" }
+    { id: "ghost", name: "幽灵 Deepy", price: 800, weapon: "codeBoom", hp: 85, speed: 190, pickup: 60, iframe: 0.65, crit: 0.15, desc: "HP 85，移速 190，暴击 +15%，无敌时间 +0.2s。" },
+    { id: "aurora", name: "极光骑士", price: 1200, weapon: "auroraLance", hp: 95, speed: 178, pickup: 68, iframe: 0.50, crit: 0.08, desc: "HP 95，移速 178，初始武器极光长矛，暴击 +8%。" },
+    { id: "shard", name: "碎晶鲸", price: 1800, weapon: "shardFan", hp: 82, speed: 200, pickup: 84, iframe: 0.55, crit: 0.04, desc: "HP 82，移速 200，拾取 +40%，初始武器碎晶散射。" }
   ];
   var CHAR_BY_ID = {};
   CHARS.forEach(function (c) { CHAR_BY_ID[c.id] = c; });
@@ -82,7 +102,8 @@
     { name: "潮汐 I", price: 0, hp: 1, dmg: 1, xp: 1, crystal: 1, desc: "标准深海。" },
     { name: "深渊 II", price: 120, hp: 1.35, dmg: 1.2, xp: 1.15, crystal: 1.25, desc: "敌人更硬，结晶 ×1.25。" },
     { name: "裂缝 III", price: 400, hp: 1.8, dmg: 1.45, xp: 1.3, crystal: 1.5, desc: "高压水流，结晶 ×1.5。" },
-    { name: "寂海 IV", price: 1000, hp: 2.4, dmg: 1.75, xp: 1.5, crystal: 1.9, desc: "给通关三次的人准备的。结晶 ×1.9。" }
+    { name: "寂海 IV", price: 1000, hp: 2.4, dmg: 1.75, xp: 1.5, crystal: 1.9, desc: "给通关三次的人准备的。结晶 ×1.9。" },
+    { name: "归墟 V", price: 2000, hp: 3.2, dmg: 2.05, xp: 1.75, crystal: 2.5, desc: "给通关归墟的人准备的。敌人极硬，结晶 ×2.5。" }
   ];
 
   var UPGRADES = [
@@ -95,13 +116,15 @@
     bug: { name: "BUG", hp: 12, speed: 62, dmg: 8, xp: 1, r: 10 },
     popup: { name: "弹窗广告", hp: 26, speed: 52, dmg: 8, xp: 2, r: 13 },
     notFound: { name: "404", hp: 14, speed: 110, dmg: 10, xp: 2, r: 11 },
-    disconnect: { name: "断线怪", hp: 80, speed: 40, dmg: 14, xp: 5, r: 18 }
+    disconnect: { name: "断线怪", hp: 80, speed: 40, dmg: 14, xp: 5, r: 18 },
+    worm: { name: "蠕虫脚本", hp: 34, speed: 88, dmg: 12, xp: 3, r: 12 }
   };
 
   var BOSSES = [
     { name: "内存泄漏兽", hp: 900, r: 34, dmg: 10, speed: 48, glyph: "0x" },
     { name: "404 领主", hp: 2400, r: 40, dmg: 12, speed: 35, glyph: "404" },
-    { name: "断线之王", hp: 6500, r: 46, dmg: 14, speed: 30, glyph: "∞" }
+    { name: "断线之王", hp: 6500, r: 46, dmg: 14, speed: 30, glyph: "∞" },
+    { name: "深渊母核", hp: 11000, r: 52, dmg: 16, speed: 34, glyph: "◈" }
   ];
 
   /* ---------------- 工具函数 ---------------- */
@@ -197,7 +220,7 @@
       time: Math.max(0, Math.min(86400, Number(r.time) || 0)),
       kills: clampInt(r.kills, 0, 1000000),
       level: clampInt(r.level, 1, 200),
-      bosses: clampInt(r.bosses, 0, 3),
+      bosses: clampInt(r.bosses, 0, BOSSES.length),
       victory: Boolean(r.victory),
       score: clampInt(r.score, 0, 1000000000)
     };
@@ -250,7 +273,7 @@
         seed: typeof b.seed === "string" ? b.seed.slice(0, 32) : "",
         at: clampInt(b.at, 0, 9999999999999),
         victory: Boolean(b.victory),
-        bossKills: clampInt(b.bossKills, 0, 3)
+        bossKills: clampInt(b.bossKills, 0, BOSSES.length)
       };
     }
     if (obj.daily && typeof obj.daily === "object") {
@@ -391,6 +414,10 @@
   }
 
   /* ---------------- 运行时状态 ---------------- */
+  /* 彩蛋：任意界面依次键入 DEEPSEEK 或 HNYZ 切换开发者模式（本页有效） */
+  var CHEAT_CODES = ["deepseek", "hnyz"];
+  var cheatBuf = "";
+  var devMode = false;
   var G = {
     phase: "menu", ambientT: 0, time: 0, kills: 0, level: 1, xp: 0, xpNeed: 10,
     pendingLevels: 0, bossKilled: 0, bossSpawned: 0, dmgBonus: 0, hyperStacks: 0,
@@ -407,7 +434,8 @@
     dashSeq: 0, dashFxT: 0, dashRequest: false,
     combo: 0, comboBest: 0, comboTimer: 0, comboPulse: 0,
     crate: null, crateCd: 28, crateCount: 0,
-    bounty: null, bountyCd: 32, bountyKills: 0
+    bounty: null, bountyCd: 32, bountyKills: 0,
+    shield: 0, shieldMax: 0, shieldDelay: 0, regenT: 0
   };
 
   var ui = { charId: "deepy", diff: 0 };
@@ -435,6 +463,35 @@
     els.toast.hidden = false;
     window.clearTimeout(toastTimer);
     toastTimer = window.setTimeout(function () { els.toast.hidden = true; }, ms || 2200);
+  }
+
+  function toggleDevMode(force) {
+    devMode = typeof force === "boolean" ? force : !devMode;
+    if (devMode) {
+      if (G.player && G.phase !== "menu") G.player.iframes = Math.max(G.player.iframes || 0, 0.4);
+      showToast("开发者模式 ON：无敌 · 伤害×4 · 攻速×2.5 · 移速+50% · 经验×3（再输一次关闭）", 3600);
+      sound("view", { volume: 0.35 });
+    } else {
+      showToast("开发者模式 OFF", 1800);
+      sound("back", { volume: 0.25 });
+    }
+    if (els.hudDev) els.hudDev.hidden = !devMode;
+    if (G.phase === "menu") renderMenu();
+    updateHud(true);
+  }
+
+  function handleCheatKey(key) {
+    if (!key || key.length !== 1 || key < "a" || key > "z") { cheatBuf = ""; return false; }
+    cheatBuf = (cheatBuf + key).slice(-16);
+    for (var i = 0; i < CHEAT_CODES.length; i++) {
+      var code = CHEAT_CODES[i];
+      if (cheatBuf.slice(-code.length) === code) {
+        cheatBuf = "";
+        toggleDevMode();
+        return true;
+      }
+    }
+    return false;
   }
 
   function cacheElements() {
@@ -475,6 +532,8 @@
     els.comboChip = $('[data-hud="combo"]');
     els.supplyChip = $('[data-hud="supply"]');
     els.bountyChip = $('[data-hud="bounty"]');
+    els.hudDev = $('[data-hud="dev"]');
+    els.cheatHint = $("[data-cheat-hint]");
     els.dashBtn = $('[data-dash-btn]');
     els.dashLabel = $('[data-hud="dash-label"]');
     els.dashBar = $('[data-bar="dash"]');
@@ -501,6 +560,9 @@
     setText(els.bestSummary, bestText + " ｜ " + dailyText + (save.shared.length ? " ｜ 已导入成绩 " + save.shared.length + " 条" : ""));
     setText(els.dailyNote, "每日固定种子 hnyz-surge-" + today + " · 固定 Deepy · 不启用永久强化 · " + (dailyPaid ? "今日首次结晶已领取" : "今日首次完赛可领结晶"));
     setText(els.codeMsg, save.shared.length ? "已导入 " + save.shared.length + " 条外部成绩（仅展示，不影响本地最高分）。" : "导入记录只写入共享列表，不覆盖你的最高分。");
+    if (els.cheatHint) {
+      setText(els.cheatHint, "彩蛋：任意界面依次键入 DEEPSEEK 或 HNYZ 可切换开发者模式（无敌、伤害×4、攻速×2.5、移速 +50%、经验×3），再输入一次关闭。当前：" + (devMode ? "已开启" : "未开启"));
+    }
 
     var charsHtml = "";
     CHARS.forEach(function (c) {
@@ -641,7 +703,7 @@
       if (typeof o.time !== "number" || !isFinite(o.time) || o.time < 0 || o.time > 86400) throw new Error("time");
       if (!Number.isInteger(o.kills) || o.kills < 0 || o.kills > 1000000) throw new Error("kills");
       if (!Number.isInteger(o.level) || o.level < 1 || o.level > 200) throw new Error("level");
-      if (!Number.isInteger(o.bosses) || o.bosses < 0 || o.bosses > 3) throw new Error("bosses");
+      if (!Number.isInteger(o.bosses) || o.bosses < 0 || o.bosses > BOSSES.length) throw new Error("bosses");
       if (typeof o.victory !== "boolean") throw new Error("victory");
       if (!Number.isInteger(o.score) || o.score < 0 || o.score > 1000000000) throw new Error("score");
       var rec = normalizeRecord(o);
@@ -701,7 +763,8 @@
       dashSeq: 0, dashFxT: 0, dashRequest: false,
       combo: 0, comboBest: 0, comboTimer: 0, comboPulse: 0,
       crate: null, crateCd: 28, crateCount: 0,
-      bounty: null, bountyCd: 32, bountyKills: 0
+      bounty: null, bountyCd: 32, bountyKills: 0,
+      shield: 0, shieldMax: 0, shieldDelay: 0, regenT: 0
     };
   }
 
@@ -717,6 +780,7 @@
     els.result.hidden = true;
     els.hud.hidden = false;
     if (els.dashBtn) els.dashBtn.hidden = false;
+    if (els.hudDev) els.hudDev.hidden = !devMode;
     updateHud(true);
     setTimeout(function () { if (canvas) canvas.focus(); }, 0);
     sound("click", { volume: 0.28 });
@@ -760,6 +824,7 @@
     e.hitFlash = 0;
     e.boomCast = 0;
     e.bounty = false;
+    e.wobble = G.rng() * Math.PI * 2;
     return e;
   }
 
@@ -768,14 +833,17 @@
     var bug = 52;
     var popup = t >= 50 ? 20 : 0;
     var notFound = t >= 100 ? 22 : 0;
+    var worm = t >= 140 ? 14 : 0;
     var disconnect = t >= 190 ? 12 : 0;
-    var total = bug + popup + notFound + disconnect;
+    var total = bug + popup + notFound + worm + disconnect;
     var roll = G.rng() * total;
     if (roll < bug) return "bug";
     roll -= bug;
     if (roll < popup) return "popup";
     roll -= popup;
     if (roll < notFound) return "notFound";
+    roll -= notFound;
+    if (roll < worm) return "worm";
     return "disconnect";
   }
 
@@ -809,7 +877,7 @@
     G.crate = null;
     G.crateCount = (G.crateCount || 0) + 1;
     G.crateCd = 66;
-    var roll = Math.floor(G.fxRng() * 4);
+    var roll = Math.floor(G.fxRng() * 5);
     var msg = "";
     if (roll === 0) {
       var heal = Math.max(25, Math.round(p.maxHp * 0.35));
@@ -837,10 +905,15 @@
       if (!G.reduced) G.shake = Math.max(G.shake, 3);
       spawnBurst(p.x, p.y, 18, 2);
       msg = "声呐震爆，全场伤害";
-    } else {
+    } else if (roll === 3) {
       G.dmgBonus += 0.06;
       G.hyperStacks++;
       msg = "超频芯片，伤害 +6%";
+    } else {
+      G.shieldMax = Math.max(G.shieldMax || 0, 20);
+      G.shield = Math.max(G.shield || 0, 20);
+      G.shieldDelay = 0;
+      msg = "气泡护盾，护盾 +20";
     }
     showToast("空投补给：" + msg, 1700);
     sound("view", { volume: 0.3 });
@@ -974,7 +1047,7 @@
       if (!G.reduced) G.shake = Math.max(G.shake, 1.2);
       sound("view", { volume: 0.16 });
     }
-    spawnGem(e.x, e.y, e.xp);
+    spawnGem(e.x, e.y, devMode ? e.xp * 3 : e.xp);
     spawnBurst(e.x, e.y, e.elite ? 10 : 5, e.elite ? 2 : 1);
     if (e.type === "disconnect" && countActive(P.enemies) + 2 <= ENEMY_CAP) {
       spawnEnemy("bug", clamp(e.x - 12, -ARENA, ARENA), clamp(e.y - 8, -ARENA, ARENA));
@@ -1040,7 +1113,19 @@
   /* ---------------- 玩家、伤害与输入 ---------------- */
   function hurtPlayer(amount) {
     var p = G.player;
-    if (p.iframes > 0 || G.phase !== "playing") return;
+    if (devMode || p.iframes > 0 || G.phase !== "playing") return;
+    if (G.shield > 0) {
+      var absorbed = Math.min(G.shield, amount);
+      G.shield -= absorbed;
+      amount -= absorbed;
+      G.shieldDelay = 4.5;
+      if (amount <= 0) {
+        p.iframes = 0.25;
+        spawnBurst(p.x, p.y, 6, 1.4);
+        sound("locked", { volume: 0.2 });
+        return;
+      }
+    }
     p.hp -= amount;
     p.iframes = G.char.iframe;
     G.combo = 0;
@@ -1065,7 +1150,7 @@
     G.dashDirX = dx / len;
     G.dashDirY = dy / len;
     G.dashT = 0.22;
-    G.dashCd = G.dashCdMax || 3.2;
+    G.dashCd = (G.dashCdMax || 3.2) * (devMode ? 0.25 : 1);
     G.dashSeq = (G.dashSeq || 0) + 1;
     G.dashFxT = 0;
     p.dirX = G.dashDirX;
@@ -1092,6 +1177,22 @@
   function updatePlayer(dt) {
     var p = G.player;
     p.iframes = Math.max(0, p.iframes - dt);
+    if (G.shieldMax > 0) {
+      G.shieldDelay = Math.max(0, (G.shieldDelay || 0) - dt);
+      if (G.shieldDelay <= 0 && G.shield < G.shieldMax) {
+        G.shield = Math.min(G.shieldMax, G.shield + G.shieldMax * 0.25 * dt);
+      }
+    }
+    var regenLv = G.passives.regen || 0;
+    if (regenLv > 0) {
+      G.regenT = (G.regenT || 0) + dt;
+      while (G.regenT >= 2) {
+        G.regenT -= 2;
+        if (p.hp < p.maxHp) p.hp = Math.min(p.maxHp, p.hp + regenLv);
+      }
+    } else if (G.regenT) {
+      G.regenT = 0;
+    }
     if (G.dashCd > 0) G.dashCd = Math.max(0, G.dashCd - dt);
     if (G.comboTimer > 0) {
       G.comboTimer -= dt;
@@ -1160,7 +1261,7 @@
       }
       return;
     }
-    var speed = p.speed * (1 + 0.06 * (G.passives.thrust || 0));
+    var speed = p.speed * (1 + 0.06 * (G.passives.thrust || 0)) * (devMode ? 1.5 : 1);
     p.x = clamp(p.x + mx * speed * dt, -PLAYER_LIMIT, PLAYER_LIMIT);
     p.y = clamp(p.y + my * speed * dt, -PLAYER_LIMIT, PLAYER_LIMIT);
   }
@@ -1169,6 +1270,7 @@
     var mult = 1 + 0.10 * (G.passives.power || 0) + G.dmgBonus + Math.min(0.25, (G.combo || 0) * 0.005);
     var dmg = base * mult;
     var crit = 0.06 * (G.passives.crit || 0) + (G.char.crit || 0);
+    if (devMode) { dmg *= 4; crit = Math.max(crit, 1); }
     if (crit > 0 && G.rng() < crit) dmg *= 1.7;
     return dmg;
   }
@@ -1209,7 +1311,7 @@
   function weaponCooldown(w, base) {
     var cool = G.passives.cool || 0;
     var charMult = G.charId === "mech" ? 0.9 : 1;
-    return Math.max(0.12, base * (1 - 0.08 * cool) * charMult);
+    return Math.max(0.12, base * (1 - 0.08 * cool) * charMult * (devMode ? 0.4 : 1));
   }
 
   function fireWeapon(w) {
@@ -1293,6 +1395,33 @@
           8, rollDamage(base3), 1.6, 999, 0, false, evolved, cid, 0.42);
       }
       return weaponCooldown(w, evolved ? 1.1 : 1.4);
+    }
+
+    if (w.id === "auroraLance") {
+      var t4 = nearestTarget(p.x, p.y, 560);
+      if (!t4) return 0;
+      var count4 = evolved ? 2 : 1;
+      var base4 = (evolved ? 24 : 16) * dmgBase;
+      var aim4 = Math.atan2(t4.y - p.y, t4.x - p.x);
+      for (var q4 = 0; q4 < count4; q4++) {
+        var ang4 = aim4 + (count4 > 1 ? (q4 - 0.5) * 0.12 : 0);
+        makeBullet("lance", p.x, p.y, Math.cos(ang4) * 700 * speedUp, Math.sin(ang4) * 700 * speedUp,
+          7, rollDamage(base4), 0.85, evolved ? 7 : 4, 0, false, evolved, 0, 0);
+      }
+      return weaponCooldown(w, evolved ? 1.2 : 1.6);
+    }
+
+    if (w.id === "shardFan") {
+      var count5 = evolved ? 10 : 6;
+      var base5 = (evolved ? 14 : 9) * dmgBase;
+      var baseAng = G.rng() * Math.PI * 2;
+      for (var s5 = 0; s5 < count5; s5++) {
+        var ang5 = baseAng + (Math.PI * 2 * s5) / count5 + (G.rng() - 0.5) * 0.25;
+        var sp5 = (evolved ? 340 : 300) * speedUp * (0.85 + G.rng() * 0.3);
+        makeBullet("shard", p.x, p.y, Math.cos(ang5) * sp5, Math.sin(ang5) * sp5,
+          5, rollDamage(base5), evolved ? 0.62 : 0.5, 0, 0, false, evolved, 0, 0);
+      }
+      return weaponCooldown(w, evolved ? 0.85 : 1.1);
     }
     return 0;
   }
@@ -1535,9 +1664,26 @@
             e.y += ny * e.speed * 0.55 * dt;
           }
         }
+      } else if (e.type === "worm") {
+        e.wobble = (e.wobble || 0) + dt * 6;
+        var sway = Math.sin(e.wobble) * 0.55;
+        var swx = -ny, swy = nx;
+        e.x += (nx + swx * sway) * e.speed * dt;
+        e.y += (ny + swy * sway) * e.speed * dt;
       } else if (e.type === "disconnect") {
         e.x += nx * e.speed * dt;
         e.y += ny * e.speed * dt;
+      }
+      if (e.elite && e.type !== "popup") {
+        e.shootCd -= dt;
+        if (e.shootCd <= 0 && dist < 540) {
+          e.shootCd = 3.2;
+          var eaim = Math.atan2(p.y - e.y, p.x - e.x);
+          for (var ek = -1; ek <= 1; ek++) {
+            var ea = eaim + ek * 0.22;
+            spawnEBullet(e.x, e.y, Math.cos(ea) * 135, Math.sin(ea) * 135, 7 * (G.diff ? G.diff.dmg : 1), 4.5);
+          }
+        }
       }
       e.x = clamp(e.x, -ARENA + 10, ARENA - 10);
       e.y = clamp(e.y, -ARENA + 10, ARENA - 10);
@@ -1611,7 +1757,7 @@
           sound("locked", { volume: 0.15 });
         }
       }
-    } else {
+    } else if (b.index === 2) {
       if (dist > 110) { b.x += nx * 28 * dt; b.y += ny * 28 * dt; }
       var frac = b.hp / b.maxHp;
       if (!b.phase2 && frac <= 0.66) {
@@ -1649,6 +1795,53 @@
           b.summonCd = 7;
           spawnEnemyAround("bug");
           spawnEnemyAround("popup");
+          spawnEnemyAround("notFound");
+        }
+      }
+    } else {
+      var frac4 = b.hp / b.maxHp;
+      if (!b.phase2 && frac4 <= 0.66) {
+        b.phase2 = true;
+        b.shield = 3;
+        for (var q4 = 0; q4 < 10; q4++) {
+          spawnEnemyAround(q4 % 2 ? "worm" : "notFound");
+        }
+        sound("locked", { volume: 0.32 });
+        showToast("深渊母核展开能量护盾！", 1300);
+      }
+      if (!b.phase3 && frac4 <= 0.33) {
+        b.phase3 = true;
+        b.shield = 3;
+        for (var w4 = 0; w4 < 12; w4++) {
+          spawnEnemyAround(w4 % 3 === 0 ? "popup" : "worm");
+        }
+        sound("locked", { volume: 0.34 });
+        showToast("深渊母核进入狂暴阶段！", 1300);
+      }
+      if (b.shield <= 0) {
+        var b4speed = b.phase3 ? 52 : 36;
+        if (dist > 150) { b.x += nx * b4speed * dt; b.y += ny * b4speed * dt; }
+        b.shotCd -= dt;
+        if (b.shotCd <= 0) {
+          b.shotCd = b.phase3 ? 1.15 : 1.7;
+          var ring4 = b.phase3 ? 14 : 10;
+          for (var r4 = 0; r4 < ring4; r4++) {
+            var ra4 = b.spiral + (Math.PI * 2 * r4) / ring4;
+            spawnEBullet(b.x, b.y, Math.cos(ra4) * (b.phase3 ? 150 : 125), Math.sin(ra4) * (b.phase3 ? 150 : 125), b.dmg * 0.62, 5);
+          }
+          b.spiral += b.phase3 ? 0.31 : 0.23;
+          if (b.phase3) {
+            var aim4b = Math.atan2(p.y - b.y, p.x - b.x);
+            for (var a4 = -1; a4 <= 1; a4++) {
+              spawnEBullet(b.x, b.y, Math.cos(aim4b + a4 * 0.16) * 200, Math.sin(aim4b + a4 * 0.16) * 200, b.dmg * 0.7, 5);
+            }
+          }
+          sound("locked", { volume: 0.1 });
+        }
+        b.summonCd -= dt;
+        if (b.summonCd <= 0) {
+          b.summonCd = b.phase3 ? 6 : 8;
+          spawnEnemyAround("worm");
           spawnEnemyAround("notFound");
         }
       }
@@ -1754,7 +1947,7 @@
 
   function simulate(dt) {
     G.time += dt;
-    if (G.time >= 0 && G.time <= 601) checkBossSpawn();
+    if (G.time >= 0 && G.time <= BOSS_TIMES[BOSS_TIMES.length - 1] + 120) checkBossSpawn();
     updatePlayer(dt);
     if (G.phase !== "playing") return;
     updateWeapons(dt);
@@ -1935,6 +2128,12 @@
       if (c.id === "armor") {
         G.player.maxHp += 15;
         G.player.hp = Math.min(G.player.maxHp, G.player.hp + 15);
+      } else if (c.id === "shield") {
+        G.shieldMax = (G.shieldMax || 0) + 10;
+        G.shield = G.shieldMax;
+        G.shieldDelay = 0;
+      } else if (c.id === "regen") {
+        G.player.hp = Math.min(G.player.maxHp, G.player.hp + 1);
       }
       sound("click", { volume: 0.25 });
     } else if (c.kind === "repair") {
@@ -1974,7 +2173,7 @@
     if (G.phase !== "playing") return;
     G.phase = "paused";
     clearInput();
-    setText(els.pauseSummary, "第 " + formatTime(G.time) + " · Lv." + G.level + " · 击杀 " + G.kills + " · 已击败 Boss " + G.bossKilled + " / 3");
+    setText(els.pauseSummary, "第 " + formatTime(G.time) + " · Lv." + G.level + " · 击杀 " + G.kills + " · 已击败 Boss " + G.bossKilled + " / " + BOSSES.length);
     els.pause.hidden = false;
     sound("back", { volume: 0.25 });
   }
@@ -2000,7 +2199,7 @@
     var bounties = G.bountyKills || 0;
     var score = Math.floor(G.time * 2 + G.kills * 8 + G.level * 60 + bossKills * 250 + (G.comboBest || 0) * 2 + crates * 40 + bounties * 150 + (win ? 1200 : 0));
     var baseCrystals = Math.floor(G.kills * 0.02 + G.time / 30 + G.level * 1.5 + bossKills * 10 + (win ? 45 : 0));
-    var earned = Math.floor(baseCrystals * diff.crystal);
+    var earned = Math.floor(baseCrystals * diff.crystal * (devMode ? 2 : 1));
     var today = todayKey();
     var note = "";
 
@@ -2063,7 +2262,7 @@
       ["等级", "Lv." + G.level],
       ["结晶", "+" + earned],
       ["空投 / 悬赏", crates + " / " + bounties],
-      ["Boss", bossKills + " / 3"],
+      ["Boss", bossKills + " / " + BOSSES.length],
       ["角色 / 难度", G.char.name + " · " + diff.name],
       ["种子", String(G.seed)]
     ];
@@ -2090,14 +2289,16 @@
     setText(els.hudTime, formatTime(G.time));
     setText(els.hudKills, "击杀 " + G.kills);
     var diff = G.diff || DIFFS[0];
-    var proj = Math.floor((G.kills * 0.02 + G.time / 30 + G.level * 1.5 + G.bossKilled * 10 + (G.lastVictory ? 45 : 0)) * diff.crystal);
+    var proj = Math.floor((G.kills * 0.02 + G.time / 30 + G.level * 1.5 + G.bossKilled * 10 + (G.lastVictory ? 45 : 0)) * diff.crystal * (devMode ? 2 : 1));
     setText(els.hudCrystals, "预计 +" + proj + " 结晶");
     var hpPct = p.maxHp > 0 ? clamp((p.hp / p.maxHp) * 100, 0, 100) : 0;
     var xpPct = G.xpNeed > 0 ? clamp((G.xp / G.xpNeed) * 100, 0, 100) : 0;
     if (els.hpBar) els.hpBar.style.width = hpPct.toFixed(1) + "%";
     if (els.xpBar) els.xpBar.style.width = xpPct.toFixed(1) + "%";
-    setText(els.hpHud, Math.ceil(p.hp) + " / " + p.maxHp);
+    var shieldTxt = (G.shieldMax > 0 || G.shield > 0) ? " · 盾 " + Math.ceil(G.shield || 0) : "";
+    setText(els.hpHud, Math.ceil(p.hp) + " / " + p.maxHp + shieldTxt);
     setText(els.xpHud, Math.floor(G.xp) + " / " + G.xpNeed);
+    if (els.hudDev) els.hudDev.hidden = !devMode;
     var combo = G.combo || 0;
     if (els.comboChip) {
       els.comboChip.hidden = combo < 2;
@@ -2341,6 +2542,13 @@
         ctx.fillRect(x + r * 0.2, y - r * 0.25, r * 0.3, r * 0.3);
         ctx.fillStyle = "#ede9fe";
         ctx.fillRect(x - r * 0.45, y + r * 0.28, r * 0.9, r * 0.18);
+      } else if (e.type === "worm") {
+        var wob = G.reduced ? 0 : Math.sin((G.ambientT + G.time) * 6 + e.x * 0.03) * 0.35;
+        ctx.fillStyle = flash ? "#fff" : (e.elite ? "#fbbf24" : "#2dd4bf");
+        ctx.beginPath(); ctx.ellipse(x, y, r * 1.2, r * 0.72, wob, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#042f2e";
+        ctx.beginPath(); ctx.arc(x + r * 0.45, y - r * 0.15, r * 0.18, 0, Math.PI * 2); ctx.fill();
+        ctx.fillRect(x - r * 0.7, y + r * 0.25, r * 0.9, r * 0.14);
       } else {
         ctx.fillStyle = flash ? "#fff" : (e.elite ? "#fbbf24" : "#f97316");
         ctx.fillRect(x - r, y - r * 0.85, r * 2, r * 1.7);
@@ -2382,7 +2590,7 @@
     if (!b.active) return;
     var x = b.x + ox, y = b.y + oy;
     var r = b.r;
-    var colors = b.index === 0 ? ["#c084fc", "#4c1d95"] : b.index === 1 ? ["#fbbf24", "#7c2d12"] : ["#fb7185", "#450a0a"];
+    var colors = b.index === 0 ? ["#c084fc", "#4c1d95"] : b.index === 1 ? ["#fbbf24", "#7c2d12"] : b.index === 2 ? ["#fb7185", "#450a0a"] : ["#2dd4bf", "#134e4a"];
     if (!G.reduced) {
       ctx.fillStyle = "rgba(0,8,18,0.45)";
       ctx.beginPath(); ctx.ellipse(x, y + r * 0.95, r * 1.25, r * 0.42, 0, 0, Math.PI * 2); ctx.fill();
@@ -2415,6 +2623,17 @@
       ctx.fillStyle = "#fde68a";
       ctx.fillRect(x - r * 0.4, y - r * 1.25, r * 0.8, r * 0.28);
       ctx.fillRect(x - r * 0.22, y - r * 1.45, r * 0.44, r * 0.24);
+    } else if (b.index === 3) {
+      ctx.strokeStyle = "rgba(45,212,191,0.8)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (var d3 = 0; d3 < 4; d3++) {
+        var da3 = b.t * 1.4 + (d3 * Math.PI) / 2;
+        var dx3 = x + Math.cos(da3) * (r + 16);
+        var dy3 = y + Math.sin(da3) * (r + 16);
+        if (d3 === 0) ctx.moveTo(dx3, dy3); else ctx.lineTo(dx3, dy3);
+      }
+      ctx.closePath(); ctx.stroke();
     }
   }
 
@@ -2434,6 +2653,19 @@
       ctx.strokeStyle = "rgba(251,191,36," + ring.toFixed(3) + ")";
       ctx.lineWidth = 2 + Math.min(2, combo * 0.015);
       ctx.beginPath(); ctx.arc(x, y, 28 + (G.comboPulse || 0) * 5, 0, Math.PI * 2); ctx.stroke();
+    }
+    if ((G.shield || 0) > 0.5) {
+      ctx.strokeStyle = "rgba(94,234,212,0.72)";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(x, y, 30, 0, Math.PI * 2); ctx.stroke();
+    }
+    if (devMode) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(251,191,36,0.6)";
+      ctx.lineWidth = 1.5;
+      if (ctx.setLineDash) ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.arc(x, y, 36, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
     }
     if (G.dashT > 0 && !G.reduced) {
       for (var di = 1; di <= 3; di++) {
@@ -2497,6 +2729,23 @@
         ctx.beginPath(); ctx.ellipse(x, y, b.r + 2, b.r - 1, Math.atan2(b.vy, b.vx), 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = "#04111f";
         ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
+      } else if (b.kind === "lance") {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(Math.atan2(b.vy, b.vx));
+        ctx.fillStyle = b.evolved ? "#fbbf24" : "#a5f3fc";
+        ctx.fillRect(-b.r * 3.2, -b.r * 0.5, b.r * 6.4, b.r);
+        ctx.fillStyle = "rgba(255,255,255,0.82)";
+        ctx.fillRect(-b.r * 2, -1.2, b.r * 4, 2.4);
+        ctx.restore();
+      } else if (b.kind === "shard") {
+        ctx.fillStyle = b.evolved ? "#fde68a" : "#5eead4";
+        ctx.beginPath();
+        ctx.moveTo(x, y - b.r);
+        ctx.lineTo(x + b.r * 0.7, y);
+        ctx.lineTo(x, y + b.r);
+        ctx.lineTo(x - b.r * 0.7, y);
+        ctx.closePath(); ctx.fill();
       } else {
         ctx.fillStyle = b.evolved ? "#fbbf24" : "#7dd3fc";
         ctx.beginPath(); ctx.arc(x, y, b.r, 0, Math.PI * 2); ctx.fill();
@@ -2775,6 +3024,9 @@
     var t = event.target;
     if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
     var key = (event.key || "").toLowerCase();
+    if (!event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      if (handleCheatKey(key)) { event.preventDefault(); return; }
+    }
     if (G.phase === "levelup") {
       if (key === "1" || key === "2" || key === "3") {
         event.preventDefault();
