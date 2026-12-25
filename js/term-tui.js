@@ -63,7 +63,7 @@
       var hit = src && /[?&]v=([^&]+)/.exec(src);
       ver = hit && hit[1];
     }
-    return "?v=" + (ver || "20261225c");
+    return "?v=" + (ver || "20261225e");
   })();
 
   var mq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
@@ -2418,18 +2418,45 @@
     return true;
   }
 
+  /* 在手机上 TUI 会接管整个视口，而且没有为触屏设计。窄屏时只记住
+     “想打开”，不建 DOM；宽度回到桌面后再恢复。 */
+  var narrow = window.matchMedia ? window.matchMedia("(max-width: 900px), (hover: none) and (pointer: coarse)") : null;
+  var wantOpen = false;
+
   function sync(on) {
     if (on) {
       /* 先定板块，再建：build() 是一次性拼好整棵树的 */
       if (!usePage()) return;
+      wantOpen = true;
+      if (narrow && narrow.matches) {
+        if (built && isOpen) close();
+        return;
+      }
       if (!built) build();
       /* 已经开着就不要再 open 一次：adoptActions 与 goto 都会重跑 */
       if (!isOpen) open();
-    } else if (built) {
-      teardown();
-      BLOCKS = INDEX_BLOCKS;
-      GRIDS = INDEX_GRIDS;
+    } else {
+      wantOpen = false;
+      if (built) {
+        if (isOpen) close();
+        teardown();
+        BLOCKS = INDEX_BLOCKS;
+        GRIDS = INDEX_GRIDS;
+      }
     }
+  }
+
+  if (narrow) {
+    var onNarrowChange = function () {
+      if (!wantOpen) return;
+      if (narrow.matches) {
+        if (built && isOpen) close();
+      } else if (!built || !isOpen) {
+        sync(true);
+      }
+    };
+    if (narrow.addEventListener) narrow.addEventListener("change", onNarrowChange);
+    else if (narrow.addListener) narrow.addListener(onNarrowChange);
   }
 
   window.HNYZTUI = { sync: sync, goto: goto, run: runCommand };

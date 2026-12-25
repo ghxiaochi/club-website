@@ -307,19 +307,36 @@
 
   var buf = { jump: 0, attack: 0, roll: 0, skill: 0, flask: 0, interact: 0, parry: 0 };
   var keys = {};
-  var touch = { left: false, right: false, down: false, jump: false, attack: false, roll: false, skill: false, flask: false, interact: false, parry: false };
+  var touch = { left: false, right: false, down: false, jump: false, attack: false, roll: false, skill: false, flask: false, interact: false, parry: false, stickX: 0, stickY: 0 };
+  var activeStickPointer = null;
 
-  function isDown(action) { return !!(keys[action] || touch[action]); }
+  function isDown(action) {
+    if (keys[action] || touch[action]) return true;
+    if (action === "left") return touch.stickX < -0.28;
+    if (action === "right") return touch.stickX > 0.28;
+    if (action === "down") return touch.stickY > 0.55;
+    return false;
+  }
   function jumpHeld() { return !!(keys.jump || touch.jump); }
   function queueAction(action) {
     if (Object.prototype.hasOwnProperty.call(buf, action)) buf[action] = BUFFER_TIME;
+  }
+  function resetStickInput() {
+    touch.stickX = 0;
+    touch.stickY = 0;
+    activeStickPointer = null;
+    var pad = document.querySelector("[data-cells-stick]");
+    var knob = document.querySelector("[data-cells-stick-knob]");
+    if (pad) pad.classList.remove("is-down");
+    if (knob) knob.style.transform = "";
   }
   function resetInput() {
     keys = {};
     touch.left = touch.right = touch.down = touch.jump = false;
     touch.attack = touch.roll = touch.skill = touch.flask = touch.interact = touch.parry = false;
     buf.jump = buf.attack = buf.roll = buf.skill = buf.flask = buf.interact = buf.parry = 0;
-    $$(".cells-touch-btn").forEach(function (b) { b.classList.remove("is-down"); });
+    resetStickInput();
+    $$("[data-cells-touch]").forEach(function (b) { b.classList.remove("is-down"); });
   }
   function decayBuffers(dt) {
     Object.keys(buf).forEach(function (k) {
@@ -1235,6 +1252,10 @@
     if (p.dead) return;
 
     var mx = (isDown("right") ? 1 : 0) - (isDown("left") ? 1 : 0);
+    var moveScale = 1;
+    if (!keys.left && !keys.right && Math.abs(touch.stickX) > 0.28) {
+      moveScale = Math.min(1, Math.max(0.35, Math.abs(touch.stickX)));
+    }
     var heldJump = jumpHeld();
 
     if (isDown("down") && buf.jump > 0 && p.onGround && p.onPlatform && p.rollT <= 0) {
@@ -1356,7 +1377,7 @@
       var speed = 132;
       var accel = p.onGround ? 1500 : 1100;
       if (mx !== 0 && p.vx * mx < 0) accel *= 2.2;
-      var targetVx = mx * speed;
+      var targetVx = mx * speed * moveScale;
       if (p.attack) targetVx *= WEAPONS[run.weapon].kind === "ranged" ? 0.62 : 0.45;
       if (p.castLock > 0) targetVx *= 0.65;
       if (p.parryT > 0) targetVx *= 0.5;
@@ -3746,6 +3767,48 @@
       btn.addEventListener("lostpointercapture", release);
       btn.addEventListener("contextmenu", function (ev) { ev.preventDefault(); });
     });
+    var stick = $("[data-cells-stick]");
+    var knob = $("[data-cells-stick-knob]");
+    if (stick) {
+      var moveStick = function (ev) {
+        var r = stick.getBoundingClientRect();
+        var cx = r.left + r.width / 2;
+        var cy = r.top + r.height / 2;
+        var limit = Math.max(18, Math.min(r.width, r.height) * 0.3);
+        var dx = (ev.clientX - cx) / limit;
+        var dy = (ev.clientY - cy) / limit;
+        var len = Math.sqrt(dx * dx + dy * dy);
+        if (len > 1) { dx /= len; dy /= len; len = 1; }
+        touch.stickX = dx;
+        touch.stickY = dy;
+        stick.classList.toggle("is-down", len > 0.28);
+        if (knob) {
+          knob.style.transform = "translate(" + (dx * 0.72 * limit).toFixed(1) + "px," + (dy * 0.72 * limit).toFixed(1) + "px)";
+        }
+      };
+      var releaseStick = function (ev) {
+        if (ev && activeStickPointer !== null && ev.pointerId !== activeStickPointer) return;
+        resetStickInput();
+      };
+      stick.addEventListener("pointerdown", function (ev) {
+        ev.preventDefault();
+        activeStickPointer = ev.pointerId;
+        if (stick.setPointerCapture) {
+          try { stick.setPointerCapture(ev.pointerId); } catch (err) { /* ignore */ }
+        }
+        moveStick(ev);
+        audio.ensure();
+      });
+      stick.addEventListener("pointermove", function (ev) {
+        if (activeStickPointer === null || ev.pointerId !== activeStickPointer) return;
+        ev.preventDefault();
+        moveStick(ev);
+      });
+      stick.addEventListener("pointerup", releaseStick);
+      stick.addEventListener("pointercancel", releaseStick);
+      stick.addEventListener("lostpointercapture", releaseStick);
+      stick.addEventListener("contextmenu", function (ev) { ev.preventDefault(); });
+    }
     if (dom.canvas) {
       dom.canvas.addEventListener("pointerdown", function () {
         if (G.state === "playing") focusGame();

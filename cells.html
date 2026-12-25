@@ -13,7 +13,7 @@
       } catch (error) { /* 隐私模式 */ }
     })();
   </script>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="description" content="细胞回廊：一款可以离线游玩的原创像素动作肉鸽。换一条命，再往下走一层。">
   <meta name="theme-color" content="#060b12">
 
@@ -49,8 +49,8 @@
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="application-name" content="HNYZ">
-  <link rel="preload" as="script" href="js/cells.min.js?v=20261225c">
-  <link rel="stylesheet" href="css/cells.min.css?v=20261225c">
+  <link rel="preload" as="script" href="js/cells.min.js?v=20261225e">
+  <link rel="stylesheet" href="css/cells.min.css?v=20261225e">
 </head>
 <body class="cells-page">
 
@@ -70,7 +70,7 @@
 
     <div class="cells-play">
     <section class="cells-stage" id="cells-stage" aria-label="细胞回廊游戏区域">
-      <canvas id="cells-canvas" width="960" height="540" tabindex="0" aria-label="细胞回廊像素动作游戏画面。使用 A 和 D 移动，空格跳跃，J 攻击，K 翻滚，C 招架，L 脉冲，Q 喝修复液，E 互动，H 查看操作说明。手机可使用下方触控按钮。"></canvas>
+      <canvas id="cells-canvas" width="960" height="540" tabindex="0" aria-label="细胞回廊像素动作游戏画面。使用 A 和 D 移动，空格跳跃，J 攻击，K 翻滚，C 招架，L 脉冲，Q 喝修复液，E 互动，H 查看操作说明。手机可使用下方摇杆与掌机按键。"></canvas>
       <div class="cells-scan" aria-hidden="true"></div>
 
       <div class="cells-hud" data-cells-hud hidden>
@@ -131,7 +131,7 @@
             <button class="cells-btn" type="button" data-cells-action="research">细胞研究 <b data-cells-menu-cells>0</b></button>
             <button class="cells-btn cells-btn--ghost" type="button" data-cells-action="help">操作说明</button>
           </div>
-          <p class="cells-menu-hint">A/D 移动 · 空格 跳跃/二段跳 · J 攻击 · K 翻滚 · C 招架 · L 脉冲 · Q 修复液 · E 互动 · H 说明 · Esc 暂停</p>
+          <p class="cells-menu-hint">键盘：A/D 移动 · 空格 跳 · J 攻击 · K 翻滚 · C 招架 · L 脉冲 · Q 修复 · E 互动 · H 说明 · Esc 暂停<br>触屏：左侧摇杆 + 肩键 + 右侧菱形动作键</p>
           <a class="cells-link" href="#cells-guide">查看操作与规则 ↓</a>
         </div>
       </div>
@@ -193,19 +193,19 @@
             <section class="cells-help-card">
               <h3>移动与跳跃</h3>
               <div class="cells-help-row">
-                <span class="cells-keys"><kbd>A</kbd><kbd>←</kbd><kbd>触屏 ◀</kbd></span>
+                <span class="cells-keys"><kbd>A</kbd><kbd>←</kbd><kbd>触屏 摇杆左</kbd></span>
                 <span class="cells-help-desc">向左移动。按住持续移动；移动中反向会更快停下并转身。</span>
               </div>
               <div class="cells-help-row">
-                <span class="cells-keys"><kbd>D</kbd><kbd>→</kbd><kbd>触屏 ▶</kbd></span>
+                <span class="cells-keys"><kbd>D</kbd><kbd>→</kbd><kbd>触屏 摇杆右</kbd></span>
                 <span class="cells-help-desc">向右移动。移动中反向会更快停下并转身。</span>
               </div>
               <div class="cells-help-row">
-                <span class="cells-keys"><kbd>空格</kbd><kbd>W</kbd><kbd>↑</kbd><kbd>触屏 跳</kbd></span>
+                <span class="cells-keys"><kbd>空格</kbd><kbd>W</kbd><kbd>↑</kbd><kbd>触屏 ▶ 跳</kbd></span>
                 <span class="cells-help-desc">跳跃。按住跳得更高，松开提前截断；空中再按一次可二段跳（出招后仍可用）。跳跃可取消翻滚、施法后摇，以及攻击命中后的后摇。</span>
               </div>
               <div class="cells-help-row">
-                <span class="cells-keys"><kbd>S</kbd><kbd>↓</kbd><kbd>触屏 下</kbd> + <kbd>空格</kbd><kbd>触屏 跳</kbd></span>
+                <span class="cells-keys"><kbd>S</kbd><kbd>↓</kbd><kbd>触屏 摇杆下</kbd> + <kbd>空格</kbd><kbd>触屏 ▶ 跳</kbd></span>
                 <span class="cells-help-desc">站在<b>单向平台</b>上时，同时按住下再按跳即可穿下平台；不在平台上或单独按下不会触发。空按下没有其他效果。</span>
               </div>
             </section>
@@ -256,22 +256,18 @@
               </div>
             </section>
             <section class="cells-help-card">
-              <h3>触屏按钮</h3>
+              <h3>触屏掌机操作</h3>
               <div class="cells-help-row">
-                <span class="cells-keys"><kbd>◀ ▶</kbd><kbd>下</kbd></span>
-                <span class="cells-help-desc">左侧移动键可多指同时按住；<b>下 + 跳</b> 可穿下平台。按钮支持多点触控与手指拖出释放，不会粘键。</span>
+                <span class="cells-keys"><kbd>左摇杆</kbd></span>
+                <span class="cells-help-desc">左右推动移动，推得越深移动越快；站在<b>单向平台</b>上时把摇杆<b>向下推</b>并点按「跳」即可穿下平台。摇杆会跟随手指移动，松手自动回中，不会粘键。</span>
               </div>
               <div class="cells-help-row">
-                <span class="cells-keys"><kbd>互动</kbd><kbd>修复</kbd><kbd>脉冲</kbd><kbd>翻滚</kbd></span>
-                <span class="cells-help-desc">对应 E、Q、L、K。翻滚和跳跃可同时按住；招架与攻击为点按。</span>
+                <span class="cells-keys"><kbd>L 肩键</kbd><kbd>R 肩键</kbd></span>
+                <span class="cells-help-desc">顶部左肩键是<b>脉冲</b>（键盘 L），右肩键是<b>修复液</b>（键盘 Q）。中间小圆键是<b>互动</b>（键盘 E）。</span>
               </div>
               <div class="cells-help-row">
-                <span class="cells-keys"><kbd>招架</kbd><kbd>跳</kbd><kbd>攻击</kbd></span>
-                <span class="cells-help-desc">对应 C、空格、J。手机竖屏时动作键为两行四列；横屏时收成单行，并保留安全区边距。全屏按钮会全屏整个游戏区域（含触控键）。</span>
-              </div>
-              <div class="cells-help-row">
-                <span class="cells-keys"><kbd>提示</kbd></span>
-                <span class="cells-help-desc">每个键帽上都标有对应键盘键；建议横屏尽量双手操作，左侧走位、右侧动作。</span>
+                <span class="cells-keys"><kbd>▲ 招架</kbd><kbd>◀ 攻击</kbd><kbd>▶ 跳</kbd><kbd>▼ 翻滚</kbd></span>
+                <span class="cells-help-desc">右侧菱形键对应 C、J、空格、K；跳跃键按住跳得更高，轻点一次后在空中再点一次可二段跳。竖屏时掌机舱固定在屏幕下方，横屏时摇杆、画面、动作键左右排开并适配安全区；全屏按钮会全屏整个掌机界面。</span>
               </div>
             </section>
           </div>
@@ -295,20 +291,31 @@
       </div>
     </section>
 
-    <div class="cells-touch" aria-label="触控操作">
-      <div class="cells-touch__move">
-        <button type="button" class="cells-touch-btn cells-touch-btn--move" data-cells-touch="left" aria-label="向左移动（按住）"><span class="cells-touch-label">◀</span></button>
-        <button type="button" class="cells-touch-btn cells-touch-btn--move" data-cells-touch="right" aria-label="向右移动（按住）"><span class="cells-touch-label">▶</span></button>
+    <div class="cells-pad" data-cells-pad aria-label="掌机式触控操作">
+      <div class="cells-pad__top">
+        <button type="button" class="cells-pad-btn cells-shoulder" data-cells-touch="skill" aria-label="左肩键：释放脉冲（L）">
+          <span class="cells-shoulder__key">L</span><b>脉冲</b><span class="cells-shoulder__led" aria-hidden="true"></span>
+        </button>
+        <div class="cells-pad__brand" aria-hidden="true"><i></i><span>HNYZ // CELL DECK</span><i></i></div>
+        <button type="button" class="cells-pad-btn cells-shoulder cells-shoulder--right" data-cells-touch="flask" aria-label="右肩键：使用修复液（Q）">
+          <span class="cells-shoulder__led" aria-hidden="true"></span><b>修复</b><span class="cells-shoulder__key">R</span>
+        </button>
       </div>
-      <div class="cells-touch__act">
-        <button type="button" class="cells-touch-btn" data-cells-touch="down" aria-label="下蹲或穿下平台"><span class="cells-touch-label">下</span><span class="cells-touch-key">S</span></button>
-        <button type="button" class="cells-touch-btn" data-cells-touch="interact" aria-label="互动"><span class="cells-touch-label">互动</span><span class="cells-touch-key">E</span></button>
-        <button type="button" class="cells-touch-btn" data-cells-touch="flask" aria-label="使用修复液"><span class="cells-touch-label">修复</span><span class="cells-touch-key">Q</span></button>
-        <button type="button" class="cells-touch-btn" data-cells-touch="skill" aria-label="释放脉冲"><span class="cells-touch-label">脉冲</span><span class="cells-touch-key">L</span></button>
-        <button type="button" class="cells-touch-btn" data-cells-touch="roll" aria-label="翻滚"><span class="cells-touch-label">翻滚</span><span class="cells-touch-key">K</span></button>
-        <button type="button" class="cells-touch-btn cells-touch-btn--parry" data-cells-touch="parry" aria-label="招架"><span class="cells-touch-label">招架</span><span class="cells-touch-key">C</span></button>
-        <button type="button" class="cells-touch-btn cells-touch-btn--jump" data-cells-touch="jump" aria-label="跳跃或二段跳"><span class="cells-touch-label">跳</span><span class="cells-touch-key">空格</span></button>
-        <button type="button" class="cells-touch-btn cells-touch-btn--atk" data-cells-touch="attack" aria-label="攻击"><span class="cells-touch-label">攻击</span><span class="cells-touch-key">J</span></button>
+      <div class="cells-pad__deck">
+        <div class="cells-stick" data-cells-stick role="group" aria-label="摇杆：左右移动，向下推可配合跳跃穿下平台">
+          <span class="cells-stick__ring" aria-hidden="true"></span>
+          <span class="cells-stick__knob" data-cells-stick-knob aria-hidden="true"><i></i></span>
+          <span class="cells-stick__hint" aria-hidden="true">MOVE</span>
+        </div>
+        <button type="button" class="cells-pad-btn cells-midbtn" data-cells-touch="interact" aria-label="互动（E）">
+          <b>互动</b><span class="cells-touch-key">E</span>
+        </button>
+        <div class="cells-face" role="group" aria-label="右侧动作键">
+          <button type="button" class="cells-touch-btn cells-face__btn cells-face__btn--up cells-touch-btn--parry" data-cells-touch="parry" aria-label="招架（C）"><span class="cells-face__glyph">▲</span><span class="cells-touch-label">招架</span><span class="cells-touch-key">C</span></button>
+          <button type="button" class="cells-touch-btn cells-face__btn cells-face__btn--left cells-touch-btn--atk" data-cells-touch="attack" aria-label="攻击（J）"><span class="cells-face__glyph">◀</span><span class="cells-touch-label">攻击</span><span class="cells-touch-key">J</span></button>
+          <button type="button" class="cells-touch-btn cells-face__btn cells-face__btn--right cells-touch-btn--jump" data-cells-touch="jump" aria-label="跳跃或二段跳（空格）"><span class="cells-face__glyph">▶</span><span class="cells-touch-label">跳</span><span class="cells-touch-key">空格</span></button>
+          <button type="button" class="cells-touch-btn cells-face__btn cells-face__btn--down" data-cells-touch="roll" aria-label="翻滚（K）"><span class="cells-face__glyph">▼</span><span class="cells-touch-label">翻滚</span><span class="cells-touch-key">K</span></button>
+        </div>
       </div>
     </div>
     </div>
@@ -323,6 +330,7 @@
         <article class="cells-guide__card">
           <h3>移动与跳跃</h3>
           <p><b>A / D</b> 移动，<b>空格</b> 跳跃、空中再按二段跳。<b>K</b> 可在空中翻滚一次（不耗二段跳）；平台上<b>下 + 跳</b> 可穿下平台。</p>
+          <p class="cells-guide__touch">触屏：<b>左摇杆</b>移动，向下推 + <b>▶ 跳</b> 穿下平台，右侧菱形键负责战斗、跳跃与翻滚。</p>
         </article>
         <article class="cells-guide__card">
           <h3>战斗与招架</h3>
@@ -350,6 +358,6 @@
     </footer>
   </main>
 
-  <script src="js/cells.min.js?v=20261225c" defer></script>
+  <script src="js/cells.min.js?v=20261225e" defer></script>
 </body>
 </html>

@@ -17,7 +17,8 @@
       ],
       [
         "css/apple.min.css",
-        "css/touch.min.css"
+        "css/touch.min.css",
+        "css/mobile.min.css"
       ]
     ],
     "js": [
@@ -37,7 +38,8 @@
         "js/fullscreen.min.js",
         "js/lite.min.js",
         "js/copy.min.js",
-        "js/pwa.min.js"
+        "js/pwa.min.js",
+        "js/mobile-nav.min.js"
       ]
     ]
   },
@@ -92,7 +94,8 @@
       ],
       [
         "css/apple.min.css",
-        "css/touch.min.css"
+        "css/touch.min.css",
+        "css/mobile.min.css"
       ]
     ],
     "js": [
@@ -109,7 +112,8 @@
         "js/fullscreen.min.js",
         "js/lite.min.js",
         "js/copy.min.js",
-        "js/pwa.min.js"
+        "js/pwa.min.js",
+        "js/mobile-nav.min.js"
       ]
     ]
   },
@@ -130,7 +134,8 @@
       ],
       [
         "css/apple.min.css",
-        "css/touch.min.css"
+        "css/touch.min.css",
+        "css/mobile.min.css"
       ]
     ],
     "js": [
@@ -149,7 +154,8 @@
         "js/fullscreen.min.js",
         "js/lite.min.js",
         "js/copy.min.js",
-        "js/pwa.min.js"
+        "js/pwa.min.js",
+        "js/mobile-nav.min.js"
       ]
     ]
   },
@@ -170,7 +176,8 @@
       ],
       [
         "css/apple.min.css",
-        "css/touch.min.css"
+        "css/touch.min.css",
+        "css/mobile.min.css"
       ]
     ],
     "js": [
@@ -189,7 +196,8 @@
         "js/copy.min.js",
         "js/pwa.min.js",
         "js/guestbook.min.js",
-        "js/game-entry.min.js"
+        "js/game-entry.min.js",
+        "js/mobile-nav.min.js"
       ]
     ]
   },
@@ -211,7 +219,8 @@
       ],
       [
         "css/apple.min.css",
-        "css/touch.min.css"
+        "css/touch.min.css",
+        "css/mobile.min.css"
       ]
     ],
     "js": [
@@ -229,7 +238,8 @@
         "js/fullscreen.min.js",
         "js/lite.min.js",
         "js/copy.min.js",
-        "js/pwa.min.js"
+        "js/pwa.min.js",
+        "js/mobile-nav.min.js"
       ]
     ]
   },
@@ -251,7 +261,8 @@
         "css/personal.min.css",
         "css/characters.min.css",
         "css/apple.min.css",
-        "css/touch.min.css"
+        "css/touch.min.css",
+        "css/mobile.min.css"
       ]
     ],
     "js": [
@@ -270,7 +281,8 @@
         "js/fullscreen.min.js",
         "js/lite.min.js",
         "js/copy.min.js",
-        "js/pwa.min.js"
+        "js/pwa.min.js",
+        "js/mobile-nav.min.js"
       ]
     ]
   },
@@ -301,7 +313,8 @@
       ],
       [
         "css/apple.min.css",
-        "css/touch.min.css"
+        "css/touch.min.css",
+        "css/mobile.min.css"
       ]
     ],
     "js": [
@@ -319,7 +332,8 @@
         "js/fullscreen.min.js",
         "js/lite.min.js",
         "js/copy.min.js",
-        "js/pwa.min.js"
+        "js/pwa.min.js",
+        "js/mobile-nav.min.js"
       ]
     ]
   },
