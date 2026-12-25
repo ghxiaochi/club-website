@@ -49,7 +49,8 @@
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="application-name" content="HNYZ">
-  <link rel="stylesheet" href="css/cells.min.css?v=20261224e">
+  <link rel="preload" as="script" href="js/cells.min.js?v=20261225c">
+  <link rel="stylesheet" href="css/cells.min.css?v=20261225c">
 </head>
 <body class="cells-page">
 
@@ -62,12 +63,14 @@
       <div class="cells-top-actions">
         <button class="cells-icon-btn" type="button" data-cells-sound aria-label="关闭音效" aria-pressed="true" title="关闭音效">♪</button>
         <button class="cells-icon-btn" type="button" data-cells-fullscreen aria-label="全屏游玩" title="全屏游玩">⛶</button>
+        <button class="cells-icon-btn" type="button" data-cells-action="help" aria-label="操作说明" title="操作说明 (H)">?</button>
         <button class="cells-icon-btn" type="button" data-cells-pause aria-label="暂停" title="暂停 (Esc)">Ⅱ</button>
       </div>
     </header>
 
+    <div class="cells-play">
     <section class="cells-stage" id="cells-stage" aria-label="细胞回廊游戏区域">
-      <canvas id="cells-canvas" width="960" height="540" tabindex="0" aria-label="细胞回廊像素动作游戏画面。使用 A 和 D 移动，空格跳跃，J 攻击，K 翻滚，L 脉冲，Q 喝修复液，E 互动。"></canvas>
+      <canvas id="cells-canvas" width="960" height="540" tabindex="0" aria-label="细胞回廊像素动作游戏画面。使用 A 和 D 移动，空格跳跃，J 攻击，K 翻滚，C 招架，L 脉冲，Q 喝修复液，E 互动，H 查看操作说明。手机可使用下方触控按钮。"></canvas>
       <div class="cells-scan" aria-hidden="true"></div>
 
       <div class="cells-hud" data-cells-hud hidden>
@@ -96,6 +99,11 @@
             <span class="cells-skill__track"><i data-cells-skillbar></i></span>
             <span class="cells-skill__text" data-cells-skilltext>就绪</span>
           </span>
+          <span class="cells-skill cells-parry">
+            <b>招架</b>
+            <span class="cells-skill__track"><i data-cells-parrybar></i></span>
+            <span class="cells-skill__text" data-cells-parrytext>就绪</span>
+          </span>
         </div>
         <div class="cells-boss" data-cells-boss hidden>
           <span class="cells-boss__name">回廊看守者</span>
@@ -121,8 +129,9 @@
           <div class="cells-menu-actions">
             <button class="cells-btn cells-btn--primary" type="button" data-cells-action="start">开始下潜</button>
             <button class="cells-btn" type="button" data-cells-action="research">细胞研究 <b data-cells-menu-cells>0</b></button>
+            <button class="cells-btn cells-btn--ghost" type="button" data-cells-action="help">操作说明</button>
           </div>
-          <p class="cells-menu-hint">A/D 移动 · 空格 跳跃/二段跳 · J 攻击 · K 翻滚 · L 脉冲 · Q 修复液 · E 互动 · Esc 暂停</p>
+          <p class="cells-menu-hint">A/D 移动 · 空格 跳跃/二段跳 · J 攻击 · K 翻滚 · C 招架 · L 脉冲 · Q 修复液 · E 互动 · H 说明 · Esc 暂停</p>
           <a class="cells-link" href="#cells-guide">查看操作与规则 ↓</a>
         </div>
       </div>
@@ -168,8 +177,107 @@
           <p class="cells-panel__lead" data-cells-pause-summary>回廊暂时安静了。</p>
           <div class="cells-menu-actions">
             <button class="cells-btn cells-btn--primary" type="button" data-cells-action="resume">继续下潜</button>
+            <button class="cells-btn" type="button" data-cells-action="help">操作说明</button>
             <button class="cells-btn" type="button" data-cells-action="restart">重新开始</button>
             <button class="cells-btn cells-btn--danger" type="button" data-cells-action="quit">放弃本局</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="cells-overlay" id="cells-help" role="dialog" aria-modal="true" aria-labelledby="cells-help-title" hidden>
+        <div class="cells-panel cells-panel--help">
+          <p class="cells-kicker">FIELD MANUAL // CONTROLS</p>
+          <h2 id="cells-help-title">操作说明</h2>
+          <p class="cells-panel__lead">键盘与触屏按键一览。招架成功会回血、震退并反击附近敌人；空中可以翻滚一次；游戏会自动暂停并保留当前进度。</p>
+          <div class="cells-help-grid">
+            <section class="cells-help-card">
+              <h3>移动与跳跃</h3>
+              <div class="cells-help-row">
+                <span class="cells-keys"><kbd>A</kbd><kbd>←</kbd><kbd>触屏 ◀</kbd></span>
+                <span class="cells-help-desc">向左移动。按住持续移动；移动中反向会更快停下并转身。</span>
+              </div>
+              <div class="cells-help-row">
+                <span class="cells-keys"><kbd>D</kbd><kbd>→</kbd><kbd>触屏 ▶</kbd></span>
+                <span class="cells-help-desc">向右移动。移动中反向会更快停下并转身。</span>
+              </div>
+              <div class="cells-help-row">
+                <span class="cells-keys"><kbd>空格</kbd><kbd>W</kbd><kbd>↑</kbd><kbd>触屏 跳</kbd></span>
+                <span class="cells-help-desc">跳跃。按住跳得更高，松开提前截断；空中再按一次可二段跳（出招后仍可用）。跳跃可取消翻滚、施法后摇，以及攻击命中后的后摇。</span>
+              </div>
+              <div class="cells-help-row">
+                <span class="cells-keys"><kbd>S</kbd><kbd>↓</kbd><kbd>触屏 下</kbd> + <kbd>空格</kbd><kbd>触屏 跳</kbd></span>
+                <span class="cells-help-desc">站在<b>单向平台</b>上时，同时按住下再按跳即可穿下平台；不在平台上或单独按下不会触发。空按下没有其他效果。</span>
+              </div>
+            </section>
+            <section class="cells-help-card">
+              <h3>战斗与防御</h3>
+              <div class="cells-help-row">
+                <span class="cells-keys"><kbd>J</kbd><kbd>X</kbd><kbd>触屏 攻击</kbd></span>
+                <span class="cells-help-desc">攻击。连按可在命中后排队下一段连击：断钢刃三段、破城矛两段、电弧弩单发穿透。攻击命中后可用跳跃取消后摇，也可用翻滚或招架取消。</span>
+              </div>
+              <div class="cells-help-row">
+                <span class="cells-keys"><kbd>K</kbd><kbd>Shift</kbd><kbd>触屏 翻滚</kbd></span>
+                <span class="cells-help-desc">翻滚。地面或空中都能用，<b>每次离地只能空中翻滚一次</b>，不消耗二段跳，落地或地面起跳后恢复。翻滚期间无敌、可穿过攻击与敌人，冷却 0.5 秒；可取消攻击、施法与招架后摇，跳跃可提前打断翻滚。</span>
+              </div>
+              <div class="cells-help-row">
+                <span class="cells-keys"><kbd>C</kbd><kbd>触屏 招架</kbd></span>
+                <span class="cells-help-desc"><b>正面招架</b>，窗口 0.18 秒，冷却 0.9 秒。只判定当前朝向的正面；非窗口期、背面或冷却中受击仍会正常受伤。成功时：<b>免疫本次伤害</b>、获得 0.28 秒无敌、回复 <b>3</b> 点生命（可溢出上限）、震退并反击 58 像素内的敌人，普通敌人硬直 0.55 秒，<b>盾卫破盾</b>，<b>Boss 硬直 0.42 秒</b>；可打掉正面举盾。招架起手可取消攻击/施法后摇，窗口期间移动速度减半且不能转身。</span>
+              </div>
+              <div class="cells-help-row">
+                <span class="cells-keys"><kbd>L</kbd><kbd>触屏 脉冲</kbd></span>
+                <span class="cells-help-desc">脉冲：以自身为中心震开近身敌人并造成伤害（基础 20，巧印同时提高伤害）。冷却基础 4.6 秒，巧印每层 -7%，最低 55%；会取消当前攻击，有 0.1 秒后摇。</span>
+              </div>
+              <div class="cells-help-row">
+                <span class="cells-keys"><kbd>Q</kbd><kbd>R</kbd><kbd>触屏 修复</kbd></span>
+                <span class="cells-help-desc">使用 1 瓶修复液，回复 36% 最大生命 + 5 点。满血、无修复液或未受伤时不会消耗；有 0.12 秒后摇，可被跳跃、翻滚或招架取消。</span>
+              </div>
+            </section>
+            <section class="cells-help-card">
+              <h3>互动与菜单</h3>
+              <div class="cells-help-row">
+                <span class="cells-keys"><kbd>E</kbd><kbd>F</kbd><kbd>触屏 互动</kbd></span>
+                <span class="cells-help-desc">互动。靠近传送门、卷轴选项、宝箱、篝火或商店时触发；需要走到对应物件旁并面向/靠近可交互范围。</span>
+              </div>
+              <div class="cells-help-row">
+                <span class="cells-keys"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></span>
+                <span class="cells-help-desc">卷轴三选一界面直接选择对应卡片；也可以点击或触摸卡片。其他状态下无效果。</span>
+              </div>
+              <div class="cells-help-row">
+                <span class="cells-keys"><kbd>Esc</kbd><kbd>P</kbd></span>
+                <span class="cells-help-desc">游玩中暂停/继续；暂停菜单中按可继续；打开研究、商店、帮助时关闭并返回；卷轴三选一界面不生效（请按 1/2/3 或点击）。</span>
+              </div>
+              <div class="cells-help-row">
+                <span class="cells-keys"><kbd>H</kbd><kbd>顶栏 ?</kbd></span>
+                <span class="cells-help-desc">打开/关闭本操作说明。顶栏「?」、主菜单与暂停菜单里的「操作说明」按钮同样可用；游玩中打开会先暂停，关闭后回到暂停菜单，不会自动继续。</span>
+              </div>
+              <div class="cells-help-row">
+                <span class="cells-keys"><kbd>♪</kbd><kbd>⛶</kbd><kbd>Ⅱ</kbd></span>
+                <span class="cells-help-desc">顶栏按钮：开关音效、进入/退出全屏（全屏后仍保留触控按钮）、暂停。窗口失焦或切到后台会自动暂停并清空输入。</span>
+              </div>
+            </section>
+            <section class="cells-help-card">
+              <h3>触屏按钮</h3>
+              <div class="cells-help-row">
+                <span class="cells-keys"><kbd>◀ ▶</kbd><kbd>下</kbd></span>
+                <span class="cells-help-desc">左侧移动键可多指同时按住；<b>下 + 跳</b> 可穿下平台。按钮支持多点触控与手指拖出释放，不会粘键。</span>
+              </div>
+              <div class="cells-help-row">
+                <span class="cells-keys"><kbd>互动</kbd><kbd>修复</kbd><kbd>脉冲</kbd><kbd>翻滚</kbd></span>
+                <span class="cells-help-desc">对应 E、Q、L、K。翻滚和跳跃可同时按住；招架与攻击为点按。</span>
+              </div>
+              <div class="cells-help-row">
+                <span class="cells-keys"><kbd>招架</kbd><kbd>跳</kbd><kbd>攻击</kbd></span>
+                <span class="cells-help-desc">对应 C、空格、J。手机竖屏时动作键为两行四列；横屏时收成单行，并保留安全区边距。全屏按钮会全屏整个游戏区域（含触控键）。</span>
+              </div>
+              <div class="cells-help-row">
+                <span class="cells-keys"><kbd>提示</kbd></span>
+                <span class="cells-help-desc">每个键帽上都标有对应键盘键；建议横屏尽量双手操作，左侧走位、右侧动作。</span>
+              </div>
+            </section>
+          </div>
+          <p class="cells-help-note">招架不是无敌帧：只有正面 0.18 秒判定窗口有效。盾卫的举盾会挡下普通攻击，用招架或破城矛可破除。空中翻滚每次离地一次，与二段跳独立计算。</p>
+          <div class="cells-menu-actions">
+            <button class="cells-btn cells-btn--primary" type="button" data-cells-action="close-help">知道了（Esc / H）</button>
           </div>
         </div>
       </div>
@@ -189,17 +297,20 @@
 
     <div class="cells-touch" aria-label="触控操作">
       <div class="cells-touch__move">
-        <button type="button" class="cells-touch-btn cells-touch-btn--wide" data-cells-touch="left" aria-label="向左移动">◀</button>
-        <button type="button" class="cells-touch-btn cells-touch-btn--wide" data-cells-touch="right" aria-label="向右移动">▶</button>
+        <button type="button" class="cells-touch-btn cells-touch-btn--move" data-cells-touch="left" aria-label="向左移动（按住）"><span class="cells-touch-label">◀</span></button>
+        <button type="button" class="cells-touch-btn cells-touch-btn--move" data-cells-touch="right" aria-label="向右移动（按住）"><span class="cells-touch-label">▶</span></button>
       </div>
       <div class="cells-touch__act">
-        <button type="button" class="cells-touch-btn" data-cells-touch="interact" aria-label="互动">E</button>
-        <button type="button" class="cells-touch-btn" data-cells-touch="flask" aria-label="喝修复液">Q</button>
-        <button type="button" class="cells-touch-btn" data-cells-touch="skill" aria-label="释放脉冲">L</button>
-        <button type="button" class="cells-touch-btn" data-cells-touch="roll" aria-label="翻滚">K</button>
-        <button type="button" class="cells-touch-btn cells-touch-btn--jump" data-cells-touch="jump" aria-label="跳跃或二段跳">跳</button>
-        <button type="button" class="cells-touch-btn cells-touch-btn--atk" data-cells-touch="attack" aria-label="攻击">J</button>
+        <button type="button" class="cells-touch-btn" data-cells-touch="down" aria-label="下蹲或穿下平台"><span class="cells-touch-label">下</span><span class="cells-touch-key">S</span></button>
+        <button type="button" class="cells-touch-btn" data-cells-touch="interact" aria-label="互动"><span class="cells-touch-label">互动</span><span class="cells-touch-key">E</span></button>
+        <button type="button" class="cells-touch-btn" data-cells-touch="flask" aria-label="使用修复液"><span class="cells-touch-label">修复</span><span class="cells-touch-key">Q</span></button>
+        <button type="button" class="cells-touch-btn" data-cells-touch="skill" aria-label="释放脉冲"><span class="cells-touch-label">脉冲</span><span class="cells-touch-key">L</span></button>
+        <button type="button" class="cells-touch-btn" data-cells-touch="roll" aria-label="翻滚"><span class="cells-touch-label">翻滚</span><span class="cells-touch-key">K</span></button>
+        <button type="button" class="cells-touch-btn cells-touch-btn--parry" data-cells-touch="parry" aria-label="招架"><span class="cells-touch-label">招架</span><span class="cells-touch-key">C</span></button>
+        <button type="button" class="cells-touch-btn cells-touch-btn--jump" data-cells-touch="jump" aria-label="跳跃或二段跳"><span class="cells-touch-label">跳</span><span class="cells-touch-key">空格</span></button>
+        <button type="button" class="cells-touch-btn cells-touch-btn--atk" data-cells-touch="attack" aria-label="攻击"><span class="cells-touch-label">攻击</span><span class="cells-touch-key">J</span></button>
       </div>
+    </div>
     </div>
 
     <section class="cells-guide" id="cells-guide">
@@ -210,12 +321,16 @@
       </div>
       <div class="cells-guide__grid">
         <article class="cells-guide__card">
-          <h3>移动与战斗</h3>
-          <p><b>A / D</b> 移动，<b>空格</b> 跳跃（空中可再跳一次），<b>J</b> 攻击，<b>K</b> 翻滚。翻滚会穿过伤害并穿到敌人背后，但有短暂冷却；对着平台按下 + 空格可以落下。</p>
+          <h3>移动与跳跃</h3>
+          <p><b>A / D</b> 移动，<b>空格</b> 跳跃、空中再按二段跳。<b>K</b> 可在空中翻滚一次（不耗二段跳）；平台上<b>下 + 跳</b> 可穿下平台。</p>
         </article>
         <article class="cells-guide__card">
-          <h3>武器与脉冲</h3>
-          <p>断钢刃连段挑飞，破城矛能击穿盾卫格挡，电弧弩可以穿透目标。<b>L</b> 释放脉冲震开近身敌人，<b>Q</b> 喝修复液，每层只能靠卷轴或商店补强。</p>
+          <h3>战斗与招架</h3>
+          <p><b>J</b> 攻击，<b>C</b> 正面招架：成功时回 3 点生命、反击附近敌人并让 Boss 破防，还能打掉盾卫的举盾。<b>L</b> 脉冲震开近身敌人，<b>Q</b> 喝修复液。</p>
+        </article>
+        <article class="cells-guide__card">
+          <h3>武器与连击</h3>
+          <p>断钢刃三段可挑飞，破城矛两段能击穿盾卫格挡，电弧弩单发穿透。<b>J</b> 命中后继续按可接下一段，跳跃、翻滚或招架都能取消攻击后摇（跳跃仅在命中后）。</p>
         </article>
         <article class="cells-guide__card">
           <h3>卷轴与诅咒</h3>
@@ -226,6 +341,7 @@
           <p>每局结束把细胞带回大厅，在<b>细胞研究</b>里永久升级生命、修复液与伤害。阵亡只带回一半细胞，通关或主动撤离可少损失一些——活着回来才是硬道理。</p>
         </article>
       </div>
+      <p class="cells-guide__more"><a class="cells-link" href="#cells-help" data-cells-action="help">打开完整操作说明（键盘 / 触屏按键与限制）↑</a></p>
     </section>
 
     <footer class="cells-foot">
@@ -234,6 +350,6 @@
     </footer>
   </main>
 
-  <script src="js/cells.min.js?v=20261224e" defer></script>
+  <script src="js/cells.min.js?v=20261225c" defer></script>
 </body>
 </html>

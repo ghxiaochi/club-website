@@ -12,6 +12,12 @@
   var SAVE_KEY = "hnyz:cells-save-v1";
   var MUTE_KEY = "hnyz:cells-muted";
   var TAU = Math.PI * 2;
+  var BUFFER_TIME = 0.2;
+  var PARRY_WINDOW = 0.18;
+  var PARRY_CD = 0.9;
+  var PARRY_INVULN = 0.28;
+  var PARRY_HEAL = 3;
+  var PARRY_RADIUS = 58;
 
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
@@ -103,9 +109,9 @@
       desc: "三段连击，第三段挑飞并造成高伤害。",
       kind: "melee",
       combo: [
-        { dmg: 9, reach: 31, y0: -9, y1: 22, knock: 70, lift: 0, dur: 0.2, hitAt: 0.06, heavy: false },
-        { dmg: 9, reach: 33, y0: -9, y1: 22, knock: 80, lift: 0, dur: 0.2, hitAt: 0.06, heavy: false },
-        { dmg: 15, reach: 39, y0: -13, y1: 24, knock: 170, lift: -140, dur: 0.28, hitAt: 0.09, heavy: true }
+        { dmg: 9, reach: 31, y0: -9, y1: 22, knock: 70, lift: 0, dur: 0.16, hitAt: 0.05, heavy: false },
+        { dmg: 9, reach: 33, y0: -9, y1: 22, knock: 80, lift: 0, dur: 0.16, hitAt: 0.05, heavy: false },
+        { dmg: 15, reach: 39, y0: -13, y1: 24, knock: 170, lift: -140, dur: 0.22, hitAt: 0.08, heavy: true }
       ]
     },
     lance: {
@@ -113,8 +119,8 @@
       desc: "两段突刺，距离更长，可以击穿盾卫的格挡。",
       kind: "melee", breaksGuard: true,
       combo: [
-        { dmg: 17, reach: 46, y0: -10, y1: 20, knock: 110, lift: 0, dur: 0.32, hitAt: 0.11, heavy: false },
-        { dmg: 24, reach: 52, y0: -12, y1: 22, knock: 180, lift: -70, dur: 0.4, hitAt: 0.14, heavy: true }
+        { dmg: 17, reach: 46, y0: -10, y1: 20, knock: 110, lift: 0, dur: 0.26, hitAt: 0.09, heavy: false },
+        { dmg: 24, reach: 52, y0: -12, y1: 22, knock: 180, lift: -70, dur: 0.32, hitAt: 0.11, heavy: true }
       ]
     },
     arc: {
@@ -122,7 +128,7 @@
       desc: "发射可穿透一个目标的电弧矢，保持距离更安全。",
       kind: "ranged",
       combo: [
-        { dmg: 12, dur: 0.3, hitAt: 0.05, speed: 335, knock: 50, pierce: 1, heavy: false }
+        { dmg: 12, dur: 0.22, hitAt: 0.04, speed: 335, knock: 50, pierce: 1, heavy: false }
       ]
     }
   };
@@ -245,6 +251,8 @@
       case "hit": b(170, 75, 0.08, "square", 0.045); break;
       case "heavy": b(120, 48, 0.16, "triangle", 0.075); break;
       case "block": b(920, 540, 0.06, "square", 0.03); break;
+      case "parry": b(760, 980, 0.08, "triangle", 0.028); break;
+      case "parry_hit": b(1080, 460, 0.12, "square", 0.045); b(520, 1240, 0.14, "triangle", 0.04, 0.035); break;
       case "hurt": b(240, 90, 0.18, "sawtooth", 0.055); break;
       case "coin": b(920, 1240, 0.05, "square", 0.022); break;
       case "cell": b(660, 1080, 0.11, "triangle", 0.035); break;
@@ -288,7 +296,8 @@
     toastTimer: 0,
     hudTimer: 0,
     scrollCards: [],
-    lastToast: ""
+    lastToast: "",
+    helpReturn: null
   };
   G.selected = G.save.weapon;
   audio.load();
@@ -296,20 +305,20 @@
   var player = null;
   var camera = { x: 0 };
 
-  var buf = { jump: 0, attack: 0, roll: 0, skill: 0, flask: 0, interact: 0 };
+  var buf = { jump: 0, attack: 0, roll: 0, skill: 0, flask: 0, interact: 0, parry: 0 };
   var keys = {};
-  var touch = { left: false, right: false, down: false, jump: false, attack: false, roll: false, skill: false, flask: false, interact: false };
+  var touch = { left: false, right: false, down: false, jump: false, attack: false, roll: false, skill: false, flask: false, interact: false, parry: false };
 
   function isDown(action) { return !!(keys[action] || touch[action]); }
   function jumpHeld() { return !!(keys.jump || touch.jump); }
   function queueAction(action) {
-    if (Object.prototype.hasOwnProperty.call(buf, action)) buf[action] = 0.16;
+    if (Object.prototype.hasOwnProperty.call(buf, action)) buf[action] = BUFFER_TIME;
   }
   function resetInput() {
     keys = {};
     touch.left = touch.right = touch.down = touch.jump = false;
-    touch.attack = touch.roll = touch.skill = touch.flask = touch.interact = false;
-    buf.jump = buf.attack = buf.roll = buf.skill = buf.flask = buf.interact = 0;
+    touch.attack = touch.roll = touch.skill = touch.flask = touch.interact = touch.parry = false;
+    buf.jump = buf.attack = buf.roll = buf.skill = buf.flask = buf.interact = buf.parry = 0;
     $$(".cells-touch-btn").forEach(function (b) { b.classList.remove("is-down"); });
   }
   function decayBuffers(dt) {
@@ -339,6 +348,8 @@
     dom.weapon = $("[data-cells-weapon]");
     dom.skillBar = $("[data-cells-skillbar]");
     dom.skillText = $("[data-cells-skilltext]");
+    dom.parryBar = $("[data-cells-parrybar]");
+    dom.parryText = $("[data-cells-parrytext]");
     dom.boss = $("[data-cells-boss]");
     dom.bossBar = $("[data-cells-bossbar]");
     dom.toast = $("[data-cells-toast]");
@@ -358,6 +369,7 @@
     dom.soundBtn = $("[data-cells-sound]");
     dom.fullBtn = $("[data-cells-fullscreen]");
     dom.pauseBtn = $("[data-cells-pause]");
+    dom.helpBtn = $('[data-cells-action="help"]');
   }
 
   function setText(el, text) {
@@ -525,7 +537,8 @@
     return {
       x: 34, y: GY - 20, w: 12, h: 20, vx: 0, vy: 0,
       facing: 1, onGround: true, onPlatform: false, coyote: 0, airJumps: 1,
-      dropT: 0, rollT: 0, rollDir: 1, rollCd: 0, rollTrailT: 0, rollSpeed: 238,
+      airRolls: 1, dropT: 0, rollT: 0, rollDir: 1, rollCd: 0, rollTrailT: 0, rollSpeed: 238,
+      parryT: 0, parryCd: 0, parryFlash: 0, parryDir: 1,
       attack: null, comboStep: 0, comboTimer: 0, castLock: 0,
       skillCd: 0, invuln: 0, hurtFlash: 0, healFlash: 0,
       animT: 0, dead: false, deadT: 0
@@ -602,9 +615,14 @@
     player.onPlatform = false;
     player.coyote = 0;
     player.airJumps = 1;
+    player.airRolls = 1;
     player.dropT = 0;
     player.rollT = 0;
     player.rollCd = 0;
+    player.parryT = 0;
+    player.parryCd = 0;
+    player.parryFlash = 0;
+    player.parryDir = 1;
     player.attack = null;
     player.comboStep = 0;
     player.comboTimer = 0;
@@ -956,6 +974,7 @@
       player.onPlatform = false;
       player.coyote = 0;
       player.airJumps = 1;
+      player.airRolls = 1;
       spawnDust(player.x + player.w / 2, GY, 4);
       sfx("jump");
     }
@@ -1015,7 +1034,7 @@
     var p = player;
     var room = run.room;
     p.skillCd = skillCooldown(run);
-    p.castLock = 0.2;
+    p.castLock = 0.1;
     p.attack = null;
     p.comboStep = 0;
     p.comboTimer = 0;
@@ -1046,11 +1065,77 @@
     var heal = Math.round(max * 0.36) + 5;
     var before = run.hp;
     run.hp = Math.min(max, run.hp + heal);
-    p.castLock = 0.32;
+    p.castLock = 0.12;
     p.healFlash = 0.5;
     spawnParticles(p.x + p.w / 2, p.y + p.h / 2, 12, { color: "#8ff0b0", speed: 70, life: 0.55, gravity: -45 });
     spawnFloater(p.x + p.w / 2, p.y - 8, "+" + (run.hp - before), "#8ff0b0", 8);
     sfx("heal");
+    updateHud(true);
+    return true;
+  }
+
+  function startParry() {
+    var p = player;
+    p.parryT = PARRY_WINDOW;
+    p.parryCd = PARRY_CD;
+    p.parryDir = p.facing;
+    p.parryFlash = 0;
+    p.attack = null;
+    p.comboStep = 0;
+    p.comboTimer = 0;
+    p.castLock = 0;
+    if (p.rollT > 0) {
+      p.rollT = 0;
+      p.vx *= 0.4;
+    }
+    if (p.onGround) p.vx *= 0.55;
+    spawnParticles(p.x + p.w / 2 + p.facing * 9, p.y + p.h / 2, 5, { color: "#7ef0ff", speed: 75, life: 0.22, gravity: 0, size: 1 });
+    sfx("parry");
+    updateHud(true);
+  }
+
+  function resolveParry() {
+    var p = player;
+    var run = G.run;
+    var room = run && run.room;
+    if (!p || !run) return false;
+    p.parryT = 0;
+    p.parryFlash = 0.36;
+    p.invuln = Math.max(p.invuln, PARRY_INVULN);
+    p.attack = null;
+    p.comboStep = 0;
+    p.comboTimer = 0;
+    p.castLock = 0;
+    var pcx = p.x + p.w / 2;
+    var pcy = p.y + p.h / 2;
+    var before = run.hp;
+    if (run.hp < maxHp(run)) run.hp = Math.min(maxHp(run), run.hp + PARRY_HEAL);
+    var healed = run.hp - before;
+    spawnFloater(pcx, p.y - 10, healed > 0 ? "招架! +" + healed : "招架!", "#b9ffe6", 10);
+    spawnParticles(pcx, pcy, 18, { color: "#7ef0ff", speed: 190, life: 0.38, gravity: 0 });
+    spawnParticles(pcx + p.parryDir * 10, pcy, 8, { color: "#ffd166", speed: 120, life: 0.3, gravity: 180, size: 1 });
+    G.shake = Math.max(G.shake, 2.2);
+    G.hitstop = Math.max(G.hitstop, 0.055);
+    sfx("parry_hit");
+    var hitAny = false;
+    if (room) {
+      var foes = room.enemies.slice();
+      for (var i = 0; i < foes.length; i++) {
+        var e = foes[i];
+        if (!e || e.dead || e.invuln > 0) continue;
+        var ex = e.x + e.w / 2;
+        var ey = e.y + e.h / 2;
+        if (dist(pcx, pcy, ex, ey) > PARRY_RADIUS + Math.max(e.w, e.h) * 0.4) continue;
+        hitAny = true;
+        if (e.type === "guard") e.shieldUp = false;
+        hitEnemy(e, 10 + run.tactics * 3, {
+          knock: 130, lift: -30, heavy: false, kind: "parry", breaksGuard: true,
+          srcX: pcx, srcY: pcy
+        });
+        if (!e.dead) spawnFloater(ex, e.y - 14, e.type === "guard" ? "破盾!" : "反击!", "#ffd166", 8);
+      }
+    }
+    if (hitAny) addToast("招架成功 · 破盾反击");
     updateHud(true);
     return true;
   }
@@ -1061,6 +1146,15 @@
     var p = player;
     if (!run || !p || p.dead || G.state !== "playing" || G.pending) return;
     if (p.invuln > 0 || p.rollT > 0) return;
+    if (p.parryT > 0) {
+      var pdir = p.parryDir || p.facing;
+      if ((sourceX - (p.x + p.w / 2)) * pdir >= -4) {
+        resolveParry();
+        return;
+      }
+      p.parryT = 0;
+      p.parryFlash = 0;
+    }
     var dmg = Math.max(1, Math.round(amount));
     var curseBurst = false;
     if (run.curse > 0 && !opts.ignoreCurse) {
@@ -1100,6 +1194,8 @@
     p.hp = 0;
     run.hp = 0;
     p.attack = null;
+    p.parryT = 0;
+    p.parryFlash = 0;
     p.rollT = 0;
     p.vx = 0;
     p.vy = 0;
@@ -1122,6 +1218,9 @@
     p.castLock = Math.max(0, p.castLock - dt);
     p.skillCd = Math.max(0, p.skillCd - dt);
     p.rollCd = Math.max(0, p.rollCd - dt);
+    p.parryCd = Math.max(0, p.parryCd - dt);
+    p.parryT = Math.max(0, p.parryT - dt);
+    p.parryFlash = Math.max(0, p.parryFlash - dt);
     p.comboTimer = Math.max(0, p.comboTimer - dt);
     p.dropT = Math.max(0, p.dropT - dt);
     if (p.comboTimer <= 0 && !p.attack) p.comboStep = 0;
@@ -1147,32 +1246,61 @@
       buf.jump = 0;
     }
 
-    if (p.rollT <= 0 && buf.jump > 0 && p.castLock <= 0) {
+    if (buf.parry > 0 && p.parryCd <= 0) {
+      buf.parry = 0;
+      startParry();
+    }
+
+    if (buf.jump > 0 && (!p.attack || p.attack.hitDone)) {
+      var jumped = false;
       if (p.onGround || p.coyote > 0) {
+        if (p.rollT > 0) { p.rollT = 0; p.vx *= 0.45; }
         p.coyote = 0;
         doJump(false);
-        buf.jump = 0;
+        jumped = true;
       } else if (p.airJumps > 0) {
+        if (p.rollT > 0) { p.rollT = 0; p.vx *= 0.45; }
         p.airJumps--;
         doJump(true);
+        jumped = true;
+      }
+      if (jumped) {
+        if (p.attack) {
+          var combo = WEAPONS[run.weapon].combo;
+          p.comboStep = (p.attack.idx + 1) % combo.length;
+          p.comboTimer = combo.length > 1 ? 0.42 : 0.26;
+          p.attack = null;
+        }
+        p.castLock = 0;
         buf.jump = 0;
       }
     }
-    if (!heldJump && p.vy < -165) p.vy = -165;
+    if (!heldJump && p.vy < -210) p.vy = -210;
 
-    if (buf.roll > 0 && p.onGround && p.rollT <= 0 && p.rollCd <= 0 && p.castLock <= 0) {
-      p.rollT = 0.24;
-      p.rollDir = mx !== 0 ? mx : p.facing;
-      p.facing = p.rollDir;
-      p.rollCd = 0.52;
-      p.rollSpeed = 238;
-      p.attack = null;
-      p.comboStep = 0;
-      p.vx = p.rollDir * p.rollSpeed;
-      p.vy = 0;
-      buf.roll = 0;
-      sfx("roll");
-      spawnDust(p.x + p.w / 2, p.y + p.h, 5);
+    if (buf.roll > 0 && p.rollT <= 0 && p.rollCd <= 0) {
+      var airRoll = !p.onGround;
+      if (!airRoll || p.airRolls > 0) {
+        if (airRoll) p.airRolls--;
+        p.rollT = airRoll ? 0.2 : 0.22;
+        p.rollDir = mx !== 0 ? mx : p.facing;
+        p.facing = p.rollDir;
+        p.rollCd = 0.5;
+        p.rollSpeed = airRoll ? 230 : 244;
+        p.attack = null;
+        p.comboStep = 0;
+        p.comboTimer = 0;
+        p.parryT = 0;
+        p.castLock = 0;
+        p.vx = p.rollDir * p.rollSpeed;
+        p.vy = airRoll ? p.vy * 0.18 : 0;
+        buf.roll = 0;
+        sfx("roll");
+        if (airRoll) {
+          spawnParticles(p.x + p.w / 2, p.y + p.h / 2, 6, { color: "#7ef0ff", speed: 70, life: 0.24, gravity: 0, size: 1 });
+        } else {
+          spawnDust(p.x + p.w / 2, p.y + p.h, 5);
+        }
+      }
     }
 
     if (p.rollT > 0) {
@@ -1186,11 +1314,11 @@
       }
       if (p.rollT <= 0) p.vx *= 0.3;
     } else {
-      if (buf.attack > 0 && p.castLock <= 0) {
+      if (buf.attack > 0) {
         if (!p.attack) {
           startAttack(p.comboTimer > 0 ? p.comboStep : 0);
           buf.attack = 0;
-        } else if (!p.attack.queued && p.attack.t >= p.attack.dur * 0.32) {
+        } else if (!p.attack.queued && (p.attack.hitDone || p.attack.t >= p.attack.hitAt)) {
           p.attack.queued = true;
           buf.attack = 0;
         }
@@ -1212,26 +1340,28 @@
           performAttackHit(WEAPONS[run.weapon].combo[a.idx], a.idx);
         }
         if (a.t >= a.dur) {
-          var combo = WEAPONS[run.weapon].combo;
-          var next = (a.idx + 1) % combo.length;
+          var comboW = WEAPONS[run.weapon].combo;
+          var next = (a.idx + 1) % comboW.length;
           if (a.queued) {
             p.attack = null;
             startAttack(next);
           } else {
             p.attack = null;
             p.comboStep = next;
-            p.comboTimer = combo.length > 1 ? 0.42 : 0.26;
+            p.comboTimer = comboW.length > 1 ? 0.42 : 0.26;
           }
         }
       }
 
       var speed = 132;
-      var accel = p.onGround ? 1050 : 720;
+      var accel = p.onGround ? 1500 : 1100;
+      if (mx !== 0 && p.vx * mx < 0) accel *= 2.2;
       var targetVx = mx * speed;
-      if (p.attack) targetVx *= WEAPONS[run.weapon].kind === "ranged" ? 0.55 : 0.32;
-      if (p.castLock > 0) targetVx *= 0.4;
+      if (p.attack) targetVx *= WEAPONS[run.weapon].kind === "ranged" ? 0.62 : 0.45;
+      if (p.castLock > 0) targetVx *= 0.65;
+      if (p.parryT > 0) targetVx *= 0.5;
       p.vx = approach(p.vx, targetVx, accel * dt);
-      if (mx !== 0 && !p.attack && p.castLock <= 0) p.facing = mx;
+      if (mx !== 0 && !p.attack && p.castLock <= 0 && p.parryT <= 0) p.facing = mx;
       p.vy = Math.min(680, p.vy + GRAV * dt);
     }
 
@@ -1244,7 +1374,7 @@
     var wasGrounded = p.onGround;
     var landY = null;
     var onPlat = false;
-    if (p.vy >= 0){
+    if (p.vy >= 0) {
       if (prevBottom <= GY + 0.5 && p.y + p.h >= GY) landY = GY;
       if (p.dropT <= 0) {
         for (var i = 0; i < room.platforms.length; i++) {
@@ -1268,6 +1398,7 @@
       p.onGround = true;
       p.onPlatform = onPlat && landY < GY;
       p.airJumps = 1;
+      p.airRolls = 1;
       p.coyote = 0.1;
       if (!wasGrounded && impact > 240) {
         spawnDust(p.x + p.w / 2, landY, impact > 420 ? 8 : 4);
@@ -1321,8 +1452,13 @@
     } else if (opts.knock && e.type === "boss") {
       e.vx += dir * opts.knock * 0.08;
     }
-    if (opts.kind === "melee" || opts.kind === "skill") {
-      if (e.type !== "boss" && e.type !== "bat") {
+    if (opts.kind === "melee" || opts.kind === "skill" || opts.kind === "parry") {
+      if (e.type === "boss" && opts.kind === "parry") {
+        e.stunT = Math.max(e.stunT, 0.42);
+        e.mode = "stun";
+        e.t = 0;
+        e.vx = 0;
+      } else if (e.type !== "boss" && (e.type !== "bat" || opts.kind === "parry" || opts.kind === "skill")) {
         e.stunT = Math.max(e.stunT, opts.kind === "skill" ? 0.55 : (opts.heavy ? 0.34 : 0.16));
       }
       if (e.type === "boss") {
@@ -1698,6 +1834,16 @@
       e.vy = 0;
     }
     var pcx = p.x + p.w / 2;
+
+    if (e.mode === "stun") {
+      e.t += dt;
+      e.vx = approach(e.vx, 0, 900 * dt);
+      e.x += e.vx * dt;
+      if (e.x < 8) e.x = 8;
+      if (e.x + e.w > room.worldW - 8) e.x = room.worldW - 8 - e.w;
+      if (e.stunT <= 0) { e.mode = "recover"; e.t = 0; }
+      return;
+    }
 
     if (e.mode === "intro") {
       e.t += dt;
@@ -2279,6 +2425,30 @@
   }
 
   /* ---------- 暂停、重开、返回 ---------- */
+
+  function openHelp() {
+    if (G.overlay === "help") return;
+    if (G.state === "playing") {
+      if (G.pending || !player || player.dead) return;
+      pauseGame();
+    }
+    G.helpReturn = { state: G.state, overlay: G.overlay };
+    showOverlay("help");
+    focusOverlay("cells-help");
+    sfx("ui");
+  }
+
+  function closeHelp() {
+    if (G.overlay !== "help") return;
+    var back = G.helpReturn;
+    G.helpReturn = null;
+    var overlay = back && back.overlay ? back.overlay : (G.state === "playing" ? null : "menu");
+    var target = overlay ? (overlay.indexOf("cells-") === 0 ? overlay : "cells-" + overlay) : null;
+    showOverlay(overlay || null);
+    if (target) focusOverlay(target);
+    else focusGame();
+    sfx("ui");
+  }
 
   function pauseGame() {
     if (G.state !== "playing" || G.pending || !player || player.dead) return;
@@ -2902,6 +3072,25 @@
     rect(-1, -16 + breathe, 3, 1, "#8aa1a8");
     // 武器
     drawPlayerWeapon(p);
+    if (p.parryT > 0 || p.parryFlash > 0) {
+      var parryActive = p.parryT > 0;
+      ctx.save();
+      ctx.globalAlpha = alpha * (parryActive ? 0.72 + 0.24 * Math.sin(time * 38) : Math.min(1, p.parryFlash / 0.36));
+      ctx.strokeStyle = parryActive ? "#b9ffe6" : "#ffd166";
+      ctx.lineWidth = parryActive ? 2.2 : 3;
+      var parryRadius = parryActive ? 14 : 15 + (0.36 - p.parryFlash) * 26;
+      ctx.beginPath();
+      ctx.arc(0, -10, parryRadius, -1.05, 1.05);
+      ctx.stroke();
+      if (parryActive) {
+        ctx.globalAlpha *= 0.45;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(0, -10, 9, -0.9, 0.9);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
     if (p.healFlash > 0) {
       ctx.globalAlpha = alpha * Math.min(1, p.healFlash * 2);
       ctx.fillStyle = "#84f0b2";
@@ -3144,6 +3333,9 @@
       var ty = Math.round(e.y - (e.type === "boss" ? 15 : 12) + Math.sin(time * 18) * 1.5);
       drawLabel("!", tx, ty, e.type === "boss" ? "#ff5d8a" : "#ffd166", e.type === "boss" ? 13 : 10);
     }
+    if (e.type === "boss" && e.mode === "stun") {
+      drawLabel("破防", Math.round(e.x + e.w / 2), Math.round(e.y - 15), "#ffd166", 10);
+    }
   }
 
   function drawPickups(room) {
@@ -3381,6 +3573,10 @@
     dom.skillBar.style.width = ((1 - ratio) * 100).toFixed(1) + "%";
     dom.skillBar.classList.toggle("is-ready", p.skillCd <= 0);
     setText(dom.skillText, p.skillCd <= 0 ? "就绪" : p.skillCd.toFixed(1) + "s");
+    var parryRatio = clamp(p.parryCd / PARRY_CD, 0, 1);
+    dom.parryBar.style.width = ((1 - parryRatio) * 100).toFixed(1) + "%";
+    dom.parryBar.classList.toggle("is-ready", p.parryCd <= 0);
+    setText(dom.parryText, p.parryT > 0 ? "招架!" : p.parryCd <= 0 ? "就绪" : p.parryCd.toFixed(1) + "s");
     var boss = null;
     if (run.room && run.room.enemies) {
       for (var i = 0; i < run.room.enemies.length; i++) {
@@ -3405,14 +3601,28 @@
     Space: "jump", KeyW: "jump", ArrowUp: "jump",
     KeyJ: "attack", KeyX: "attack",
     KeyK: "roll", ShiftLeft: "roll", ShiftRight: "roll",
+    KeyC: "parry",
     KeyL: "skill",
     KeyQ: "flask", KeyR: "flask",
     KeyE: "interact", KeyF: "interact"
   };
-  var BUFFER_ACTIONS = { jump: true, attack: true, roll: true, skill: true, flask: true, interact: true };
+  var BUFFER_ACTIONS = { jump: true, attack: true, roll: true, skill: true, flask: true, interact: true, parry: true };
 
   function onKeyDown(e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code === "KeyH") {
+      e.preventDefault();
+      if (G.overlay === "help") closeHelp();
+      else openHelp();
+      return;
+    }
+    if (G.overlay === "help") {
+      if (e.code === "Escape" || e.code === "KeyP") {
+        e.preventDefault();
+        closeHelp();
+      }
+      return;
+    }
     if (e.code === "Escape" || e.code === "KeyP") {
       if (G.state === "playing") { e.preventDefault(); pauseGame(); return; }
       if (G.state === "paused") { e.preventDefault(); resumeGame(); return; }
@@ -3461,10 +3671,13 @@
       if (weapon) { selectWeapon(weapon.getAttribute("data-cells-weapon")); return; }
       var action = t.closest("[data-cells-action]");
       if (action) {
+        if (action.tagName === "A") ev.preventDefault();
         var act = action.getAttribute("data-cells-action");
         if (act === "start") { sfx("ui"); beginRun(G.selected); }
         else if (act === "research") openMeta();
         else if (act === "close-meta") closeMeta();
+        else if (act === "help") openHelp();
+        else if (act === "close-help") closeHelp();
         else if (act === "resume") resumeGame();
         else if (act === "restart") { sfx("ui"); restartRun(); }
         else if (act === "quit") { sfx("ui"); finishRun(false, "abandon"); }
@@ -3496,10 +3709,10 @@
         try {
           if (document.fullscreenElement) {
             if (document.exitFullscreen) document.exitFullscreen();
-          } else if (dom.stage.requestFullscreen) {
-            dom.stage.requestFullscreen();
-          } else if (dom.stage.webkitRequestFullscreen) {
-            dom.stage.webkitRequestFullscreen();
+          } else if (dom.app.requestFullscreen) {
+            dom.app.requestFullscreen();
+          } else if (dom.app.webkitRequestFullscreen) {
+            dom.app.webkitRequestFullscreen();
           }
         } catch (err) { /* 全屏不可用 */ }
       });
@@ -3567,7 +3780,7 @@
     if (G.state === "playing" && G.run && player) {
       G.acc += dt;
       var steps = 0;
-      while (G.acc >= STEP && steps < 5) {
+      while (G.acc >= STEP && steps < 6) {
         G.acc -= STEP;
         steps++;
         if (G.hitstop > 0) {
@@ -3581,7 +3794,7 @@
           update(STEP);
         }
       }
-      if (G.acc > STEP * 6) G.acc = 0;
+      if (G.acc > STEP * 7) G.acc = 0;
     } else {
       G.acc = 0;
     }
