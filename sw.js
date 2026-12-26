@@ -34,7 +34,7 @@
    发版时改 VERSION，更老的缓存在 activate 里被清掉。
    ========================================================= */
 
-const VERSION = "20261226c";
+const VERSION = "20261227a";
 const CACHE = `hnyz-v${VERSION}`;
 
 /* 站内根路径：用 "./" 就地解析，
@@ -90,6 +90,38 @@ const CORE = [
   `./css/surge.min.css${V}`,
   `./css/cells.min.css${V}`,
   `./js/cells.min.js${V}`,
+  "./images/cells/grad/keep.png",
+  "./images/cells/grad/fungi.png",
+  "./images/cells/grad/clock.png",
+  "./images/cells/grad/ember.png",
+  "./images/cells/grad/throne.png",
+  "./images/cells/grad/frost.png",
+  "./images/cells/grad/forge.png",
+  "./images/cells/grad/mire.png",
+  "./images/cells/grad/core.png",
+  "./images/cells/grad/brine.png",
+  "./images/cells/grad/mirror.png",
+  "./images/cells/grad/storm.png",
+  "./images/cells/grad/dream.png",
+  "./images/cells/grad/astral.png",
+  "./images/cells/grad/myco.png",
+  "./images/cells/grad/amber.png",
+  "./images/cells/grad/frostbell.png",
+  "./images/cells/grad/gale.png",
+  "./images/cells/grad/starforge.png",
+  "./images/cells/grad/lotus.png",
+  "./images/cells/grad/bone.png",
+  "./images/cells/grad/void.png",
+  "./images/cells/grad/blight.png",
+  "./images/cells/grad/genesis.png",
+  "./images/cells/fog.png",
+  "./images/cells/glow.png",
+  "./images/cells/godray-0.png",
+  "./images/cells/godray-1.png",
+  "./images/cells/godray-2.png",
+  "./images/cells/smoke-red.png",
+  "./images/cells/smoke-amber.png",
+  "./images/cells/trame.png",
   /* BUNDLES:BEGIN —— 这一区间由 scripts/bundle.mjs 自动维护，别手改 */
   `./css/b-048714be41.min.css${V}`,
   `./css/b-137163e3e6.min.css${V}`,
@@ -103,16 +135,16 @@ const CORE = [
   `./css/b-c314329936.min.css${V}`,
   `./css/b-c7368ef352.min.css${V}`,
   `./css/b-ca659cc998.min.css${V}`,
+  `./js/j-0334377b0a.min.js${V}`,
+  `./js/j-060ea3eccb.min.js${V}`,
   `./js/j-0c27cbd0ec.min.js${V}`,
+  `./js/j-5065899e79.min.js${V}`,
+  `./js/j-6c9dac2ed8.min.js${V}`,
   `./js/j-716ae1c9c5.min.js${V}`,
   `./js/j-759e52904d.min.js${V}`,
-  `./js/j-a64315ab55.min.js${V}`,
-  `./js/j-a90e850580.min.js${V}`,
-  `./js/j-c247933600.min.js${V}`,
-  `./js/j-c436eddbcd.min.js${V}`,
-  `./js/j-dcfacc0c1d.min.js${V}`,
-  `./js/j-e25eb1254f.min.js${V}`,
-  `./js/j-f66dcb00b3.min.js${V}`,
+  `./js/j-9686087cb7.min.js${V}`,
+  `./js/j-975fda02fc.min.js${V}`,
+  `./js/j-c93d34b7c4.min.js${V}`,
   /* BUNDLES:END */
   /* 这个不能并：它是 <head> 里的同步脚本，必须在渲染前跑 */
   `./js/skin-boot.min.js${V}`,

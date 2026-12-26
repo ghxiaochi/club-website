@@ -1400,3 +1400,143 @@ html[data-lite="1"] .cells-toast {
 @media (prefers-reduced-motion: reduce) {
   .cells-weapon--btn { transition: none; }
 }
+
+/* 美术氛围与界面镶边：不改变布局尺寸，仅叠加描边、暗角与扫光 */
+.cells-stage { isolation: isolate; }
+.cells-stage::before {
+  content: "";
+  position: absolute;
+  top: 0; /* fallback: 旧内核 */
+  right: 0; /* fallback: 旧内核 */
+  bottom: 0; /* fallback: 旧内核 */
+  left: 0; /* fallback: 旧内核 */
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    linear-gradient(90deg, rgba(126, 240, 200, 0.055), transparent 10%, transparent 90%, rgba(126, 240, 200, 0.055)),
+    linear-gradient(180deg, rgba(3, 10, 9, 0.18), transparent 12%, transparent 88%, rgba(0, 0, 0, 0.28));
+  box-shadow:
+    inset 0 0 0 1px rgba(126, 240, 200, 0.12),
+    inset 0 0 46px rgba(0, 0, 0, 0.36);
+}
+.cells-stage::after {
+  content: "";
+  position: absolute;
+  top: 8px; /* fallback: 旧内核 */
+  right: 8px; /* fallback: 旧内核 */
+  bottom: 8px; /* fallback: 旧内核 */
+  left: 8px; /* fallback: 旧内核 */
+  inset: 8px;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: 11px;
+  opacity: 0.6;
+  background:
+    linear-gradient(var(--cl-green), var(--cl-green)) left top / 16px 1px no-repeat,
+    linear-gradient(var(--cl-green), var(--cl-green)) left top / 1px 16px no-repeat,
+    linear-gradient(var(--cl-green), var(--cl-green)) right top / 16px 1px no-repeat,
+    linear-gradient(var(--cl-green), var(--cl-green)) right top / 1px 16px no-repeat,
+    linear-gradient(var(--cl-green), var(--cl-green)) left bottom / 16px 1px no-repeat,
+    linear-gradient(var(--cl-green), var(--cl-green)) left bottom / 1px 16px no-repeat,
+    linear-gradient(var(--cl-green), var(--cl-green)) right bottom / 16px 1px no-repeat,
+    linear-gradient(var(--cl-green), var(--cl-green)) right bottom / 1px 16px no-repeat;
+  animation: cl-frame-breathe 5.5s ease-in-out infinite;
+}
+.cells-panel {
+  position: relative;
+}
+.cells-panel::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 26px;
+  right: 26px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(126, 240, 200, 0.72), transparent);
+  opacity: 0.58;
+}
+.cells-panel::after {
+  content: "";
+  position: absolute;
+  top: 7px; /* fallback: 旧内核 */
+  right: 7px; /* fallback: 旧内核 */
+  bottom: 7px; /* fallback: 旧内核 */
+  left: 7px; /* fallback: 旧内核 */
+  inset: 7px;
+  pointer-events: none;
+  border-radius: 10px;
+  border: 1px solid rgba(126, 240, 200, 0.07);
+  box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.18);
+}
+.cells-panel > * { position: relative; z-index: 1; }
+.cells-btn--primary {
+  position: relative;
+  overflow: hidden;
+}
+.cells-btn--primary::after {
+  content: "";
+  position: absolute;
+  top: 0; /* fallback: 旧内核 */
+  right: 0; /* fallback: 旧内核 */
+  bottom: 0; /* fallback: 旧内核 */
+  left: 0; /* fallback: 旧内核 */
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(108deg, transparent 32%, rgba(255, 255, 255, 0.16) 48%, transparent 64%);
+  transform: translateX(-125%);
+  transition: transform 0.55s ease;
+}
+.cells-btn--primary:hover:not(:disabled)::after,
+.cells-btn--primary:focus-visible::after { transform: translateX(125%); }
+.cells-icon-btn {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+.cells-hud__chips span,
+.cells-hud__chips b {
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+@keyframes cl-frame-breathe {
+  0%, 100% { opacity: 0.42; }
+  50% { opacity: 0.78; }
+}
+html[data-lite="1"] .cells-stage::after,
+html[data-lite="1"] .cells-btn--primary::after { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .cells-stage::after { animation: none !important; }
+  .cells-btn--primary::after { transition: none !important; }
+}
+
+/* 复刻包 trame 细点阵：只叠在面板与舞台边缘，不改任何布局尺寸 */
+.cells-icon-svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+  margin: 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cells-icon-btn {
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.cells-stage::before {
+  background:
+    url("../images/cells/trame.png") repeat,
+    linear-gradient(90deg, rgba(126, 240, 200, 0.055), transparent 10%, transparent 90%, rgba(126, 240, 200, 0.055)),
+    linear-gradient(180deg, rgba(3, 10, 9, 0.18), transparent 12%, transparent 88%, rgba(0, 0, 0, 0.28));
+  background-size: 4px 4px, auto, auto;
+}
+.cells-panel {
+  background:
+    url("../images/cells/trame.png") repeat,
+    radial-gradient(circle at 100% 0%, rgba(126, 240, 200, 0.09), transparent 42%),
+    linear-gradient(180deg, rgba(11, 29, 25, 0.98), rgba(5, 14, 12, 0.98));
+  background-size: 4px 4px, auto, auto;
+}

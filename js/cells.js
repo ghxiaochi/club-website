@@ -174,6 +174,61 @@
     genesis: { kind: "genesis", sky: "#070714", sky2: "#131438", far: "#23245f", mid: "#343584", near: "#4646a8", tile: "#2a2a60", tileTop: "#d3d6ff", tileDark: "#10102a", edge: "#8a8de0", accent: "#fff3c4", glow: "#ffe27a", fog: "rgba(74,75,167,.32)" }
   };
 
+  /* ---------- 美术素材：取自共享区《死亡细胞》复刻包 1G 压缩包内的 artpack ----------
+     - gradients/*.png：每张地图的天空色带（按原始色相压暗后转为竖向渐变）
+     - textures/fog.png、scroller/cliff/godray_*.png、glow1.png：雾、体积光与月轮辉光
+     - scroller/ancientTemple/smokeA/B.png：暖色地图的贴地烟霭
+     - textures/trame.png：界面细点阵
+     角色 / 敌人 / 武器仍使用本作原创代码像素造型，不从图集直接取图。 */
+  var CELL_ART = {};
+  var CELL_TINT = {};
+  var CELL_ART_STARTED = false;
+  function loadCellArt() {
+    if (CELL_ART_STARTED) return;
+    CELL_ART_STARTED = true;
+    var load = function (key, src) {
+      try {
+        var img = new Image();
+        img.src = src;
+        CELL_ART[key] = img;
+      } catch (err) { /* 缺图时退回绘制端旧逻辑 */ }
+    };
+    Object.keys(BIOMES).forEach(function (k) {
+      load("grad:" + k, "images/cells/grad/" + k + ".png");
+    });
+    load("fog", "images/cells/fog.png");
+    load("glow", "images/cells/glow.png");
+    load("godray-0", "images/cells/godray-0.png");
+    load("godray-1", "images/cells/godray-1.png");
+    load("godray-2", "images/cells/godray-2.png");
+    load("smoke-red", "images/cells/smoke-red.png");
+    load("smoke-amber", "images/cells/smoke-amber.png");
+  }
+  function cellArt(key) {
+    var img = CELL_ART[key];
+    return img && img.complete && img.naturalWidth ? img : null;
+  }
+  function cellTinted(key, color) {
+    var img = cellArt(key);
+    if (!img) return null;
+    var cacheKey = key + "|" + color;
+    if (CELL_TINT[cacheKey]) return CELL_TINT[cacheKey];
+    try {
+      var c = document.createElement("canvas");
+      c.width = img.naturalWidth;
+      c.height = img.naturalHeight;
+      var g = c.getContext("2d");
+      g.drawImage(img, 0, 0);
+      g.globalCompositeOperation = "source-in";
+      g.fillStyle = color;
+      g.fillRect(0, 0, c.width, c.height);
+      CELL_TINT[cacheKey] = c;
+      return c;
+    } catch (err) {
+      return null;
+    }
+  }
+
   var WEAPONS = {
     blade: {
       name: "断钢刃", en: "RIFT BLADE", role: "均衡", color: "#9fe8ff",
@@ -481,14 +536,14 @@
   };
 
   var ENEMY_BASE = {
-    husk: { w: 12, h: 18, hp: 28, dmg: 12, speed: 26 },
-    guard: { w: 16, h: 22, hp: 62, dmg: 16, speed: 22 },
-    spitter: { w: 12, h: 18, hp: 24, dmg: 11, speed: 30 },
-    bat: { w: 12, h: 8, hp: 16, dmg: 10, speed: 52 },
-    hound: { w: 16, h: 12, hp: 26, dmg: 12, speed: 48 },
-    totem: { w: 16, h: 24, hp: 46, dmg: 11, speed: 0 },
-    wisp: { w: 12, h: 12, hp: 22, dmg: 12, speed: 38 },
-    brute: { w: 24, h: 30, hp: 96, dmg: 18, speed: 16 },
+    husk: { shape: "husk", w: 12, h: 18, hp: 28, dmg: 12, speed: 26, color: "#78493b", accent: "#ffb454", glow: "#ffb454" },
+    guard: { shape: "knight", w: 16, h: 22, hp: 62, dmg: 16, speed: 22, color: "#3d5864", accent: "#d7edf2", glow: "#8fe6ff", block: true },
+    spitter: { shape: "mushroom", w: 12, h: 18, hp: 24, dmg: 11, speed: 30, color: "#6b3aa8", accent: "#c994ff", glow: "#c994ff" },
+    bat: { shape: "wasp", w: 12, h: 8, hp: 16, dmg: 10, speed: 52, color: "#6b4630", accent: "#e8b26b", glow: "#ffd166", fly: true },
+    hound: { shape: "hound", w: 16, h: 12, hp: 26, dmg: 12, speed: 48, color: "#7c3a34", accent: "#ffb454", glow: "#ffb454" },
+    totem: { shape: "crystal", w: 16, h: 24, hp: 46, dmg: 11, speed: 0, color: "#5c4a34", accent: "#ffd166", glow: "#ffb454" },
+    wisp: { shape: "wraith", w: 12, h: 12, hp: 22, dmg: 12, speed: 38, color: "#5b3f96", accent: "#d9b6ff", glow: "#d9b6ff", fly: true },
+    brute: { shape: "titan", w: 24, h: 30, hp: 96, dmg: 18, speed: 16, color: "#7a4e3c", accent: "#ffb454", glow: "#ffb454" },
     sporeling: { name: "芽孢爬虫", shape: "bug", w: 11, h: 9, hp: 20, dmg: 9, speed: 64, color: "#b86bff", accent: "#ffe7ff", ai: "swarm", atk: "claw", trait: "deathBurst", minion: true },
     puffcap: { name: "毒雾喷菇", shape: "mushroom", w: 16, h: 18, hp: 30, dmg: 11, speed: 0, color: "#8ef0d2", accent: "#ff79d8", ai: "sentry", atk: "shoot", range: 185, cool: 1.7, bullet: "spore" },
     tendril: { name: "缠魂藤", shape: "tentacle", w: 12, h: 22, hp: 34, dmg: 13, speed: 34, color: "#6d57a8", accent: "#b6ffd0", ai: "stalker", atk: "hook", range: 95, cool: 1.9 },
@@ -1696,6 +1751,9 @@
       elite: !!elite,
       onGround: !fly,
       shieldUp: type === "guard" || !!base.block,
+      shieldBreakT: 0,
+      shieldWear: 0,
+      shieldFlash: 0,
       hitOnce: false,
       bob: Math.random() * TAU,
       baseY: 0,
@@ -2475,37 +2533,48 @@
       spawnFloater(e.x + e.w / 2, e.y - 7, "免疫", "#b9c6d6", 7);
       return;
     }
+    if (!isFinite(e.hp)) e.hp = 0;
+    if (e.hp <= 0) { killEnemy(e); return; }
+    if (!isFinite(baseDmg) || baseDmg < 0) baseDmg = 1;
     var run = G.run;
     var ecx = e.x + e.w / 2;
     var ecy = e.y + e.h / 2;
     var blocked = false;
-    if ((e.type === "guard" && e.shieldUp) || (e.block && e.shieldUp !== false)) {
-      if (!opts.breaksGuard && ((opts.srcX || 0) - ecx) * e.facing >= -2) blocked = true;
-    }
+    var hasShield = (e.type === "guard" && e.shieldUp) || (e.block && e.shieldUp !== false);
+    var fromFront = ((opts.srcX == null ? ecx - e.facing * 30 : opts.srcX) - ecx) * e.facing >= -2;
+    var breaksGuard = !!opts.breaksGuard;
+    if (hasShield && !breaksGuard && fromFront) blocked = true;
     var roll = rollDamage(baseDmg);
     var dmg = roll.amount;
+    if (!isFinite(dmg) || dmg < 1) dmg = 1;
     if (opts.bonusBelow && e.type !== "boss" && e.hp / e.maxHp <= opts.bonusBelow) {
       dmg = Math.round(dmg * (1 + (opts.bonusPct || 0)));
     }
     if (blocked) {
-      dmg = Math.max(1, Math.round(roll.amount * 0.15));
+      dmg = Math.max(1, Math.round(roll.amount * 0.34));
       roll.crit = false;
     }
     e.hp -= dmg;
     e.hitFlash = 0.15;
     var col = e.color || "#ff9f6e";
+    var dir = (opts.srcX == null ? ecx - e.facing * 30 : opts.srcX) <= ecx ? 1 : -1;
+    if (!isFinite(e.hp)) e.hp = 0;
     if (e.hp <= 0) {
       spawnFloater(ecx, e.y - 6, blocked ? "格挡" : "-" + dmg + (roll.crit ? "!" : ""), blocked ? "#9fb4c8" : roll.crit ? "#ffe16a" : "#fff3d6", roll.crit ? 9 : 8);
       killEnemy(e);
       return;
     }
     if (blocked) {
-      spawnFloater(ecx, e.y - 6, "格挡", "#bfe9ff", 8);
+      e.shieldFlash = 0.22;
+      e.shieldWear = (e.shieldWear || 0) + 1;
+      spawnFloater(ecx, e.y - 6, "-" + dmg + " 格挡", "#bfe9ff", 8);
       spawnParticles(ecx + e.facing * 8, e.y + 10, 5, { color: "#bfe9ff", speed: 90, life: 0.22, gravity: 160 });
       sfx("block");
+      if (opts.knock && e.type !== "boss") e.vx += dir * opts.knock * 0.18;
+      if (e.shieldWear >= 4 || (opts.heavy && roll.amount >= e.maxHp * 0.18)) breakEnemyGuard(e);
       return;
     }
-    var dir = (opts.srcX || 0) <= ecx ? 1 : -1;
+    if (hasShield && breaksGuard && fromFront) breakEnemyGuard(e, true);
     if (opts.pull && e.type !== "boss") {
       var roomForPull = run && run.room;
       if (roomForPull) {
@@ -2578,11 +2647,33 @@
   }
 
 
+  function breakEnemyGuard(e, silent) {
+    if (!e || e.dead || e.type === "boss") return;
+    e.shieldBreakT = 2.4;
+    e.shieldUp = false;
+    e.shieldWear = 0;
+    e.shieldFlash = 0;
+    e.stunT = Math.max(e.stunT || 0, 0.55);
+    e.actionKind = "";
+    e.actionT = 0;
+    spawnFloater(e.x + e.w / 2, e.y - 13, "破防!", "#ffe16a", 9);
+    spawnParticles(e.x + e.w / 2 + e.facing * 7, e.y + e.h * 0.5, 10, { color: "#bfe9ff", speed: 130, life: 0.38, gravity: 240 });
+    if (!silent) sfx("block");
+  }
+
   function killEnemy(e) {
     if (e.dead) return;
     e.dead = true;
     e.deadT = 0;
     e.hp = 0;
+    e.vx = 0;
+    e.vy = 0;
+    e.stunT = 0;
+    e.shieldUp = false;
+    e.shieldBreakT = 0;
+    e.actionKind = "";
+    e.actionT = 0;
+    e.hidden = false;
     var run = G.run;
     var room = run.room;
     if (e.type === "boss") {
@@ -2679,8 +2770,13 @@
     for (var i = 0; i < list.length; i++) {
       var e = list[i];
       e.hitFlash = Math.max(0, e.hitFlash - dt);
+      e.shieldFlash = Math.max(0, (e.shieldFlash || 0) - dt);
+      if (e.shieldBreakT > 0) {
+        e.shieldBreakT = Math.max(0, e.shieldBreakT - dt);
+        e.shieldUp = false;
+      }
       if (e.invuln > 0) e.invuln = Math.max(0, e.invuln - dt);
-      if (e.dead) { e.deadT += dt; continue; }
+      if (e.dead) { e.deadT = (isFinite(e.deadT) ? e.deadT : 0) + dt; continue; }
       if (e.stunT > 0) e.stunT = Math.max(0, e.stunT - dt);
       if (e.slowT > 0) {
         e.slowT = Math.max(0, e.slowT - dt);
@@ -2715,7 +2811,7 @@
       else if (e.type === "boss") updateBoss(e, dt, p, room);
       else if (e.morph) updateMorphEnemy(e, dt, p, room);
     }
-    list = list.filter(function (en) { return !(en.dead && en.deadT >= 0.34); });
+    list = list.filter(function (en) { return !(en.dead && (!isFinite(en.deadT) || en.deadT >= 0.34)); });
     room.enemies = list;
   }
 
@@ -2775,7 +2871,7 @@
     if (enemyStunned(e, dt)) { applyEnemyX(e, room, dt); return; }
     var dx = (p.x + p.w / 2) - (e.x + e.w / 2);
     if (e.mode === "windup") {
-      e.shieldUp = true;
+      e.shieldUp = (e.shieldBreakT || 0) <= 0;
       e.t += dt;
       e.vx = 0;
       if (e.t >= 0.42) { e.mode = "bash"; e.t = 0; e.hitOnce = false; e.shieldUp = false; e.vx = e.facing * 170; }
@@ -2792,10 +2888,10 @@
       e.shieldUp = false;
       e.t += dt;
       e.vx = approach(e.vx, 0, 600 * dt);
-      if (e.t >= 0.58) { e.mode = "walk"; e.t = 0; e.shieldUp = true; }
+      if (e.t >= 0.58) { e.mode = "walk"; e.t = 0; e.shieldUp = (e.shieldBreakT || 0) <= 0; }
     } else {
       e.mode = "walk";
-      e.shieldUp = true;
+      e.shieldUp = (e.shieldBreakT || 0) <= 0;
       e.facing = dx >= 0 ? 1 : -1;
       if (Math.abs(dx) > 34) e.vx = approach(e.vx, e.facing * e.speed, 220 * dt);
       else e.vx = approach(e.vx, 0, 300 * dt);
@@ -3218,7 +3314,7 @@
     e.actionT = 0;
     e.actionHit = 0;
     e.actionCd = Math.max(0.35, (e.coolMax || 1.8) * (e.elite ? 0.78 : 1));
-    if (e.block) e.shieldUp = true;
+    if (e.block) e.shieldUp = (e.shieldBreakT || 0) <= 0;
   }
 
   function updateMorphEnemy(e, dt, p, room) {
@@ -3250,7 +3346,7 @@
       return;
     }
 
-    if (e.block) e.shieldUp = true;
+    if (e.block) e.shieldUp = (e.shieldBreakT || 0) <= 0;
     e.actionCd = Math.max(0, e.actionCd - dt * (e.slowT > 0 ? slowFactor : 1));
     e.facing = dirx;
     var range = e.range || (e.atk === "summon" ? 160 : 34);
@@ -4894,6 +4990,15 @@
     ctx.fillStyle = color;
     ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
   }
+  function dot(x, y, r, color, alpha) {
+    ctx.save();
+    if (alpha != null) ctx.globalAlpha *= alpha;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, Math.max(0.4, r), 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
   function line(x1, y1, x2, y2, color, width) {
     ctx.strokeStyle = color;
     ctx.lineWidth = width || 1;
@@ -4927,15 +5032,291 @@
     ctx.fill();
   }
 
+  /* ---------- 美术工具：分层描边 / 阴影 / 高光 ---------- */
+  function shade(hex, amt) {
+    var h = String(hex || "#ffffff").replace("#", "");
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    if (h.length !== 6) return hex || "#ffffff";
+    var n = parseInt(h, 16);
+    if (!isFinite(n)) return hex || "#ffffff";
+    var r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    var f = function (v) { return Math.max(0, Math.min(255, Math.round(v + (amt >= 0 ? (255 - v) * amt : v * amt)))); };
+    return "rgb(" + f(r) + "," + f(g) + "," + f(b) + ")";
+  }
+  function artPoly(points, fill, edge, lw) {
+    if (!points || !points.length) return;
+    ctx.beginPath();
+    ctx.moveTo(points[0][0], points[0][1]);
+    for (var i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
+    ctx.closePath();
+    if (edge) {
+      ctx.strokeStyle = edge;
+      ctx.lineWidth = lw || 1.4;
+      ctx.lineJoin = "round";
+      ctx.stroke();
+    }
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  function artEllipse(cx, cy, rx, ry, fill, edge, lw) {
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, Math.max(0.5, rx), Math.max(0.5, ry), 0, 0, TAU);
+    if (edge) {
+      ctx.strokeStyle = edge;
+      ctx.lineWidth = lw || 1.4;
+      ctx.stroke();
+    }
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  function artStroke(points, color, width) {
+    if (!points || points.length < 2) return;
+    ctx.beginPath();
+    ctx.moveTo(points[0][0], points[0][1]);
+    for (var i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width || 1;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.stroke();
+  }
+  function artGlowLine(x1, y1, x2, y2, color, width, alpha) {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    line(x1, y1, x2, y2, rgba(color, alpha == null ? 0.35 : alpha), width + 2);
+    line(x1, y1, x2, y2, rgba("#ffffff", (alpha == null ? 0.35 : alpha) * 0.75), Math.max(1, width * 0.5));
+    ctx.restore();
+  }
+  function drawStar4(x, y, r, color, alpha) {
+    ctx.save();
+    ctx.globalAlpha *= alpha == null ? 1 : alpha;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x, y - r);
+    ctx.lineTo(x + r * 0.26, y - r * 0.26);
+    ctx.lineTo(x + r, y);
+    ctx.lineTo(x + r * 0.26, y + r * 0.26);
+    ctx.lineTo(x, y + r);
+    ctx.lineTo(x - r * 0.26, y + r * 0.26);
+    ctx.lineTo(x - r, y);
+    ctx.lineTo(x - r * 0.26, y - r * 0.26);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawSkyFx(bio, time, camX) {
+    var kind = bio.kind || "keep";
+    // 云带 / 极光 / 能量幕
+    for (var ci = 0; ci < 5; ci++) {
+      var cw = 120 + unit(ci, 91) * 150;
+      var cx = mod(ci * 137 + unit(ci, 92) * 90 - camX * 0.11 - time * (2 + ci * 0.5), W + 260) - 130;
+      var cy = 22 + unit(ci, 93) * 92;
+      ctx.fillStyle = rgba(ci % 2 ? bio.mid : bio.far, 0.035 + 0.018 * Math.sin(time * 0.4 + ci));
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, cw, 8 + unit(ci, 94) * 7, 0.06 * (ci % 2 ? 1 : -1), 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = rgba(bio.fog, 0.045);
+      ctx.beginPath();
+      ctx.ellipse(cx + 38, cy + 6, cw * 0.62, 4 + unit(ci, 95) * 3, 0, 0, TAU);
+      ctx.fill();
+    }
+    // 斜向体积光柱：优先用复刻包 godray 贴图的透明通道，按群系色重新着色
+    var rayN = kind === "genesis" || kind === "sanctum" ? 4 : 3;
+    for (var ri = 0; ri < rayN; ri++) {
+      var rx = mod(ri * 157 + 72 - camX * 0.07, W + 180) - 90;
+      var rw = 26 + unit(ri, 96) * 46;
+      var a = 0.045 + 0.025 * Math.sin(time * 0.55 + ri * 1.8);
+      var rayArt = cellTinted("godray-" + (ri % 3), bio.accent);
+      if (rayArt) {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = 0.10 + 0.035 * Math.sin(time * 0.55 + ri * 1.8);
+        ctx.translate(rx - 46, -42);
+        ctx.rotate((ri % 2 ? -0.15 : 0.10) + Math.sin(time * 0.16 + ri) * 0.03);
+        ctx.drawImage(rayArt, 0, 0, 238, 292);
+        ctx.restore();
+        continue;
+      }
+      var rg = ctx.createLinearGradient(rx, 0, rx + 82, GY * 0.86);
+      rg.addColorStop(0, rgba(bio.accent, a * 2.1));
+      rg.addColorStop(0.72, rgba(bio.glow, a));
+      rg.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = rg;
+      ctx.beginPath();
+      ctx.moveTo(rx, 0); ctx.lineTo(rx + rw, 0); ctx.lineTo(rx + rw + 86, GY * 0.84); ctx.lineTo(rx + 46, GY * 0.84);
+      ctx.closePath(); ctx.fill();
+    }
+    // 远景能量裂隙 / 星环
+    if (kind === "void" || kind === "genesis" || kind === "amber" || kind === "chime") {
+      var sx = W * 0.68 - camX * 0.05;
+      var sy = 74;
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.strokeStyle = rgba(bio.accent, 0.16 + 0.06 * Math.sin(time * 0.8));
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 54 + Math.sin(time * 0.45) * 2, 18, -0.28, 0, TAU);
+      ctx.stroke();
+      ctx.strokeStyle = rgba(bio.glow, 0.1);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 31, 9, 0.35, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+    }
+    // 飘落粒子
+    var motes = kind === "hail" ? 22 : kind === "ember" || kind === "kiln" ? 18 : 14;
+    for (var mi = 0; mi < motes; mi++) {
+      var mx = mod(unit(mi, 101) * 560 - camX * 0.2 + time * (kind === "hail" ? -9 : 3), W + 40) - 20;
+      var my = mod(unit(mi, 102) * 200 + time * (kind === "hail" ? 34 : 5 + unit(mi, 103) * 8), GY + 12);
+      var ma = 0.12 + 0.22 * unit(mi, 104);
+      if (kind === "hail") line(mx, my, mx - 1.4, my + 4, rgba("#d8f4ff", ma), 0.8);
+      else if (kind === "ember" || kind === "kiln") rect(mx, my, 1.5, 1.5, rgba(mi % 2 ? "#ffb454" : bio.accent, ma));
+      else rect(mx, my, 1, 1 + (mi % 3 === 0 ? 1 : 0), rgba(bio.glow, ma));
+    }
+  }
+
+  function drawGroundDressing(room, time) {
+    var bio = BIOMES[room.biome];
+    var w = room.worldW;
+    // 地面苔藓/草簇与发光裂缝
+    for (var i = 0; i < 52; i++) {
+      var x = 14 + i * 37 + unit(i, 131) * 18;
+      if (x > w - 16) break;
+      var s = unit(i, 132);
+      if (s > 0.28) {
+        var h = 2 + unit(i, 133) * 5;
+        var sway = Math.sin(time * 1.7 + i) * 1.2;
+        artStroke([[x, GY], [x + sway, GY - h * 0.55], [x + sway * 1.5 + 1, GY - h]], rgba(bio.tileTop, 0.75), 1.1);
+        if (s > 0.72) rect(x + 2, GY - h * 0.6, 1.5, 1.5, rgba(bio.accent, 0.68));
+      }
+      if (s < 0.2) {
+        artStroke([[x, GY + 4], [x + 6, GY + 3], [x + 11, GY + 6]], rgba(bio.glow, 0.26 + 0.08 * Math.sin(time * 1.2 + i)), 0.8);
+      }
+    }
+    // 地面砖缝细节
+    for (var r = 0; r < 3; r++) {
+      var yy = GY + 8 + r * 10;
+      if (yy > H - 4) break;
+      for (var j = 0; j < 30; j++) {
+        var bx = mod(j * 43 + r * 17, w);
+        if (bx > w - 20) continue;
+        rect(bx, yy, 9 + unit(j + r * 31, 134) * 8, 1, rgba(bio.tileDark, 0.85));
+        rect(bx + 2, yy + 1, 4, 1, rgba("#ffffff", 0.045));
+      }
+    }
+    // 平台装饰：苔边、垂藤、铆钉
+    room.platforms.forEach(function (pl, pi) {
+      for (var px = pl.x + 4; px < pl.x + pl.w - 3; px += 8) {
+        var ps = unit(Math.floor(px), 141 + pi);
+        if (ps > 0.58) {
+          var ph = 1.5 + unit(Math.floor(px) + pi, 142) * 3.5;
+          var psway = Math.sin(time * 1.9 + px * 0.08) * 1.1;
+          artStroke([[px, pl.y], [px + psway, pl.y - ph]], rgba(bio.tileTop, 0.8), 1);
+        }
+        if (ps < 0.2) {
+          var vh = 5 + unit(Math.floor(px), 143) * 9;
+          rect(px, pl.y + 6, 1.2, vh, rgba(bio.accent, 0.24));
+          rect(px + Math.sin(time * 1.4 + px) * 1.2, pl.y + 6 + vh, 1.6, 1.6, rgba(bio.glow, 0.35));
+        } else if (ps > 0.9) {
+          rect(px, pl.y + 1, 1.6, 1.6, rgba("#ffffff", 0.25));
+        }
+      }
+      // 平台底部阴影与边缘发光
+      var pg = ctx.createLinearGradient(0, pl.y + 6, 0, pl.y + 19);
+      pg.addColorStop(0, "rgba(0,0,0,.32)");
+      pg.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = pg;
+      ctx.fillRect(pl.x, pl.y + 6, pl.w, 13);
+      rect(pl.x + 2, pl.y, Math.min(pl.w - 4, 10), 1, rgba(bio.accent, 0.42));
+    });
+  }
+
+  function drawForegroundFx(room, time) {
+    var bio = BIOMES[room.biome];
+    var viewX = camera.x;
+    // 低处流雾：复刻包 fog.png 的云团透明通道，按群系辉光色着色
+    var fogTone = cellTinted("fog", bio.glow);
+    if (fogTone) {
+      for (var f = 0; f < 2; f++) {
+        var fx = viewX - 110 + mod(f * 248 + time * (7 + f * 4), W + 260);
+        ctx.save();
+        ctx.globalAlpha = f === 0 ? 0.15 : 0.09;
+        ctx.drawImage(fogTone, fx, GY - 86 + f * 18, 300, 128);
+        ctx.restore();
+      }
+    } else {
+      for (var f0 = 0; f0 < 2; f0++) {
+        var fy = GY - 18 + f0 * 12;
+        var fg = ctx.createLinearGradient(0, fy, 0, fy + 30);
+        fg.addColorStop(0, "rgba(0,0,0,0)");
+        fg.addColorStop(0.55, rgba(bio.fog, f0 === 0 ? 0.16 : 0.11));
+        fg.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = fg;
+        ctx.fillRect(0, fy, room.worldW, 30);
+      }
+    }
+    // 暖色群系的贴地烟霭：来自复刻包 smokeA / smokeB
+    var kind = bio.kind || "keep";
+    var smokeKey = kind === "amber" || kind === "clock" ? "smoke-amber"
+      : kind === "ember" || kind === "forge" || kind === "starforge" ? "smoke-red" : "";
+    var smokeArt = smokeKey ? cellArt(smokeKey) : null;
+    if (smokeArt) {
+      for (var sf = 0; sf < 2; sf++) {
+        var sx = viewX - 80 + mod(sf * 236 + time * (10 + sf * 5), W + 240);
+        ctx.save();
+        ctx.globalCompositeOperation = "screen";
+        ctx.globalAlpha = sf === 0 ? 0.18 : 0.11;
+        ctx.drawImage(smokeArt, sx, GY - 88 + sf * 14, 250, 118);
+        ctx.restore();
+      }
+    }
+    // 前景草叶剪影
+    for (var i = 0; i < 26; i++) {
+      var x = mod(i * 53 + 11, room.worldW);
+      var h = 5 + unit(i, 151) * 9;
+      var sway = Math.sin(time * 1.3 + i * 0.9) * 2;
+      artStroke([[x, H - 1], [x + sway * 0.4, H - h * 0.65], [x + sway, H - h]], rgba("#02080c", 0.5), 1.4);
+    }
+    // 漂浮光尘
+    for (var m = 0; m < 22; m++) {
+      var mx = mod(unit(m, 152) * 620 - time * (2 + unit(m, 153) * 5), room.worldW + 60) - 30;
+      var my = GY - 12 - mod(unit(m, 154) * 170 + time * (4 + unit(m, 155) * 9), 170);
+      var ma = 0.12 + 0.24 * (0.5 + 0.5 * Math.sin(time * (0.8 + unit(m, 156)) + m * 2.3));
+      glow(mx, my, 2.5, bio.glow, ma * 0.35);
+      rect(mx, my, 1.2, 1.2, rgba(bio.glow, ma));
+    }
+  }
+
   function drawSky(bio, time, camX) {
-    var grad = ctx.createLinearGradient(0, 0, 0, GY + 8);
-    grad.addColorStop(0, bio.sky);
-    grad.addColorStop(0.55, bio.sky2);
-    grad.addColorStop(1, bio.mid);
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, W, GY + 16);
+    var skyArt = cellArt("grad:" + bio.kind);
+    if (skyArt) {
+      ctx.drawImage(skyArt, 0, 0, W, GY + 16);
+      var shadeGrad = ctx.createLinearGradient(0, 0, 0, GY + 16);
+      shadeGrad.addColorStop(0, "rgba(0,0,0,.16)");
+      shadeGrad.addColorStop(0.55, "rgba(0,0,0,0)");
+      shadeGrad.addColorStop(1, "rgba(0,0,0,.10)");
+      ctx.fillStyle = shadeGrad;
+      ctx.fillRect(0, 0, W, GY + 16);
+    } else {
+      var grad = ctx.createLinearGradient(0, 0, 0, GY + 8);
+      grad.addColorStop(0, bio.sky);
+      grad.addColorStop(0.55, bio.sky2);
+      grad.addColorStop(1, bio.mid);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, GY + 16);
+    }
     // 巨大冷光/月轮
-    glow(74, 48, 34, bio.accent, 0.06);
+    var haloArt = cellTinted("glow", bio.accent);
+    if (haloArt) {
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = 0.26;
+      ctx.drawImage(haloArt, 18, -8, 112, 112);
+      ctx.restore();
+    } else {
+      glow(74, 48, 34, bio.accent, 0.06);
+    }
     glow(74, 48, 21, bio.accent, 0.08);
     ctx.fillStyle = rgba(bio.accent, 0.22);
     ctx.beginPath();
@@ -4950,6 +5331,7 @@
       var a = 0.12 + 0.22 * (0.5 + 0.5 * Math.sin(time * (0.8 + unit(i, 35)) + i * 2));
       rect(x, y, unit(i, 36) > 0.82 ? 2 : 1, unit(i, 36) > 0.82 ? 2 : 1, rgba(bio.accent, Math.max(0.05, a)));
     }
+    drawSkyFx(bio, time, camX);
     var fog = ctx.createLinearGradient(0, GY - 30, 0, GY + 2);
     fog.addColorStop(0, "rgba(0,0,0,0)");
     fog.addColorStop(1, bio.fog);
@@ -5968,14 +6350,1152 @@
     ctx.restore();
   }
 
+  /* ---------- 角色与武器：分层像素美术 ---------- */
+  function drawHeroPlayer(p, time) {
+    if (!p) return;
+    var alpha = 1;
+    if (p.dead) alpha = clamp(1 - (p.deadT || 0) / 0.55, 0, 1);
+    if (alpha <= 0) return;
+    if (p.invuln > 0 && p.rollT <= 0 && !p.dead && Math.floor(p.invuln * 24) % 2 === 0) alpha *= 0.5;
+    var run = G.run;
+    var w = WEAPONS[run.weapon];
+    var accent = w.color || "#7ef0ff";
+    var bio = (run.room && BIOMES[run.room.biome]) || BIOMES.keep;
+    var cx = Math.round(p.x + p.w / 2);
+    var by = Math.round(p.y + p.h);
+    var ink = "#061016";
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    if (!p.dead) shadowAt(cx, Math.min(GY - 1, by + 0.5), 9, 0.42);
+    if (!p.dead && (p.parryT > 0 || p.healFlash > 0 || p.buffT > 0)) {
+      glow(cx, by - 14, 21, p.parryT > 0 ? "#ffd166" : "#84f0b2", 0.07 + 0.03 * Math.sin(time * 9));
+    }
+    if (p.rollT > 0) {
+      var spin = clamp((0.24 - p.rollT) / 0.24, 0, 1);
+      var dir = p.rollDir || p.facing || 1;
+      // 加速残影与扬尘
+      for (var ri = 0; ri < 4; ri++) {
+        var rr = 7 + ri * 3.5;
+        artStroke([
+          [cx - dir * (5 + ri * 4 + spin * 8), by - 4 - ri * 2.2],
+          [cx - dir * (10 + ri * 5 + spin * 10), by - 3 - ri * 2.6]
+        ], rgba(ri % 2 ? "#ff8fba" : accent, 0.32 - ri * 0.06), 2.4 - ri * 0.35);
+      }
+      ctx.save();
+      ctx.translate(cx, by - 10);
+      ctx.rotate(dir * spin * TAU);
+      glow(0, 0, 17, accent, 0.08);
+      artEllipse(0, 0, 10.5, 9.5, "#102b35", ink, 1.5);
+      artEllipse(-1, -1, 8, 7.2, "#1b4957", null);
+      artEllipse(2.5, -2.2, 4.6, 4.2, "#ecf4ef", ink, 1.2);
+      rect(-1.2, -3.2, 3.2, 1.4, "#d06a8d");
+      rect(0.2, -2.8, 2.2, 0.8, accent);
+      artStroke([[-7, 3], [-12, 6.5], [-16, 5]], "#ff4f8b", 2.2);
+      artStroke([[-8, 5.5], [-12.5, 9], [-15.5, 8]], "#8f1e49", 1.6);
+      artStroke([[4, -6], [9, -4], [11, 1]], "#2f6c78", 1.8);
+      ctx.restore();
+      spawnDust(cx - dir * 5, by, 2);
+      drawStar4(cx - dir * (10 + spin * 6), by - 10, 3.2, rgba("#b9ffe6", 0.4 * (1 - spin)), 1);
+      ctx.restore();
+      return;
+    }
+    ctx.translate(cx, by);
+    if (p.facing < 0) ctx.scale(-1, 1);
+    var moving = p.onGround && Math.abs(p.vx) > 24;
+    var air = !p.onGround;
+    var stride = moving ? Math.sin(p.animT * 14) : 0;
+    var bob = p.onGround && !moving ? Math.sin(p.animT * 2.4) * 0.65 : 0;
+    var jump = air ? clamp(-p.vy / 380, -1, 1) : 0;
+    var atk = p.attack;
+    var prog = atk ? clamp(atk.t / Math.max(0.08, atk.dur || 0.3), 0, 1) : 0;
+    var atkLean = atk ? Math.sin(prog * Math.PI) * 2.1 : 0;
+    var lean = (moving ? 1.2 : 0) + atkLean;
+    var hurt = p.hurtFlash > 0;
+    var cloakDark = "#102631", cloakMid = "#1a4350", cloakLight = "#2b6673", cloakRim = "#6cc9c7";
+    var metal = "#cbd8d5", metalDark = "#7c9194", bone = "#eef6f1", boneShade = "#a8bebb";
+    var scarf = "#ff4f8b", scarfHi = "#ffa2c2", scarfDark = "#8f1d47";
+    var gold = "#ffd166", goldDark = "#8d5c21";
+    // 背后飘动的围巾（双层描边）
+    var wave = Math.sin(time * 5.2 + p.x * 0.07) * 2.2;
+    var stretch = moving ? 5 : 1.5;
+    var tailPts = [
+      [-4, -17.5 + bob],
+      [-9, -18.2 + bob + wave * 0.45],
+      [-14 - stretch * 0.55, -17 + bob + wave],
+      [-20 - stretch, -15.2 + bob + wave * 1.25 + Math.sin(time * 4.1) * 1.2]
+    ];
+    artStroke(tailPts, ink, 4.2);
+    artStroke(tailPts, scarfDark, 3.2);
+    artStroke(tailPts, scarf, 2.2);
+    artStroke(tailPts.slice(1), scarfHi, 0.9);
+    var tail2 = [
+      [-3, -15.5 + bob],
+      [-8, -14.2 + bob + wave * 0.5],
+      [-12 - stretch * 0.5, -12.6 + bob + wave * 0.9],
+      [-17 - stretch * 0.8, -11.8 + bob + wave + Math.sin(time * 3.6 + 1) * 1.3]
+    ];
+    artStroke(tail2, ink, 3.2);
+    artStroke(tail2, scarfDark, 2.2);
+    artStroke(tail2, scarf, 1.5);
+    // 飘动披风（肩部到后摆）
+    var flutter = Math.sin(time * 4.4 + p.x * 0.05) * 2 + (air ? 3 : 0) + (moving ? 2.5 : 0);
+    var cloakPts = [
+      [-3, -18 + bob], [-8 - lean * 0.4, -16 + bob],
+      [-11 - flutter, -6 + bob], [-9 - flutter * 1.3, 0.5],
+      [-6 - flutter * 0.75, -2.5], [-4 - flutter * 0.5, 1.2],
+      [-1, -4], [1.5, -15 + bob]
+    ];
+    artPoly(cloakPts, cloakMid, ink, 1.5);
+    artPoly([[-4, -16.5 + bob], [-9 - flutter * 0.7, -7 + bob], [-7 - flutter, -1], [-3.5, -5.5], [-1, -14 + bob]], cloakDark, null);
+    artStroke([[-4.5, -16.5 + bob], [-9 - flutter * 0.55, -9 + bob], [-8 - flutter * 0.8, -2.2]], cloakRim, 0.9);
+    // 远侧手臂
+    artStroke([[0, -15 + bob], [-3.5, -11 + bob], [-2.2, -8 + bob]], ink, 4.2);
+    artStroke([[0, -15 + bob], [-3.5, -11 + bob], [-2.2, -8 + bob]], "#193a45", 2.8);
+    artEllipse(-2.2, -7.6 + bob, 2, 1.8, "#56747c", ink, 1);
+    // 腿（剪影 → 裤腿 → 护胫 → 战靴）
+    var backSwing = stride * 3.2;
+    var frontSwing = -stride * 3.2;
+    if (air) {
+      var tuck = jump > 0 ? -1.8 : 1.2;
+      artStroke([[-1.5, -8 + bob], [-5.2, -5 + bob + tuck], [-3.4, -2 + bob + tuck]], ink, 4.6);
+      artStroke([[-1.5, -8 + bob], [-5.2, -5 + bob + tuck], [-3.4, -2 + bob + tuck]], "#19333e", 3.1);
+      artStroke([[1.8, -8 + bob], [4.4, -4.5 + bob - tuck * 0.6], [2.8, -1.8 + bob - tuck * 0.4]], ink, 4.8);
+      artStroke([[1.8, -8 + bob], [4.4, -4.5 + bob - tuck * 0.6], [2.8, -1.8 + bob - tuck * 0.4]], "#224754", 3.2);
+      artPoly([[-6, -2.6 + bob + tuck], [-2.2, -3.2 + bob + tuck], [-2, -0.5 + bob + tuck], [-6.4, -1 + bob + tuck]], "#6d7e83", ink, 1.2);
+      artPoly([[0.8, -2.3 + bob - tuck * 0.3], [5.1, -2.9 + bob - tuck * 0.3], [5.2, -0.4 + bob - tuck * 0.3], [0.6, -0.8 + bob - tuck * 0.3]], "#7a8d91", ink, 1.2);
+    } else {
+      var legDraw = function (off, col, boot, far) {
+        var hipX = far ? -1.6 : 1.8;
+        var kneeX = hipX + off * 0.55 + (moving ? 0 : (far ? -1.2 : 1));
+        var footX = hipX + off;
+        var lift = Math.max(0, off) * 0.55;
+        artStroke([[hipX, -8 + bob], [kneeX, -4.8 + bob - lift * 0.5], [footX, -1.4 + bob - lift]], ink, 4.5);
+        artStroke([[hipX, -8 + bob], [kneeX, -4.8 + bob - lift * 0.5], [footX, -1.4 + bob - lift]], col, 3);
+        artStroke([[kneeX, -4.8 + bob - lift * 0.5], [footX, -1.9 + bob - lift]], far ? "#5b767d" : "#99b0b0", 1.2);
+        artPoly([[footX - 2.8, -2.3 + bob - lift], [footX + 2.8, -2.5 + bob - lift], [footX + 3.2, 0 + bob - lift], [footX - 3.1, 0.2 + bob - lift]], boot, ink, 1.2);
+        rect(footX - 2.4, -1 + bob - lift, 4.2, 0.8, "#c7d6d3");
+      };
+      legDraw(backSwing, "#142d37", "#354b54", true);
+      legDraw(frontSwing, "#1e4452", "#49636c", false);
+    }
+    // 腰甲与金扣
+    artPoly([[-5, -10.5 + bob], [4.6, -10.5 + bob], [4.8, -7 + bob], [0.5, -5.4 + bob], [-4.8, -7.6 + bob]], "#122b35", ink, 1.3);
+    rect(-4.6, -9.6 + bob, 9, 1.3, goldDark);
+    rect(-1.4, -9.7 + bob, 3, 2, gold);
+    rect(-0.5, -9.4 + bob, 1, 1.1, "#fff3b8");
+    // 胸甲（倾斜 + 分层高光）
+    ctx.save();
+    ctx.rotate((lean * Math.PI) / 180);
+    artPoly([[-5.7, -17.5 + bob], [5.2, -18 + bob], [6.2, -10.8 + bob], [-5.2, -10 + bob]], cloakMid, ink, 1.4);
+    artPoly([[-4.4, -16.8 + bob], [3.8, -17.2 + bob], [4.3, -12 + bob], [-4.1, -11.5 + bob]], "#25505d", null);
+    artPoly([[-3.8, -16 + bob], [0.2, -16.4 + bob], [-0.2, -11.7 + bob], [-3.7, -11.4 + bob]], "#3a707b", null);
+    artStroke([[-4.2, -16.6 + bob], [-3.6, -11.7 + bob]], cloakRim, 0.8);
+    rect(1.6, -15.1 + bob, 2.4, 2.4, accent);
+    rect(2.2, -14.5 + bob, 1.2, 1.1, "#ffffff");
+    // 肩甲
+    artPoly([[-6.2, -18 + bob], [-2.2, -19.4 + bob], [-1.8, -15.8 + bob], [-5.8, -15.4 + bob]], metalDark, ink, 1.2);
+    artPoly([[-5.7, -17.6 + bob], [-2.6, -18.6 + bob], [-2.5, -16.8 + bob], [-5.3, -16.3 + bob]], metal, null);
+    rect(-5.4, -19 + bob, 2, 0.9, gold);
+    // 兜帽、骨白面具与发光眼
+    artPoly([[-5.6, -19 + bob], [-6.8, -24 + bob], [-2.4, -29 + bob], [3.6, -28.2 + bob], [7, -23 + bob], [5.2, -18 + bob], [0.2, -15.6 + bob]], "#0e222c", ink, 1.4);
+    artPoly([[-4.4, -20.2 + bob], [-5.2, -23.8 + bob], [-1.8, -27.6 + bob], [2.8, -26.8 + bob], [5.2, -22.8 + bob], [3.8, -19.4 + bob], [0.4, -18 + bob]], cloakMid, null);
+    artStroke([[-4.8, -24 + bob], [-1.2, -28 + bob], [3.4, -27.5 + bob], [5.8, -23.6 + bob]], cloakRim, 1);
+    artStroke([[-6.2, -22.6 + bob], [-4.7, -19 + bob], [-4.8, -17.2 + bob]], "#08171e", 2.2);
+    var maskPts = [[-3.9, -23.8 + bob], [0.4, -25 + bob], [4.2, -23.1 + bob], [4.6, -20.2 + bob], [2.4, -18.2 + bob], [-0.8, -17.5 + bob], [-3.3, -19.6 + bob]];
+    artPoly(maskPts, bone, ink, 1.35);
+    artPoly([[-2.9, -22.4 + bob], [0.2, -23.3 + bob], [1.1, -21 + bob], [-2.1, -19.7 + bob]], boneShade, null);
+    rect(0.2, -22.4 + bob, 3.7, 2.1, "#0b2028");
+    rect(0.7, -21.9 + bob, 2.6, 1.1, hurt ? "#ff6b7f" : accent);
+    if (!hurt) glow(2, -21.4 + bob, 3.4, accent, 0.25);
+    rect(2.7, -21.7 + bob, 0.7, 0.7, "#fff3b8");
+    rect(-0.7, -19.9 + bob, 2.6, 0.8, "#4c6669");
+    rect(-0.1, -18.6 + bob, 1.6, 0.8, "#b7cbc6");
+    artStroke([[3.4, -23.6 + bob], [2.7, -22.4 + bob], [3.5, -21.2 + bob]], "#587476", 0.7);
+    // 额前兜帽扣饰
+    rect(-1.4, -27.3 + bob, 2.8, 1.1, gold);
+    rect(-0.7, -27 + bob, 1.4, 0.6, "#fff3b8");
+    ctx.restore();
+    // 握持武器（含手臂、武器与挥砍轨迹）
+    drawHeroWeapon(p, { bob: bob, lean: lean, ink: ink, accent: accent, moving: moving, time: time });
+    // 招架与治疗
+    if (p.parryT > 0 || p.parryFlash > 0) {
+      var parryActive = p.parryT > 0;
+      ctx.save();
+      ctx.globalAlpha = alpha * (parryActive ? 0.82 + 0.18 * Math.sin(time * 38) : Math.min(1, p.parryFlash / 0.36));
+      ctx.translate(3, -13);
+      ctx.strokeStyle = parryActive ? "#ffe6a8" : "#ffd166";
+      ctx.lineWidth = parryActive ? 2.8 : 3.4;
+      var pr = parryActive ? 17 : 18 + (0.36 - p.parryFlash) * 30;
+      ctx.beginPath();
+      ctx.arc(0, 0, pr, -1.13, 1.13);
+      ctx.stroke();
+      if (parryActive) {
+        ctx.strokeStyle = "rgba(255,255,255,.68)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(0, 0, pr - 3.4, -0.95, 0.95);
+        ctx.stroke();
+        ctx.fillStyle = "rgba(255,225,150,.55)";
+        for (var pk = 0; pk < 3; pk++) {
+          var pa = -0.8 + pk * 0.8;
+          ctx.fillRect(Math.cos(pa) * pr - 1, Math.sin(pa) * pr - 1, 2.2, 2.2);
+        }
+      }
+      ctx.restore();
+    }
+    if (p.healFlash > 0) {
+      ctx.globalAlpha = alpha * Math.min(1, p.healFlash * 2);
+      glow(0, -13, 19, "#84f0b2", 0.18);
+      for (var hi = 0; hi < 4; hi++) {
+        var hxx = -7 + hi * 4.5;
+        var hyy = -22 - ((time * 22 + hi * 6) % 15);
+        rect(hxx, hyy, 1.4, 2.6, "#b9ffe6");
+        drawStar4(hxx + 0.6, hyy - 1, 2.2, rgba("#eafff6", 0.85), 1);
+      }
+    }
+    if (hurt) {
+      ctx.globalAlpha = alpha * 0.35;
+      artEllipse(0, -15, 11, 15, null, "#ff5d6c", 2);
+      ctx.globalAlpha = alpha;
+      drawStar4(2, -22, 4, rgba("#ffd0d5", 0.75), 1);
+    }
+    ctx.restore();
+  }
+
+  function drawHeroWeapon(p, pose) {
+    var run = G.run;
+    var w = WEAPONS[run.weapon];
+    var style = w.style || "blade";
+    var col = w.color || "#9fe8ff";
+    var ink = pose.ink || "#061016";
+    var bob = pose.bob || 0;
+    var rt = pose.time || (run.time || 0);
+    var gold = "#ffd166";
+    var goldDark = "#8d5c21";
+    var atk = p.attack;
+    var hit = atk ? w.combo[atk.idx] : null;
+    var prog = atk ? clamp(atk.t / Math.max(0.08, atk.dur || 0.3), 0, 1) : 0;
+    var heavy = !!(hit && hit.heavy);
+    var both = !!(hit && hit.both);
+    var reach = hit ? hit.reach : 28;
+    ctx.save();
+    if (w.kind === "ranged") {
+      var rec = atk ? Math.max(0, 1 - prog * 2.7) : 0;
+      var barrel = style === "mortar" ? 14 : style === "rail" ? 25 : style === "repeater" ? 13 : style === "froststaff" || style === "hive" ? 11 : 12;
+      var muzzleX = barrel + 2 - rec * 2;
+      var muzzleY = -16 + bob;
+      // 手臂
+      artStroke([[1.5, -16 + bob], [4.5 + rec, -13 + bob], [5.5 + rec, -11.5 + bob]], ink, 4.4);
+      artStroke([[1.5, -16 + bob], [4.5 + rec, -13 + bob], [5.5 + rec, -11.5 + bob]], "#24505d", 2.8);
+      artEllipse(5.6 + rec, -11.4 + bob, 2, 1.8, "#6f898e", ink, 1.1);
+      ctx.save();
+      ctx.translate(4 - rec, -13 + bob);
+      ctx.rotate(-0.05 - (atk ? rec * 0.16 : 0));
+      ctx.shadowColor = "rgba(0,0,0,.65)";
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetX = 1;
+      ctx.shadowOffsetY = 1;
+      if (style === "crossbow") {
+        rect(-2, -3.5, 11, 4, "#6f4c32");
+        rect(1, -3, 8, 1.2, "#b08050");
+        rect(8, -4.5, 16, 1.6, "#cfdadd");
+        line(9, -3.9, 24, -3.9, rgba(col, 0.85), 0.8);
+        ctx.strokeStyle = "#c7b28a";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(22, -1, 10, -1.05, 1.05); ctx.stroke();
+        artStroke([[22, -10], [15 + rec * 2, -1.5], [22, 7]], "rgba(230,235,235,.55)", 0.7);
+        rect(13, -2, 10, 1.1, "#e0eaeb");
+        rect(14, -5.3, 5, 1.1, "#83cfd9");
+      } else if (style === "blunderbuss") {
+        artPoly([[-3, -1], [3, -4.5], [13, -4], [14, -1], [8, 1.5], [-2, 2]], "#6d4a30", ink, 1.1);
+        artPoly([[12, -4], [26, -6], [27, -1], [13, 0]], "#8f9ea3", ink, 1.1);
+        rect(14, -5, 12, 1.1, "#dbe6e4");
+        rect(23, -6.7, 4.4, 6.7, "#41555b");
+        rect(24, -6, 2.2, 2, rgba(col, 0.75));
+        rect(4, -3.8, 3, 1.2, "#d6aa66");
+      } else if (style === "repeater") {
+        rect(-2, -3, 12, 4.2, "#5b4b40");
+        rect(8, -5.4, 16, 2, "#9aaeb2");
+        rect(8, -2.2, 18, 2, "#6f858b");
+        rect(16, -6, 2.5, 7, "#d1b277");
+        rect(10, -5.8, 5, 0.9, rgba(col, 0.8));
+        rect(19, 0.8, 5, 2.5, "#39484c");
+      } else if (style === "mortar") {
+        rect(-3, -3, 10, 5, "#544237");
+        rect(2, -3.5, 3, 5.5, "#e0b86c");
+        ctx.save();
+        ctx.translate(9, -2.6);
+        ctx.rotate(-0.62);
+        artPoly([[-2, -3.6], [11, -5.5], [12.5, 5.5], [-2, 3.8]], "#7a5a3d", ink, 1.1);
+        rect(0, -4.7, 10.5, 1.5, "#b18957");
+        rect(10.6, -5.6, 2.2, 11, rgba(col, 0.85));
+        artEllipse(11.6, 0, 2.4, 4, rgba("#081014", 0.85), rgba(col, 0.8), 1);
+        ctx.restore();
+        rect(8.5, 2.5, 5, 2.2, "#3d4c51");
+      } else if (style === "froststaff") {
+        rect(-3, -1.8, 20, 2.2, "#77624d");
+        rect(-3, -1.8, 20, 0.8, "#c6ad82");
+        artPoly([[15, -4.8], [21, -9], [27, -4.8], [23, 0], [21, 5], [17, 0]], "#bfeeff", ink, 1.2);
+        artPoly([[18, -4], [21, -6.8], [24.5, -4], [22, -0.5]], "#f4fdff", null);
+        rect(20.2, -3, 1.6, 4, rgba(col, 0.9));
+        glow(21, -2.8, 10, col, 0.18 + 0.06 * Math.sin(rt * 5));
+        drawStar4(27.5 + Math.cos(rt * 2.4) * 2.2, -7 + Math.sin(rt * 3) * 2.2, 2.8, "#e8fbff", 0.85);
+      } else if (style === "chakram") {
+        rect(-3, -2.7, 10, 3.6, "#755a3e");
+        rect(1, -3.2, 3, 4.6, "#d8b574");
+        ctx.save();
+        ctx.translate(16, -2.5);
+        ctx.rotate(atk ? (1 - prog) * 7 : rt * 0.4);
+        ctx.strokeStyle = ink; ctx.lineWidth = 4.6; ctx.beginPath(); ctx.arc(0, 0, 8.2, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = col; ctx.lineWidth = 2.7; ctx.beginPath(); ctx.arc(0, 0, 8.2, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = "#e8fbff"; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.arc(0, 0, 9.3, -1.2, 0.9); ctx.stroke();
+        for (var ci = 0; ci < 4; ci++) {
+          var ca = ci * Math.PI / 2 + Math.PI / 4;
+          rect(Math.cos(ca) * 7.2 - 1, Math.sin(ca) * 7.2 - 1, 2, 2, "#e9fbff");
+        }
+        ctx.restore();
+        glow(16, -2.5, 13, col, 0.08 + (atk ? 0.08 : 0));
+      } else if (style === "hive") {
+        rect(-2, -3, 12, 5, "#5f4936");
+        rect(1, -3.6, 2, 6, "#d5ad63");
+        artPoly([[9, -5.4], [21, -4.6], [24, -1.8], [21, 1.2], [9, 1.8]], "#c69332", ink, 1.1);
+        for (var hc = 0; hc < 3; hc++) {
+          ctx.fillStyle = "rgba(20,12,6,.65)";
+          ctx.beginPath(); ctx.arc(12.2 + hc * 3.6, -1.9 + (hc % 2) * 3.3, 1.35, 0, TAU); ctx.fill();
+          rect(11.8 + hc * 3.6, -2.4 + (hc % 2) * 3.3, 1, 1, rgba(col, 0.9));
+        }
+        rect(22.6, -3.3, 1.4, 2.6, rgba(col, 0.9));
+        drawStar4(27 + Math.sin(rt * 5) * 2, -6 + Math.cos(rt * 4) * 2, 2, "#ffe16a", 0.8);
+      } else if (style === "tesla") {
+        rect(-2, -2.6, 13, 4, "#4b443d");
+        rect(1, -3.2, 3, 5.2, "#d8b35c");
+        rect(9, -4.6, 3, 7.6, "#7d8d95");
+        artPoly([[12, -5.8], [24, -5], [24, 0.2], [12, 2.4]], "#8da0a8", ink, 1.1);
+        var sparks = 3 + (atk ? 1 : 0);
+        for (var ti = 0; ti < sparks; ti++) {
+          var tx = 15 + ti * 3.6;
+          rect(tx, -6.8 - (ti % 2) * 1.6, 1.8, 3.2, "#dce9ec");
+          rect(tx + 1.1, -8.7 - (ti % 2) * 1.6, 1.2, 2.2, rgba(col, 0.95));
+        }
+        glow(22, -3.4, 8, col, 0.12 + 0.05 * Math.sin(rt * 14));
+      } else if (style === "rail" || style === "sporegun") {
+        if (style === "rail") {
+          rect(-3, -3.2, 15, 5, "#3e4b56");
+          rect(1, -2.4, 10, 1, "#a8b9c6");
+          rect(10, -4.8, 21, 2.2, "#9fb3c4");
+          rect(10, -1.3, 21, 2, "#627787");
+          rect(18, -5.8, 2.2, 8, "#d2bd72");
+          rect(25, -5, 2, 6, rgba(col, 0.85));
+          rect(-1, 1.5, 7, 2.5, "#2e3a44");
+          for (var rl = 0; rl < 3; rl++) rect(13 + rl * 4.3, -6.2, 2.6, 1.2, rgba(col, 0.8));
+          glow(28, -3.4, 9 + (atk ? 7 * (1 - prog) : 0), col, 0.13 + (atk ? 0.12 : 0));
+        } else {
+          rect(-3, -2.8, 12, 4.2, "#4d5a48");
+          rect(0, -3.4, 3, 5.4, "#c4ab69");
+          artEllipse(15, -2.4, 8, 6.2, "#7e9c4e", ink, 1.1);
+          artEllipse(15, -2.8, 5.8, 4.4, "#a6c563", null);
+          for (var sp = 0; sp < 3; sp++) {
+            artEllipse(12.5 + sp * 2.5, -2.8 + (sp % 2) * 2, 1.6 + (sp % 2) * 0.6, 1.4, "#e1f58b", "#3b4d28", 0.6);
+          }
+          rect(21.6, -3.5, 2.2, 2.2, rgba(col, 0.9));
+          glow(15, -2.6, 10, "#c9e57a", 0.09);
+        }
+      } else {
+        // 通用弩 / 枪
+        rect(-3, -2.8, 12, 4, "#6d523b");
+        rect(1, -3.4, 2.6, 5, "#d0ac6b");
+        rect(8, -4.2, 15, 1.8, "#c9d5d6");
+        rect(8, -2.2, 12, 1.2, "#71858b");
+        rect(13, -4.8, 4, 1, rgba(col, 0.85));
+        rect(19, 0.4, 3.5, 2.4, "#3f4c51");
+      }
+      ctx.restore();
+      // 枪口焰 / 能量脉冲
+      if (atk && prog < 0.34) {
+        var fl = 1 - prog / 0.34;
+        var fx = 4 + muzzleX, fy = -13 + bob + muzzleY + 13;
+        glow(fx + 3, fy, 8 + fl * 7, col, 0.28 * fl);
+        drawStar4(fx + 4, fy, 4 + fl * 5, rgba("#ffffff", 0.8 * fl), 1);
+        drawStar4(fx + 7, fy, 2.5 + fl * 3, rgba(col, 0.9 * fl), 1);
+        for (var fm = 0; fm < 3; fm++) {
+          line(fx + 3, fy, fx + 9 + fl * 8, fy - 4 + fm * 4, rgba(col, 0.45 * fl), 1);
+        }
+      }
+      ctx.restore();
+      return;
+    }
+    // 近战：挥砍轨迹、手臂、武器
+    var angleBase = both ? -Math.PI : heavy ? -2.35 : -2.02;
+    var sweep = both ? TAU * 0.94 : heavy ? 3.7 : 2.15;
+    var hitAt = atk ? Math.max(0.04, atk.hitAt || atk.dur * 0.48) : 1;
+    var swingT = atk ? clamp((atk.t - hitAt * 0.35) / Math.max(0.08, atk.dur - hitAt * 0.35), 0, 1) : 0;
+    var curAng = angleBase + sweep * swingT;
+    var idleAng = both ? -0.3 : -0.98;
+    var ang = atk ? curAng : idleAng + Math.sin(rt * 2.1) * 0.035;
+    var slashA = atk ? Math.sin(clamp(atk.t / Math.max(0.1, atk.dur), 0, 1) * Math.PI) : 0;
+    var tipX = Math.cos(ang) * reach * 0.9;
+    var tipY = -12 + bob + Math.sin(ang) * reach * 0.9;
+    if (atk && slashA > 0.02) {
+      ctx.save();
+      ctx.translate(3, -12 + bob);
+      var rad = Math.max(14, reach * 0.86);
+      var trail = clamp(0.55 + swingT * 0.5, 0, 1);
+      ctx.lineCap = "round";
+      // 柔和外光
+      ctx.strokeStyle = rgba(col, 0.16 * slashA);
+      ctx.lineWidth = heavy ? 12 : 8;
+      ctx.beginPath(); ctx.arc(0, 0, rad - 1, angleBase, curAng); ctx.stroke();
+      // 彩色刀光带
+      ctx.strokeStyle = rgba(col, (heavy ? 0.58 : 0.48) * slashA);
+      ctx.lineWidth = heavy ? 5.4 : 3.4;
+      ctx.beginPath(); ctx.arc(0, 0, rad - 0.8, angleBase, curAng); ctx.stroke();
+      // 内层暗影与白色高温刃口
+      ctx.strokeStyle = rgba("#ffffff", 0.42 * slashA);
+      ctx.lineWidth = heavy ? 2.3 : 1.5;
+      ctx.beginPath(); ctx.arc(0, 0, rad + 0.3, angleBase, curAng); ctx.stroke();
+      ctx.strokeStyle = rgba("#ffffff", 0.78 * slashA * trail);
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(0, 0, rad + 2.1, angleBase + sweep * 0.24, curAng); ctx.stroke();
+      // 拖尾残影
+      for (var tr = 1; tr <= 3; tr++) {
+        var trEnd = curAng - tr * 0.17;
+        if (trEnd <= angleBase) continue;
+        ctx.strokeStyle = rgba(tr % 2 ? "#ffffff" : col, (0.3 - tr * 0.07) * slashA);
+        ctx.lineWidth = Math.max(1, (heavy ? 3 : 2) - tr * 0.45);
+        ctx.beginPath(); ctx.arc(0, 0, rad - tr * 1.6, Math.max(angleBase, trEnd - 0.32), trEnd); ctx.stroke();
+      }
+      // 刀尖星芒与火花
+      var tipX2 = Math.cos(curAng) * (rad + 2);
+      var tipY2 = Math.sin(curAng) * (rad + 2);
+      drawStar4(tipX2, tipY2, heavy ? 6.5 : 4.2, rgba("#ffffff", 0.75 * slashA), 1);
+      drawStar4(tipX2, tipY2, heavy ? 10 : 6.5, rgba(col, 0.38 * slashA), 1);
+      if (both) {
+        ctx.strokeStyle = rgba(col, 0.25 * slashA);
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, rad - 4, curAng, curAng + 0.7); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    // 手臂与肩甲
+    var handX = 4.5 + Math.cos(ang) * 5.4;
+    var handY = -13.8 + bob + Math.sin(ang) * 4.9;
+    artStroke([[2, -16 + bob], [handX - 1.2, handY - 1.8], [handX, handY]], ink, 4.8);
+    artStroke([[2, -16 + bob], [handX - 1.2, handY - 1.8], [handX, handY]], "#24515f", 3.1);
+    artStroke([[1.6, -16.4 + bob], [handX - 2.1, handY - 2.4]], "#5fa0a6", 0.9);
+    artEllipse(handX, handY, 2.2, 2, "#6b878c", ink, 1.15);
+    rect(handX - 0.7, handY - 1.4, 1.6, 1, "#ffd166");
+    if (atk && hit && hit.lunge) {
+      var dashA = Math.sin(prog * Math.PI);
+      for (var li = 0; li < 3; li++) {
+        line(-7 - li * 2, -9 - li * 2.5 + bob, -16 - li * 3, -9 - li * 2.5 + bob, rgba(col, 0.28 * dashA), 1.2);
+      }
+    }
+    ctx.save();
+    ctx.translate(handX, handY);
+    ctx.rotate(ang);
+    var L = atk && hit ? Math.max(18, reach * 0.72) : Math.max(17, reach * 0.58);
+    var wood = "#6f5138", woodHi = "#b58a58", steel = "#dbe7e7", steelHi = "#f6ffff", steelDark = "#7d9499";
+    ctx.shadowColor = "rgba(0,0,0,.7)";
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetX = 1;
+    ctx.shadowOffsetY = 1;
+    var grip = function () {
+      rect(-3, -2.1, 6, 4.2, wood);
+      rect(-3, -2.1, 6, 1, woodHi);
+      rect(-1.4, -2.8, 1.5, 5.6, "#d7b16d");
+    };
+    var blade = function (len, height, edgeCol, curve) {
+      var pts = curve
+        ? [[3, -height / 2], [len * 0.58, -height * 0.62], [len, -height * 0.35], [len + 3, 0], [len * 0.92, height * 0.45], [len * 0.45, height * 0.62], [3, height / 2]]
+        : [[3, -height / 2], [len, -height / 2], [len + 4, 0], [len, height / 2], [3, height / 2]];
+      artPoly(pts, steel, ink, 1.1);
+      artStroke([[5, -height * 0.28], [len - 2, -height * 0.28]], steelHi, 0.9);
+      artStroke([[5, height * 0.24], [len - 1, height * 0.24]], steelDark, 0.8);
+      artStroke([[len - 4, -height * 0.3], [len + 1.5, 0]], rgba(edgeCol, 0.95), 1.3);
+    };
+    switch (style) {
+      case "dagger":
+        grip();
+        rect(2.4, -3.2, 1.8, 6.4, "#d9b36b");
+        artPoly([[4, -1.7], [L + 2, -0.7], [L + 7, 0], [L + 2, 1.2], [4, 1.9]], steel, ink, 1.05);
+        artStroke([[5, -0.5], [L + 3, 0.1]], steelHi, 0.8);
+        rect(L + 4, -0.6, 2.6, 1.4, col);
+        break;
+      case "rapier":
+        grip();
+        ctx.strokeStyle = goldDark; ctx.lineWidth = 3.2; ctx.beginPath(); ctx.arc(3, 0, 4.2, -1.1, 1.1); ctx.stroke();
+        ctx.strokeStyle = gold; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(3, 0, 4.2, -1.1, 1.1); ctx.stroke();
+        rect(4, -0.8, L + 12, 1.5, steel);
+        rect(4, -0.8, L + 10, 0.5, steelHi);
+        artPoly([[L + 14, -1.7], [L + 20, 0], [L + 14, 1.6]], steel, ink, 0.9);
+        rect(L + 12, -0.6, 3, 1.2, col);
+        break;
+      case "whip":
+        grip();
+        var wp = [];
+        for (var wi = 0; wi <= 11; wi++) {
+          wp.push([5 + wi * 2.1, Math.sin(wi * 0.85 + rt * 5 + swingT * 5) * (2.3 + wi * 0.15)]);
+        }
+        artStroke(wp, ink, 3.2);
+        artStroke(wp, "#9d6b46", 1.8);
+        for (var wj = 2; wj < wp.length; wj += 3) rect(wp[wj][0], wp[wj][1] - 1, 1.7, 2, "#e1bc7c");
+        var wt = wp[wp.length - 1];
+        artPoly([[wt[0] - 1, wt[1] - 3], [wt[0] + 4, wt[1]], [wt[0] - 1, wt[1] + 4], [wt[0] - 3, wt[1]]], col, ink, 0.9);
+        drawStar4(wt[0] + 1, wt[1], 3, rgba("#fff", 0.6), 1);
+        break;
+      case "claw":
+        rect(-3, -2.6, 5, 5.2, "#44555c");
+        rect(-1, -1.7, 3.2, 1.2, col);
+        for (var cc = 0; cc < 3; cc++) {
+          var cyy = -3.2 + cc * 3.2;
+          artPoly([[1, cyy - 0.9], [L * 0.82, cyy - 1.9 - cc * 0.5], [L + 5, cyy - 1.2], [L * 0.78, cyy + 0.5], [1, cyy + 1.1]], steel, ink, 1);
+          artStroke([[3, cyy - 0.4], [L + 1, cyy - 1.1]], cc === 1 ? col : steelHi, 0.9);
+          rect(L + 1, cyy - 1.4, 2, 1.2, rgba("#ffffff", 0.7));
+        }
+        break;
+      case "fan":
+        grip();
+        for (var fj = 0; fj < 4; fj++) {
+          var fa = -0.72 + fj * 0.48;
+          ctx.save(); ctx.rotate(fa);
+          artPoly([[3, -0.7], [18, -2.8], [20, 0], [18, 2.8], [3, 0.7]], fj % 2 ? rgba(col, 0.72) : "#d4dfe0", ink, 1);
+          if (fj === 3) artStroke([[5, -0.2], [17, -0.8]], steelHi, 0.8);
+          ctx.restore();
+        }
+        artEllipse(3, 0, 2.5, 2.5, gold, ink, 1);
+        break;
+      case "baton":
+        grip();
+        rect(2, -2.7, L * 0.86, 5.4, "#2d4656");
+        rect(2, -2.7, L * 0.86, 1.4, "#5d8ea4");
+        rect(L * 0.7, -3.6, 3.2, 7.2, "#dcebf0");
+        rect(L * 0.7 + 0.7, -2.4, 1.8, 4.8, col);
+        for (var bi = 0; bi < 3; bi++) rect(4 + bi * 4.2, -1.4, 1.2, 2.8, "#b98952");
+        break;
+      case "tonfa":
+        grip();
+        rect(4, -2.3, L * 0.9, 4.6, "#dfe7e7");
+        rect(4, -2.3, L * 0.9, 1.3, steelHi);
+        rect(4, 0.7, L * 0.9, 0.7, steelDark);
+        rect(10, -7, 3.8, 12.2, "#b99256");
+        rect(10.8, -6.2, 1.2, 10.6, "#ffe46b");
+        rect(L * 0.82, -3.2, 3.4, 6.4, "#fff6cc");
+        break;
+      case "cutlass":
+        grip();
+        ctx.strokeStyle = gold; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(3.5, 0, 3.8, -1.25, 1.25); ctx.stroke();
+        artPoly([[4, -3.2], [L * 0.6, -4.2], [L + 5, -2.4], [L + 8, 0], [L + 1, 3], [4, 3.8]], steel, ink, 1.1);
+        artStroke([[5, -2.3], [L * 0.85, -2.6], [L + 6, -1.3]], steelHi, 0.9);
+        artStroke([[5, 2.5], [L * 0.75, 2.2]], steelDark, 0.9);
+        rect(L + 2, -1.4, 4, 1.6, col);
+        break;
+      case "hook":
+        grip();
+        rect(2, -1.4, L + 3, 2.8, "#8f6e4c");
+        for (var hh = 0; hh < 4; hh++) rect(5 + hh * 4.5, -1.9, 1.3, 3.8, "#d0a66a");
+        artStroke([[L + 3, 0], [L + 8, -0.5], [L + 11, 3.4], [L + 7, 7.4], [L + 2.5, 7]], ink, 4);
+        artStroke([[L + 3, 0], [L + 8, -0.5], [L + 11, 3.4], [L + 7, 7.4], [L + 2.5, 7]], col, 2.3);
+        artPoly([[L + 1, 5.1], [L + 4.8, 9.2], [L + 6.2, 6]], "#eaf7ff", ink, 0.8);
+        break;
+      case "lance":
+        grip();
+        rect(0, -1.2, L + 18, 2.4, "#8b6b48");
+        rect(0, -1.2, L + 18, 0.8, "#d1ad76");
+        artPoly([[L + 10, -4.6], [L + 21, 0], [L + 10, 4.6], [L + 13, 0]], steel, ink, 1.1);
+        rect(L + 19, -0.8, 4.6, 1.6, "#fff3b0");
+        artPoly([[L * 0.3, -1.1], [L * 0.3 - 6, 3.5], [L * 0.3 - 4, 0]], col, null);
+        rect(L * 0.55, -3.3, 2, 6.6, "#d8b26e");
+        break;
+      case "scythe":
+        rect(-3, -1.5, 5, 3, wood); rect(0, -1.1, L + 5, 2.2, "#7b5c43"); rect(0, -1.1, L + 5, 0.7, "#c29b67");
+        artPoly([[L + 3, -2], [L + 11, -8], [L + 22, -6.5], [L + 14, -2.6], [L + 8, 0.5], [L + 3, 1]], "#d9e5e5", ink, 1.2);
+        artStroke([[L + 6, -2.4], [L + 17, -5.4]], col, 1.6);
+        artStroke([[L + 14, -6.3], [L + 21, -6.1]], steelHi, 0.8);
+        rect(L * 0.28 + 2, -3.5, 3.2, 3.2, gold);
+        break;
+      case "hammer":
+      case "frostmaul":
+        grip();
+        rect(2, -1.8, L, 3.6, wood);
+        rect(2, -1.8, L, 1, woodHi);
+        var hc2 = style === "frostmaul" ? "#c8f3ff" : col;
+        artPoly([[L + 1, -8], [L + 12, -9.5], [L + 15.5, 0], [L + 12, 9.5], [L + 1, 8]], "#5b6d73", ink, 1.25);
+        artPoly([[L + 2.5, -6.5], [L + 10.5, -7.5], [L + 12.5, 0], [L + 10.5, 7.5], [L + 2.5, 6.5]], hc2, null);
+        rect(L + 4, -5.2, 6, 2.2, "rgba(255,255,255,.7)");
+        rect(L + 8.5, -4.5, 2, 9, rgba("#0a1418", 0.35));
+        if (style === "frostmaul") {
+          artPoly([[L + 12, -6], [L + 17, -2.5], [L + 12, 5], [L + 14, 0]], "#e9fcff", ink, 0.9);
+          drawStar4(L + 15, -3, 3, rgba("#ffffff", 0.7), 1);
+        } else {
+          rect(L + 12, -4.2, 2.4, 3.2, "#fff3b0");
+        }
+        break;
+      case "greatsword":
+        grip();
+        rect(2, -4.4, 2.6, 8.8, goldDark); rect(2.5, -4.1, 1.2, 8.2, gold);
+        artPoly([[5, -3.6], [L * 0.78, -3.2], [L + 7, -1.6], [L + 10, 0], [L + 7, 1.8], [L * 0.78, 3.2], [5, 3.6]], steel, ink, 1.2);
+        artStroke([[7, -2.3], [L + 5, -1]], steelHi, 1.1);
+        artStroke([[7, 2.2], [L + 1, 1]], steelDark, 0.9);
+        rect(7, -0.65, L - 2, 1.3, rgba("#667f85", 0.65));
+        rect(L - 1, -0.8, 2.4, 1.6, col);
+        rect(8, -4.3, 2.2, 1.1, col);
+        break;
+      case "axe":
+        grip();
+        rect(2, -1.7, L, 3.4, wood);
+        rect(2, -1.7, L, 0.9, woodHi);
+        artPoly([[L * 0.62, -1.8], [L + 2, -10], [L + 9, -7], [L + 6, 0], [L + 9, 7], [L + 2, 10], [L * 0.62, 1.8]], "#9fb2b5", ink, 1.25);
+        artStroke([[L + 4, -8], [L + 8, -5], [L + 6, 0]], col, 1.5);
+        artStroke([[L + 6, 0], [L + 8, 5.5], [L + 4, 8]], col, 1.5);
+        rect(L - 1, -2.4, 2.4, 4.8, "#d8b26e");
+        break;
+      case "anchor":
+        grip();
+        rect(2, -1.5, L, 3, "#7c8e91"); rect(2, -1.5, L, 0.8, "#c9dad9");
+        rect(L - 9, -7, 3.2, 14, "#99b3b3"); rect(L - 10.2, -7.2, 5.6, 2, "#dcebea");
+        ctx.strokeStyle = ink; ctx.lineWidth = 5.2; ctx.beginPath(); ctx.arc(L + 2, 0, 9.5, 0.2, Math.PI - 0.2); ctx.stroke();
+        ctx.strokeStyle = "#a5c4c0"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(L + 2, 0, 9.5, 0.2, Math.PI - 0.2); ctx.stroke();
+        artPoly([[L + 0, 9], [L + 2.5, 14], [L + 4.5, 9]], "#dbeceb", ink, 0.8);
+        artPoly([[L - 9, 0], [L - 5.5, -3], [L - 5.5, 3]], col, null);
+        break;
+      case "mace":
+        grip();
+        rect(2, -1.6, L, 3.2, wood);
+        rect(L * 0.72, -2.4, 2.2, 4.8, "#c59b5e");
+        for (var ms = 0; ms < 6; ms++) {
+          var ma = ms * Math.PI / 3;
+          artPoly([[L + 3 + Math.cos(ma) * 6.2, Math.sin(ma) * 6.2 - 0.7], [L + 3 + Math.cos(ma) * 11.5, Math.sin(ma) * 11.5], [L + 3 + Math.cos(ma + 0.35) * 6.2, Math.sin(ma + 0.35) * 6.2 + 0.7]], "#d4b16a", ink, 0.8);
+        }
+        artEllipse(L + 3, 0, 6.2, 6.2, "#7f9397", ink, 1.2);
+        artEllipse(L + 1.6, -1.6, 3.7, 3.7, "#c7d6d5", null);
+        rect(L + 1.6, -1.3, 2.3, 2.3, col);
+        break;
+      case "drill":
+        grip();
+        rect(2, -4.2, L * 0.52, 8.4, "#5c6f75");
+        rect(2, -4.2, L * 0.52, 1.5, "#9ab0b2");
+        rect(6, -5.4, 2.5, 10.8, "#d2b06c");
+        artPoly([[L * 0.54, -6.2], [L * 0.9, -3.4], [L + 12, 0], [L * 0.9, 3.4], [L * 0.54, 6.2]], "#c4d4d6", ink, 1.2);
+        for (var dl = 0; dl < 4; dl++) {
+          artStroke([[L * 0.58 + dl * 4.2, -5.2 + dl * 0.5], [L * 0.7 + dl * 4.2, 5.2 - dl * 0.5]], dl % 2 ? col : "#6f858b", 1);
+        }
+        rect(5, -2.3, 3.2, 4.6, rgba(col, 0.85));
+        break;
+      case "flail":
+        grip();
+        rect(2, -1.4, L * 0.44, 2.8, wood);
+        var chainStart = L * 0.44 + 2;
+        var flick = atk ? (swingT - 0.5) * 10 : Math.sin(rt * 2.5) * 1.8;
+        for (var fli = 0; fli < 5; fli++) {
+          rect(chainStart + fli * 3, Math.sin(fli * 0.9 + flick * 0.1) * 2, 2, 2, fli % 2 ? "#d4aa6c" : "#806a50");
+        }
+        var ballX = chainStart + 17, ballY = flick;
+        artEllipse(ballX, ballY, 6.5, 6.5, "#85989b", ink, 1.2);
+        for (var fb = 0; fb < 5; fb++) {
+          var ba = fb * 1.25;
+          artPoly([[ballX + Math.cos(ba) * 5, ballY + Math.sin(ba) * 5], [ballX + Math.cos(ba) * 10, ballY + Math.sin(ba) * 10], [ballX + Math.cos(ba + 0.45) * 5.4, ballY + Math.sin(ba + 0.45) * 5.4]], "#d1b06c", ink, 0.7);
+        }
+        rect(ballX - 2, ballY - 2, 4, 4, col);
+        break;
+      default:
+        grip();
+        rect(2, -3.6, 2, 7.2, gold);
+        blade(L, 4.6, col, false);
+        rect(L - 1, -0.7, 2.6, 1.4, col);
+    }
+    // 刀柄缠带与发光刃口
+    artStroke([[2.5, -1.1], [L * 0.5, -1.3]], rgba("#ffffff", 0.22), 0.8);
+    ctx.restore();
+    // 命中时的瞬时光效
+    if (atk && atk.hitDone && slashA > 0.05) {
+      drawStar4(tipX, tipY - 2, heavy ? 9 : 6, rgba(col, 0.36 * slashA), 1);
+      drawStar4(tipX, tipY - 2, heavy ? 4.6 : 3.4, rgba("#ffffff", 0.85 * slashA), 1);
+    }
+    ctx.restore();
+  }
+
+  /* 新敌人绘制：按家族分层塑形，保持手绘像素块的轮廓和清晰可读的蓄力动作 */
+  function drawMorphEnemyHero(e, time) {
+    var cx = Math.round(e.x + e.w / 2);
+    var by = Math.round(e.y + e.h);
+    var shape = e.shape || "bug";
+    var col = e.color || "#8fa8b8";
+    var accent = e.accent || "#fff2c4";
+    var glowC = e.glow || accent;
+    var ink = "#041014";
+    var dark = shade(col, -0.46), mid = shade(col, -0.08), light = shade(col, 0.34), hi = shade(col, 0.76);
+    var accD = shade(accent, -0.38), accL = shade(accent, 0.55);
+    var seed = e.seed || 0;
+    var bob = Math.sin(time * 2.8 + seed * 1.7) * (e.fly ? 2.4 : 0.65);
+    var breath = Math.sin(time * 3.9 + seed * 2.3);
+    var mode = e.mode || "";
+    var act = e.actionKind || (/lunge|bash|dash|dive|charge_wind/.test(mode) ? "lunge" : /windup/.test(mode) ? "claw" : /slam|stomp/.test(mode) ? "stomp" : /volley|beam/.test(mode) ? "shoot" : /ring/.test(mode) ? "spin" : /summon/.test(mode) ? "summon" : "");
+    var at = clamp((e.actionT || e.t || 0) / 0.42, 0, 1);
+    var wind = e.mode === "windup" ? 0.7 + 0.3 * Math.sin(time * 10) : 0;
+    var move = e.mode === "walk" ? Math.sin(e.t * 10 + seed) : 0;
+    var hitFace = e.mode === "recover" ? 0.35 : 1;
+    var deep = (e.elite ? 1.08 : 1) * (Math.max(bw, bh) <= 14 ? 1.26 : 1);
+    var human = /^(matron|knight|dancer|monk|archer|mancer|warden|bearer|priest|herald|titan|imp|husk)$/.test(shape);
+    var flyer = /^(hawk|wasp|flea|wraith|duster|whale|orb|eye|shade)$/.test(shape);
+    var beast = /^(beast|hound|frog|toad|leaper|turtle|shell|spider|bug|stalker|tentacle|eel)$/.test(shape);
+    var blob = /^(blob|mushroom|sprout|hive|furnace|cannon|petal|crystal)$/.test(shape);
+    var bw = e.w, bh = e.h;
+    var fl = e.facing < 0 ? -1 : 1;
+    ctx.save();
+    ctx.translate(cx, by + bob);
+    ctx.scale(fl * deep, deep);
+    // 地面接触阴影内的热源
+    if (!e.fly) {
+      ctx.fillStyle = rgba(glowC, 0.15 + 0.05 * breath);
+      ctx.beginPath(); ctx.ellipse(0, 1, bw * 0.5, 2.2, 0, 0, TAU); ctx.fill();
+    }
+    // 种族基础光晕
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    glow(0, -bh * 0.5, Math.max(bw, bh) * 0.72, glowC, 0.08 + 0.035 * breath);
+    ctx.restore();
+
+    /* ---------- 人形 ---------- */
+    if (human) {
+      var tall = shape === "titan" || shape === "matron" || shape === "warden" || shape === "priest" || shape === "herald";
+      var legH = Math.max(5, bh * 0.34);
+      var torsoH = Math.max(6, bh * 0.42);
+      var headR = Math.max(4.2, bh * 0.22);
+      var legSw = move * (tall ? 2.2 : 3);
+      // 腿
+      artStroke([[-bw * 0.18, -legH], [-bw * 0.22 + legSw * 0.5, -1]], ink, 3.4);
+      artStroke([[bw * 0.18, -legH], [bw * 0.22 - legSw * 0.5, -1]], ink, 3.4);
+      artStroke([[-bw * 0.18, -legH], [-bw * 0.22 + legSw * 0.5, -1]], mid, 2.2);
+      artStroke([[bw * 0.18, -legH], [bw * 0.22 - legSw * 0.5, -1]], mid, 2.2);
+      // 长袍 / 躯干
+      var robe = /^(matron|mancer|priest|herald|dancer|monk|warden)$/.test(shape);
+      if (robe) {
+        var sway = Math.sin(time * 3 + seed) * 1.8 + move * 1.4;
+        artPoly([[-bw * 0.28, -legH * 1.25], [-bw * 0.38 - sway, -1], [bw * 0.34 - sway * 0.4, -1], [bw * 0.28, -legH * 1.25]], dark, ink, 1.6);
+        artPoly([[-bw * 0.2, -legH * 1.16], [-bw * 0.26 - sway * 0.6, -2], [bw * 0.2 - sway * 0.2, -2], [bw * 0.19, -legH * 1.16]], mid, null, 0);
+        artStroke([[-bw * 0.08, -legH * 1.12], [-bw * 0.12 - sway * 0.4, -3]], rgba(accent, 0.72), 1.4);
+        artStroke([[bw * 0.02, -legH * 1.1], [bw * 0.04 - sway * 0.2, -3]], rgba(accent, 0.35), 1);
+      } else {
+        artPoly([[-bw * 0.26, -legH - torsoH], [-bw * 0.31, -legH], [-bw * 0.1, -legH + 1], [-bw * 0.06, -legH - torsoH]], mid, ink, 1.7);
+        artPoly([[bw * 0.06, -legH - torsoH], [bw * 0.1, -legH + 1], [bw * 0.31, -legH], [bw * 0.26, -legH - torsoH]], mid, ink, 1.7);
+        artPoly([[-bw * 0.26, -legH - torsoH], [bw * 0.26, -legH - torsoH], [bw * 0.22, -legH - torsoH * 0.38], [-bw * 0.22, -legH - torsoH * 0.38]], light, ink, 1.6);
+        artPoly([[-bw * 0.18, -legH - torsoH * 0.95], [bw * 0.1, -legH - torsoH * 0.95], [bw * 0.06, -legH - torsoH * 0.62], [-bw * 0.18, -legH - torsoH * 0.62]], rgba("#ffffff", 0.15), null, 0);
+        rect(-bw * 0.2, -legH - 1.5, bw * 0.4, 2.5, accD);
+        rect(-2.2, -legH - torsoH * 0.72, 4.4, 4.4, accent);
+        rect(-1.2, -legH - torsoH * 0.72 + 1, 2.4, 2.2, "#fff8da");
+      }
+      // 手臂 / 武器
+      var armSw = act ? -0.8 * Math.sin(at * Math.PI) : move * 1.4;
+      var armX = bw * 0.32, armY = -legH - torsoH * 0.7;
+      artStroke([[bw * 0.1, armY], [armX + 2, armY + 4 + armSw]], ink, 3.4);
+      artStroke([[bw * 0.1, armY], [armX + 2, armY + 4 + armSw]], light, 2);
+      artEllipse(armX + 2, armY + 4 + armSw, 2.4, 2.2, hi, ink, 1);
+      // 头部与兜帽/头盔
+      var hy = -legH - torsoH - headR * 0.72;
+      if (shape === "knight" || shape === "titan") {
+        artPoly([[-headR, hy + headR * 0.9], [-headR * 0.9, hy - headR * 0.4], [0, hy - headR * 1.35], [headR * 0.9, hy - headR * 0.4], [headR, hy + headR * 0.9]], light, ink, 1.7);
+        artPoly([[-headR * 0.62, hy - headR * 0.2], [headR * 0.64, hy - headR * 0.2], [headR * 0.45, hy + headR * 0.45], [-headR * 0.45, hy + headR * 0.45]], ink, null, 0);
+        rect(-headR * 0.4, hy + headR * 0.05, headR * 0.32, 1.9, glowC);
+        rect(headR * 0.08, hy + headR * 0.05, headR * 0.32, 1.9, glowC);
+        if (shape === "titan") {
+          artPoly([[-headR * 0.8, hy - headR * 0.8], [-headR * 1.45, hy - headR * 1.65], [-headR * 0.5, hy - headR * 1.1]], accent, ink, 1.3);
+          artPoly([[headR * 0.8, hy - headR * 0.8], [headR * 1.45, hy - headR * 1.65], [headR * 0.5, hy - headR * 1.1]], accent, ink, 1.3);
+          artEllipse(0, -legH - torsoH * 0.68, 3.4, 3.4, glowC, ink, 1.2);
+          ctx.save(); ctx.globalCompositeOperation = "lighter"; glow(0, -legH - torsoH * 0.68, 10, glowC, 0.35); ctx.restore();
+        }
+      } else if (shape === "imp") {
+        artEllipse(0, hy, headR * 0.95, headR * 0.9, mid, ink, 1.6);
+        artPoly([[-headR * 0.6, hy - headR * 0.55], [-headR * 1.25, hy - headR * 1.55], [-headR * 0.15, hy - headR * 0.9]], accent, ink, 1.2);
+        artPoly([[headR * 0.6, hy - headR * 0.55], [headR * 1.25, hy - headR * 1.55], [headR * 0.15, hy - headR * 0.9]], accent, ink, 1.2);
+        rect(-headR * 0.38, hy - 1, 2.8, 1.8, glowC); rect(headR * 0.12, hy - 1, 2.8, 1.8, glowC);
+        artStroke([[0, -legH], [-bw * 0.55, -legH - 3 + Math.sin(time * 5) * 3]], accent, 1.8);
+      } else {
+        var hoodH = shape === "matron" || shape === "priest" || shape === "herald" ? headR * 1.5 : headR * 1.22;
+        artPoly([[-headR * 1.05, hy + headR * 0.75], [-headR * 0.8, hy - hoodH * 0.5], [0, hy - hoodH], [headR * 0.8, hy - hoodH * 0.5], [headR * 1.05, hy + headR * 0.75]], dark, ink, 1.7);
+        artPoly([[-headR * 0.72, hy + headR * 0.56], [-headR * 0.56, hy - hoodH * 0.35], [0, hy - hoodH * 0.76], [headR * 0.6, hy - hoodH * 0.3], [headR * 0.72, hy + headR * 0.56]], mid, null, 0);
+        // 面罩
+        artPoly([[-headR * 0.52, hy - headR * 0.08], [headR * 0.5, hy - headR * 0.08], [headR * 0.34, hy + headR * 0.58], [-headR * 0.34, hy + headR * 0.58]], hi, ink, 1.2);
+        rect(-headR * 0.32, hy + headR * 0.08, headR * 0.25, 1.7, ink); rect(headR * 0.08, hy + headR * 0.08, headR * 0.25, 1.7, ink);
+        rect(-headR * 0.28, hy + headR * 0.11, 1.1, 1.1, glowC); rect(headR * 0.12, hy + headR * 0.11, 1.1, 1.1, glowC);
+        if (shape === "matron") {
+          artPoly([[-headR * 0.9, hy - hoodH * 0.8], [0, hy - hoodH * 1.85], [headR * 0.9, hy - hoodH * 0.8], [0, hy - hoodH * 1.1]], accent, ink, 1.2);
+          rect(0, hy - hoodH * 1.72, 2.2, 2.2, glowC);
+        } else if (shape === "priest" || shape === "herald") {
+          artPoly([[-headR * 0.6, hy - hoodH * 0.78], [0, hy - hoodH * 1.5], [headR * 0.6, hy - hoodH * 0.78]], accent, ink, 1.2);
+          rect(-0.9, hy - hoodH * 1.36, 1.8, 1.8, glowC);
+        } else if (shape === "archer") {
+          ctx.strokeStyle = accent; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(armX + 3, armY + 4, 7, -1.25, 1.25); ctx.stroke();
+          line(armX + 3, armY - 3, armX + 3, armY + 4, rgba("#fff", 0.35), 0.7);
+          line(armX + 3, armY + 4, armX + 3, armY + 11, rgba("#fff", 0.35), 0.7);
+        } else if (shape === "dancer") {
+          artStroke([[-bw * 0.35, -legH - torsoH * 0.8], [-bw * 0.8 - move * 4, -legH - torsoH * 0.4]], accent, 1.6);
+          artStroke([[bw * 0.35, -legH - torsoH * 0.8], [bw * 0.8 + move * 4, -legH - torsoH * 0.4]], accent, 1.6);
+        } else if (shape === "mancer" || shape === "warden") {
+          var stx = armX + 4, sty = armY + 4 + armSw;
+          artGlowLine(stx, sty + 7, stx + 1, sty - 10, accent, 1.4, 0.45);
+          artEllipse(stx + 1, sty - 12, 3.2, 3.2, accent, ink, 1);
+          ctx.save(); ctx.globalCompositeOperation = "lighter"; glow(stx + 1, sty - 12, 8, glowC, 0.4 + 0.12 * breath); ctx.restore();
+        }
+      }
+      // 攻击姿势光效
+      if (act === "lunge" || act === "charge") {
+        artGlowLine(bw * 0.4, -bh * 0.45, bw * 0.8 + 10 * at, -bh * 0.45, accent, 2, 0.5 * (1 - at * 0.5));
+      } else if (act === "combo" || act === "claw" || act === "spin") {
+        ctx.strokeStyle = rgba(accent, 0.65 * Math.sin(at * Math.PI));
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(bw * 0.15, -bh * 0.52, bw * 0.5 + 4, -0.9, 0.75); ctx.stroke();
+      } else if (act === "shoot" || act === "beam") {
+        ctx.save(); ctx.globalCompositeOperation = "lighter";
+        glow(bw * 0.45, -bh * 0.5, 6 + 4 * Math.sin(at * Math.PI), glowC, 0.5);
+        ctx.restore();
+      }
+    }
+
+    /* ---------- 飞行形 ---------- */
+    else if (flyer) {
+      var flap = Math.sin(time * 12 + seed) * 0.65 + (act ? 0.25 : 0);
+      var wSpan = bw * (0.82 + 0.1 * Math.sin(time * 5 + seed));
+      if (shape === "hawk") {
+        artPoly([[-bw * 0.18, -bh * 0.55], [-wSpan - 8, -bh * 0.45 - flap * 5], [-bw * 0.05, -bh * 0.72]], dark, ink, 1.5);
+        artPoly([[bw * 0.15, -bh * 0.55], [wSpan + 9, -bh * 0.36 - flap * 5], [bw * 0.08, -bh * 0.74]], mid, ink, 1.5);
+        artEllipse(0, -bh * 0.52, bw * 0.42, bh * 0.28, light, ink, 1.7);
+        artEllipse(-bw * 0.06, -bh * 0.64, bw * 0.2, bh * 0.18, hi, ink, 1.2);
+        artPoly([[bw * 0.3, -bh * 0.6], [bw * 0.62, -bh * 0.5], [bw * 0.32, -bh * 0.46]], accent, ink, 1.1);
+        rect(bw * 0.1, -bh * 0.66, 2.1, 1.6, glowC);
+        artPoly([[-bw * 0.3, -bh * 0.48], [-bw * 0.72, -bh * 0.22 + flap * 2], [-bw * 0.2, -bh * 0.36]], dark, ink, 1.2);
+      } else if (shape === "wasp") {
+        artEllipse(0, -bh * 0.5, bw * 0.42, bh * 0.3, accent, ink, 1.6);
+        artEllipse(-bw * 0.1, -bh * 0.5, bw * 0.2, bh * 0.29, mid, ink, 1.2);
+        for (var ws = 0; ws < 3; ws++) rect(-bw * 0.04 + ws * 3, -bh * 0.73, 1.2, bh * 0.45, ink);
+        artPoly([[-bw * 0.32, -bh * 0.42], [-bw * 0.78, -bh * 0.52 - flap * 4], [-bw * 0.34, -bh * 0.6]], rgba("#dff8ff", 0.5), ink, 1);
+        artPoly([[bw * 0.24, -bh * 0.42], [bw * 0.75, -bh * 0.58 - flap * 4], [bw * 0.3, -bh * 0.58]], rgba("#dff8ff", 0.4), ink, 1);
+        artStroke([[bw * 0.38, -bh * 0.5], [bw * 0.6, -bh * 0.42], [bw * 0.55, -bh * 0.34]], ink, 1.8);
+        rect(bw * 0.14, -bh * 0.58, 2, 1.8, glowC);
+      } else if (shape === "flea") {
+        artEllipse(0, -bh * 0.55, bw * 0.34, bh * 0.3, mid, ink, 1.7);
+        artEllipse(-bw * 0.16, -bh * 0.64, bw * 0.16, bh * 0.13, hi, null, 0);
+        artGlowLine(-bw * 0.2, -bh * 0.35, -bw * 0.55, 0, accent, 1.5, 0.4);
+        artGlowLine(bw * 0.16, -bh * 0.36, bw * 0.52, 0, accent, 1.5, 0.4);
+        rect(bw * 0.08, -bh * 0.64, 2, 2, glowC);
+        artStroke([[bw * 0.1, -bh * 0.78], [bw * 0.22, -bh * 0.92]], accent, 1.2);
+      } else if (shape === "wraith" || shape === "shade") {
+        var wave = Math.sin(time * 4 + seed) * 2;
+        artPoly([[-bw * 0.32, -bh * 0.82], [0, -bh * 1.05], [bw * 0.34, -bh * 0.82], [bw * 0.26, -bh * 0.38], [bw * 0.4 + wave, -bh * 0.12], [bw * 0.08, -bh * 0.3], [-bw * 0.1, -bh * 0.08 - wave], [-bw * 0.24, -bh * 0.38]], dark, ink, 1.7);
+        artPoly([[-bw * 0.22, -bh * 0.8], [0, -bh * 0.98], [bw * 0.24, -bh * 0.8], [bw * 0.16, -bh * 0.42], [0, -bh * 0.55], [-bw * 0.16, -bh * 0.42]], mid, null, 0);
+        artEllipse(0, -bh * 0.76, bw * 0.22, bh * 0.17, hi, ink, 1.3);
+        rect(-bw * 0.14, -bh * 0.78, 2.2, 1.8, glowC); rect(bw * 0.04, -bh * 0.78, 2.2, 1.8, glowC);
+        ctx.save(); ctx.globalCompositeOperation = "lighter";
+        glow(0, -bh * 0.65, bw * 0.6, glowC, 0.16 + 0.08 * breath);
+        ctx.restore();
+        if (shape === "shade") artStroke([[-bw * 0.3, -bh * 0.45], [-bw * 0.7, -bh * 0.38 + wave]], accent, 1.4);
+      } else if (shape === "duster") {
+        for (var dr = 0; dr < 4; dr++) {
+          var rr = bw * (0.45 - dr * 0.08);
+          ctx.strokeStyle = rgba(dr % 2 ? accent : light, 0.5 - dr * 0.08);
+          ctx.lineWidth = 2 - dr * 0.25;
+          ctx.beginPath(); ctx.ellipse(0, -bh * (0.28 + dr * 0.16), rr + Math.sin(time * 5 + dr) * 2, bh * 0.13, 0.15, 0, TAU); ctx.stroke();
+        }
+        rect(-bw * 0.12, -bh * 0.68, 2.4, 2, glowC); rect(bw * 0.08, -bh * 0.68, 2.4, 2, glowC);
+        artPoly([[-bw * 0.2, -bh * 0.52], [0, -bh * 0.35], [bw * 0.2, -bh * 0.52]], accent, ink, 1);
+      } else if (shape === "whale") {
+        artEllipse(0, -bh * 0.5, bw * 0.55, bh * 0.35, mid, ink, 1.8);
+        artEllipse(-bw * 0.08, -bh * 0.42, bw * 0.4, bh * 0.22, light, null, 0);
+        artPoly([[-bw * 0.5, -bh * 0.5], [-bw * 0.85, -bh * 0.68 - flap * 2], [-bw * 0.58, -bh * 0.35]], dark, ink, 1.4);
+        artPoly([[bw * 0.36, -bh * 0.45], [bw * 0.72, -bh * 0.36 - flap * 2], [bw * 0.44, -bh * 0.3]], dark, ink, 1.2);
+        rect(bw * 0.26, -bh * 0.56, 2.2, 2.2, glowC);
+        artStroke([[-bw * 0.2, -bh * 0.34], [-bw * 0.03, -bh * 0.28], [bw * 0.14, -bh * 0.32]], rgba(accent, 0.55), 1.4);
+        for (var wd = 0; wd < 4; wd++) dot(-bw * 0.3 + wd * bw * 0.17, -bh * 0.22 - (wd % 2) * 3, 1.1, accent, 0.65);
+      } else if (shape === "orb" || shape === "eye") {
+        var ringR = bw * 0.45 + Math.sin(time * 3 + seed) * 1.8;
+        ctx.save(); ctx.globalCompositeOperation = "lighter";
+        glow(0, -bh * 0.52, bw * 0.85, glowC, 0.22 + 0.08 * breath);
+        ctx.restore();
+        artEllipse(0, -bh * 0.52, bw * 0.34, bh * 0.34, dark, ink, 1.8);
+        artEllipse(0, -bh * 0.52, bw * 0.24, bh * 0.24, accent, ink, 1.2);
+        if (shape === "eye") {
+          artEllipse(0, -bh * 0.52, bw * 0.2, bh * 0.15, rgba("#fff8e0", 0.9), ink, 1);
+          artEllipse(bw * 0.04, -bh * 0.52, bw * 0.07, bh * 0.13, glowC, ink, 1);
+          ctx.strokeStyle = rgba(col, 0.8); ctx.lineWidth = 1.3;
+          for (var et = 0; et < 4; et++) {
+            ctx.beginPath(); ctx.arc(0, -bh * 0.52, bw * 0.3, 0.3 + et * 1.5, 0.6 + et * 1.5); ctx.stroke();
+          }
+        } else {
+          artEllipse(0, -bh * 0.52, bw * 0.1, bh * 0.1, hi, null, 0);
+        }
+        ctx.strokeStyle = rgba(accent, 0.62); ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.ellipse(0, -bh * 0.52, ringR + 3, bh * 0.14, time * 1.2 + seed, 0, TAU); ctx.stroke();
+      }
+    }
+
+    /* ---------- 走兽 / 虫类 ---------- */
+    else if (beast) {
+      var legCycle = Math.sin(time * 11 + seed) * 2.6 + move * 2;
+      if (shape === "spider") {
+        for (var sl = 0; sl < 4; sl++) {
+          var lx = bw * (0.28 + sl * 0.08);
+          var ly = -bh * (0.46 - sl * 0.04);
+          artStroke([[-lx * 0.4, ly], [-lx - 4, ly - 4 - sl], [-lx - 8, -1 + sl * 2]], ink, 2.8);
+          artStroke([[-lx * 0.4, ly], [-lx - 4, ly - 4 - sl], [-lx - 8, -1 + sl * 2]], mid, 1.5);
+          var rx = bw * (0.32 + sl * 0.05);
+          artStroke([[rx * 0.3, ly], [rx + 4, ly - 3 - sl + (sl % 2 ? legCycle * 0.35 : 0)], [rx + 8, -1 + sl * 2]], ink, 2.8);
+          artStroke([[rx * 0.3, ly], [rx + 4, ly - 3 - sl], [rx + 8, -1 + sl * 2]], mid, 1.5);
+        }
+        artEllipse(-bw * 0.06, -bh * 0.55, bw * 0.38, bh * 0.32, accent, ink, 1.8);
+        artEllipse(-bw * 0.15, -bh * 0.63, bw * 0.18, bh * 0.15, accL, null, 0);
+        artEllipse(bw * 0.28, -bh * 0.56, bw * 0.2, bh * 0.21, light, ink, 1.4);
+        dot(bw * 0.3, -bh * 0.6, 1.4, glowC, 1); dot(bw * 0.36, -bh * 0.55, 1.2, glowC, 0.8);
+      } else if (shape === "bug") {
+        artEllipse(0, -bh * 0.46, bw * 0.36, bh * 0.36, mid, ink, 1.8);
+        artPoly([[-bw * 0.34, -bh * 0.45], [0, -bh * 0.88], [bw * 0.34, -bh * 0.45]], light, ink, 1.4);
+        line(0, -bh * 0.85, 0, -bh * 0.12, rgba(ink, 0.85), 1.4);
+        artEllipse(bw * 0.3, -bh * 0.44, bw * 0.16, bh * 0.17, dark, ink, 1.3);
+        rect(bw * 0.34, -bh * 0.5, 2.2, 2.2, glowC);
+        for (var bl = 0; bl < 3; bl++) {
+          artStroke([[-bw * 0.28, -bh * (0.34 - bl * 0.08)], [-bw * 0.55, -1 + bl * 2]], ink, 2.2);
+          artStroke([[bw * 0.1, -bh * (0.3 - bl * 0.08)], [bw * 0.22, -1 + bl * 2]], ink, 2.2);
+        }
+        artStroke([[bw * 0.38, -bh * 0.58], [bw * 0.6, -bh * 0.8]], accent, 1.2);
+      } else if (shape === "tentacle" || shape === "eel") {
+        var segs = 8;
+        for (var ti = 0; ti < segs; ti++) {
+          var tx = -bw * 0.35 + (ti / (segs - 1)) * bw * 0.72;
+          var ty = -bh * (0.18 + Math.sin(ti * 0.9 + time * 3 + seed) * 0.09 + ti * 0.07);
+          var tr = bw * (0.14 - ti * 0.008);
+          artEllipse(tx, ty, tr, tr * 0.95, ti % 2 ? accent : col, ink, 1.4);
+        }
+        var hx = bw * 0.4, hyy = -bh * 0.72 + Math.sin(time * 3 + seed) * 2;
+        artEllipse(hx, hyy, bw * 0.2, bh * 0.22, light, ink, 1.6);
+        rect(hx + bw * 0.06, hyy - 1.4, 2, 2, glowC);
+        for (var tt = 0; tt < 4; tt++) dot(hx - bw * 0.25 + tt * bw * 0.14, hyy + 7 + (tt % 2) * 2, 1, ink, 0.6);
+      } else if (shape === "frog" || shape === "toad") {
+        var hop = e.mode === "walk" && Math.abs(e.vy) > 30 ? 2 : 0;
+        artEllipse(0, -bh * 0.42 - hop, bw * 0.4, bh * 0.31, mid, ink, 1.7);
+        artEllipse(-bw * 0.08, -bh * 0.3 - hop, bw * 0.26, bh * 0.16, light, null, 0);
+        artEllipse(-bw * 0.4, -bh * 0.2, bw * 0.18, bh * 0.14, dark, ink, 1.3);
+        artEllipse(bw * 0.38, -bh * 0.2, bw * 0.2, bh * 0.14, dark, ink, 1.3);
+        artEllipse(bw * 0.22, -bh * 0.7 - hop, bw * 0.17, bh * 0.16, light, ink, 1.3);
+        rect(bw * 0.27, -bh * 0.74 - hop, 2, 2, glowC);
+        artStroke([[-bw * 0.03, -bh * 0.37 - hop], [-bw * 0.22, -bh * 0.2 - hop]], accent, 1.4);
+        for (var fs = 0; fs < 3; fs++) {
+          dot(-bw * 0.2 + fs * bw * 0.2, -bh * 0.55 - hop + (fs % 2) * 3, 1.2, accent, 0.65);
+          if (shape === "toad") dot(bw * 0.04 + fs * bw * 0.1, -bh * 0.38 - hop, 1.1, glowC, 0.5);
+        }
+      } else if (shape === "turtle" || shape === "shell") {
+        if (shape === "turtle") {
+          artEllipse(-bw * 0.4, -bh * 0.28, bw * 0.13, bh * 0.14, light, ink, 1.4);
+          rect(-bw * 0.48, -bh * 0.33, 2, 2, glowC);
+        }
+        ctx.fillStyle = mid; ctx.strokeStyle = ink; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.ellipse(0, -bh * 0.45, bw * 0.43, bh * 0.4, 0, Math.PI, TAU); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = rgba(accent, 0.65); ctx.lineWidth = 1.2;
+        for (var ts = 0; ts < 3; ts++) {
+          ctx.beginPath(); ctx.ellipse(0, -bh * 0.42, bw * (0.16 + ts * 0.1), bh * (0.15 + ts * 0.09), 0, Math.PI, TAU); ctx.stroke();
+        }
+        rect(-bw * 0.24, -bh * 0.72, bw * 0.3, 2, rgba("#fff", 0.18));
+        for (var tl = 0; tl < 2; tl++) artStroke([[-bw * 0.3 + tl * bw * 0.52, -bh * 0.16], [-bw * 0.34 + tl * bw * 0.6, -1]], dark, 3);
+      } else {
+        // 狼/豹/獾等四足兽
+        var arch = shape === "beast" ? 1.15 : 1;
+        artEllipse(0, -bh * 0.43, bw * 0.42, bh * 0.26 * arch, mid, ink, 1.8);
+        artEllipse(-bw * 0.03, -bh * 0.54, bw * 0.3, bh * 0.1, light, null, 0);
+        artPoly([[bw * 0.22, -bh * 0.61], [bw * 0.52, -bh * 0.7], [bw * 0.55, -bh * 0.43], [bw * 0.28, -bh * 0.38]], light, ink, 1.6);
+        artPoly([[bw * 0.36, -bh * 0.68], [bw * 0.44, -bh * 0.92], [bw * 0.49, -bh * 0.68]], dark, ink, 1.2);
+        rect(bw * 0.42, -bh * 0.63, 1.9, 1.7, glowC);
+        artStroke([[bw * 0.5, -bh * 0.46], [bw * 0.64, -bh * 0.5]], ink, 2.2);
+        if (shape === "beast") {
+          for (var mane = 0; mane < 5; mane++) artPoly([[-bw * 0.25 - mane * 3, -bh * 0.66 + mane * 3], [-bw * 0.4 - mane * 4, -bh * 0.55 + mane * 3], [-bw * 0.22 - mane * 3, -bh * 0.5 + mane * 3]], accent, ink, 1);
+        }
+        var fl1 = legCycle * 0.6;
+        artStroke([[-bw * 0.28, -bh * 0.28], [-bw * 0.3 + fl1, -1]], dark, 3.3);
+        artStroke([[bw * 0.22, -bh * 0.28], [bw * 0.24 - fl1, -1]], dark, 3.3);
+        artStroke([[-bw * 0.16, -bh * 0.25], [-bw * 0.16 - fl1, -1]], ink, 2.8);
+        artStroke([[bw * 0.12, -bh * 0.25], [bw * 0.1 + fl1, -1]], ink, 2.8);
+        artStroke([[-bw * 0.42, -bh * 0.52], [-bw * 0.68, -bh * 0.62 + Math.sin(time * 4 + seed) * 2.5]], accent, 1.8);
+        if (shape === "flea" || shape === "leaper") artStroke([[bw * 0.2, -bh * 0.36], [bw * 0.46, -bh * 0.1]], accent, 1.6);
+      }
+    }
+
+    /* ---------- 菌类 / 软体 / 晶体 / 机械 ---------- */
+    else if (blob) {
+      var pulse = 1 + 0.035 * Math.sin(time * 3.2 + seed);
+      if (shape === "mushroom" || shape === "sprout") {
+        var capW = bw * 0.56, capY = -bh * 0.62;
+        artPoly([[-bw * 0.19, -bh * 0.18], [-bw * 0.14, capY + 3], [bw * 0.14, capY + 3], [bw * 0.19, -bh * 0.18]], dark, ink, 1.5);
+        ctx.fillStyle = accent; ctx.strokeStyle = ink; ctx.lineWidth = 1.7;
+        ctx.beginPath(); ctx.ellipse(0, capY, capW, bh * 0.3 * pulse, 0, Math.PI, TAU); ctx.closePath(); ctx.fill(); ctx.stroke();
+        artEllipse(-capW * 0.28, capY - bh * 0.16, capW * 0.34, bh * 0.07, rgba("#fff", 0.18), null, 0);
+        var spots = shape === "mushroom" ? 4 : 2;
+        for (var sp = 0; sp < spots; sp++) dot(-capW * 0.55 + sp * capW * 0.38, capY - bh * (0.1 + (sp % 2) * 0.09), 1.7, shape === "mushroom" ? accL : glowC, 0.85);
+        if (shape === "sprout") {
+          artStroke([[-capW * 0.7, capY], [-capW * 0.95, capY - 6]], light, 1.5);
+          artStroke([[capW * 0.72, capY], [capW * 0.96, capY - 6]], light, 1.5);
+        }
+        rect(-bw * 0.14, -bh * 0.36, 1.6, 2, glowC); rect(bw * 0.1, -bh * 0.36, 1.6, 2, glowC);
+        artEllipse(0, -bh * 0.14, bw * 0.2, bh * 0.08, rgba(accent, 0.3), null, 0);
+      } else if (shape === "hive") {
+        artEllipse(0, -bh * 0.48, bw * 0.43 * pulse, bh * 0.44 * pulse, mid, ink, 1.9);
+        ctx.strokeStyle = rgba(accent, 0.55); ctx.lineWidth = 1.2;
+        for (var hr = 0; hr < 3; hr++) {
+          ctx.beginPath(); ctx.ellipse(0, -bh * 0.48, bw * (0.36 - hr * 0.09), bh * (0.38 - hr * 0.1), 0, 0, TAU); ctx.stroke();
+        }
+        for (var hc = 0; hc < 4; hc++) {
+          var ha = -0.6 + hc * 0.4;
+          ctx.fillStyle = rgba(glowC, 0.45 + 0.2 * Math.sin(time * 4 + hc));
+          ctx.beginPath(); ctx.ellipse(Math.cos(ha) * bw * 0.2, -bh * 0.48 + Math.sin(ha) * bh * 0.24, 2.2, 1.8, ha, 0, TAU); ctx.fill();
+        }
+        rect(-bw * 0.16, -bh * 0.86, 3, 2.4, accent);
+      } else if (shape === "furnace" || shape === "cannon") {
+        artPoly([[-bw * 0.38, -bh * 0.1], [-bw * 0.44, -bh * 0.74], [-bw * 0.12, -bh * 0.92], [bw * 0.3, -bh * 0.82], [bw * 0.42, -bh * 0.25], [bw * 0.34, -bh * 0.08]], dark, ink, 1.9);
+        artPoly([[-bw * 0.3, -bh * 0.28], [-bw * 0.34, -bh * 0.68], [-bw * 0.08, -bh * 0.8], [bw * 0.24, -bh * 0.72], [bw * 0.32, -bh * 0.3]], mid, ink, 1.4);
+        var ventCol = rgba("#ff9d58", 0.85);
+        for (var vn = 0; vn < 3; vn++) {
+          rect(-bw * 0.14 + vn * bw * 0.15, -bh * 0.58, bw * 0.08, bh * 0.26, ventCol);
+          rect(-bw * 0.12 + vn * bw * 0.15, -bh * 0.58, bw * 0.03, bh * 0.26, rgba("#fff1b8", 0.75));
+        }
+        ctx.save(); ctx.globalCompositeOperation = "lighter";
+        glow(0, -bh * 0.45, bw * 0.55, "#ff9d58", 0.18 + 0.06 * breath);
+        ctx.restore();
+        if (shape === "cannon") {
+          artPoly([[bw * 0.2, -bh * 0.62], [bw * 0.7, -bh * 0.72], [bw * 0.74, -bh * 0.58], [bw * 0.22, -bh * 0.48]], light, ink, 1.5);
+          artEllipse(bw * 0.72, -bh * 0.65, 3.2, 4.4, ink, null, 0);
+        } else {
+          artPoly([[-bw * 0.14, -bh * 0.91], [bw * 0.16, -bh * 0.91], [bw * 0.1, -bh * 1.08], [-bw * 0.08, -bh * 1.08]], accent, ink, 1.3);
+        }
+        rect(-bw * 0.3, -bh * 0.24, bw * 0.12, bh * 0.18, "#0b1118");
+        rect(bw * 0.14, -bh * 0.24, bw * 0.12, bh * 0.18, "#0b1118");
+      } else if (shape === "crystal") {
+        for (var cr = 0; cr < 5; cr++) {
+          var cxo = -bw * 0.38 + cr * bw * 0.19;
+          var ch = bh * (0.55 + (cr % 2 ? 0.32 : 0.12));
+          artPoly([[cxo - 3, -1], [cxo, -ch], [cxo + 3, -1]], cr === 2 ? accL : accent, ink, 1.3);
+          line(cxo, -1, cxo, -ch + 3, rgba("#fff", 0.32), 0.8);
+        }
+        ctx.save(); ctx.globalCompositeOperation = "lighter";
+        glow(0, -bh * 0.5, bw * 0.6, glowC, 0.2 + 0.08 * breath);
+        ctx.restore();
+        rect(-1.5, -bh * 0.55, 3, 3, "#fff");
+      } else {
+        var wob = Math.sin(time * 4 + seed) * bw * 0.03;
+        artEllipse(0, -bh * 0.4 + wob, bw * 0.42 * pulse, bh * 0.38 * pulse, mid, ink, 1.8);
+        artEllipse(-bw * 0.13, -bh * 0.56, bw * 0.17, bh * 0.12, rgba("#fff", 0.28), null, 0);
+        artEllipse(0, -bh * 0.42, bw * 0.3 * pulse, bh * 0.2 * pulse, rgba(accent, 0.25), null, 0);
+        if (shape === "petal") {
+          for (var pt = 0; pt < 5; pt++) {
+            var pa = -2.3 + pt * 0.8 + Math.sin(time * 2 + seed) * 0.08;
+            artPoly([[Math.cos(pa) * bw * 0.2, -bh * 0.55 + Math.sin(pa) * bh * 0.12], [Math.cos(pa) * bw * 0.65, -bh * 0.78 + Math.sin(pa) * bh * 0.32], [Math.cos(pa) * bw * 0.32, -bh * 0.38]], accent, ink, 1.2);
+          }
+        }
+        rect(bw * 0.08, -bh * 0.5, 2.4, 1.8, glowC); rect(bw * 0.2, -bh * 0.5, 2.4, 1.8, glowC);
+      }
+    }
+
+    /* ---------- 未知形状兜底 ---------- */
+    else {
+      artEllipse(0, -bh * 0.48, bw * 0.38, bh * 0.38, mid, ink, 1.8);
+      artEllipse(0, -bh * 0.55, bw * 0.22, bh * 0.2, light, ink, 1.2);
+      rect(bw * 0.08, -bh * 0.58, 2.2, 2, glowC);
+      artStroke([[-bw * 0.15, -bh * 0.2], [-bw * 0.34, -1]], dark, 3);
+      artStroke([[bw * 0.15, -bh * 0.2], [bw * 0.34, -1]], dark, 3);
+    }
+
+    /* ---------- 防御盾 / 蓄力护环 ---------- */
+    if (e.block && e.shieldUp) {
+      ctx.save();
+      var shX = bw * 0.4, shY = -bh * 0.48;
+      var shR = Math.max(9, bh * 0.46);
+      ctx.strokeStyle = rgba("#9be4ff", 0.7 + 0.1 * Math.sin(time * 6));
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(shX, shY, shR, -1.2, 1.2); ctx.stroke();
+      ctx.strokeStyle = rgba("#fff", 0.28); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(shX, shY, shR * 0.72, -0.9, 0.9); ctx.stroke();
+      artPoly([[shX - 3, shY - shR * 0.55], [shX + 5, shY], [shX - 3, shY + shR * 0.55], [shX - 7, shY]], rgba("#b9f0ff", 0.35), rgba("#e6fbff", 0.6), 1);
+      ctx.restore();
+    }
+    if (e.shieldBreakT > 0) {
+      ctx.save();
+      ctx.strokeStyle = rgba("#ffd37a", 0.6 + 0.2 * Math.sin(time * 12));
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(0, -bh * 0.5, bh * 0.55, -0.6, 0.6); ctx.stroke();
+      drawStar4(0, -bh * 1.05, 4, "#ffd37a", 0.8);
+      ctx.restore();
+    }
+    if (wind > 0) {
+      ctx.save();
+      ctx.strokeStyle = rgba("#ffdb7a", 0.32 + 0.25 * wind);
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(0, -bh * 0.45, bh * (0.62 + 0.14 * wind), -0.7, 0.7); ctx.stroke();
+      ctx.restore();
+    }
+    // 精英装饰光环
+    if (e.elite) {
+      ctx.save();
+      ctx.strokeStyle = rgba("#ff7cb4", 0.4 + 0.14 * Math.sin(time * 4 + seed));
+      ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.ellipse(0, 0, bw * 0.62, 4, 0, 0, TAU); ctx.stroke();
+      drawStar4(0, -bh - 6 + Math.sin(time * 3 + seed) * 2, 3, "#ffd3e7", 0.7);
+      ctx.restore();
+    }
+    // 状态特效
+    if ((e.burnT || 0) > 0) {
+      for (var bi = 0; bi < 3; bi++) {
+        var bx = (bi - 1) * bw * 0.22 + Math.sin(time * 9 + bi) * 2;
+        var byf = -bh * (0.65 + 0.12 * bi) - ((time * 26 + bi * 7) % 9);
+        artPoly([[bx - 2.2, byf + 4], [bx, byf - 2], [bx + 2.2, byf + 4], [bx, byf + 2]], bi === 1 ? "#ffe0a0" : "#ff8a4c", null, 0);
+      }
+    }
+    if ((e.poisonT || 0) > 0 || (e.bleedT || 0) > 0) {
+      var poc = (e.poisonT || 0) > 0 ? "#b5f060" : "#ff5a76";
+      for (var pi = 0; pi < 3; pi++) {
+        dot((pi - 1) * bw * 0.2, -bh * 0.75 + ((time * 18 + pi * 11) % 12), 1.4, poc, 0.7);
+      }
+    }
+    if (e.slowT > 0) {
+      ctx.save(); ctx.globalAlpha *= 0.5;
+      for (var fi = 0; fi < 3; fi++) {
+        var fa = time * 0.6 + fi * 2.1;
+        artStroke([[Math.cos(fa) * bw * 0.5, -bh * 0.5 + Math.sin(fa) * bh * 0.3], [Math.cos(fa) * bw * 0.5 + 3, -bh * 0.5 + Math.sin(fa) * bh * 0.3 - 3]], "#c8f4ff", 1);
+      }
+      ctx.restore();
+    }
+    if (e.stunT > 0) {
+      ctx.save();
+      for (var si = 0; si < 3; si++) {
+        var sa = time * 4 + si * TAU / 3;
+        drawStar4(Math.cos(sa) * 8, -bh - 7 + Math.sin(sa) * 2.2, 2.2, "#ffe57a", 0.85);
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
   function drawEnemy(e, time) {
     if (e.dead) {
-      var da = clamp(1 - (e.deadT || 0) / 0.34, 0, 1);
-      if (da <= 0) return;
+      var dt = clamp((e.deadT || 0) / 0.34, 0, 1);
+      if (dt >= 1) return;
+      var dcx = Math.round(e.x + e.w / 2);
+      var dcy = Math.round(e.y + e.h * 0.48);
+      var dcol = e.type === "boss" ? "#c18cff" : (e.accent || "#ffb07a");
       ctx.save();
-      ctx.globalAlpha = da * 0.6;
-      var c = e.type === "boss" ? "#c18cff" : "#ffb07a";
-      rect(e.x + 2, e.y + 2, e.w - 4, e.h - 4, rgba(c, 0.5));
+      ctx.globalAlpha = Math.pow(1 - dt, 1.35);
+      ctx.globalCompositeOperation = "lighter";
+      glow(dcx, dcy, e.w * 0.9 + dt * e.w, dcol, 0.18 * (1 - dt));
+      drawStar4(dcx, dcy, Math.max(e.w, e.h) * (0.4 + dt * 0.55), rgba("#ffffff", 0.75 * (1 - dt)), 1);
+      drawStar4(dcx, dcy, Math.max(e.w, e.h) * (0.65 + dt * 0.8), rgba(dcol, 0.6 * (1 - dt)), 1);
+      for (var ds = 0; ds < 9; ds++) {
+        var da = unit(ds, 301 + (e.seed || 0)) * TAU;
+        var dv = (10 + unit(ds, 302) * 20) * dt;
+        var dx = dcx + Math.cos(da) * e.w * 0.35 + Math.cos(da) * dv;
+        var dy = dcy + Math.sin(da) * e.h * 0.28 - dt * (12 + unit(ds, 303) * 16) + dv * 0.25;
+        var dsz = 2.6 - dt * 1.8;
+        rect(dx - dsz / 2, dy - dsz / 2, dsz, dsz, rgba(ds % 3 ? dcol : "#ffffff", 0.9 * (1 - dt)));
+      }
+      ctx.globalCompositeOperation = "source-over";
+      ctx.strokeStyle = rgba(dcol, 0.55 * (1 - dt));
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(dcx, Math.min(GY - 1, e.y + e.h), e.w * (0.6 + dt * 0.9), 3 + dt * 4, 0, 0, TAU);
+      ctx.stroke();
       ctx.restore();
       return;
     }
@@ -5992,7 +7512,9 @@
       ctx.lineWidth = 1;
       ctx.strokeRect(Math.round(e.x) - 2.5, Math.round(e.y) - 2.5, e.w + 5, e.h + 5);
     }
-    if (e.type === "husk") drawHusk(e, time);
+    if (e.type === "boss") drawBoss(e, time, bio);
+    else if (e.shape) drawMorphEnemyHero(e, time);
+    else if (e.type === "husk") drawHusk(e, time);
     else if (e.type === "guard") drawGuard(e, time);
     else if (e.type === "spitter") drawSpitter(e, time);
     else if (e.type === "bat") drawBat(e, time);
@@ -6000,12 +7522,14 @@
     else if (e.type === "totem") drawTotem(e, time);
     else if (e.type === "wisp") drawWisp(e, time);
     else if (e.type === "brute") drawBrute(e, time);
-    else if (e.type === "boss") drawBoss(e, time, bio);
-    else if (e.morph) drawMorphEnemy(e, time);
+    else if (e.morph) drawMorphEnemyHero(e, time);
     if (e.hitFlash > 0) {
-      ctx.globalAlpha = Math.min(0.75, e.hitFlash * 4.5);
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(Math.round(e.x) + 1, Math.round(e.y) + 1, e.w - 2, e.h - 2);
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      var hf = Math.min(1, e.hitFlash * 9);
+      glow(cx, by - e.h * 0.5, Math.max(e.w, e.h) * 0.85, "#fff3e0", 0.28 * hf);
+      drawStar4(cx, by - e.h * 0.52, Math.max(4, e.w * 0.38), rgba("#ffffff", 0.62 * hf), 1);
+      ctx.restore();
     }
     ctx.restore();
     drawEnemyUi(e, time);
@@ -6399,11 +7923,39 @@
   }
 
   function drawBoss(e, time, bio) {
-    if (e.variant === "oracle") { drawOracle(e, time); return; }
-    if (e.variant === "mother") { drawMother(e, time); return; }
-    if (e.variant === "artificer") { drawArtificer(e, time); return; }
-    if (e.variant === "origin") { drawOrigin(e, time); return; }
-    drawWarden(e, time, bio);
+    var art = {
+      warden: { shape: "warden", color: "#4c5f8a", accent: "#ffd166", glow: "#8fe6ff" },
+      oracle: { shape: "wraith", color: "#7d52c8", accent: "#ffe8ff", glow: "#d9b6ff" },
+      mother: { shape: "matron", color: "#8a3d58", accent: "#ffd6e6", glow: "#ff8fb8" },
+      artificer: { shape: "furnace", color: "#8f3b2b", accent: "#ffc05a", glow: "#ff9c74" },
+      origin: { shape: "crystal", color: "#414c9c", accent: "#ffe27a", glow: "#ffe27a" }
+    }[e.variant] || { shape: "warden", color: "#4c5f8a", accent: "#ffd166", glow: "#8fe6ff" };
+    e.shape = art.shape;
+    e.color = art.color;
+    e.accent = art.accent;
+    e.glow = art.glow;
+    var cx = Math.round(e.x + e.w / 2);
+    var by = Math.round(e.y + e.h);
+    // Boss 场域光环与阶段转色
+    ctx.save();
+    ctx.translate(cx, by);
+    ctx.globalCompositeOperation = "lighter";
+    var rage = e.phase >= 2;
+    var aura = rage ? "#ff7a6b" : art.glow;
+    var pulse = 0.5 + 0.5 * Math.sin(time * 2.4 + (e.seed || 0));
+    glow(0, -e.h * 0.48, e.w * 1.05 + pulse * 8, aura, 0.11 + pulse * 0.05);
+    ctx.strokeStyle = rgba(aura, 0.24 + pulse * 0.1);
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.ellipse(0, 0, e.w * 0.78 + pulse * 4, 5 + pulse * 2, 0, 0, TAU); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 0, e.w * 0.55, 3.4, 0, 0, TAU); ctx.stroke();
+    for (var si = 0; si < 3; si++) {
+      var sa = time * 0.9 + si * TAU / 3;
+      var sx = Math.cos(sa) * e.w * 0.9;
+      var sy = -e.h * 0.86 + Math.sin(sa * 1.3) * 5;
+      drawStar4(sx, sy, 2.4 + pulse, rgba(aura, 0.75), 1);
+    }
+    ctx.restore();
+    drawMorphEnemyHero(e, time);
   }
 
   function drawArtificer(e, time) {
@@ -6991,18 +8543,20 @@
     ctx.translate(-Math.round(cam), 0);
     drawGround(room, time);
     drawPlatforms(room);
+    drawGroundDressing(room, time);
     drawHazard(room, time);
     drawProps(room, time);
     room.portals.forEach(function (pt, i) { drawPortal(pt, room, time, i); });
     drawPickups(room);
     room.enemies.forEach(function (e) { drawEnemy(e, time); });
-    drawPlayer(player, time);
+    drawHeroPlayer(player, time);
     drawBeams(room, time);
     drawProjectiles(room, time);
     drawBolts(room, time);
     drawSkillFx(room);
     drawFloaters(room);
     drawParticles(room);
+    drawForegroundFx(room, time);
     // 世界边缘压暗
     if (cam <= 1) rect(0, 0, 14, H, "rgba(0,0,0,.16)");
     ctx.restore();
@@ -7395,6 +8949,7 @@
     if (!dom.canvas || !dom.ctx) return;
     ctx = dom.ctx;
     ctx.imageSmoothingEnabled = false;
+    loadCellArt();
     updateSoundButton();
     updateFullscreenButton();
     renderMenu();
@@ -7410,6 +8965,7 @@
     } catch (err) { /* ignore */ }
     window.requestAnimationFrame(frame);
   }
+
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);
