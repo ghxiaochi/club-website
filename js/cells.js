@@ -1025,6 +1025,7 @@
 
   var player = null;
   var camera = { x: 0 };
+  var CELL_VIEW = { bw: 960, bh: 540, dpr: 1, scale: 2, ox: 0, oy: 0 };
 
   var buf = { jump: 0, attack: 0, roll: 0, skill: 0, flask: 0, interact: 0, parry: 0, swap: 0 };
   var keys = {};
@@ -8521,10 +8522,12 @@
 
   function draw(time) {
     if (!ctx) return;
-    ctx.setTransform(2, 0, 0, 2, 0, 0);
+    if (!CELL_VIEW.bw) resizeCellCanvas();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
     ctx.imageSmoothingEnabled = false;
-    ctx.clearRect(0, 0, W, H);
+    ctx.clearRect(0, 0, CELL_VIEW.bw || dom.canvas.width, CELL_VIEW.bh || dom.canvas.height);
+    ctx.setTransform(CELL_VIEW.scale, 0, 0, CELL_VIEW.scale, CELL_VIEW.ox, CELL_VIEW.oy);
     if (!G.run || !G.run.room) {
       drawBackdrop(time);
       return;
@@ -8906,6 +8909,25 @@
     dom.fullBtn.classList.toggle("is-active", on);
   }
 
+  function resizeCellCanvas() {
+    if (!dom.canvas) return;
+    var rect = dom.canvas.getBoundingClientRect();
+    if (!rect || rect.width < 2 || rect.height < 2) return;
+    var dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+    var bw = Math.max(1, Math.round(rect.width * dpr));
+    var bh = Math.max(1, Math.round(rect.height * dpr));
+    if (dom.canvas.width !== bw) dom.canvas.width = bw;
+    if (dom.canvas.height !== bh) dom.canvas.height = bh;
+    var scale = Math.min(bw / W, bh / H);
+    CELL_VIEW.bw = bw;
+    CELL_VIEW.bh = bh;
+    CELL_VIEW.dpr = dpr;
+    CELL_VIEW.scale = scale;
+    CELL_VIEW.ox = (bw - W * scale) / 2;
+    CELL_VIEW.oy = (bh - H * scale) / 2;
+    if (ctx) ctx.imageSmoothingEnabled = false;
+  }
+
   /* ---------- 主循环与初始化 ---------- */
 
   function frame(ts) {
@@ -8949,6 +8971,20 @@
     if (!dom.canvas || !dom.ctx) return;
     ctx = dom.ctx;
     ctx.imageSmoothingEnabled = false;
+    resizeCellCanvas();
+    var scheduleResize = function () {
+      resizeCellCanvas();
+      window.setTimeout(resizeCellCanvas, 120);
+    };
+    if (window.ResizeObserver && dom.canvas) {
+      var canvasObserver = new ResizeObserver(function () { resizeCellCanvas(); });
+      canvasObserver.observe(dom.canvas);
+    }
+    window.addEventListener("resize", resizeCellCanvas);
+    window.addEventListener("orientationchange", scheduleResize);
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", resizeCellCanvas);
+    document.addEventListener("fullscreenchange", scheduleResize);
+    document.addEventListener("webkitfullscreenchange", scheduleResize);
     loadCellArt();
     updateSoundButton();
     updateFullscreenButton();
