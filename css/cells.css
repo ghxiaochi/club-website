@@ -463,9 +463,7 @@ button { font: inherit; }
 
 /* 武器卡片 */
 .cells-weapons {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 9px;
+  display: block;
 }
 .cells-weapon-card {
   display: flex;
@@ -1256,7 +1254,6 @@ button { font: inherit; }
   .cells-bind-row__touch select { width: 100%; }
   .cells-bind-row__fixed { display: block; text-align: right; }
   .cells-cheat-box { padding: 10px; }
-  .cells-weapons { grid-template-columns: 1fr; }
   .cells-scrolls { grid-template-columns: 1fr; }
   .cells-meta-item { grid-template-columns: minmax(0, 1fr) auto; }
   .cells-result__grid { grid-template-columns: 1fr; }
@@ -1367,4 +1364,39 @@ html[data-lite="1"] .cells-toast {
   .cells-icon-btn {
     transition: none !important;
   }
+}
+
+/* 武器分组与局内换武器 */
+.cells-panel--swap { width: min(980px, 100%); }
+.cells-weapon-group { margin-top: 12px; }
+.cells-weapon-group h3 {
+  margin: 0 0 7px;
+  color: var(--cl-green);
+  font: 700 11px/1.3 var(--cl-mono);
+  letter-spacing: 0.08em;
+}
+.cells-weapon-group__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+.cells-weapons--swap { display: block; }
+.cells-weapon--btn {
+  cursor: pointer;
+  font-family: var(--cl-mono);
+  appearance: none;
+  -webkit-appearance: none;
+  transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
+}
+.cells-weapon--btn:hover { border-color: var(--cl-gold); background: rgba(54, 40, 14, 0.7); transform: translateY(-1px); }
+.cells-weapon--btn small { margin-left: 4px; color: var(--cl-dim); font-size: 8px; }
+@media (max-width: 900px) {
+  .cells-weapon-group__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .cells-weapon-group__grid { grid-template-columns: 1fr; }
+  .cells-weapon--btn { cursor: default; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cells-weapon--btn { transition: none; }
 }

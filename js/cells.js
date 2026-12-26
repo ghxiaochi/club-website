@@ -22,7 +22,7 @@
   var DEFAULT_BINDS = {
     left: ["KeyA", "ArrowLeft"], right: ["KeyD", "ArrowRight"], down: ["KeyS", "ArrowDown"],
     jump: ["Space"], attack: ["KeyJ"], roll: ["KeyK"], parry: ["KeyL"],
-    skill: ["KeyU"], flask: ["KeyI"], interact: ["KeyO"]
+    skill: ["KeyU"], flask: ["KeyI"], interact: ["KeyO"], swap: ["KeyC"]
   };
   var BIND_ACTIONS = [
     { id: "left", name: "向左移动", hint: "左手方向" },
@@ -34,13 +34,14 @@
     { id: "parry", name: "招架", hint: "右手动作" },
     { id: "skill", name: "脉冲技能", hint: "右手动作" },
     { id: "flask", name: "使用修复液", hint: "右手动作" },
-    { id: "interact", name: "互动", hint: "右手动作" }
+    { id: "interact", name: "互动", hint: "右手动作" },
+    { id: "swap", name: "更换武器", hint: "右手功能" }
   ];
   var TOUCH_SLOTS = ["s0", "s1", "s2", "s3", "s4", "s5", "s6"];
   var TOUCH_POS = { s0: "右上肩键", s1: "右下肩键", s2: "右侧互动", s3: "右手 ▲", s4: "右手 ◀", s5: "右手 ▶", s6: "右手 ▼" };
   var DEFAULT_TOUCH = { skill: "s0", flask: "s1", interact: "s2", parry: "s3", attack: "s4", jump: "s5", roll: "s6" };
   var TOUCH_ACTIONS = ["skill", "flask", "interact", "parry", "attack", "jump", "roll"];
-  var ACTION_SHORT = { jump: "跳跃", attack: "攻击", roll: "翻滚", parry: "招架", skill: "脉冲", flask: "修复", interact: "互动" };
+  var ACTION_SHORT = { jump: "跳跃", attack: "攻击", roll: "翻滚", parry: "招架", skill: "脉冲", flask: "修复", interact: "互动", swap: "换武" };
 
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
@@ -113,7 +114,9 @@
   var WORLDS = [
     { id: "zero", name: "零号回廊", short: "零号", en: "ZERO GALLERY", sub: "锈蚀设施与失控实验体" },
     { id: "eclipse", name: "星蚀五境", short: "星蚀", en: "ECLIPSE REACH", sub: "五片被裂隙撕开的异界" },
-    { id: "abyss", name: "深潜残域", short: "深潜", en: "DROWNED DEPTHS", sub: "旧日回廊最深处遗留的梦魇" }
+    { id: "abyss", name: "深潜残域", short: "深潜", en: "DROWNED DEPTHS", sub: "旧日回廊最深处遗留的梦魇" },
+    { id: "garden", name: "千相庭院", short: "庭院", en: "MYRIAD COURT", sub: "人工群系与活体奇观交织的庭园" },
+    { id: "origin", name: "原初天穹", short: "原初", en: "PRIMORDIAL FIRMAMENT", sub: "回廊尽头的星海与第一颗细胞" }
   ];
 
   var STAGES = [
@@ -131,7 +134,17 @@
     { name: "铸炉深处", en: "THE FORGE", biome: "forge", target: 54, hazard: "beam", pool: ["brute", "guard", "wisp", "hound", "totem", "guard"] },
     { name: "淤潮苗圃", en: "MIRE NURSERY", biome: "mire", target: 56, hazard: "bloom", pool: ["totem", "spitter", "wisp", "bat", "hound", "guard"] },
     { name: "渊核裂谷", en: "THE ABYSS RIFT", biome: "core", target: 58, hazard: "gravity", pool: ["brute", "wisp", "totem", "spitter", "hound", "guard", "wisp"] },
-    { name: "终末王座", en: "THE ABYSS CROWN", biome: "core", target: 0, boss: true, final: true, bossName: "深渊织母", bossSub: "THE ABYSS CROWN", bossVariant: "mother" }
+    { name: "深潜王座", en: "THE DROWNED CROWN", biome: "core", target: 0, boss: true, bossName: "深渊织母", bossSub: "THE DROWNED CROWN", bossVariant: "mother" },
+    { name: "菌丝回廊", en: "MYCELIUM GALLERY", biome: "myco", target: 62, hazard: "bloom", hazardTune: { warn: 1.08, active: 1.0, rest: 0.85 }, pool: ["sporeling", "puffcap", "tendril", "mycoshell", "capmatron", "sporeling", "puffcap"] },
+    { name: "蜜蜡圣所", en: "AMBER SANCTUM", biome: "amber", target: 64, hazard: "crush", hazardTune: { warn: 1.25, active: 0.8, rest: 0.75 }, pool: ["waxguard", "dripper", "stinger", "honeykeeper", "waxguard", "stinger"] },
+    { name: "霜钟回廊", en: "FROSTBELL CLOISTER", biome: "frostbell", target: 66, hazard: "frost", hazardTune: { warn: 0.9, active: 1.1, rest: 0.6 }, pool: ["snowflea", "icicle", "bellwraith", "rimeshield", "icicle", "bellwraith"] },
+    { name: "风蚀高塔", en: "GALE-SCOURED SPIRE", biome: "gale", target: 68, hazard: "wind", hazardTune: { warn: 0.85, active: 1.5, rest: 0.7 }, pool: ["galedancer", "duster", "kitehawk", "stormmonk", "duster", "kitehawk"] },
+    { name: "熔星工坊", en: "STARFORGE WORKS", biome: "starforge", target: 0, boss: true, hazard: "beam", hazardTune: { warn: 0.7, active: 0.9, rest: 0.55 }, pool: ["slagbeast", "furnace", "sparkimp", "magmacannon", "furnace", "sparkimp"], bossName: "铸星匠", bossSub: "THE STARFORGER", bossVariant: "artificer" },
+    { name: "幽兰水庭", en: "LOTUS BASIN", biome: "lotus", target: 72, hazard: "tide", hazardTune: { warn: 1.2, active: 1.3, rest: 1.05 }, pool: ["lotusleaper", "mireeel", "petalbomber", "pondshield", "mireeel", "lotusleaper"] },
+    { name: "骸骨花厅", en: "OSSUARY HALL", biome: "bone", target: 74, hazard: "gravity", hazardTune: { warn: 1.15, active: 1.2, rest: 0.9 }, pool: ["boneknight", "ribarcher", "marrowhound", "skullmancer", "ribarcher", "marrowhound"] },
+    { name: "虚空书库", en: "VOID ARCHIVE", biome: "void", target: 76, hazard: "void", hazardTune: { warn: 1.05, active: 1.45, rest: 1.1 }, pool: ["voidlurker", "gazerspawn", "riftstalker", "singularity", "gazerspawn", "riftstalker"] },
+    { name: "腐沼祭坛", en: "BLIGHT ALTAR", biome: "blight", target: 78, hazard: "blight", hazardTune: { warn: 1.0, active: 1.0, rest: 0.65 }, pool: ["blighttick", "biletoad", "rotwarden", "mireweaver", "plaguebearer", "blighttick"] },
+    { name: "原初圣所", en: "THE PRIMORDIAL COURT", biome: "genesis", target: 0, boss: true, final: true, hazard: "storm", hazardTune: { warn: 0.75, active: 0.85, rest: 0.6 }, pool: ["primordialsprout", "starwhale", "geneleaper", "suncaller", "titanmaw", "originherald"], bossName: "原初之核", bossSub: "THE PRIMORDIAL CORE", bossVariant: "origin" }
   ];
 
   var BIOMES = {
@@ -148,52 +161,285 @@
     mirror: { kind: "mirror", sky: "#0b0918", sky2: "#1c183a", far: "#2c245a", mid: "#3e327c", near: "#544494", tile: "#2c254f", tileTop: "#e4d8ff", tileDark: "#17112f", edge: "#9a83dd", accent: "#ffe8ff", glow: "#9ce8ff", fog: "rgba(85,68,145,.28)" },
     storm: { kind: "storm", sky: "#050a13", sky2: "#0c1a2c", far: "#152b45", mid: "#1d3f63", near: "#27537e", tile: "#1a2e46", tileTop: "#a6dcff", tileDark: "#0a1728", edge: "#5da2d3", accent: "#d8f5ff", glow: "#ffe46b", fog: "rgba(42,84,125,.28)" },
     dream: { kind: "dream", sky: "#0c0718", sky2: "#251335", far: "#3b1d52", mid: "#552c72", near: "#6e3a8b", tile: "#332147", tileTop: "#f1bcff", tileDark: "#1a1028", edge: "#a883cb", accent: "#b6ffd0", glow: "#ffb6e6", fog: "rgba(92,45,115,.3)" },
-    astral: { kind: "astral", sky: "#040511", sky2: "#0b0e28", far: "#131a46", mid: "#1c2862", near: "#27357c", tile: "#1b234b", tileTop: "#ffe0a0", tileDark: "#0c1028", edge: "#7586da", accent: "#ffe6a8", glow: "#9aa8ff", fog: "rgba(48,58,120,.28)" }
+    astral: { kind: "astral", sky: "#040511", sky2: "#0b0e28", far: "#131a46", mid: "#1c2862", near: "#27357c", tile: "#1b234b", tileTop: "#ffe0a0", tileDark: "#0c1028", edge: "#7586da", accent: "#ffe6a8", glow: "#9aa8ff", fog: "rgba(48,58,120,.28)" },
+    myco: { kind: "myco", sky: "#0b0715", sky2: "#1c0f35", far: "#2b1d4d", mid: "#3b2a68", near: "#4b3a82", tile: "#2d234d", tileTop: "#d7a8ff", tileDark: "#160f28", edge: "#9379c9", accent: "#ffe7ff", glow: "#ff79d8", fog: "rgba(106,60,156,.30)" },
+    amber: { kind: "amber", sky: "#150a07", sky2: "#2f1707", far: "#51260d", mid: "#713913", near: "#8d4b18", tile: "#4d2b12", tileTop: "#ffc05a", tileDark: "#24130a", edge: "#bc7a27", accent: "#ffe9a8", glow: "#ff9d2e", fog: "rgba(150,84,22,.28)" },
+    frostbell: { kind: "frostbell", sky: "#05131c", sky2: "#0e2c3d", far: "#183f57", mid: "#245972", near: "#32718c", tile: "#1b4659", tileTop: "#c9f5ff", tileDark: "#0b2636", edge: "#86d5eb", accent: "#ffffff", glow: "#7fdcff", fog: "rgba(76,151,180,.30)" },
+    gale: { kind: "gale", sky: "#07120f", sky2: "#102a23", far: "#1c4238", mid: "#295d4c", near: "#35735b", tile: "#204439", tileTop: "#a9e7c2", tileDark: "#0f261f", edge: "#69b995", accent: "#e8fff4", glow: "#b2ffd6", fog: "rgba(61,126,99,.28)" },
+    starforge: { kind: "starforge", sky: "#12060b", sky2: "#2b0b17", far: "#4a1226", mid: "#6a1a33", near: "#862440", tile: "#431525", tileTop: "#ff9c74", tileDark: "#1f0a12", edge: "#b8544e", accent: "#ffd0a3", glow: "#ff4e72", fog: "rgba(136,42,63,.30)" },
+    lotus: { kind: "lotus", sky: "#06111a", sky2: "#0e2835", far: "#18434f", mid: "#235b63", near: "#2f7377", tile: "#1b4449", tileTop: "#9de6d6", tileDark: "#0b2228", edge: "#5eb2aa", accent: "#ffd8f4", glow: "#ff8fd6", fog: "rgba(57,127,130,.28)" },
+    bone: { kind: "bone", sky: "#0d0c0a", sky2: "#211e17", far: "#363026", mid: "#4c4436", near: "#625747", tile: "#3f392e", tileTop: "#d9d0b4", tileDark: "#1c1914", edge: "#9c9178", accent: "#f6efd9", glow: "#ffdca0", fog: "rgba(93,85,67,.28)" },
+    void: { kind: "void", sky: "#04030a", sky2: "#0f0b20", far: "#1d1640", mid: "#2c2160", near: "#3a2b80", tile: "#231b4a", tileTop: "#9e8cff", tileDark: "#0e0a1f", edge: "#6b5fc2", accent: "#f0dcff", glow: "#8d6bff", fog: "rgba(65,47,136,.32)" },
+    blight: { kind: "blight", sky: "#090b05", sky2: "#1a2309", far: "#2d3910", mid: "#404e16", near: "#54631d", tile: "#354014", tileTop: "#b8d957", tileDark: "#171d09", edge: "#7c9a37", accent: "#eaffb0", glow: "#a8ff3d", fog: "rgba(90,112,31,.30)" },
+    genesis: { kind: "genesis", sky: "#070714", sky2: "#131438", far: "#23245f", mid: "#343584", near: "#4646a8", tile: "#2a2a60", tileTop: "#d3d6ff", tileDark: "#10102a", edge: "#8a8de0", accent: "#fff3c4", glow: "#ffe27a", fog: "rgba(74,75,167,.32)" }
   };
 
   var WEAPONS = {
     blade: {
       name: "断钢刃", en: "RIFT BLADE", role: "均衡", color: "#9fe8ff",
-      desc: "三段连击，第三段挑飞并造成高伤害。",
-      kind: "melee",
+      desc: "轻武器 · 三段连击，第三段挑飞并造成高伤害。",
+      kind: "light", style: "blade",
       combo: [
         { dmg: 9, reach: 31, y0: -9, y1: 22, knock: 70, lift: 0, dur: 0.16, hitAt: 0.05, heavy: false },
         { dmg: 9, reach: 33, y0: -9, y1: 22, knock: 80, lift: 0, dur: 0.16, hitAt: 0.05, heavy: false },
         { dmg: 15, reach: 39, y0: -13, y1: 24, knock: 170, lift: -140, dur: 0.22, hitAt: 0.08, heavy: true }
       ]
     },
+    dagger: {
+      name: "裂隙短匕", en: "RIFT DAGGER", role: "速攻 / 流血", color: "#ff9db3",
+      desc: "轻武器 · 四段极速短刺，每击附带流血，末段前突挑飞。",
+      kind: "light", style: "dagger",
+      combo: [
+        { dmg: 6, reach: 24, y0: -8, y1: 19, knock: 28, dur: 0.105, hitAt: 0.03, effect: { type: "bleed", dps: 2.2, dur: 1.7 } },
+        { dmg: 6, reach: 25, y0: -8, y1: 19, knock: 30, dur: 0.105, hitAt: 0.03, effect: { type: "bleed", dps: 2.2, dur: 1.9 } },
+        { dmg: 6, reach: 26, y0: -8, y1: 19, knock: 32, dur: 0.105, hitAt: 0.03, effect: { type: "bleed", dps: 2.5, dur: 2.0 } },
+        { dmg: 11, reach: 31, y0: -11, y1: 22, knock: 120, lift: -85, lunge: 42, dur: 0.17, hitAt: 0.06, heavy: false, effect: { type: "bleed", dps: 3.0, dur: 2.3 } }
+      ]
+    },
+    rapier: {
+      name: "蜂刺细剑", en: "WASP RAPIER", role: "远距直刺 / 破盾", color: "#ffe28a",
+      desc: "轻武器 · 两段细长突刺，范围窄但距离远，穿透盾防并造成流血。",
+      kind: "light", style: "rapier", breaksGuard: true,
+      combo: [
+        { dmg: 14, reach: 52, y0: -3, y1: 14, knock: 90, dur: 0.2, hitAt: 0.055, effect: { type: "bleed", dps: 2.2, dur: 1.8 } },
+        { dmg: 21, reach: 59, y0: -5, y1: 16, knock: 165, lift: -55, dur: 0.28, hitAt: 0.09, heavy: true, effect: { type: "bleed", dps: 3.2, dur: 2.4 } }
+      ]
+    },
+    whip: {
+      name: "棘轮链鞭", en: "RATCHET LASH", role: "中距长鞭 / 拉拽", color: "#ffac6b",
+      desc: "轻武器 · 两段长距离横扫，第二段把敌人拉近并附加流血。",
+      kind: "light", style: "whip",
+      combo: [
+        { dmg: 8, reach: 64, y0: -10, y1: 22, knock: 45, dur: 0.18, hitAt: 0.055, effect: { type: "bleed", dps: 2.0, dur: 1.8 } },
+        { dmg: 13, reach: 73, y0: -13, y1: 24, knock: 60, pull: 48, dur: 0.25, hitAt: 0.08, effect: { type: "bleed", dps: 2.8, dur: 2.3 } }
+      ]
+    },
+    claw: {
+      name: "幽灵爪", en: "WRAITH CLAW", role: "短打吸血", color: "#b6ffd0",
+      desc: "轻武器 · 三段极短快抓，每次命中回复生命。",
+      kind: "light", style: "claw",
+      combo: [
+        { dmg: 6, reach: 23, y0: -10, y1: 21, knock: 26, dur: 0.11, hitAt: 0.035, healOnHit: 1 },
+        { dmg: 6, reach: 24, y0: -10, y1: 21, knock: 28, dur: 0.11, hitAt: 0.035, healOnHit: 1 },
+        { dmg: 11, reach: 29, y0: -13, y1: 24, knock: 95, lift: -65, dur: 0.18, hitAt: 0.06, healOnHit: 1 }
+      ]
+    },
+    fan: {
+      name: "回风双扇", en: "TWIN GALE FANS", role: "环身双面 / 击退", color: "#ffc6e8",
+      desc: "轻武器 · 两段环身回旋扇击，同时命中身前与身后并击退。",
+      kind: "light", style: "fan",
+      combo: [
+        { dmg: 9, both: true, reach: 42, y0: -22, y1: 26, knock: 105, dur: 0.18, hitAt: 0.055 },
+        { dmg: 14, both: true, reach: 49, y0: -24, y1: 28, knock: 175, lift: -55, dur: 0.25, hitAt: 0.08, heavy: true }
+      ]
+    },
+    baton: {
+      name: "镇暴短棍", en: "RIOT BATON", role: "钝击 / 硬直", color: "#9fd7ff",
+      desc: "轻武器 · 两段钝击必定造成硬直，并可击破盾卫格挡。",
+      kind: "light", style: "baton", breaksGuard: true,
+      combo: [
+        { dmg: 10, reach: 31, y0: -9, y1: 21, knock: 55, stun: 0.55, dur: 0.16, hitAt: 0.05 },
+        { dmg: 16, reach: 36, y0: -11, y1: 23, knock: 125, lift: -35, stun: 0.85, dur: 0.23, hitAt: 0.075, heavy: true }
+      ]
+    },
+    tonfa: {
+      name: "震电拐", en: "ARC TONFA", role: "突进 / 电震", color: "#ffe46b",
+      desc: "轻武器 · 两段突进肘击，第二段环身放电并短暂麻痹周围敌人。",
+      kind: "light", style: "tonfa", breaksGuard: true,
+      combo: [
+        { dmg: 9, reach: 34, y0: -9, y1: 21, knock: 75, lunge: 55, dur: 0.16, hitAt: 0.045 },
+        { dmg: 15, both: true, reach: 46, y0: -16, y1: 25, knock: 120, stun: 0.35, chain: 1, chainDmg: 6, dur: 0.24, hitAt: 0.075, heavy: true }
+      ]
+    },
+    cutlass: {
+      name: "潮汐弯刀", en: "TIDAL CUTLASS", role: "近战 / 水浪", color: "#7ef0ff",
+      desc: "轻武器 · 两段弯刀斩，第二段释放穿透水浪。",
+      kind: "light", style: "cutlass",
+      combo: [
+        { dmg: 10, reach: 37, y0: -10, y1: 22, knock: 70, dur: 0.17, hitAt: 0.05 },
+        { dmg: 15, reach: 42, y0: -12, y1: 24, knock: 130, lift: -45, wave: true, dur: 0.27, hitAt: 0.07, heavy: true }
+      ]
+    },
+    hook: {
+      name: "噬骨钩爪", en: "BONEGRIP HOOK", role: "长钩拉拽 / 重击", color: "#f2e5c9",
+      desc: "轻武器 · 两段钩击，第一段把远处的敌人拉到身前，第二段重击挑飞。",
+      kind: "light", style: "hook",
+      combo: [
+        { dmg: 8, reach: 66, y0: -8, y1: 17, knock: 20, pull: 58, dur: 0.21, hitAt: 0.07 },
+        { dmg: 18, reach: 36, y0: -14, y1: 25, knock: 165, lift: -135, dur: 0.29, hitAt: 0.09, heavy: true, effect: { type: "bleed", dps: 3.2, dur: 2.4 } }
+      ]
+    },
     lance: {
       name: "破城矛", en: "SIEGE LANCE", role: "重击", color: "#ffd166",
-      desc: "两段突刺，距离更长，可以击穿盾卫的格挡。",
-      kind: "melee", breaksGuard: true,
+      desc: "重武器 · 两段重型突刺，距离更长，可以击穿盾卫的格挡。",
+      kind: "heavy", style: "lance", breaksGuard: true,
       combo: [
-        { dmg: 17, reach: 46, y0: -10, y1: 20, knock: 110, lift: 0, dur: 0.26, hitAt: 0.09, heavy: false },
-        { dmg: 24, reach: 52, y0: -12, y1: 22, knock: 180, lift: -70, dur: 0.32, hitAt: 0.11, heavy: true }
+        { dmg: 18, reach: 55, y0: -12, y1: 23, knock: 115, lift: 0, dur: 0.29, hitAt: 0.09, heavy: false },
+        { dmg: 28, reach: 62, y0: -13, y1: 24, knock: 200, lift: -85, dur: 0.38, hitAt: 0.12, heavy: true }
+      ]
+    },
+    scythe: {
+      name: "裂空镰", en: "VOID SCYTHE", role: "大范围横扫", color: "#c79bff",
+      desc: "重武器 · 两段超大范围横扫，第二段斩破格挡并把敌人挑飞。",
+      kind: "heavy", style: "scythe", breaksGuard: true,
+      combo: [
+        { dmg: 15, reach: 63, y0: -15, y1: 28, knock: 85, dur: 0.26, hitAt: 0.075 },
+        { dmg: 25, reach: 73, y0: -18, y1: 31, knock: 195, lift: -95, dur: 0.35, hitAt: 0.11, heavy: true }
+      ]
+    },
+    hammer: {
+      name: "碎星锤", en: "STARCRUSHER MAUL", role: "重锤 / 范围震荡", color: "#ffb454",
+      desc: "重武器 · 挥速缓慢，第二锤引发范围震荡与强力击飞。",
+      kind: "heavy", style: "hammer", breaksGuard: true,
+      combo: [
+        { dmg: 20, reach: 42, y0: -14, y1: 25, knock: 85, dur: 0.37, hitAt: 0.13, heavy: true },
+        { dmg: 30, reach: 52, y0: -17, y1: 29, knock: 195, lift: -95, aoe: true, aoeR: 68, aoeDmg: 18, dur: 0.5, hitAt: 0.16, heavy: true }
+      ]
+    },
+    greatsword: {
+      name: "断岳重剑", en: "MOUNTAINBREAKER", role: "三连重斩 / 剑气", color: "#a8c7ff",
+      desc: "重武器 · 三段重斩，第三段向前斩出穿透裂地剑气。",
+      kind: "heavy", style: "greatsword",
+      combo: [
+        { dmg: 16, reach: 44, y0: -12, y1: 24, knock: 80, dur: 0.3, hitAt: 0.085 },
+        { dmg: 19, reach: 49, y0: -13, y1: 25, knock: 95, dur: 0.32, hitAt: 0.09 },
+        { dmg: 29, reach: 58, y0: -17, y1: 29, knock: 205, lift: -75, wave: true, dur: 0.43, hitAt: 0.125, heavy: true }
+      ]
+    },
+    axe: {
+      name: "裂颅斧", en: "SKULLCLEAVER", role: "重劈 / 流血处决", color: "#ff8a6b",
+      desc: "重武器 · 两段重劈附带流血，第二段对半血以下的敌人额外增伤 50%。",
+      kind: "heavy", style: "axe", breaksGuard: true,
+      combo: [
+        { dmg: 18, reach: 38, y0: -12, y1: 24, knock: 70, dur: 0.31, hitAt: 0.09, effect: { type: "bleed", dps: 3.2, dur: 2.4 } },
+        { dmg: 27, reach: 44, y0: -14, y1: 26, knock: 160, lift: -60, bonusBelow: 0.5, bonusPct: 0.5, dur: 0.4, hitAt: 0.12, heavy: true, effect: { type: "bleed", dps: 4.2, dur: 2.8 } }
+      ]
+    },
+    anchor: {
+      name: "沉海锚", en: "DROWNED ANCHOR", role: "远钩重砸", color: "#8bd7c0",
+      desc: "重武器 · 第一段抛锚拉近敌人，第二段环身重砸造成大击退。",
+      kind: "heavy", style: "anchor", breaksGuard: true,
+      combo: [
+        { dmg: 15, reach: 69, y0: -10, y1: 22, knock: 25, pull: 62, dur: 0.34, hitAt: 0.12, heavy: false },
+        { dmg: 33, both: true, reach: 55, y0: -18, y1: 30, knock: 215, lift: -80, aoe: true, aoeR: 62, aoeDmg: 10, dur: 0.45, hitAt: 0.15, heavy: true }
+      ]
+    },
+    mace: {
+      name: "雷罚战锤", en: "STORMJUDGE MACE", role: "雷击 / 范围电链", color: "#ffe46b",
+      desc: "重武器 · 两段战锤，第二段引落范围天雷并连锁电击附近敌人。",
+      kind: "heavy", style: "mace", breaksGuard: true,
+      combo: [
+        { dmg: 18, reach: 42, y0: -13, y1: 25, knock: 80, dur: 0.35, hitAt: 0.11, heavy: true },
+        { dmg: 27, reach: 49, y0: -17, y1: 29, knock: 170, lift: -60, aoe: true, aoeR: 70, aoeDmg: 16, chain: 3, chainDmg: 8, stun: 0.35, dur: 0.46, hitAt: 0.15, heavy: true }
+      ]
+    },
+    drill: {
+      name: "破岩钻", en: "STONEPIERCE DRILL", role: "多段连击 / 破盾", color: "#ffd08a",
+      desc: "重武器 · 两段连续多段钻进，前冲极远，专门破除盾防。",
+      kind: "heavy", style: "drill", breaksGuard: true,
+      combo: [
+        { dmg: 5, hits: 4, reach: 38, y0: -10, y1: 22, knock: 10, lunge: 64, dur: 0.32, hitAt: 0.08, heavy: false },
+        { dmg: 7, hits: 5, reach: 48, y0: -12, y1: 24, knock: 12, lunge: 72, dur: 0.36, hitAt: 0.09, heavy: true }
+      ]
+    },
+    flail: {
+      name: "流星链锤", en: "METEOR FLAIL", role: "环身重锤 / 挑飞", color: "#c79bff",
+      desc: "重武器 · 两段 360° 链锤回旋，把身周敌人全部击退挑飞。",
+      kind: "heavy", style: "flail", breaksGuard: true,
+      combo: [
+        { dmg: 16, both: true, reach: 52, y0: -22, y1: 28, knock: 120, dur: 0.32, hitAt: 0.1, heavy: true },
+        { dmg: 25, both: true, reach: 61, y0: -25, y1: 31, knock: 195, lift: -115, dur: 0.42, hitAt: 0.14, heavy: true }
+      ]
+    },
+    frostmaul: {
+      name: "霜重槌", en: "FROSTMAUL", role: "冰霜范围 / 减速", color: "#c9f5ff",
+      desc: "重武器 · 两段重槌，第二段释放霜环造成范围伤害并大幅减速。",
+      kind: "heavy", style: "frostmaul", breaksGuard: true,
+      combo: [
+        { dmg: 18, reach: 42, y0: -13, y1: 25, knock: 75, dur: 0.35, hitAt: 0.11, heavy: true, effect: { type: "chill", mul: 0.65, dur: 1.8 } },
+        { dmg: 26, reach: 49, y0: -17, y1: 29, knock: 120, lift: -50, aoe: true, aoeR: 76, aoeDmg: 14, dur: 0.46, hitAt: 0.15, heavy: true, effect: { type: "chill", mul: 0.55, dur: 2.6 } }
       ]
     },
     arc: {
       name: "电弧弩", en: "ARC CROSSBOW", role: "远程", color: "#8ef0d2",
-      desc: "发射可穿透一个目标的电弧矢，保持距离更安全。",
-      kind: "ranged",
+      desc: "远程 · 高速穿透弩矢，命中后跳电波及一名附近敌人。",
+      kind: "ranged", style: "crossbow",
       combo: [
-        { dmg: 12, dur: 0.22, hitAt: 0.04, speed: 335, knock: 50, pierce: 1, heavy: false }
-      ]
-    },
-    scythe: {
-      name: "裂空镰", en: "VOID SCYTHE", role: "横扫", color: "#c79bff",
-      desc: "两段大范围横扫，第二段斩破格挡并把敌人挑飞。",
-      kind: "melee", breaksGuard: true,
-      combo: [
-        { dmg: 12, reach: 56, y0: -12, y1: 26, knock: 70, lift: 0, dur: 0.2, hitAt: 0.07, heavy: false },
-        { dmg: 20, reach: 64, y0: -16, y1: 28, knock: 180, lift: -90, dur: 0.28, hitAt: 0.1, heavy: true }
+        { dmg: 13, dur: 0.23, hitAt: 0.04, speed: 385, knock: 55, pierce: 1, chain: 1, chainDmg: 7, shot: "arrow", life: 1.4 }
       ]
     },
     scatter: {
       name: "雷暴霰弹", en: "STORMBURST", role: "散射", color: "#8fd7ff",
-      desc: "近距离喷出三枚电弧弹丸，全中时爆发惊人。",
-      kind: "scatter",
+      desc: "远程 · 四枚近距扇形电弹，命中会短暂麻痹并跳电。",
+      kind: "ranged", style: "blunderbuss",
       combo: [
-        { dmg: 7, dur: 0.3, hitAt: 0.05, speed: 290, knock: 34, pierce: 0, pellets: 3, spread: 0.2, life: 0.3, heavy: true }
+        { dmg: 5, dur: 0.28, hitAt: 0.05, speed: 315, knock: 30, pierce: 0, pellets: 4, spread: 0.34, life: 0.26, shot: "pellet", chain: 1, chainDmg: 4, stun: 0.2, heavy: true }
+      ]
+    },
+    repeater: {
+      name: "连珠弩", en: "REPEATING CROSSBOW", role: "速射弹幕", color: "#ffd166",
+      desc: "远程 · 一次扣发三连弩矢，单发威力低但持续输出密集。",
+      kind: "ranged", style: "repeater",
+      combo: [
+        { dmg: 7, dur: 0.36, hitAt: 0.05, speed: 430, knock: 22, pierce: 0, pellets: 3, spread: 0.045, delay: 0.07, life: 0.85, shot: "bolt" }
+      ]
+    },
+    mortar: {
+      name: "熔核迫击炮", en: "MAGMA MORTAR", role: "抛射 / 范围灼烧", color: "#ff8a4a",
+      desc: "远程 · 抛物线熔核弹，落地范围爆炸并点燃敌人。",
+      kind: "ranged", style: "mortar",
+      combo: [
+        { dmg: 21, dur: 0.45, hitAt: 0.11, speed: 250, vy: -260, gravity: 520, lob: true, knock: 70, pierce: 0, life: 1.9, shot: "bomb", explode: true, explodeR: 58, explodeDmg: 18, effect: { type: "burn", dps: 3.4, dur: 2.4 }, heavy: true }
+      ]
+    },
+    froststaff: {
+      name: "霜棱法杖", en: "FROSTSPIRE STAFF", role: "冰霜弹幕 / 穿透冰枪", color: "#c9f5ff",
+      desc: "远程 · 一段三枚冰棱减速，二段凝聚穿透冰枪造成强减速。",
+      kind: "ranged", style: "froststaff",
+      combo: [
+        { dmg: 8, dur: 0.28, hitAt: 0.05, speed: 325, knock: 24, pierce: 0, pellets: 3, spread: 0.28, life: 0.55, shot: "iceShard", effect: { type: "chill", mul: 0.6, dur: 2.2 } },
+        { dmg: 19, dur: 0.36, hitAt: 0.1, speed: 570, knock: 95, pierce: 3, life: 0.75, shot: "iceLance", heavy: true, effect: { type: "chill", mul: 0.45, dur: 2.8 } }
+      ]
+    },
+    chakram: {
+      name: "回旋轮", en: "CHAKRAM", role: "回旋镖", color: "#b6ffd0",
+      desc: "远程 · 掷出回旋利刃，去程与回程都能命中敌人。",
+      kind: "ranged", style: "chakram",
+      combo: [
+        { dmg: 12, dur: 0.29, hitAt: 0.05, speed: 320, knock: 45, pierce: 99, boomerang: true, life: 1.0, shot: "chakram" }
+      ]
+    },
+    hive: {
+      name: "蜂巢发射器", en: "HIVE LAUNCHER", role: "追踪 / 毒伤", color: "#e0ff8a",
+      desc: "远程 · 两段各射出两枚追踪蜂群，命中后附加中毒。",
+      kind: "ranged", style: "hive",
+      combo: [
+        { dmg: 6, dur: 0.33, hitAt: 0.06, speed: 290, knock: 18, pierce: 0, pellets: 2, spread: 0.18, homing: true, life: 1.5, shot: "bee", effect: { type: "poison", dps: 2.6, dur: 3.0 } },
+        { dmg: 6, dur: 0.33, hitAt: 0.06, speed: 310, knock: 20, pierce: 0, pellets: 2, spread: 0.16, delay: 0.06, homing: true, life: 1.5, shot: "bee", effect: { type: "poison", dps: 3.0, dur: 3.2 } }
+      ]
+    },
+    tesla: {
+      name: "磁弧链枪", en: "TESLA ARC", role: "连锁电击", color: "#8fd7ff",
+      desc: "远程 · 高速电弹命中后连锁两名敌人，并麻痹目标。",
+      kind: "ranged", style: "tesla",
+      combo: [
+        { dmg: 10, dur: 0.26, hitAt: 0.05, speed: 465, knock: 35, pierce: 0, chain: 2, chainDmg: 9, stun: 0.28, life: 0.9, shot: "spark" }
+      ]
+    },
+    rail: {
+      name: "星轨磁轨炮", en: "RAIL CANNON", role: "蓄力贯穿光束", color: "#ffe6a8",
+      desc: "远程 · 蓄力后射出直线光束，贯穿整条路径上的所有敌人并破盾击退。",
+      kind: "ranged", style: "rail",
+      combo: [
+        { dmg: 46, dur: 0.56, hitAt: 0.25, beam: true, range: 520, knock: 150, lift: -45, breaksGuard: true, heavy: true, shot: "rail" }
+      ]
+    },
+    sporegun: {
+      name: "裂变孢子枪", en: "FISSION SPOREGUN", role: "分裂 / 毒伤", color: "#a8ff3d",
+      desc: "远程 · 孢子弹命中后分裂成三枚追踪孢子，附加中毒。",
+      kind: "ranged", style: "sporegun",
+      combo: [
+        { dmg: 13, dur: 0.35, hitAt: 0.07, speed: 305, knock: 30, pierce: 0, life: 0.9, shot: "spore", split: 3, effect: { type: "poison", dps: 2.4, dur: 2.6 }, heavy: true }
       ]
     }
   };
@@ -202,9 +448,7 @@
     { id: "power", name: "赤印 · 力", tag: "BRUTALITY", color: "#ff7a6a", desc: "所有伤害 +14%。", key: "power" },
     { id: "tactics", name: "湛印 · 巧", tag: "TACTICS", color: "#7ef0ff", desc: "脉冲伤害 +12%，冷却 -7%，暴击率 +6%。", key: "tactics" },
     { id: "body", name: "翠印 · 体", tag: "SURVIVAL", color: "#8ff0b0", desc: "最大生命 +18，并回复 18 点生命。", key: "body" },
-    { id: "swift", name: "风印 · 迅", tag: "TEMPO", color: "#b9ffe6", desc: "移动速度 +6%，翻滚冷却 -15%。", key: "swift" },
-    { id: "leech", name: "蚀印 · 噬", tag: "LEECH", color: "#ff9db3", desc: "击败敌人回复 1 点生命，招架额外回复 1 点。", key: "leech" },
-    { id: "storm", name: "雷印 · 连锁", tag: "STORM", color: "#ffe28a", desc: "攻击命中时有概率引下连锁闪电，波及附近敌人。", key: "storm" }
+    { id: "swift", name: "风印 · 迅", tag: "TEMPO", color: "#b9ffe6", desc: "移动速度 +6%，翻滚冷却 -15%。", key: "swift" }
   ];
 
   var UPGRADES = [
@@ -228,7 +472,12 @@
     beam: { name: "镜光", short: "镜光", color: "#ffe8ff" },
     storm: { name: "落雷", short: "落雷", color: "#ffe46b" },
     bloom: { name: "孢爆", short: "孢爆", color: "#b6ffd0" },
-    gravity: { name: "超重场", short: "超重", color: "#c18cff" }
+    gravity: { name: "超重场", short: "超重", color: "#c18cff" },
+    crush: { name: "琥珀压顶", short: "压顶", color: "#ffc05a" },
+    frost: { name: "霜潮", short: "霜潮", color: "#c9f5ff" },
+    wind: { name: "蚀风", short: "蚀风", color: "#a9e7c2" },
+    void: { name: "虚引", short: "虚引", color: "#9e8cff" },
+    blight: { name: "腐池", short: "腐池", color: "#b8d957" }
   };
 
   var ENEMY_BASE = {
@@ -239,7 +488,51 @@
     hound: { w: 16, h: 12, hp: 26, dmg: 12, speed: 48 },
     totem: { w: 16, h: 24, hp: 46, dmg: 11, speed: 0 },
     wisp: { w: 12, h: 12, hp: 22, dmg: 12, speed: 38 },
-    brute: { w: 24, h: 30, hp: 96, dmg: 18, speed: 16 }
+    brute: { w: 24, h: 30, hp: 96, dmg: 18, speed: 16 },
+    sporeling: { name: "芽孢爬虫", shape: "bug", w: 11, h: 9, hp: 20, dmg: 9, speed: 64, color: "#b86bff", accent: "#ffe7ff", ai: "swarm", atk: "claw", trait: "deathBurst", minion: true },
+    puffcap: { name: "毒雾喷菇", shape: "mushroom", w: 16, h: 18, hp: 30, dmg: 11, speed: 0, color: "#8ef0d2", accent: "#ff79d8", ai: "sentry", atk: "shoot", range: 185, cool: 1.7, bullet: "spore" },
+    tendril: { name: "缠魂藤", shape: "tentacle", w: 12, h: 22, hp: 34, dmg: 13, speed: 34, color: "#6d57a8", accent: "#b6ffd0", ai: "stalker", atk: "hook", range: 95, cool: 1.9 },
+    mycoshell: { name: "菌甲卫", shape: "shell", w: 19, h: 22, hp: 58, dmg: 15, speed: 24, color: "#4b3a82", accent: "#d7a8ff", ai: "wall", atk: "shieldBash", block: true },
+    capmatron: { name: "巨伞母株", shape: "matron", w: 28, h: 34, hp: 96, dmg: 17, speed: 12, color: "#b86bff", accent: "#ffe7ff", ai: "juggernaut", atk: "summon", summon: "sporeling", cool: 3.2, trait: "deathBurst" },
+    waxguard: { name: "蜡甲兵", shape: "knight", w: 17, h: 23, hp: 54, dmg: 16, speed: 24, color: "#d9962d", accent: "#ffe9a8", ai: "wall", atk: "spin", block: true },
+    dripper: { name: "滴蜡兽", shape: "blob", w: 18, h: 18, hp: 42, dmg: 14, speed: 34, color: "#ffc05a", accent: "#8d4b18", ai: "weaver", atk: "cone", range: 82, cool: 1.7, bullet: "wax" },
+    stinger: { name: "蜜刺蜂", shape: "wasp", w: 13, h: 10, hp: 26, dmg: 12, speed: 74, color: "#ffd166", accent: "#2f1707", ai: "flyer", atk: "lunge", fly: true, range: 125 },
+    honeykeeper: { name: "守巢者", shape: "hive", w: 26, h: 30, hp: 88, dmg: 16, speed: 18, color: "#bc7a27", accent: "#ffe9a8", ai: "orbit", atk: "burst", range: 150, cool: 2.2, bullet: "wax" },
+    snowflea: { name: "雪跳蚤", shape: "flea", w: 11, h: 9, hp: 22, dmg: 10, speed: 46, color: "#c9f5ff", accent: "#86d5eb", ai: "hopper", atk: "lunge", range: 105 },
+    icicle: { name: "冰锥哨", shape: "crystal", w: 14, h: 22, hp: 32, dmg: 12, speed: 0, color: "#9de6f7", accent: "#ffffff", ai: "sentry", atk: "rain", range: 190, cool: 2.4, bullet: "icicle" },
+    bellwraith: { name: "霜钟魂", shape: "wraith", w: 15, h: 21, hp: 38, dmg: 13, speed: 36, color: "#a8e6ff", accent: "#ffffff", ai: "drifter", atk: "ring", range: 135, cool: 2.1, bullet: "bell", fly: true },
+    rimeshield: { name: "霜盾卫", shape: "shell", w: 21, h: 24, hp: 72, dmg: 18, speed: 20, color: "#5e9fb8", accent: "#e9fcff", ai: "juggernaut", atk: "stomp", block: true, range: 120 },
+    galedancer: { name: "风舞者", shape: "dancer", w: 15, h: 20, hp: 36, dmg: 13, speed: 58, color: "#a9e7c2", accent: "#e8fff4", ai: "orbit", atk: "spin", range: 98 },
+    duster: { name: "尘卷怪", shape: "duster", w: 14, h: 16, hp: 28, dmg: 11, speed: 50, color: "#69b995", accent: "#d7f8e8", ai: "swarm", atk: "cone", range: 78, cool: 1.9, bullet: "gust" },
+    kitehawk: { name: "纸鸢鹰", shape: "hawk", w: 20, h: 11, hp: 34, dmg: 14, speed: 82, color: "#35735b", accent: "#e8fff4", ai: "swooper", atk: "charge", fly: true, range: 145 },
+    stormmonk: { name: "风僧", shape: "monk", w: 14, h: 22, hp: 46, dmg: 14, speed: 32, color: "#9de0c6", accent: "#ffe46b", ai: "skirmisher", atk: "beam", range: 190, cool: 2.5, bullet: "galeBeam" },
+    slagbeast: { name: "熔渣兽", shape: "beast", w: 20, h: 16, hp: 62, dmg: 17, speed: 36, color: "#b83a3a", accent: "#ffb454", ai: "charger", atk: "charge", range: 165, trait: "deathBurst" },
+    furnace: { name: "炉心守卫", shape: "furnace", w: 24, h: 28, hp: 86, dmg: 16, speed: 16, color: "#862440", accent: "#ff9c74", ai: "wall", atk: "ring", range: 130, cool: 2.5, bullet: "ember", trait: "deathBurst" },
+    sparkimp: { name: "火星小鬼", shape: "imp", w: 12, h: 12, hp: 22, dmg: 10, speed: 68, color: "#ff7a3a", accent: "#fff2b0", ai: "swarm", atk: "burst", range: 130, cool: 1.8, bullet: "ember" },
+    magmacannon: { name: "熔岩炮", shape: "cannon", w: 22, h: 20, hp: 58, dmg: 18, speed: 0, color: "#5d1828", accent: "#ff9c74", ai: "sentry", atk: "mortar", range: 210, cool: 2.8, bullet: "magma" },
+    lotusleaper: { name: "莲叶蛙", shape: "frog", w: 16, h: 12, hp: 38, dmg: 13, speed: 44, color: "#58b89a", accent: "#ffd8f4", ai: "hopper", atk: "spin", range: 90 },
+    mireeel: { name: "池鳗", shape: "eel", w: 21, h: 9, hp: 30, dmg: 14, speed: 50, color: "#1e746e", accent: "#9de6d6", ai: "ambusher", atk: "lunge", range: 115 },
+    petalbomber: { name: "莲瓣妖", shape: "petal", w: 14, h: 14, hp: 28, dmg: 12, speed: 42, color: "#ff9dd8", accent: "#fff1fb", ai: "drifter", atk: "rain", range: 170, cool: 2.3, bullet: "petal", fly: true },
+    pondshield: { name: "龟甲卫", shape: "turtle", w: 22, h: 18, hp: 74, dmg: 15, speed: 22, color: "#1b4449", accent: "#9de6d6", ai: "skirmisher", atk: "hook", block: true, range: 105 },
+    boneknight: { name: "骸骨骑士", shape: "knight", w: 16, h: 24, hp: 50, dmg: 16, speed: 44, color: "#d9d0b4", accent: "#3f392e", ai: "chaser", atk: "combo", range: 34 },
+    ribarcher: { name: "肋弓手", shape: "archer", w: 14, h: 20, hp: 32, dmg: 14, speed: 26, color: "#9c9178", accent: "#f6efd9", ai: "sentry", atk: "burst", range: 200, cool: 2.0, bullet: "boneArrow" },
+    marrowhound: { name: "髓犬", shape: "hound", w: 19, h: 12, hp: 36, dmg: 13, speed: 78, color: "#625747", accent: "#f6efd9", ai: "charger", atk: "lunge", range: 140 },
+    skullmancer: { name: "颅骨巫", shape: "mancer", w: 16, h: 23, hp: 46, dmg: 13, speed: 30, color: "#4c4436", accent: "#ffdca0", ai: "orbit", atk: "summon", summon: "bat", cool: 3.4, bullet: "boneOrb" },
+    voidlurker: { name: "虚空潜伏者", shape: "shade", w: 14, h: 18, hp: 40, dmg: 15, speed: 48, color: "#3a2b80", accent: "#f0dcff", ai: "ambusher", atk: "claw", range: 34 },
+    gazerspawn: { name: "凝视崽", shape: "eye", w: 14, h: 14, hp: 26, dmg: 14, speed: 30, color: "#8d6bff", accent: "#ffffff", ai: "drifter", atk: "beam", range: 185, cool: 2.6, bullet: "voidBeam", fly: true },
+    riftstalker: { name: "裂界猎手", shape: "stalker", w: 15, h: 21, hp: 44, dmg: 15, speed: 60, color: "#2c2160", accent: "#9e8cff", ai: "flanker", atk: "charge", range: 135 },
+    singularity: { name: "奇点核", shape: "orb", w: 22, h: 22, hp: 78, dmg: 16, speed: 12, color: "#0e0a1f", accent: "#e0ccff", ai: "sentry", atk: "quake", range: 125, cool: 2.8, trait: "deathBurst", fly: true },
+    blighttick: { name: "腐沼蜱", shape: "bug", w: 10, h: 8, hp: 20, dmg: 10, speed: 72, color: "#7c9a37", accent: "#eaffb0", ai: "swarm", atk: "claw", trait: "deathBurst", minion: true },
+    biletoad: { name: "胆汁蟾", shape: "toad", w: 20, h: 14, hp: 46, dmg: 14, speed: 34, color: "#6f8a2e", accent: "#d7f564", ai: "hopper", atk: "mortar", range: 170, cool: 2.3, bullet: "bile" },
+    rotwarden: { name: "腐沼看守", shape: "warden", w: 21, h: 27, hp: 82, dmg: 18, speed: 20, color: "#404e16", accent: "#b8d957", ai: "wall", atk: "combo", block: true, range: 38 },
+    mireweaver: { name: "织沼蛛", shape: "spider", w: 20, h: 14, hp: 40, dmg: 13, speed: 52, color: "#54631d", accent: "#eaffb0", ai: "weaver", atk: "hook", range: 115 },
+    plaguebearer: { name: "疫病背负者", shape: "bearer", w: 24, h: 30, hp: 96, dmg: 18, speed: 26, color: "#2d3910", accent: "#c9ff4a", ai: "charger", atk: "summon", summon: "blighttick", cool: 3.0, trait: "deathBurst" },
+    primordialsprout: { name: "原初芽体", shape: "sprout", w: 12, h: 14, hp: 26, dmg: 11, speed: 66, color: "#d3d6ff", accent: "#ffe27a", ai: "swarm", atk: "lunge", minion: true },
+    starwhale: { name: "吞星灵鳐", shape: "whale", w: 30, h: 18, hp: 76, dmg: 17, speed: 28, color: "#343584", accent: "#ffe27a", ai: "flyer", atk: "beam", range: 210, cool: 2.5, bullet: "starBeam", fly: true },
+    geneleaper: { name: "基因跃迁者", shape: "leaper", w: 15, h: 20, hp: 44, dmg: 15, speed: 66, color: "#8a8de0", accent: "#d3d6ff", ai: "flanker", atk: "ring", range: 120, cool: 2.2, bullet: "starOrb" },
+    suncaller: { name: "日冕祭司", shape: "priest", w: 16, h: 24, hp: 52, dmg: 16, speed: 22, color: "#4646a8", accent: "#fff3c4", ai: "sentry", atk: "beam", range: 220, cool: 2.7, bullet: "sunBeam" },
+    titanmaw: { name: "巨口泰坦", shape: "titan", w: 34, h: 38, hp: 130, dmg: 22, speed: 18, color: "#23245f", accent: "#ffe27a", ai: "juggernaut", atk: "quake", range: 110, cool: 2.9, trait: "deathBurst" },
+    originherald: { name: "原初先驱", shape: "herald", w: 18, h: 26, hp: 64, dmg: 17, speed: 42, color: "#6a6de0", accent: "#fff3c4", ai: "skirmisher", atk: "summon", summon: "primordialsprout", cool: 3.5, range: 145, bullet: "starOrb" }
   };
 
   var DEFAULT_SAVE = {
@@ -369,7 +662,17 @@
     frost: [659, 880, 0.16, "sine"],
     forge: [196, 131, 0.24, "sawtooth"],
     mire: [247, 294, 0.22, "sine"],
-    core: [110, 165, 0.3, "sawtooth"]
+    core: [110, 165, 0.3, "sawtooth"],
+    myco: [277, 415, 0.2, "triangle"],
+    amber: [233, 311, 0.26, "sawtooth"],
+    frostbell: [784, 1047, 0.22, "sine"],
+    gale: [349, 466, 0.18, "triangle"],
+    starforge: [147, 220, 0.28, "sawtooth"],
+    lotus: [392, 587, 0.24, "sine"],
+    bone: [185, 247, 0.26, "square"],
+    void: [82, 123, 0.34, "sine"],
+    blight: [208, 277, 0.24, "sawtooth"],
+    genesis: [523, 784, 0.3, "triangle"]
   };
   var TONE_LAST = 0;
   function biomeTone(biome) {
@@ -513,7 +816,7 @@
       " · 跳 " + keyLabel(G.binds.jump[0]) + " · 攻 " + keyLabel(G.binds.attack[0]) +
       " · 翻滚 " + keyLabel(G.binds.roll[0]) + " · 招架 " + keyLabel(G.binds.parry[0]) +
       " · 脉冲 " + keyLabel(G.binds.skill[0]) + " · 修复 " + keyLabel(G.binds.flask[0]) +
-      " · 互动 " + keyLabel(G.binds.interact[0]);
+      " · 互动 " + keyLabel(G.binds.interact[0]) + " · 换武 " + keyLabel(G.binds.swap && G.binds.swap[0]);
     $$("[data-cells-bind-summary]").forEach(function (el) { setText(el, txt); });
   }
   function applyBindings() {
@@ -668,7 +971,7 @@
   var player = null;
   var camera = { x: 0 };
 
-  var buf = { jump: 0, attack: 0, roll: 0, skill: 0, flask: 0, interact: 0, parry: 0 };
+  var buf = { jump: 0, attack: 0, roll: 0, skill: 0, flask: 0, interact: 0, parry: 0, swap: 0 };
   var keys = {};
   var touch = { left: false, right: false, down: false, jump: false, attack: false, roll: false, skill: false, flask: false, interact: false, parry: false, stickX: 0, stickY: 0 };
   var activeStickPointer = null;
@@ -697,7 +1000,7 @@
     keys = {};
     touch.left = touch.right = touch.down = touch.jump = false;
     touch.attack = touch.roll = touch.skill = touch.flask = touch.interact = touch.parry = false;
-    buf.jump = buf.attack = buf.roll = buf.skill = buf.flask = buf.interact = buf.parry = 0;
+    buf.jump = buf.attack = buf.roll = buf.skill = buf.flask = buf.interact = buf.parry = buf.swap = 0;
     resetStickInput();
     $$("[data-cells-slot]").forEach(function (b) { b.classList.remove("is-down"); });
   }
@@ -725,7 +1028,9 @@
     dom.gold = $("[data-cells-gold]");
     dom.cells = $("[data-cells-cells]");
     dom.kills = $("[data-cells-kills]");
-    dom.weapon = $("[data-cells-weapon]");
+    dom.weapon = $("[data-cells-hud-weapon]");
+    dom.weaponHint = $("[data-cells-weapon-hint]");
+    dom.swapList = $("[data-cells-swap-list]");
     dom.skillBar = $("[data-cells-skillbar]");
     dom.skillText = $("[data-cells-skilltext]");
     dom.parryBar = $("[data-cells-parrybar]");
@@ -820,20 +1125,24 @@
   function renderMenu() {
     var wrap = dom.weapons;
     if (wrap) {
-      wrap.innerHTML = Object.keys(WEAPONS).map(function (key) {
-        var w = WEAPONS[key];
-        var on = key === G.selected;
-        return '<button type="button" class="cells-weapon-card' + (on ? " is-active" : "") + '" data-cells-weapon="' + key + '" aria-pressed="' + on + '">' +
-          '<span class="cells-weapon-card__en">' + w.en + "</span>" +
-          "<b>" + w.name + "</b>" +
-          "<small>" + w.role + "</small>" +
-          '<span class="cells-weapon-card__desc">' + w.desc + "</span>" +
-          "</button>";
+      var groups = [["light", "轻武器 · 迅捷连段"], ["heavy", "重武器 · 范围破防"], ["ranged", "远程 · 弹道与法术"]];
+      wrap.innerHTML = groups.map(function (grp) {
+        var keys = Object.keys(WEAPONS).filter(function (key) { return WEAPONS[key].kind === grp[0]; });
+        return '<div class="cells-weapon-group"><h3>' + grp[1] + '</h3><div class="cells-weapon-group__grid">' + keys.map(function (key) {
+          var w = WEAPONS[key];
+          var on = key === G.selected;
+          return '<button type="button" class="cells-weapon-card' + (on ? " is-active" : "") + '" data-cells-weapon="' + key + '" aria-pressed="' + on + '">' +
+            '<span class="cells-weapon-card__en">' + w.en + "</span>" +
+            "<b>" + w.name + "</b>" +
+            "<small>" + w.role + "</small>" +
+            '<span class="cells-weapon-card__desc">' + w.desc + "</span>" +
+            "</button>";
+        }).join("") + "</div></div>";
       }).join("");
     }
     if (dom.best) {
       var bestText = G.save.runs
-        ? "最佳：第 " + G.save.bestDepth + "/15 层 · 通关 " + G.save.wins + " 次" + (G.save.bestTime ? " · 最快 " + fmtTime(G.save.bestTime) : "")
+        ? "最佳：第 " + G.save.bestDepth + "/" + STAGES.length + " 层 · 通关 " + G.save.wins + " 次" + (G.save.bestTime ? " · 最快 " + fmtTime(G.save.bestTime) : "")
         : "最佳：尚未下潜";
       setText(dom.best, bestText);
     }
@@ -949,8 +1258,6 @@
       tactics: 0,
       body: 0,
       swift: 0,
-      leech: 0,
-      storm: 0,
       bonusHp: 0,
       whet: 0,
       curse: 0,
@@ -1093,7 +1400,7 @@
     dom.resultBody.innerHTML =
       '<p class="cells-result__line">' + reasonLine + "</p>" +
       '<div class="cells-result__grid">' +
-      "<div><span>抵达</span><b>第 " + r.stage + "/15 层 · " + world.name + " · " + r.stageName + "</b></div>" +
+      "<div><span>抵达</span><b>第 " + r.stage + "/" + STAGES.length + " 层 · " + world.name + " · " + r.stageName + "</b></div>" +
       "<div><span>用时</span><b>" + fmtTime(r.time) + "</b></div>" +
       "<div><span>击杀</span><b>" + r.kills + "</b></div>" +
       "<div><span>肃清房间</span><b>" + r.rooms + "</b></div>" +
@@ -1114,7 +1421,7 @@
       return [{
         type: "world",
         label: world.name + "·" + info.name,
-        icon: world.id === "eclipse" ? "☄" : world.id === "abyss" ? "◈" : "✦",
+        icon: world.id === "eclipse" ? "☄" : world.id === "abyss" ? "◈" : world.id === "garden" ? "❖" : world.id === "origin" ? "✹" : "✦",
         nextStage: next,
         startType: "combat"
       }];
@@ -1188,6 +1495,26 @@
       add(0.56, 170, 34, 4); add(0.72, 194, 42, 5); add(0.88, 174, 36, 6);
     } else if (b === "core") {
       add(0.18, 182, 58, 1); add(0.38, 138, 42, 2); add(0.62, 182, 58, 3); add(0.82, 138, 42, 4);
+    } else if (b === "myco") {
+      add(0.1, 194, 44, 1); add(0.26, 168, 34, 2); add(0.43, 148, 32, 3); add(0.6, 168, 34, 4); add(0.76, 190, 44, 5); add(0.9, 152, 34, 6);
+    } else if (b === "amber") {
+      add(0.2, 186, 72, 1); add(0.5, 154, 62, 2); add(0.8, 186, 72, 3); add(0.35, 118, 48, 4); add(0.65, 118, 48, 5);
+    } else if (b === "frostbell") {
+      add(0.15, 190, 64, 1); add(0.38, 162, 38, 2); add(0.62, 162, 38, 3); add(0.85, 190, 64, 4); add(0.5, 122, 46, 5);
+    } else if (b === "gale") {
+      add(0.12, 188, 48, 1); add(0.28, 154, 44, 2); add(0.46, 124, 46, 3); add(0.64, 154, 44, 4); add(0.82, 184, 48, 5); add(0.7, 196, 40, 6);
+    } else if (b === "starforge") {
+      add(0.16, 190, 56, 1); add(0.32, 146, 46, 2); add(0.5, 112, 42, 3); add(0.68, 146, 46, 4); add(0.84, 184, 56, 5);
+    } else if (b === "lotus") {
+      add(0.2, 194, 92, 1); add(0.5, 168, 72, 2); add(0.78, 194, 92, 3); add(0.34, 136, 44, 4); add(0.66, 136, 44, 5);
+    } else if (b === "bone") {
+      add(0.12, 182, 52, 1); add(0.36, 152, 46, 2); add(0.6, 124, 40, 3); add(0.8, 164, 48, 4); add(0.84, 190, 44, 5);
+    } else if (b === "void") {
+      add(0.25, 188, 40, 1); add(0.42, 150, 38, 2); add(0.58, 150, 38, 3); add(0.75, 188, 40, 4); add(0.5, 112, 36, 5); add(0.1, 164, 36, 6);
+    } else if (b === "blight") {
+      add(0.14, 196, 46, 1); add(0.34, 174, 40, 2); add(0.56, 160, 44, 3); add(0.78, 178, 40, 4); add(0.9, 150, 34, 5); add(0.46, 128, 36, 6);
+    } else if (b === "genesis") {
+      add(0.18, 190, 78, 1); add(0.4, 150, 54, 2); add(0.6, 150, 54, 3); add(0.82, 190, 78, 4); add(0.5, 106, 48, 5);
     }
     if (out.length) {
       room.platforms = out;
@@ -1251,6 +1578,9 @@
       hazardWarnMax: 0,
       hazardActiveMax: 0,
       hazardStruck: false,
+      hazardTune: info.hazardTune || null,
+      beams: [],
+      hazardTick: 0,
       timedTarget: (!info.boss && (type === "combat" || type === "elite" || type === "cursed")) ? info.target + (type === "elite" ? 5 : 0) : 0,
       timedReward: false,
       nextChoices: null,
@@ -1273,13 +1603,27 @@
     } else if (type === "combat" || type === "elite" || type === "cursed") {
       var defs = [];
       if (type === "elite") {
-        var eliteT = stage <= 2 ? (stage === 1 ? "guard" : "spitter") : stage <= 4 ? (stage === 3 ? "guard" : "totem") : stage <= 6 ? (stage === 5 ? "guard" : "brute") : stage === 7 ? "hound" : stage === 8 ? "totem" : "brute";
-        defs.push({ t: eliteT, elite: true });
-        defs.push({ t: stage >= 5 ? "hound" : "husk" });
-        defs.push({ t: "bat" });
-        if (stage >= 2) defs.push({ t: stage >= 7 ? "wisp" : "spitter" });
-        if (stage >= 4) defs.push({ t: stage >= 7 ? "totem" : "guard" });
-        if (stage >= 6) defs.push({ t: stage >= 8 ? "brute" : "hound" });
+        if (stage >= 16 && info.pool) {
+          var eliteMap = {
+            myco: "capmatron", amber: "honeykeeper", frostbell: "rimeshield", gale: "stormmonk",
+            starforge: "furnace", lotus: "pondshield", bone: "skullmancer", void: "singularity",
+            blight: "plaguebearer", genesis: "titanmaw"
+          };
+          var eliteT2 = eliteMap[info.biome] || info.pool[0];
+          defs.push({ t: eliteT2, elite: true });
+          var eliteCount = 3 + Math.min(2, Math.floor((stage - 16) / 3));
+          for (var eci = 1; eci < eliteCount; eci++) {
+            defs.push({ t: info.pool[(eci + stage) % info.pool.length] });
+          }
+        } else {
+          var eliteT = stage <= 2 ? (stage === 1 ? "guard" : "spitter") : stage <= 4 ? (stage === 3 ? "guard" : "totem") : stage <= 6 ? (stage === 5 ? "guard" : "brute") : stage === 7 ? "hound" : stage === 8 ? "totem" : "brute";
+          defs.push({ t: eliteT, elite: true });
+          defs.push({ t: stage >= 5 ? "hound" : "husk" });
+          defs.push({ t: "bat" });
+          if (stage >= 2) defs.push({ t: stage >= 7 ? "wisp" : "spitter" });
+          if (stage >= 4) defs.push({ t: stage >= 7 ? "totem" : "guard" });
+          if (stage >= 6) defs.push({ t: stage >= 8 ? "brute" : "hound" });
+        }
       } else if (info.pool && info.pool.length) {
         var count = type === "cursed" ? 3 : 3 + Math.min(3, Math.floor((stage - 1) / 2));
         for (var pi2 = 0; pi2 < count; pi2++) {
@@ -1327,7 +1671,7 @@
     var base = ENEMY_BASE[type];
     var hp = Math.round(base.hp * (1 + (stage - 1) * 0.27) * (1 + (elite ? 0.55 : 0)));
     var dmg = Math.round(base.dmg * (1 + (stage - 1) * 0.13) * (elite ? 1.2 : 1));
-    var fly = type === "bat" || type === "wisp";
+    var fly = !!base.fly || type === "bat" || type === "wisp";
     var e = {
       type: type,
       x: Math.max(20, x),
@@ -1351,13 +1695,47 @@
       deadT: 0,
       elite: !!elite,
       onGround: !fly,
-      shieldUp: type === "guard",
+      shieldUp: type === "guard" || !!base.block,
       hitOnce: false,
       bob: Math.random() * TAU,
       baseY: 0,
       burstT: 0,
-      homeX: Math.max(20, x)
+      homeX: Math.max(20, x),
+      name: base.name || "",
+      shape: base.shape || "",
+      color: base.color || "",
+      accent: base.accent || "",
+      ai: base.ai || "",
+      atk: base.atk || "",
+      block: !!base.block,
+      trait: base.trait || "",
+      summon: base.summon || "",
+      bullet: base.bullet || "",
+      fly: !!fly,
+      minion: !!base.minion,
+      range: base.range || 0,
+      coolMax: base.cool || 1.8,
+      morph: !!base.ai,
+      aiT: Math.random() * 2,
+      stateT: 0,
+      actionCd: 0.4 + Math.random() * 0.8,
+      actionT: 0,
+      actionKind: "",
+      actionHit: false,
+      actionX: 0,
+      actionY: 0,
+      facingLock: 0,
+      bleedT: 0, bleedDps: 0,
+      burnT: 0, burnDps: 0,
+      poisonT: 0, poisonDps: 0,
+      slowT: 0, slowMul: 1,
+      dotTick: 0,
+      invuln: 0,
+      hidden: false,
+      anchorY: (fly ? 96 + Math.random() * 42 : GY - base.h)
     };
+    e.baseY = e.y;
+    e.anchorY = e.y;
     if (type === "spitter") e.mode = "move";
     return e;
   }
@@ -1365,15 +1743,24 @@
   function makeBoss(x, stage) {
     var info = STAGES[(stage || 5) - 1] || STAGES[4];
     var variant = info.bossVariant || "warden";
-    var finalBoss = variant === "mother";
+    var finalBoss = !!info.final;
+    var bossCfg = {
+      warden: { w: 32, h: 42, hp: 540, dmg: 16, speed: 40, summon: 2 },
+      oracle: { w: 32, h: 42, hp: 600, dmg: 17, speed: 38, summon: 2 },
+      mother: { w: 38, h: 48, hp: 760, dmg: 20, speed: 44, summon: 3 },
+      artificer: { w: 34, h: 44, hp: 840, dmg: 21, speed: 36, summon: 3 },
+      origin: { w: 40, h: 50, hp: 1220, dmg: 24, speed: 42, summon: 4 }
+    }[variant] || { w: 32, h: 42, hp: 540, dmg: 16, speed: 40, summon: 2 };
+    var scale = 1 + Math.max(0, stage - 1) * 0.025;
     return {
-      type: "boss", x: x, y: GY - (finalBoss ? 48 : 42), w: finalBoss ? 38 : 32, h: finalBoss ? 48 : 42, vx: 0, vy: 0,
-      facing: -1, hp: finalBoss ? 920 : 540, maxHp: finalBoss ? 920 : 540, dmg: finalBoss ? 20 : 16, speed: finalBoss ? 46 : 40,
+      type: "boss", x: x, y: GY - bossCfg.h, w: bossCfg.w, h: bossCfg.h, vx: 0, vy: 0,
+      facing: -1, hp: Math.round(bossCfg.hp * scale), maxHp: Math.round(bossCfg.hp * scale), dmg: Math.round(bossCfg.dmg * (1 + Math.max(0, stage - 1) * 0.015)), speed: bossCfg.speed,
       mode: "intro", t: 0, phase: 1, invuln: 0, hitFlash: 0,
       dead: false, deadT: 0, elite: false, onGround: true,
-      shieldUp: false, hitOnce: false, lastAction: "", summonLeft: finalBoss ? 3 : 2,
+      shieldUp: false, hitOnce: false, lastAction: "", summonLeft: bossCfg.summon,
       variant: variant, finalBoss: finalBoss, name: info.bossName || "回廊看守者",
-      stunT: 0, shieldT: 0
+      stunT: 0, shieldT: 0, bleedT: 0, bleedDps: 0, burnT: 0, burnDps: 0, poisonT: 0, poisonDps: 0,
+      slowT: 0, slowMul: 1, dotTick: 0, fly: false, specialT: 2.5, specialKind: "", actionT: 0
     };
   }
 
@@ -1486,7 +1873,67 @@
     var hit = w.combo[idx % w.combo.length];
     player.attack = { t: 0, dur: hit.dur, hitAt: hit.hitAt, idx: idx % w.combo.length, hitDone: false, queued: false };
     player.comboTimer = 0;
-    if (w.kind === "melee") sfx("swing");
+    if (hit.lunge && player.onGround) {
+      var room = run.room;
+      player.x = clamp(player.x + player.facing * hit.lunge * 0.35, 4, room.worldW - 4 - player.w);
+      player.vx = player.facing * Math.min(120, hit.lunge * 1.4);
+      spawnDust(player.x + player.w / 2, player.y + player.h, 4);
+    }
+    if (w.kind !== "ranged") sfx(hit.heavy ? "heavy" : "swing");
+  }
+
+  function applyStatus(e, eff) {
+    if (!eff || !e || e.dead) return;
+    if (eff.type === "bleed") {
+      e.bleedT = Math.max(e.bleedT || 0, eff.dur || 2);
+      e.bleedDps = Math.max(e.bleedDps || 0, eff.dps || 2);
+    } else if (eff.type === "burn") {
+      e.burnT = Math.max(e.burnT || 0, eff.dur || 2);
+      e.burnDps = Math.max(e.burnDps || 0, eff.dps || 2);
+    } else if (eff.type === "poison") {
+      e.poisonT = Math.max(e.poisonT || 0, eff.dur || 2);
+      e.poisonDps = Math.max(e.poisonDps || 0, eff.dps || 2);
+    } else if (eff.type === "chill") {
+      e.slowT = Math.max(e.slowT || 0, eff.dur || 2);
+      e.slowMul = Math.min(e.slowMul == null ? 1 : e.slowMul, eff.mul || 0.6);
+    } else if (eff.type === "stun" || eff.type === "shock") {
+      var st = eff.dur || 0.4;
+      if (e.type === "boss") st = Math.min(st, 0.28);
+      e.stunT = Math.max(e.stunT || 0, st);
+      if (e.type !== "boss") { e.actionT = 0; e.actionKind = ""; }
+    }
+  }
+
+  function chainLightning(srcX, srcY, source, count, dmg, color) {
+    var run = G.run;
+    var room = run && run.room;
+    if (!room || count <= 0) return;
+    var hitSet = [];
+    if (source) hitSet.push(source);
+    var px = srcX;
+    var py = srcY;
+    for (var c = 0; c < count; c++) {
+      var best = null;
+      var bestD = 150;
+      for (var i = 0; i < room.enemies.length; i++) {
+        var e = room.enemies[i];
+        if (!e || e.dead || hitSet.indexOf(e) >= 0) continue;
+        var ex = e.x + e.w / 2;
+        var ey = e.y + e.h / 2;
+        var dd = dist(px, py, ex, ey);
+        if (dd < bestD) { bestD = dd; best = e; }
+      }
+      if (!best) break;
+      hitSet.push(best);
+      var bx = best.x + best.w / 2;
+      var by = best.y + best.h / 2;
+      spawnBolt(px, py, bx, by, color || "#ffe28a", 0.2);
+      spawnParticles(bx, by, 4, { color: color || "#ffe28a", speed: 85, life: 0.22, gravity: 0, size: 1 });
+      sfx("parry_hit");
+      hitEnemy(best, dmg || 7, { kind: "chain", srcX: px, srcY: py, noChain: true, knock: 10 });
+      px = bx;
+      py = by;
+    }
   }
 
   function performAttackHit(hit, idx) {
@@ -1494,56 +1941,131 @@
     var p = player;
     var room = run.room;
     var w = WEAPONS[run.weapon];
+    var pcx = p.x + p.w / 2;
+    var pcy = p.y + p.h / 2;
     if (w.kind === "ranged") {
-      run.projectiles.push({
-        friendly: true, kind: "arrow",
-        x: p.x + p.w / 2 + p.facing * 8, y: p.y + 9,
-        vx: p.facing * hit.speed, vy: 0,
-        dmg: hit.dmg, knock: hit.knock, pierce: hit.pierce || 0,
-        life: 1.5, color: w.color, hitList: []
-      });
-      p.vx -= p.facing * 18;
-      spawnParticles(p.x + p.w / 2 + p.facing * 9, p.y + 9, 2, { color: w.color, speed: 45, life: 0.14, gravity: 0, size: 1 });
-      sfx("shoot");
-      return;
-    }
-    if (w.kind === "scatter") {
-      var pellets = hit.pellets || 3;
-      var spread = hit.spread || 0.2;
+      if (hit.beam) {
+        var rng = hit.range || 480;
+        var y0 = pcy;
+        var x1 = pcx;
+        var x2 = pcx + p.facing * rng;
+        room.beams.push({ x1: x1, y1: y0, x2: x2, y2: y0, color: w.color, life: 0.26, maxLife: 0.26, width: 4, style: "rail" });
+        var beamAny = false;
+        room.enemies.forEach(function (e) {
+          if (!e || e.dead || e.invuln > 0) return;
+          var ex = e.x + e.w / 2;
+          var ey = e.y + e.h / 2;
+          var inX = p.facing > 0 ? (ex >= pcx - 4 && ex <= pcx + rng) : (ex <= pcx + 4 && ex >= pcx - rng);
+          if (inX && Math.abs(ey - y0) <= 20 + e.h * 0.5) {
+            beamAny = true;
+            hitEnemy(e, hit.dmg, {
+              knock: hit.knock, lift: hit.lift, heavy: true, srcX: pcx, srcY: y0, kind: "ranged",
+              breaksGuard: true, effect: hit.effect, stun: hit.stun, chain: hit.chain, chainDmg: hit.chainDmg
+            });
+            spawnParticles(ex, ey, 6, { color: w.color, speed: 100, life: 0.24, gravity: 0, size: 1 });
+          }
+        });
+        p.vx -= p.facing * 110;
+        p.castLock = Math.max(p.castLock, 0.1);
+        G.shake = Math.max(G.shake, beamAny ? 2.4 : 1.4);
+        if (beamAny) G.hitstop = Math.max(G.hitstop, 0.07);
+        sfx(beamAny ? "heavy" : "shoot");
+        spawnParticles(pcx + p.facing * 12, y0, 10, { color: w.color, speed: 130, life: 0.28, gravity: 0 });
+        return;
+      }
+      var pellets = hit.pellets || 1;
+      var spread = hit.spread || 0;
       for (var pi = 0; pi < pellets; pi++) {
         var ang = pellets === 1 ? 0 : (pi / (pellets - 1) - 0.5) * spread;
-        run.projectiles.push({
-          friendly: true, kind: "pellet",
-          x: p.x + p.w / 2 + p.facing * 9, y: p.y + 10 + (pi - (pellets - 1) / 2) * 2,
-          vx: p.facing * Math.cos(ang) * hit.speed,
-          vy: Math.sin(ang) * hit.speed * 0.55,
-          dmg: hit.dmg, knock: hit.knock, pierce: 0,
-          life: hit.life || 0.3, color: w.color, hitList: []
-        });
+        var pr = {
+          friendly: true, kind: hit.shot || "arrow",
+          x: pcx + p.facing * 9, y: p.y + 9 + (pellets > 1 ? (pi - (pellets - 1) / 2) * 1.4 : 0),
+          vx: p.facing * (hit.speed || 320) * Math.cos(ang),
+          vy: hit.vy != null ? hit.vy : Math.sin(ang) * (hit.speed || 320) * 0.62,
+          dmg: hit.dmg, knock: hit.knock, lift: hit.lift || 0, pierce: hit.pierce || 0,
+          life: hit.life || 1.2, color: w.color, hitList: [], delay: (hit.delay || 0) * pi,
+          gravity: hit.gravity || 0, lob: !!hit.lob, homing: !!hit.homing, boomerang: !!hit.boomerang,
+          split: hit.split || 0, effect: hit.effect, stun: hit.stun, chain: hit.chain, chainDmg: hit.chainDmg,
+          explode: !!hit.explode, explodeR: hit.explodeR || 0, explodeDmg: hit.explodeDmg || 0,
+          heavy: !!hit.heavy, age: 0, spin: 0, returning: false
+        };
+        run.projectiles.push(pr);
       }
-      p.vx -= p.facing * 34;
-      spawnParticles(p.x + p.w / 2 + p.facing * 10, p.y + 10, 7, { color: w.color, speed: 90, life: 0.2, gravity: 0, size: 1 });
-      G.shake = Math.max(G.shake, 0.9);
+      p.vx -= p.facing * (hit.heavy ? 48 : 18);
+      spawnParticles(pcx + p.facing * 10, p.y + 9, 3 + Math.min(4, pellets), { color: w.color, speed: w.kind === "ranged" ? 80 : 55, life: 0.16, gravity: 0, size: 1 });
+      if (hit.heavy) G.shake = Math.max(G.shake, 1.1);
       sfx("shoot");
       return;
     }
-    var x0 = p.facing > 0 ? p.x + 2 : p.x - hit.reach;
-    var x1 = p.facing > 0 ? p.x + 2 + hit.reach : p.x + p.w - 2;
-    var y0 = p.y + hit.y0;
-    var y1 = p.y + hit.y1;
+    var reach = hit.reach || 30;
+    var boxX = hit.both ? pcx - reach : (p.facing > 0 ? p.x + 2 : p.x + 2 - reach);
+    var boxW = hit.both ? reach * 2 : reach;
+    var topY = hit.y0 == null ? -10 : hit.y0;
+    var botY = hit.y1 == null ? 22 : hit.y1;
+    var boxY = p.y + topY;
+    var boxH = botY - topY;
     var any = false;
+    var repeat = Math.max(1, hit.hits || 1);
+    var opts = {
+      knock: hit.knock, lift: hit.lift, heavy: !!hit.heavy,
+      srcX: pcx, srcY: p.y - 6, kind: "melee",
+      breaksGuard: !!(hit.breaksGuard || w.breaksGuard),
+      effect: hit.effect, stun: hit.stun, chain: hit.chain, chainDmg: hit.chainDmg,
+      pull: hit.pull, healOnHit: hit.healOnHit || 0,
+      bonusBelow: hit.bonusBelow, bonusPct: hit.bonusPct
+    };
     room.enemies.forEach(function (e) {
-      if (e.dead) return;
-      if (overlap(x0, y0, x1 - x0, y1 - y0, e.x, e.y, e.w, e.h)) {
-        any = true;
-        hitEnemy(e, hit.dmg, {
-          knock: hit.knock, lift: hit.lift, heavy: !!hit.heavy,
-          srcX: p.x + p.w / 2, srcY: p.y - 6, kind: "melee", breaksGuard: w.breaksGuard
-        });
+      if (!e || e.dead) return;
+      if (!overlap(boxX, boxY, boxW, boxH, e.x, e.y, e.w, e.h)) return;
+      if (repeat > 1) {
+        for (var h = 0; h < repeat; h++) {
+          if (e.dead) break;
+          hitEnemy(e, hit.dmg, {
+            knock: h === repeat - 1 ? hit.knock : 8,
+            lift: h === repeat - 1 ? hit.lift : 0,
+            heavy: !!hit.heavy && h === repeat - 1,
+            srcX: pcx, srcY: p.y - 6, kind: "melee", breaksGuard: opts.breaksGuard,
+            effect: hit.effect, stun: hit.stun, chain: hit.chain, chainDmg: hit.chainDmg,
+            pull: h === repeat - 1 ? hit.pull : 0, healOnHit: hit.healOnHit || 0,
+            bonusBelow: hit.bonusBelow, bonusPct: hit.bonusPct
+          });
+        }
+      } else {
+        hitEnemy(e, hit.dmg, opts);
       }
+      any = true;
     });
+    if (hit.aoe) {
+      var ax = hit.both ? pcx : pcx + p.facing * Math.min(reach * 0.72, 44);
+      var ay = p.y + p.h * 0.6;
+      room.enemies.forEach(function (e) {
+        if (!e || e.dead) return;
+        var ex = e.x + e.w / 2;
+        var ey = e.y + e.h / 2;
+        if (dist(ax, ay, ex, ey) <= (hit.aoeR || 56) + Math.max(e.w, e.h) * 0.3) {
+          hitEnemy(e, hit.aoeDmg || Math.round(hit.dmg * 0.5), {
+            knock: Math.round((hit.knock || 80) * 0.6), lift: hit.lift ? hit.lift * 0.5 : 0,
+            heavy: false, srcX: ax, srcY: ay, kind: "melee", breaksGuard: opts.breaksGuard,
+            effect: hit.effect, stun: hit.stun, chain: hit.chain, chainDmg: hit.chainDmg
+          });
+          any = true;
+        }
+      });
+      spawnParticles(ax, ay, 10, { color: w.color, speed: 130, life: 0.34, gravity: 180, size: 1 });
+      G.shake = Math.max(G.shake, 2.4);
+      sfx("slam");
+    }
+    if (hit.wave) {
+      run.projectiles.push({
+        friendly: true, kind: "wave", x: pcx + p.facing * 12, y: p.y + 10,
+        vx: p.facing * 330, vy: 0, dmg: Math.round(hit.dmg * 0.65), knock: 85, lift: 0,
+        pierce: 99, life: 0.72, color: w.color, hitList: [], hitEvery: 0.28, hitTimes: {}, heavy: false,
+        effect: hit.effect || null, age: 0, spin: 0, delay: 0, gravity: 0
+      });
+      spawnParticles(pcx + p.facing * 14, p.y + 10, 7, { color: w.color, speed: 105, life: 0.25, gravity: 0, size: 1 });
+    }
     if (any) {
-      G.hitstop = Math.max(G.hitstop, hit.heavy ? 0.06 : 0.032);
+      G.hitstop = Math.max(G.hitstop, hit.heavy ? 0.06 : 0.03);
       G.shake = Math.max(G.shake, hit.heavy ? 1.8 : 0.8);
       sfx(hit.heavy ? "heavy" : "hit");
     }
@@ -1629,7 +2151,7 @@
     var pcx = p.x + p.w / 2;
     var pcy = p.y + p.h / 2;
     var before = run.hp;
-    var healAmt = PARRY_HEAL + (run.leech > 0 ? 1 : 0);
+    var healAmt = PARRY_HEAL;
     if (run.hp < maxHp(run)) run.hp = Math.min(maxHp(run), run.hp + healAmt);
     var healed = run.hp - before;
     spawnFloater(pcx, p.y - 10, healed > 0 ? "招架! +" + healed : "招架!", "#b9ffe6", 10);
@@ -1756,6 +2278,12 @@
     }
 
     if (p.dead) return;
+
+    if (buf.swap > 0 && p.rollT <= 0) {
+      buf.swap = 0;
+      openSwap();
+      return;
+    }
 
     var mx = (isDown("right") ? 1 : 0) - (isDown("left") ? 1 : 0);
     var moveScale = 1;
@@ -1884,7 +2412,10 @@
       var accel = p.onGround ? 1500 : 1100;
       if (mx !== 0 && p.vx * mx < 0) accel *= 2.2;
       var targetVx = mx * speed * moveScale;
-      if (p.attack) targetVx *= WEAPONS[run.weapon].kind === "ranged" ? 0.62 : 0.45;
+      if (p.attack) {
+        var wkind = WEAPONS[run.weapon].kind;
+        targetVx *= wkind === "ranged" ? 0.62 : wkind === "heavy" ? 0.3 : 0.5;
+      }
       if (p.castLock > 0) targetVx *= 0.65;
       if (p.parryT > 0) targetVx *= 0.5;
       p.vx = approach(p.vx, targetVx, accel * dt);
@@ -1939,99 +2470,113 @@
 
   function hitEnemy(e, baseDmg, opts) {
     opts = opts || {};
-    if (e.dead) return;
+    if (!e || e.dead) return;
     if (e.invuln > 0) {
       spawnFloater(e.x + e.w / 2, e.y - 7, "免疫", "#b9c6d6", 7);
       return;
     }
+    var run = G.run;
+    var ecx = e.x + e.w / 2;
+    var ecy = e.y + e.h / 2;
     var blocked = false;
-    if (e.type === "guard" && e.shieldUp && !opts.breaksGuard) {
-      var ecx = e.x + e.w / 2;
-      if (((opts.srcX || 0) - ecx) * e.facing > 0) blocked = true;
+    if ((e.type === "guard" && e.shieldUp) || (e.block && e.shieldUp !== false)) {
+      if (!opts.breaksGuard && ((opts.srcX || 0) - ecx) * e.facing >= -2) blocked = true;
     }
     var roll = rollDamage(baseDmg);
     var dmg = roll.amount;
+    if (opts.bonusBelow && e.type !== "boss" && e.hp / e.maxHp <= opts.bonusBelow) {
+      dmg = Math.round(dmg * (1 + (opts.bonusPct || 0)));
+    }
     if (blocked) {
       dmg = Math.max(1, Math.round(roll.amount * 0.15));
       roll.crit = false;
     }
     e.hp -= dmg;
     e.hitFlash = 0.15;
-    if (!blocked && run && run.storm > 0 && (opts.kind === "melee" || opts.kind === "ranged" || opts.kind === "pellet") && Math.random() < Math.min(0.7, 0.18 + 0.09 * run.storm)) {
-      chainStorm(e);
-    }
+    var col = e.color || "#ff9f6e";
     if (e.hp <= 0) {
-      spawnFloater(e.x + e.w / 2, e.y - 6, blocked ? "格挡" : "-" + dmg + (roll.crit ? "!" : ""), blocked ? "#9fb4c8" : roll.crit ? "#ffe16a" : "#fff3d6", roll.crit ? 9 : 8);
+      spawnFloater(ecx, e.y - 6, blocked ? "格挡" : "-" + dmg + (roll.crit ? "!" : ""), blocked ? "#9fb4c8" : roll.crit ? "#ffe16a" : "#fff3d6", roll.crit ? 9 : 8);
       killEnemy(e);
       return;
     }
     if (blocked) {
-      spawnFloater(e.x + e.w / 2, e.y - 6, "格挡", "#bfe9ff", 8);
-      spawnParticles(e.x + e.w / 2 + e.facing * 8, e.y + 10, 5, { color: "#bfe9ff", speed: 90, life: 0.22, gravity: 160 });
+      spawnFloater(ecx, e.y - 6, "格挡", "#bfe9ff", 8);
+      spawnParticles(ecx + e.facing * 8, e.y + 10, 5, { color: "#bfe9ff", speed: 90, life: 0.22, gravity: 160 });
       sfx("block");
       return;
     }
-    var dir = ((opts.srcX || 0) <= e.x + e.w / 2) ? 1 : -1;
-    if (opts.knock && e.type !== "boss") {
-      var factor = e.elite ? 0.55 : 1;
-      e.vx += dir * opts.knock * factor;
-      if (opts.lift && e.type !== "bat") {
-        e.vy = opts.lift * (e.elite ? 0.55 : 1);
-        e.onGround = false;
-      }
-    } else if (opts.knock && e.type === "boss") {
-      e.vx += dir * opts.knock * 0.08;
-    }
-    if (opts.kind === "melee" || opts.kind === "skill" || opts.kind === "parry") {
-      if (e.type === "boss" && opts.kind === "parry") {
-        e.stunT = Math.max(e.stunT, 0.42);
-        e.mode = "stun";
-        e.t = 0;
+    var dir = (opts.srcX || 0) <= ecx ? 1 : -1;
+    if (opts.pull && e.type !== "boss") {
+      var roomForPull = run && run.room;
+      if (roomForPull) {
+        var maxX = roomForPull.worldW - e.w - 8;
+        var nx = e.x + dir * -1 * Math.min(opts.pull, Math.abs((opts.srcX || ecx) - ecx) * 0.82);
+        e.x = clamp(nx, 8, Math.max(8, maxX));
         e.vx = 0;
-      } else if (e.type !== "boss" && (e.type !== "bat" || opts.kind === "parry" || opts.kind === "skill")) {
-        e.stunT = Math.max(e.stunT, opts.kind === "skill" ? 0.55 : (opts.heavy ? 0.34 : 0.16));
       }
-      if (e.type === "boss") {
-        // Boss 不会被普通攻击打断，但在蓄力时略有停顿反馈
+    } else if (opts.pull && e.type === "boss") {
+      e.vx += dir * -1 * Math.min(opts.pull, 40) * 0.08;
+    }
+    if (opts.knock) {
+      if (e.type !== "boss") {
+        var factor = (e.elite ? 0.55 : 1) * (e.block ? 0.6 : 1);
+        e.vx += dir * opts.knock * factor;
+        if (opts.lift && !e.fly && e.trait !== "heavy") {
+          e.vy = opts.lift * (e.elite ? 0.55 : 1);
+          e.onGround = false;
+        } else if (opts.lift && e.fly) {
+          e.vy += opts.lift * 0.25;
+        }
+      } else {
+        e.vx += dir * opts.knock * 0.06;
       }
     }
-    spawnFloater(e.x + e.w / 2, e.y - 6, "-" + dmg + (roll.crit ? "!" : ""), roll.crit ? "#ffe16a" : "#fff3d6", roll.crit ? 9 : 8);
-    spawnParticles(e.x + e.w / 2, e.y + e.h / 2, opts.kind === "skill" ? 8 : 6, {
-      color: blocked ? "#bfe9ff" : opts.kind === "skill" ? "#7ef0ff" : "#ffd08a",
-      speed: 60 + (opts.heavy ? 60 : 0), life: 0.28, gravity: 220
+    if (!blocked) {
+      if (opts.kind === "melee" || opts.kind === "skill" || opts.kind === "parry" || opts.kind === "chain") {
+        if (opts.kind === "parry" && e.type === "boss") {
+          e.stunT = Math.max(e.stunT || 0, 0.42);
+          e.mode = "stun";
+          e.t = 0;
+          e.vx = 0;
+        } else if (e.type !== "boss" && (e.type !== "bat" || opts.kind === "parry" || opts.kind === "skill")) {
+          e.stunT = Math.max(e.stunT || 0, opts.kind === "skill" ? 0.55 : opts.kind === "parry" ? 0.42 : (opts.heavy ? 0.34 : 0.16));
+          e.actionT = 0;
+          e.actionKind = "";
+        }
+      }
+      if (opts.stun) {
+        var st = e.type === "boss" ? Math.min(opts.stun, 0.28) : opts.stun;
+        e.stunT = Math.max(e.stunT || 0, st);
+        if (e.type !== "boss") { e.actionT = 0; e.actionKind = ""; }
+      }
+      if (opts.effect) applyStatus(e, opts.effect);
+      if (opts.healOnHit && run && player && run.hp < maxHp(run)) {
+        var beforeHeal = run.hp;
+        run.hp = Math.min(maxHp(run), run.hp + opts.healOnHit);
+        if (run.hp > beforeHeal) spawnFloater(player.x + player.w / 2, player.y - 9, "+" + (run.hp - beforeHeal), "#8ff0b0", 7);
+      }
+      if (opts.chain && !opts.noChain) {
+        chainLightning(ecx, ecy, e, opts.chain, opts.chainDmg || Math.round(dmg * 0.5), opts.color || col);
+      }
+    }
+    spawnFloater(ecx, e.y - 6, "-" + dmg + (roll.crit ? "!" : ""), roll.crit ? "#ffe16a" : "#fff3d6", roll.crit ? 9 : 8);
+    spawnParticles(ecx, ecy, opts.kind === "skill" ? 8 : (opts.heavy ? 8 : 6), {
+      color: opts.color || col, speed: 60 + (opts.heavy ? 60 : 0), life: 0.28, gravity: 220
     });
-    if (e.type === "boss" && e.phase === 1 && e.hp <= e.maxHp * 0.5 && e.hp > 0) startBossPhase(e);
+    if (opts.effect && opts.effect.type) {
+      spawnFloater(ecx, e.y - 16, ({ bleed: "流血", burn: "灼烧", poison: "中毒", chill: "冰缓", shock: "感电" })[opts.effect.type] || "", opts.effect.type === "burn" ? "#ffb05c" : opts.effect.type === "poison" ? "#b6ff7a" : opts.effect.type === "chill" ? "#8fd7ff" : "#ff8f8f", 7);
+    }
+    if (e.type === "boss" && e.hp > 0) {
+      if (e.phase === 1 && e.hp <= e.maxHp * 0.5) startBossPhase(e);
+      else if (e.variant === "origin" && e.phase < 3 && e.hp <= e.maxHp * 0.25) {
+        e.phase = 3;
+        e.specialT = 1.2;
+        G.shake = Math.max(G.shake, 4);
+        addToast(e.name + " · 核心过载");
+      }
+    }
   }
 
-  function chainStorm(source) {
-    var run = G.run;
-    var room = run && run.room;
-    if (!room || !source) return;
-    var sx = source.x + source.w / 2;
-    var sy = source.y + source.h / 2;
-    var targets = [];
-    for (var i = 0; i < room.enemies.length; i++) {
-      var e = room.enemies[i];
-      if (e === source || e.dead || e.invuln > 0) continue;
-      if (dist(sx, sy, e.x + e.w / 2, e.y + e.h / 2) <= 118) targets.push(e);
-    }
-    targets.sort(function (a, b) {
-      return dist(sx, sy, a.x + a.w / 2, a.y + a.h / 2) - dist(sx, sy, b.x + b.w / 2, b.y + b.h / 2);
-    });
-    targets = targets.slice(0, 2);
-    if (!targets.length) return;
-    var dmg = 6 + run.tactics * 2 + run.storm * 3;
-    var fromX = sx;
-    var fromY = source.y - 2;
-    targets.forEach(function (e) {
-      var tx = e.x + e.w / 2;
-      var ty = e.y + e.h / 2;
-      spawnBolt(fromX, fromY, tx, ty, "#ffe28a", 0.22);
-      spawnParticles(tx, ty, 5, { color: "#fff3b0", speed: 90, life: 0.24, gravity: 40, size: 1 });
-      sfx("parry_hit");
-      hitEnemy(e, dmg, { kind: "storm", srcX: fromX, srcY: fromY, knock: 18 });
-    });
-  }
 
   function killEnemy(e) {
     if (e.dead) return;
@@ -2072,20 +2617,31 @@
       return;
     }
     run.kills++;
-    var col = e.type === "guard" ? "#9ac0cf" : e.type === "spitter" ? "#c59bff" : e.type === "bat" ? "#ffcf7a" : "#ff9f6e";
+    var col = e.color || (e.type === "guard" ? "#9ac0cf" : e.type === "spitter" ? "#c59bff" : e.type === "bat" ? "#ffcf7a" : "#ff9f6e");
     spawnParticles(e.x + e.w / 2, e.y + e.h / 2, e.elite ? 18 : 9, { color: col, speed: 130, life: 0.5, gravity: 280 });
+    if (e.trait === "deathBurst") {
+      var bcx = e.x + e.w / 2;
+      var bcy = e.y + e.h / 2;
+      var bdmg = Math.max(4, Math.round((e.dmg || 8) * 0.45));
+      for (var q = 0; q < 6; q++) {
+        var qa = (q / 6) * TAU + 0.3;
+        run.projectiles.push({
+          friendly: false, kind: "orb", x: bcx, y: bcy,
+          vx: Math.cos(qa) * 135, vy: Math.sin(qa) * 135,
+          dmg: bdmg, life: 1.4, color: e.accent || col, r: 3
+        });
+      }
+      spawnParticles(bcx, bcy, 12, { color: e.accent || col, speed: 150, life: 0.4, gravity: 40 });
+    }
     sfx("hit");
     var goldCount = e.elite ? 4 : (1 + (Math.random() < 0.5 ? 1 : 0));
     var goldVal = 1 + (e.elite ? 2 : 0) + Math.floor(run.stage / 2);
     for (var i = 0; i < goldCount; i++) {
       addPickup("gold", e.x + e.w / 2, e.y + e.h / 2 - 4, goldVal);
     }
-    var cellChance = e.elite ? 1 : (e.type === "guard" || e.type === "spitter" ? 0.28 : 0.14) + run.stage * 0.02;
+    var cellChance = e.elite ? 1 : (e.block || e.kind === "heavy" || e.type === "guard" || e.type === "spitter" ? 0.28 : 0.14) + run.stage * 0.02;
     if (Math.random() < cellChance) addPickup("cell", e.x + e.w / 2, e.y + e.h / 2 - 4, 1);
     if (Math.random() < 0.07) addPickup("heart", e.x + e.w / 2, e.y + e.h / 2 - 4, 1);
-    if (run.leech > 0 && run.hp < maxHp(run)) {
-      run.hp = Math.min(maxHp(run), run.hp + Math.min(3, run.leech));
-    }
     if (run.curse > 0) {
       run.curse--;
       if (run.curse <= 0) {
@@ -2126,6 +2682,28 @@
       if (e.invuln > 0) e.invuln = Math.max(0, e.invuln - dt);
       if (e.dead) { e.deadT += dt; continue; }
       if (e.stunT > 0) e.stunT = Math.max(0, e.stunT - dt);
+      if (e.slowT > 0) {
+        e.slowT = Math.max(0, e.slowT - dt);
+        if (e.slowT === 0) e.slowMul = 1;
+      }
+      if (e.type !== "boss") {
+        var ticked = false;
+        var dotDmg = 0;
+        if (e.bleedT > 0) { e.bleedT = Math.max(0, e.bleedT - dt); dotDmg += (e.bleedDps || 0) * dt; ticked = true; }
+        if (e.burnT > 0) { e.burnT = Math.max(0, e.burnT - dt); dotDmg += (e.burnDps || 0) * dt; ticked = true; }
+        if (e.poisonT > 0) { e.poisonT = Math.max(0, e.poisonT - dt); dotDmg += (e.poisonDps || 0) * dt; ticked = true; }
+        if (ticked) {
+          e.dotTick = (e.dotTick || 0) + dotDmg;
+          if (e.dotTick >= 1) {
+            var dd = Math.floor(e.dotTick);
+            e.dotTick -= dd;
+            e.hp -= dd;
+            e.hitFlash = Math.max(e.hitFlash, 0.08);
+            spawnFloater(e.x + e.w / 2, e.y - 3, "-" + dd, e.poisonT > 0 ? "#b6ff7a" : e.burnT > 0 ? "#ffb05c" : "#ff8f8f", 6);
+            if (e.hp <= 0) { killEnemy(e); continue; }
+          }
+        }
+      }
       if (e.type === "husk") updateHusk(e, dt, p, room);
       else if (e.type === "guard") updateGuard(e, dt, p, room);
       else if (e.type === "spitter") updateSpitter(e, dt, p, room);
@@ -2135,6 +2713,7 @@
       else if (e.type === "wisp") updateWisp(e, dt, p, room);
       else if (e.type === "brute") updateBrute(e, dt, p, room);
       else if (e.type === "boss") updateBoss(e, dt, p, room);
+      else if (e.morph) updateMorphEnemy(e, dt, p, room);
     }
     list = list.filter(function (en) { return !(en.dead && en.deadT >= 0.34); });
     room.enemies = list;
@@ -2579,13 +3158,20 @@
       var opts;
       if (variant === "oracle") {
         opts = ["volley", "slam", "teleport"];
-        if (e.phase === 2) opts.push("ring");
+        if (e.phase >= 2) opts.push("ring");
       } else if (variant === "mother") {
         opts = ["slam", "volley", "ring"];
-        if (e.phase === 2) opts.push("charge");
+        if (e.phase >= 2) opts.push("charge", "beam");
+      } else if (variant === "artificer") {
+        opts = ["volley", "ring", "slam", "beam"];
+        if (e.phase >= 2) opts.push("charge");
+      } else if (variant === "origin") {
+        opts = ["volley", "slam", "ring", "beam"];
+        if (e.phase >= 2) opts.push("charge");
+        if (e.phase >= 3) opts.push("ring", "beam");
       } else {
         opts = ["charge", "slam", "volley"];
-        if (e.phase === 2) opts.push("ring");
+        if (e.phase >= 2) opts.push("ring");
       }
       action = pick(opts);
       if (action === e.lastAction && Math.random() < 0.7) {
@@ -2601,8 +3187,356 @@
     else if (action === "volley") e.mode = "volley_wind";
     else if (action === "ring") e.mode = "ring_wind";
     else if (action === "teleport") e.mode = "teleport_out";
+    else if (action === "beam") e.mode = "beam_wind";
     else { e.mode = "summon"; e.summonLeft--; }
     sfx("telegraph");
+  }
+
+  /* ---------- 通用新敌人 AI ---------- */
+
+  var BULLET_COLORS = {
+    spore: "#c58bff", wax: "#ffc05a", icicle: "#bfeaff", bell: "#e8f5ff", gust: "#a9e7c2",
+    ember: "#ff9c74", magma: "#ff9c74", petal: "#ff9dd8", boneArrow: "#e9e2c8", boneOrb: "#e9e2c8",
+    voidBeam: "#9e8cff", starBeam: "#ffe27a", starOrb: "#ffe27a", sunBeam: "#fff3c4", bile: "#b8d957"
+  };
+
+  function morphBulletColor(e) {
+    return BULLET_COLORS[e.bullet] || e.accent || e.color || "#ffb454";
+  }
+
+  function morphStartAction(e, atk) {
+    e.actionKind = atk;
+    e.actionT = 0;
+    e.actionHit = 0;
+    e.vx = 0;
+    if (e.fly) e.vy = 0;
+    sfx("telegraph");
+  }
+
+  function morphEndAction(e) {
+    e.actionKind = "";
+    e.actionT = 0;
+    e.actionHit = 0;
+    e.actionCd = Math.max(0.35, (e.coolMax || 1.8) * (e.elite ? 0.78 : 1));
+    if (e.block) e.shieldUp = true;
+  }
+
+  function updateMorphEnemy(e, dt, p, room) {
+    var pcx = p.x + p.w / 2;
+    var pcy = p.y + p.h / 2;
+    var ecx = e.x + e.w / 2;
+    var ecy = e.y + e.h / 2;
+    var dx = pcx - ecx;
+    var dy = pcy - ecy;
+    var adx = Math.abs(dx);
+    var dirx = dx >= 0 ? 1 : -1;
+    var slowFactor = e.slowT > 0 ? (e.slowMul || 0.6) : 1;
+    var spd = e.speed * slowFactor;
+
+    if (enemyStunned(e, dt)) {
+      e.vx = approach(e.vx, 0, 500 * dt);
+      if (e.fly) {
+        e.vy = approach(e.vy, 0, 400 * dt);
+        integrateBat(e, room, dt);
+      } else {
+        stepGroundEnemy(e, dt);
+        applyEnemyX(e, room, dt);
+      }
+      return;
+    }
+
+    if (e.actionKind) {
+      updateMorphAction(e, dt, p, room);
+      return;
+    }
+
+    if (e.block) e.shieldUp = true;
+    e.actionCd = Math.max(0, e.actionCd - dt * (e.slowT > 0 ? slowFactor : 1));
+    e.facing = dirx;
+    var range = e.range || (e.atk === "summon" ? 160 : 34);
+    var targetVx = 0;
+    var targetVy = 0;
+    var wantAttack = false;
+    var ai = e.ai || "chaser";
+
+    if (e.fly) {
+      if (ai === "orbit") {
+        var orbA = e.aiT + dt * 1.5;
+        e.aiT = orbA;
+        var ox = pcx + Math.cos(orbA) * 88 - ecx;
+        var oy = p.y - 46 + Math.sin(orbA * 1.3) * 36 - ecy;
+        targetVx = clamp(ox * 2.4, -spd * 1.6, spd * 1.6);
+        targetVy = clamp(oy * 2.4, -spd * 1.6, spd * 1.6);
+      } else if (ai === "swooper") {
+        var hoverX = pcx - dirx * 50;
+        targetVx = clamp((hoverX - ecx) * 2.5, -spd * 2, spd * 2);
+        targetVy = clamp(((p.y - 65) - ecy) * 2.4, -spd * 1.8, spd * 1.8);
+      } else if (ai === "drifter") {
+        e.aiT += dt;
+        targetVx = clamp((dx + Math.cos(e.aiT * 1.1) * 58) * 0.9, -spd, spd);
+        targetVy = clamp((dy - 24 + Math.sin(e.aiT * 1.5) * 24) * 1.4, -spd, spd);
+      } else if (ai === "swarm") {
+        e.aiT += dt;
+        targetVx = dirx * spd;
+        targetVy = clamp((p.y - 16 + Math.sin(e.aiT * 7) * 22 - ecy) * 2.1, -spd * 1.5, spd * 1.5);
+      } else {
+        targetVx = dirx * spd * (adx > range ? 1 : 0.25);
+        targetVy = clamp((dy - 8) * 1.8, -spd * 1.3, spd * 1.3);
+      }
+      e.vx = approach(e.vx, targetVx, 310 * dt);
+      e.vy = approach(e.vy, targetVy, 310 * dt);
+    } else {
+      if (ai === "hopper") {
+        e.aiT += dt;
+        targetVx = dirx * spd;
+        if (e.onGround && e.aiT >= 0.72) {
+          e.aiT = 0;
+          e.vy = -330;
+          e.onGround = false;
+          e.vx = dirx * (spd + 70);
+        }
+      } else if (ai === "swarm") {
+        e.aiT += dt;
+        targetVx = dirx * spd;
+        if (e.onGround && e.aiT >= 0.85) {
+          e.aiT = 0;
+          e.vy = -255;
+          e.onGround = false;
+        }
+      } else if (ai === "orbit" || ai === "flanker") {
+        e.aiT += dt;
+        var side = p.facing >= 0 ? 1 : -1;
+        var wantX = pcx + side * (ai === "orbit" ? 66 : 52) + Math.sin(e.aiT * 2.2) * 12;
+        targetVx = clamp((wantX - ecx) * 2.6, -spd * 1.25, spd * 1.25);
+      } else if (ai === "sentry" || ai === "wall") {
+        targetVx = 0;
+        if (e.homeX != null) {
+          var hx = clamp(e.homeX, 12, room.worldW - e.w - 12);
+          if (ecx < hx - 14) targetVx = spd * 0.75;
+          else if (ecx > hx + 14) targetVx = -spd * 0.75;
+        }
+      } else if (ai === "skirmisher" || ai === "weaver") {
+        targetVx = adx > range ? dirx * spd : (adx < range * 0.55 ? -dirx * spd * 0.85 : Math.sin(e.aiT * 3) * spd * 0.7);
+        e.aiT += dt;
+      } else if (ai === "stalker" || ai === "ambusher") {
+        targetVx = adx > range ? dirx * spd * (ai === "ambusher" ? 1.35 : 0.9) : 0;
+      } else if (ai === "charger" || ai === "juggernaut") {
+        targetVx = adx > range ? dirx * spd : 0;
+      } else {
+        targetVx = adx > range - 4 ? dirx * spd : 0;
+      }
+      e.vx = approach(e.vx, targetVx, (ai === "juggernaut" || ai === "wall" ? 130 : 260) * dt);
+    }
+
+    var rangedAtk = e.atk === "shoot" || e.atk === "burst" || e.atk === "ring" || e.atk === "mortar" || e.atk === "rain" || e.atk === "beam" || e.atk === "summon";
+    var inRange = rangedAtk ? (adx <= range + 20) : (adx <= range + 12 && (e.fly || Math.abs(dy) <= 46));
+    if (e.ai === "charger" && adx <= range + 35 && adx >= 25) inRange = true;
+    if (e.ai === "juggernaut" && adx <= range + 20) inRange = true;
+    if (inRange && e.actionCd <= 0) wantAttack = true;
+
+    if (wantAttack) {
+      morphStartAction(e, e.atk || "claw");
+    } else {
+      if (e.fly) {
+        e.aiT += dt * 0.7;
+        integrateBat(e, room, dt);
+      } else {
+        stepGroundEnemy(e, dt);
+        applyEnemyX(e, room, dt);
+      }
+    }
+  }
+
+  function updateMorphAction(e, dt, p, room) {
+    e.actionT += dt;
+    var atk = e.actionKind;
+    var pcx = p.x + p.w / 2;
+    var pcy = p.y + p.h / 2;
+    var ecx = e.x + e.w / 2;
+    var ecy = e.y + e.h / 2;
+    var range = e.range || 34;
+    var col = morphBulletColor(e);
+    var stage = G.run.stage;
+    var speed = e.speed * (e.slowT > 0 ? (e.slowMul || 0.6) : 1);
+    var done = false;
+
+    if (atk === "claw" || atk === "combo" || atk === "cone" || atk === "shieldBash") {
+      var wind = atk === "cone" ? 0.46 : 0.34;
+      var lungeHit = false;
+      if (e.actionT >= wind) {
+        if (atk === "shieldBash" && !lungeHit && e.actionHit === 0) {
+          e.vx = e.facing * 150;
+          lungeHit = true;
+        }
+        if (e.actionHit === 0) {
+          var hx = atk === "cone" ? (e.facing > 0 ? ecx : ecx - range - 24) : (e.facing > 0 ? e.x : e.x - range);
+          var hw = atk === "cone" ? range + 24 : e.w + range;
+          var hy = e.y - (atk === "cone" ? 18 : 6);
+          var hh = e.h + (atk === "cone" ? 36 : 12);
+          if (atk === "shieldBash") {
+            if (overlap(hx, hy, hw, hh, p.x, p.y, p.w, p.h)) {
+              hurtPlayer(e.dmg, ecx, { knock: 190 });
+              e.actionHit = 1;
+            }
+          } else if (overlap(hx, hy, hw, hh, p.x, p.y, p.w, p.h)) {
+            hurtPlayer(e.dmg, ecx, { knock: 120 });
+            e.actionHit = atk === "combo" ? 1 : 99;
+          } else {
+            e.actionHit = atk === "combo" ? 1 : 99;
+          }
+          if (atk === "cone") {
+            spawnParticles(ecx + e.facing * 26, ecy, 10, { color: col, speed: 130, life: 0.34, gravity: 90 });
+          }
+          if (atk === "combo") {
+            e.spinStep = 1;
+          }
+        } else if (atk === "combo" && e.actionT >= wind + 0.17 && e.actionHit === 1) {
+          var bx = e.facing > 0 ? e.x : e.x - range;
+          if (overlap(bx, e.y - 4, e.w + range, e.h + 8, p.x, p.y, p.w, p.h)) {
+            hurtPlayer(Math.round(e.dmg * 0.85), ecx, { knock: 140 });
+          }
+          e.actionHit = 99;
+        }
+        if (atk === "combo" && e.actionT < wind) e.actionHit = 0;
+      }
+      if (atk === "combo" && e.actionT < wind + 0.17 && e.actionHit > 0 && e.actionT < wind) { e.actionHit = 0; }
+      if (atk === "combo" && e.spinStep === 1 && e.actionT >= wind) { /* keep 1 until second hit */ }
+      if (e.actionT >= (atk === "combo" ? 0.86 : atk === "cone" ? 0.82 : 0.66)) done = true;
+      if (e.fly) { e.vx = approach(e.vx, 0, 260 * dt); e.vy = approach(e.vy, 0, 220 * dt); integrateBat(e, room, dt); }
+      else { e.vx = approach(e.vx, 0, (atk === "shieldBash" && e.actionT < wind ? 600 : 380) * dt); stepGroundEnemy(e, dt); applyEnemyX(e, room, dt); }
+    } else if (atk === "spin") {
+      if (e.actionT >= 0.36 && e.actionHit === 0) {
+        e.actionHit = 1;
+        if (dist(ecx, ecy, pcx, pcy) <= range + 28) hurtPlayer(e.dmg, ecx, { knock: 150 });
+        spawnParticles(ecx, ecy, 12, { color: col, speed: 150, life: 0.35, gravity: 60 });
+      }
+      if (e.actionT >= 0.86) done = true;
+      if (e.fly) { e.vx = approach(e.vx, 0, 300 * dt); e.vy = approach(e.vy, 0, 240 * dt); integrateBat(e, room, dt); }
+      else { stepGroundEnemy(e, dt); applyEnemyX(e, room, dt); }
+    } else if (atk === "lunge" || atk === "charge" || atk === "hook") {
+      var wind2 = atk === "charge" ? 0.45 : 0.32;
+      if (e.actionT < wind2) {
+        e.vx = approach(e.vx, 0, 500 * dt);
+        if (e.fly) { e.vy = approach(e.vy, clamp((pcy - ecy) * 2.4, -140, 140), 360 * dt); integrateBat(e, room, dt); }
+        else { stepGroundEnemy(e, dt); applyEnemyX(e, room, dt); }
+      } else if (e.actionT < wind2 + 0.55 && e.actionHit === 0) {
+        var sp2 = atk === "charge" ? Math.max(190, speed * 3.5) : Math.max(160, speed * 2.9);
+        e.vx = e.facing * sp2;
+        if (e.fly) {
+          e.vy = approach(e.vy, clamp((pcy - ecy) * 5, -260, 260), 620 * dt);
+          integrateBat(e, room, dt);
+        } else {
+          stepGroundEnemy(e, dt);
+          applyEnemyX(e, room, dt);
+        }
+        if (overlap(e.x, e.y, e.w, e.h, p.x, p.y, p.w, p.h)) {
+          e.actionHit = 1;
+          hurtPlayer(atk === "charge" ? e.dmg + 2 : e.dmg, ecx, { knock: atk === "charge" ? 200 : 150 });
+          e.vx = 0;
+        }
+        if (e.x <= 9 || e.x + e.w >= room.worldW - 9) {
+          e.actionHit = 1;
+          e.vx = 0;
+          G.shake = Math.max(G.shake, 1.2);
+        }
+      } else {
+        e.vx = approach(e.vx, 0, 600 * dt);
+        if (e.fly) { e.vy = approach(e.vy, 0, 300 * dt); integrateBat(e, room, dt); }
+        else { stepGroundEnemy(e, dt); applyEnemyX(e, room, dt); }
+        if (e.actionT >= wind2 + 0.9) done = true;
+      }
+    } else if (atk === "stomp" || atk === "quake") {
+      var wind3 = atk === "quake" ? 0.64 : 0.52;
+      e.vx = approach(e.vx, 0, 600 * dt);
+      if (!e.fly) { stepGroundEnemy(e, dt); applyEnemyX(e, room, dt); }
+      else { e.vy = approach(e.vy, 0, 300 * dt); integrateBat(e, room, dt); }
+      if (e.actionT >= wind3 && e.actionHit === 0) {
+        e.actionHit = 1;
+        var rr = atk === "quake" ? 112 : 72;
+        if (dist(ecx, ecy, pcx, pcy) <= rr + Math.max(p.w, p.h) / 2) hurtPlayer(e.dmg, ecx, { knock: 190 });
+        if (atk === "quake") {
+          spawnShock(ecx, -1, 155, Math.round(e.dmg * 0.6));
+          spawnShock(ecx, 1, 155, Math.round(e.dmg * 0.6));
+          G.shake = Math.max(G.shake, 3.2);
+        } else {
+          G.shake = Math.max(G.shake, 2.2);
+        }
+        spawnParticles(ecx, e.y + e.h, 16, { color: col, speed: 175, life: 0.42, gravity: 280 });
+        sfx("slam");
+      }
+      if (e.actionT >= wind3 + 0.42) done = true;
+    } else if (atk === "shoot" || atk === "burst" || atk === "ring" || atk === "mortar" || atk === "rain" || atk === "beam" || atk === "summon") {
+      var wind4 = atk === "rain" || atk === "beam" ? 0.5 : 0.4;
+      e.vx = approach(e.vx, 0, 500 * dt);
+      if (e.fly) { e.vy = approach(e.vy, 0, 300 * dt); integrateBat(e, room, dt); }
+      else { stepGroundEnemy(e, dt); applyEnemyX(e, room, dt); }
+      if (e.actionT >= wind4 && e.actionHit === 0) {
+        e.actionHit = 1;
+        var aim = Math.atan2(pcy - ecy, pcx - ecx);
+        var fire = function (angle, sp, dmg, kind, opts) {
+          opts = opts || {};
+          G.run.projectiles.push({
+            friendly: false, kind: opts.kind || "orb",
+            x: opts.x != null ? opts.x : ecx, y: opts.y != null ? opts.y : ecy,
+            vx: opts.vx != null ? opts.vx : Math.cos(angle) * sp,
+            vy: opts.vy != null ? opts.vy : Math.sin(angle) * sp,
+            dmg: dmg, life: opts.life || 3.2, color: opts.color || col, r: opts.r || 3,
+            gravity: opts.gravity || 0, weapon: e.bullet || "", spin: 0
+          });
+        };
+        if (atk === "shoot") {
+          fire(aim, 135 + stage * 3, Math.max(5, Math.round(e.dmg * 0.75)), "orb", { life: 3.6, r: 3.5 });
+          sfx("orb");
+        } else if (atk === "burst") {
+          for (var b = -1; b <= 1; b++) fire(aim + b * 0.2, 150 + stage * 3, Math.max(4, Math.round(e.dmg * 0.6)), "orb", { life: 3.2 });
+          sfx("shoot");
+        } else if (atk === "ring") {
+          var n = e.elite ? 10 : 8;
+          for (var rI = 0; rI < n; rI++) fire(rI / n * TAU + 0.22, 112 + stage * 2, Math.max(4, Math.round(e.dmg * 0.55)), "orb", { life: 3.5, r: 3 });
+          sfx("orb");
+        } else if (atk === "mortar") {
+          for (var m = -1; m <= 1; m++) {
+            var tx = pcx + m * 34 + (Math.random() * 14 - 7);
+            var ang = Math.atan2(-170, tx - ecx);
+            fire(ang, 180 + m * 12, Math.max(6, Math.round(e.dmg * 0.75)), "orb", {
+              vx: (tx - ecx) / 1.15, vy: -255, gravity: 430, life: 2.2, r: 4, color: col
+            });
+          }
+          sfx("telegraph");
+        } else if (atk === "rain") {
+          for (var r2 = 0; r2 < 5; r2++) {
+            var rx = pcx + (r2 - 2) * 42 + (Math.random() * 18 - 9);
+            fire(-Math.PI / 2, 0, Math.max(5, Math.round(e.dmg * 0.64)), "orb", {
+              x: rx, y: 22 + r2 * 8, vx: (Math.random() * 30 - 15), vy: 230 + stage * 4, gravity: 100, life: 2.6, r: 3.5
+            });
+          }
+          sfx("orb");
+        } else if (atk === "beam") {
+          var rng = range || 220;
+          room.beams.push({
+            x1: ecx, y1: ecy, x2: ecx + e.facing * rng, y2: ecy,
+            color: col, life: 0.42, maxLife: 0.42, width: 3, style: "enemy",
+            enemy: true, hit: false, dmg: e.dmg
+          });
+          sfx("heavy");
+        } else if (atk === "summon") {
+          if (e.summon && room.enemies.length < 14) {
+            var count = e.elite ? 2 : 1;
+            for (var sm = 0; sm < count; sm++) {
+              var minion = makeEnemy(e.summon, clamp(ecx + (sm === 0 ? -26 : 26) + (Math.random() * 12 - 6), 20, room.worldW - 30), stage, false);
+              room.enemies.push(minion);
+            }
+            spawnParticles(ecx, ecy, 12, { color: col, speed: 110, life: 0.38, gravity: 0 });
+            sfx("summon");
+          }
+        }
+      }
+      if (e.actionT >= wind4 + 0.42) done = true;
+    } else {
+      done = true;
+    }
+
+    if (done) morphEndAction(e);
   }
 
   function updateBoss(e, dt, p, room) {
@@ -2640,21 +3574,21 @@
       e.facing = pcx >= e.x + e.w / 2 ? 1 : -1;
       e.vx = approach(e.vx, 0, 680 * dt);
       e.t += dt;
-      if (e.t >= (e.phase === 2 ? 0.38 : 0.62)) chooseBossAction(e);
+      if (e.t >= (e.phase >= 2 ? 0.38 : 0.62)) chooseBossAction(e);
     } else if (e.mode === "charge_wind") {
       e.t += dt;
       e.vx = 0;
       e.facing = pcx >= e.x + e.w / 2 ? 1 : -1;
-      if (e.t >= (e.phase === 2 ? 0.5 : 0.66)) {
+      if (e.t >= (e.phase >= 2 ? 0.5 : 0.66)) {
         e.mode = "charge";
         e.t = 0;
         e.hitOnce = false;
-        e.vx = e.facing * (e.phase === 2 ? 305 : 255);
+        e.vx = e.facing * (e.phase >= 2 ? 305 : 255);
         sfx("boss");
       }
     } else if (e.mode === "charge") {
       e.t += dt;
-      e.vx = e.facing * (e.phase === 2 ? 305 : 255);
+      e.vx = e.facing * (e.phase >= 2 ? 305 : 255);
       if (!e.hitOnce && overlap(e.x, e.y, e.w, e.h, p.x, p.y, p.w, p.h)) {
         e.hitOnce = true;
         hurtPlayer(e.dmg + 3, e.x + e.w / 2, { knock: 210 });
@@ -2674,7 +3608,7 @@
       e.t += dt;
       e.vx = 0;
       e.facing = pcx >= e.x + e.w / 2 ? 1 : -1;
-      if (e.t >= (e.phase === 2 ? 0.27 : 0.36)) {
+      if (e.t >= (e.phase >= 2 ? 0.27 : 0.36)) {
         e.mode = "slam_air";
         e.t = 0;
         e.onGround = false;
@@ -2697,7 +3631,7 @@
         if (overlap(cxs - 18, GY - 14, 36, 14, p.x, p.y, p.w, p.h)) {
           hurtPlayer(e.dmg + 1, cxs, { knock: 190 });
         }
-        if (e.phase === 2) {
+        if (e.phase >= 2) {
           spawnBossOrb(cxs - 24, e.y + 8, -68, 0, Math.round(e.dmg * 0.75));
           spawnBossOrb(cxs + 24, e.y + 8, 68, 0, Math.round(e.dmg * 0.75));
         }
@@ -2706,8 +3640,8 @@
       e.t += dt;
       e.vx = 0;
       e.facing = pcx >= e.x + e.w / 2 ? 1 : -1;
-      if (e.t >= (e.phase === 2 ? 0.36 : 0.46)) {
-        var n = e.phase === 2 ? 5 : 3;
+      if (e.t >= (e.phase >= 2 ? 0.36 : 0.46)) {
+        var n = e.phase >= 2 ? 5 : 3;
         var base = Math.atan2((p.y + p.h / 2) - (e.y + 14), (p.x + p.w / 2) - (e.x + e.w / 2));
         for (var i = 0; i < n; i++) {
           var ang = base + (i - (n - 1) / 2) * 0.25;
@@ -2721,9 +3655,9 @@
     } else if (e.mode === "ring_wind") {
       e.t += dt;
       e.vx = 0;
-      if (e.t >= (e.phase === 2 ? 0.42 : 0.54)) {
+      if (e.t >= (e.phase >= 2 ? 0.42 : 0.54)) {
         var rn = e.variant === "mother" ? 10 : 8;
-        var off = (e.phase === 2 ? 0.22 : 0) + (e.variant === "oracle" ? 0.18 : 0);
+        var off = (e.phase >= 2 ? 0.22 : 0) + (e.variant === "oracle" ? 0.18 : 0);
         for (var ri = 0; ri < rn; ri++) {
           var ra = off + ri * (TAU / rn);
           var rsp = (e.variant === "oracle" ? 112 : 96) + e.phase * 17;
@@ -2761,8 +3695,9 @@
       e.t += dt;
       e.vx = 0;
       if (e.t >= 0.45) {
-        var minion = e.variant === "mother" ? "wisp" : e.variant === "oracle" ? "wisp" : "bat";
-        var count = e.variant === "mother" ? 3 : 2;
+        var minion = e.variant === "mother" ? "wisp" : e.variant === "oracle" ? "wisp" : e.variant === "origin" ? "geneleaper" : e.variant === "artificer" ? "sparkimp" : "bat";
+        var count = e.variant === "origin" ? 3 : (e.variant === "mother" ? 3 : 2);
+        if (e.variant === "origin" && e.phase >= 3) count = 4;
         for (var bi = 0; bi < count; bi++) {
           var m = makeEnemy(minion, e.x + (bi - 1) * 20 + e.w * 0.5, G.run.stage, false);
           m.y = 82 + bi * 20;
@@ -2774,10 +3709,26 @@
         sfx("boss");
         addToast((e.name || "世界首领") + " 召来了援军");
       }
+    } else if (e.mode === "beam_wind") {
+      e.t += dt;
+      e.vx = 0;
+      e.facing = pcx >= e.x + e.w / 2 ? 1 : -1;
+      if (e.t >= (e.phase >= 2 ? 0.46 : 0.62)) {
+        var mx = e.x + e.w / 2 + e.facing * 10;
+        var my = e.y + 15;
+        room.beams.push({ x1: mx, y1: my, x2: mx + e.facing * 360, y2: my, color: e.variant === "origin" ? "#ffe27a" : "#ff9c74", life: 0.42, maxLife: 0.42, width: 4, style: "boss", enemy: true, hit: false, dmg: e.dmg - 2 });
+        if (e.phase >= 3) room.beams.push({ x1: mx, y1: my + 14, x2: mx + e.facing * 360, y2: my + 14, color: "#9e8cff", life: 0.42, maxLife: 0.42, width: 3, style: "boss", enemy: true, hit: false, dmg: e.dmg - 5 });
+        if (e.variant === "artificer" && e.phase >= 2) {
+          spawnBossOrb(mx, my, e.facing * 125, -45, Math.round(e.dmg * 0.7));
+        }
+        e.mode = "recover";
+        e.t = 0;
+        sfx("boss");
+      }
     } else if (e.mode === "recover") {
       e.t += dt;
       e.vx = approach(e.vx, 0, 700 * dt);
-      if (e.t >= (e.phase === 2 ? 0.38 : 0.5)) { e.mode = "idle"; e.t = 0; }
+      if (e.t >= (e.phase >= 2 ? 0.38 : 0.5)) { e.mode = "idle"; e.t = 0; }
     }
 
     if (e.mode !== "charge_wind" && e.mode !== "charge") {
@@ -2790,40 +3741,224 @@
 
   /* ---------- 弹道与拾取 ---------- */
 
+  function explodeShot(pr, room, x, y, skip) {
+    var r = pr.explodeR || 52;
+    var dmg = pr.explodeDmg || Math.round(pr.dmg * 0.7);
+    for (var j = 0; j < room.enemies.length; j++) {
+      var e = room.enemies[j];
+      if (!e || e.dead || e === skip) continue;
+      var ex = e.x + e.w / 2;
+      var ey = e.y + e.h / 2;
+      if (dist(x, y, ex, ey) <= r + Math.max(e.w, e.h) * 0.28) {
+        hitEnemy(e, dmg, {
+          knock: pr.knock ? Math.round(pr.knock * 0.7) : 70, lift: pr.lift || 0,
+          heavy: true, srcX: x, srcY: y, kind: "ranged", heavy: true,
+          effect: pr.effect || null, color: pr.color
+        });
+      }
+    }
+    spawnParticles(x, y, 16, { color: pr.color, speed: 180, life: 0.42, gravity: 230 });
+    spawnParticles(x, y, 8, { color: "#fff1c4", speed: 110, life: 0.3, gravity: 120 });
+    G.shake = Math.max(G.shake, 2.4);
+    sfx("slam");
+  }
+
   function updateProjectiles(dt) {
     var run = G.run;
     var room = run.room;
     var p = player;
     var arr = run.projectiles;
     var keep = [];
+
+    if (room.beams && room.beams.length) {
+      var bk = [];
+      for (var bi = 0; bi < room.beams.length; bi++) {
+        var bm = room.beams[bi];
+        if (bm.enemy && !bm.hit) {
+          var minX = Math.min(bm.x1, bm.x2);
+          var maxX = Math.max(bm.x1, bm.x2);
+          var minY = Math.min(bm.y1, bm.y2);
+          var maxY = Math.max(bm.y1, bm.y2);
+          if (p.x + p.w >= minX - 5 && p.x <= maxX + 5 && p.y + p.h >= minY - 9 && p.y <= maxY + 9) {
+            bm.hit = true;
+            hurtPlayer(bm.dmg || 10, bm.x1, { knock: 150 });
+          }
+        }
+        bm.life -= dt;
+        if (bm.life > 0) bk.push(bm);
+      }
+      room.beams = bk;
+    }
+
     for (var i = 0; i < arr.length; i++) {
       var pr = arr[i];
       pr.life -= dt;
       if (pr.life <= 0) continue;
+      if (pr.delay && pr.delay > 0) {
+        pr.delay -= dt;
+        keep.push(pr);
+        continue;
+      }
       var alive = true;
-      if (pr.kind === "arrow" || pr.kind === "pellet") {
-        pr.x += pr.vx * dt;
-        pr.y += pr.vy * dt;
-        for (var j = 0; j < room.enemies.length; j++) {
-          var e = room.enemies[j];
-          if (e.dead) continue;
-          if (pr.hitList && pr.hitList.indexOf(e) !== -1) continue;
-          if (overlap(pr.x - 4, pr.y - 2, 8, 4, e.x, e.y, e.w, e.h)) {
-            pr.hitList.push(e);
-            hitEnemy(e, pr.dmg, { knock: pr.knock, srcX: pr.x, srcY: pr.y, kind: pr.kind === "pellet" ? "pellet" : "ranged" });
-            if (pr.pierce > 0) pr.pierce--;
-            else { alive = false; break; }
+      var friendly = pr.friendly === true || pr.kind === "arrow" || pr.kind === "pellet" || pr.kind === "bolt" || pr.kind === "bomb" || pr.kind === "iceShard" || pr.kind === "iceLance" || pr.kind === "chakram" || pr.kind === "bee" || pr.kind === "spark" || pr.kind === "spore" || pr.kind === "wave";
+      pr.age = (pr.age || 0) + dt;
+      pr.spin = (pr.spin || 0) + dt * 12;
+      if (friendly) {
+        if (pr.homing) {
+          var ne = null;
+          var nd = 390;
+          for (var he = 0; he < room.enemies.length; he++) {
+            var htarget = room.enemies[he];
+            if (!htarget || htarget.dead) continue;
+            var hd = dist(pr.x, pr.y, htarget.x + htarget.w / 2, htarget.y + htarget.h / 2);
+            if (hd < nd) { nd = hd; ne = htarget; }
+          }
+          if (ne) {
+            var ha = Math.atan2(ne.y + ne.h / 2 - pr.y, ne.x + ne.w / 2 - pr.x);
+            var hsp = Math.sqrt(pr.vx * pr.vx + pr.vy * pr.vy);
+            pr.vx = approach(pr.vx, Math.cos(ha) * hsp, 760 * dt);
+            pr.vy = approach(pr.vy, Math.sin(ha) * hsp, 760 * dt);
           }
         }
-        if (pr.x < camera.x - 30 || pr.x > camera.x + W + 30 || pr.y < -10 || pr.y > H + 10) alive = false;
-      } else if (pr.kind === "orb") {
+        if (pr.boomerang && !pr.returning && pr.age >= pr.life * 0.43) {
+          pr.returning = true;
+          pr.vx = -pr.vx * 0.92;
+          pr.vy = -pr.vy * 0.92;
+          pr.hitList = [];
+        }
+        if (pr.gravity) pr.vy += pr.gravity * dt;
         pr.x += pr.vx * dt;
         pr.y += pr.vy * dt;
-        if (!p.dead && overlap(pr.x - 3, pr.y - 3, 6, 6, p.x, p.y, p.w, p.h)) {
+
+        for (var j = 0; j < room.enemies.length && alive; j++) {
+          var e = room.enemies[j];
+          if (!e || e.dead || e.invuln > 0) continue;
+          if (pr.kind === "wave") {
+            var recs = pr.hitTimes || (pr.hitTimes = []);
+            var rec = null;
+            for (var ri = 0; ri < recs.length; ri++) if (recs[ri].e === e) { rec = recs[ri]; break; }
+            if (rec && pr.age < rec.next) continue;
+            if (!overlap(pr.x - 13, pr.y - 12, 26, 24, e.x, e.y, e.w, e.h)) continue;
+            if (rec) rec.next = pr.age + (pr.hitEvery || 0.28);
+            else recs.push({ e: e, next: pr.age + (pr.hitEvery || 0.28) });
+            hitEnemy(e, pr.dmg, {
+              knock: pr.knock, lift: pr.lift, heavy: false, srcX: pr.x - Math.sign(pr.vx) * 8, srcY: pr.y,
+              kind: "ranged", effect: pr.effect || null, color: pr.color
+            });
+            spawnParticles(pr.x, pr.y, 5, { color: pr.color, speed: 90, life: 0.22, gravity: 0, size: 1 });
+            continue;
+          }
+          if (pr.hitList && pr.hitList.indexOf(e) !== -1) continue;
+          var prad = pr.kind === "iceLance" ? 6 : 5;
+          if (!overlap(pr.x - prad, pr.y - 4, prad * 2, 8, e.x, e.y, e.w, e.h)) continue;
+          if (!pr.boomerang && pr.hitList) pr.hitList.push(e);
+          else if (pr.hitList) pr.hitList.push(e);
+          hitEnemy(e, pr.dmg, {
+            knock: pr.knock, lift: pr.lift, heavy: !!pr.heavy, srcX: pr.x, srcY: pr.y,
+            kind: pr.kind === "pellet" ? "pellet" : "ranged",
+            breaksGuard: !!pr.breaksGuard, effect: pr.effect || null, stun: pr.stun,
+            chain: pr.chain, chainDmg: pr.chainDmg, color: pr.color
+          });
+          spawnParticles(pr.x, pr.y, 4, { color: pr.color, speed: 85, life: 0.2, gravity: 120, size: 1 });
+          if (pr.explode && !pr.exploded) {
+            pr.exploded = true;
+            explodeShot(pr, room, pr.x, pr.y, e);
+            alive = false;
+            break;
+          }
+          if (pr.split && !pr.splitDone) {
+            pr.splitDone = true;
+            var baseA = Math.atan2(pr.vy, pr.vx);
+            for (var spI = 0; spI < pr.split; spI++) {
+              var spA = baseA + (spI - (pr.split - 1) / 2) * 0.55;
+              run.projectiles.push({
+                friendly: true, kind: "spore", x: pr.x, y: pr.y,
+                vx: Math.cos(spA) * 250, vy: Math.sin(spA) * 250,
+                dmg: Math.max(4, Math.round(pr.dmg * 0.58)), knock: 18, lift: 0,
+                pierce: 0, life: 1.25, color: pr.color, hitList: [], delay: 0,
+                gravity: 0, homing: true, effect: pr.effect || null, age: 0, spin: 0, heavy: false
+              });
+            }
+            spawnParticles(pr.x, pr.y, 8, { color: pr.color, speed: 110, life: 0.3, gravity: 60, size: 1 });
+          }
+          if (pr.pierce > 0) pr.pierce--;
+          else { alive = false; break; }
+        }
+        if (alive && pr.explode && !pr.exploded && (pr.y >= GY - 2 || pr.y > H - 8)) {
+          pr.exploded = true;
+          explodeShot(pr, room, pr.x, Math.min(pr.y, GY - 4), null);
+          alive = false;
+        }
+        if (pr.x < -40 || pr.x > room.worldW + 40 || pr.y > H + 90 || pr.y < -160) alive = false;
+      } else if (pr.kind === "orb") {
+        if (pr.gravity) pr.vy += pr.gravity * dt;
+        pr.x += pr.vx * dt;
+        pr.y += pr.vy * dt;
+        var rr = pr.r || 3;
+        if (!p.dead && overlap(pr.x - rr, pr.y - rr, rr * 2, rr * 2, p.x, p.y, p.w, p.h)) {
           hurtPlayer(pr.dmg, pr.x, { knock: 120 });
           alive = false;
         }
-        if (pr.x < 4 || pr.x > room.worldW - 4 || pr.y < 10 || pr.y > GY - 2) alive = false;
+        if (pr.gravity && pr.y >= GY - 2) alive = false;
+        if (pr.x < 4 || pr.x > room.worldW - 4 || pr.y < 10 || pr.y > GY + 4) alive = false;
+      } else if (pr.kind === "bolt") {
+        var bdir = pr.vx >= 0 ? 1 : -1;
+        rect(pr.x - 4 * bdir, pr.y - 1, 8, 2, "#e9f3ef");
+        rect(pr.x + 2 * bdir, pr.y - 1, 3, 2, pr.color);
+      } else if (pr.kind === "iceShard") {
+        glow(pr.x, pr.y, 5, pr.color, 0.18);
+        rect(pr.x - 2, pr.y - 2, 4, 4, pr.color);
+        rect(pr.x - 1, pr.y - 3, 2, 6, "#e8fbff");
+      } else if (pr.kind === "iceLance") {
+        var idir = pr.vx >= 0 ? 1 : -1;
+        rect(pr.x - 10 * idir, pr.y - 1, 20, 2, rgba(pr.color, 0.5));
+        rect(pr.x - 4 * idir, pr.y - 2, 9, 4, pr.color);
+        rect(pr.x + 4 * idir, pr.y - 1, 5, 2, "#ffffff");
+      } else if (pr.kind === "bomb") {
+        glow(pr.x, pr.y, 7, "#ffb454", 0.15);
+        rect(pr.x - 3, pr.y - 3, 6, 6, "#3d3036");
+        rect(pr.x - 2, pr.y - 2, 2, 2, "#6b5a63");
+        rect(pr.x + 1, pr.y - 5, 2, 2, pr.color);
+        if (pr.life > 0.2) rect(pr.x + 2, pr.y - 7 - Math.sin(time * 30) * 1.5, 2, 2, "#ffd166");
+      } else if (pr.kind === "chakram") {
+        ctx.save();
+        ctx.translate(pr.x, pr.y);
+        ctx.rotate((pr.spin || 0) * 2.2);
+        ctx.strokeStyle = pr.color;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, 6, 0, TAU); ctx.stroke();
+        for (var ch = 0; ch < 3; ch++) {
+          var cha = ch / 3 * TAU;
+          line(0, 0, Math.cos(cha) * 8, Math.sin(cha) * 8, "#e9f3ef", 1);
+        }
+        ctx.restore();
+      } else if (pr.kind === "bee") {
+        rect(pr.x - 2, pr.y - 1, 4, 3, "#ffd166");
+        rect(pr.x - 1, pr.y - 2, 2, 1, "#3f3420");
+        rect(pr.x + 1, pr.y - 1, 1, 1, "#3f3420");
+        var wing = Math.sin(time * 40 + pr.x) > 0 ? -2 : 0;
+        rect(pr.x - 2, pr.y + wing, 4, 1, rgba("#ffffff", 0.55));
+      } else if (pr.kind === "spark") {
+        var sdir = pr.vx >= 0 ? 1 : -1;
+        rect(pr.x - 5 * sdir, pr.y - 1, 10, 1, rgba(pr.color, 0.7));
+        rect(pr.x - 1, pr.y - 1, 4, 2, pr.color);
+        rect(pr.x, pr.y - 2, 2, 4, "#fff6cc");
+      } else if (pr.kind === "spore") {
+        glow(pr.x, pr.y, 5, pr.color, 0.15);
+        rect(pr.x - 2, pr.y - 2, 4, 4, pr.color);
+        rect(pr.x - 1, pr.y - 3, 2, 6, rgba(pr.color, 0.55));
+      } else if (pr.kind === "wave") {
+        var wdir = pr.vx >= 0 ? 1 : -1;
+        ctx.save();
+        ctx.translate(pr.x, pr.y);
+        ctx.scale(wdir, 1);
+        ctx.strokeStyle = rgba(pr.color, 0.8);
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(-4, 0, 10, -1.2, 1.2); ctx.stroke();
+        ctx.strokeStyle = rgba("#ffffff", 0.55);
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(-2, 0, 7, -1.0, 1.0); ctx.stroke();
+        ctx.restore();
       } else if (pr.kind === "shock") {
         pr.x += pr.vx * dt;
         if (!p.dead && overlap(pr.x - 5, GY - 14, 10, 14, p.x, p.y, p.w, p.h)) {
@@ -2831,6 +3966,8 @@
           alive = false;
         }
         if (pr.x < 2 || pr.x > room.worldW - 2) alive = false;
+      } else {
+        alive = false;
       }
       if (alive) keep.push(pr);
     }
@@ -3080,8 +4217,6 @@
     if (id === "power") return run.power;
     if (id === "tactics") return run.tactics;
     if (id === "swift") return run.swift;
-    if (id === "leech") return run.leech;
-    if (id === "storm") return run.storm;
     return run.body;
   }
 
@@ -3106,8 +4241,6 @@
     if (id === "power") run.power++;
     else if (id === "tactics") run.tactics++;
     else if (id === "swift") run.swift++;
-    else if (id === "leech") run.leech++;
-    else if (id === "storm") run.storm++;
     else {
       run.body++;
       run.hp = Math.min(maxHp(run), run.hp + 18);
@@ -3269,16 +4402,17 @@
     var p = player;
     if (!p || p.dead) return;
     var h = room.hazard;
+    var tune = room.hazardTune || {};
     var pcx = p.x + p.w / 2;
+    var stage = run.stage;
     room.hazardTick = Math.max(0, room.hazardTick - dt);
-    if (h === "gravity") {
-      // 超重场只改变重力，不造成直接伤害
-    }
+
     if (room.hazardWarn > 0) {
       room.hazardWarn = Math.max(0, room.hazardWarn - dt);
       if (h === "storm") {
-        for (var si = 0; si < room.hazardMarks.length; si++) {
-          var mk = room.hazardMarks[si];
+        var marks = room.hazardMarks || [];
+        for (var si = 0; si < marks.length; si++) {
+          var mk = marks[si];
           if (mk && !mk.struck && room.hazardWarn <= mk.at) {
             mk.struck = true;
             spawnBolt(mk.x + (mk.seed - 0.5) * 20, -8, mk.x, GY, "#ffe46b", 0.26);
@@ -3287,52 +4421,76 @@
         }
       }
       if (room.hazardWarn <= 0) {
-        if (h === "tide") {
-          room.hazardActive = 1.35;
-          room.hazardActiveMax = 1.35;
+        if (h === "tide" || h === "frost") {
+          var actT = (h === "tide" ? 1.35 : 1.9) * (tune.active || 1);
+          room.hazardActive = actT;
+          room.hazardActiveMax = actT;
           room.hazardX = room.hazardDir > 0 ? -26 : room.worldW + 26;
         } else if (h === "beam") {
-          room.hazardActive = 0.3;
-          room.hazardActiveMax = 0.3;
+          var actB = 0.3 * (tune.active || 1);
+          room.hazardActive = actB;
+          room.hazardActiveMax = actB;
           room.hazardStruck = false;
           room.hazardX = clamp(pcx, 24, room.worldW - 24);
         } else if (h === "bloom") {
-          room.hazardActive = 0.68;
-          room.hazardActiveMax = 0.68;
+          var actBl = 0.68 * (tune.active || 1);
+          room.hazardActive = actBl;
+          room.hazardActiveMax = actBl;
           room.hazardStruck = false;
           room.hazardX = clamp(pcx, 30, room.worldW - 30);
         } else if (h === "storm") {
-          room.hazardActive = 0.72;
-          room.hazardActiveMax = 0.72;
+          var actS = 0.72 * (tune.active || 1);
+          room.hazardActive = actS;
+          room.hazardActiveMax = actS;
         } else if (h === "gravity") {
-          room.hazardActive = 1.35;
-          room.hazardActiveMax = 1.35;
+          var actG = 1.35 * (tune.active || 1);
+          room.hazardActive = actG;
+          room.hazardActiveMax = actG;
           addToast("超重场启动 · 跳跃下坠更快");
+        } else if (h === "crush") {
+          var actC = 0.55 * (tune.active || 1);
+          room.hazardActive = actC;
+          room.hazardActiveMax = actC;
+          room.hazardStruck = false;
+          room.hazardX = clamp(pcx, 30, room.worldW - 30);
+        } else if (h === "wind") {
+          var actW = 2.1 * (tune.active || 1);
+          room.hazardActive = actW;
+          room.hazardActiveMax = actW;
+        } else if (h === "void") {
+          var actV = 1.75 * (tune.active || 1);
+          room.hazardActive = actV;
+          room.hazardActiveMax = actV;
+          room.hazardX = clamp(pcx, 34, room.worldW - 34);
+        } else if (h === "blight") {
+          var actBt = 1.6 * (tune.active || 1);
+          room.hazardActive = actBt;
+          room.hazardActiveMax = actBt;
         }
       }
       return;
     }
+
     if (room.hazardActive > 0) {
       room.hazardActive = Math.max(0, room.hazardActive - dt);
       var elapsed = room.hazardActiveMax - room.hazardActive;
-      if (h === "tide") {
-        room.hazardX += room.hazardDir * 610 * dt;
+      if (h === "tide" || h === "frost") {
+        var speed = h === "tide" ? 610 : 560;
+        room.hazardX += room.hazardDir * speed * dt;
         if (room.hazardX > room.worldW + 40 || room.hazardX < -40) {
           room.hazardActive = 0;
-          room.hazardT = 3.2;
+          room.hazardT = 3.2 * (tune.rest || 1);
           room.hazardDir *= -1;
         } else if (room.hazardTick <= 0 && Math.abs(pcx - room.hazardX) < 31 && (p.y + p.h) > GY - 34) {
           room.hazardTick = 0.7;
-          hazardHitPlayer(12 + Math.floor(run.stage * 0.85), room.hazardX, 170);
+          hazardHitPlayer((h === "tide" ? 12 : 10) + Math.floor(stage * (h === "tide" ? 0.85 : 0.75)), room.hazardX, 170);
         }
       } else if (h === "beam") {
         if (!room.hazardStruck && Math.abs(pcx - room.hazardX) < 17 && p.y + p.h > 0) {
           room.hazardStruck = true;
-          hazardHitPlayer(15 + Math.floor(run.stage * 0.8), room.hazardX, 100);
+          hazardHitPlayer(15 + Math.floor(stage * 0.8), room.hazardX, 100);
         }
-        if (room.hazardActive <= 0) {
-          room.hazardT = 2.9;
-        }
+        if (room.hazardActive <= 0) room.hazardT = 2.9 * (tune.rest || 1);
       } else if (h === "bloom") {
         var prog = clamp(elapsed / room.hazardActiveMax, 0, 1);
         var rad = 16 + prog * 74;
@@ -3340,9 +4498,9 @@
         var ddy = (p.y + p.h * 0.5) - GY;
         if (!room.hazardStruck && Math.sqrt(ddx * ddx + ddy * ddy) <= rad + 8) {
           room.hazardStruck = true;
-          hazardHitPlayer(12 + Math.floor(run.stage * 0.8), room.hazardX, 135);
+          hazardHitPlayer(12 + Math.floor(stage * 0.8), room.hazardX, 135);
         }
-        if (room.hazardActive <= 0) room.hazardT = 3.0;
+        if (room.hazardActive <= 0) room.hazardT = 3.0 * (tune.rest || 1);
       } else if (h === "storm") {
         for (var sj = 0; sj < room.hazardMarks.length; sj++) {
           var m2 = room.hazardMarks[sj];
@@ -3351,48 +4509,117 @@
             spawnBolt(m2.x + (m2.seed - 0.5) * 24, -8, m2.x, GY, "#ffe46b", 0.3);
             spawnParticles(m2.x, GY - 4, 9, { color: "#fff3b0", speed: 135, life: 0.32, gravity: 120, size: 1 });
             if (Math.abs(pcx - m2.x) < 25) {
-              hazardHitPlayer(14 + Math.floor(run.stage * 0.75), m2.x, 90);
+              hazardHitPlayer(14 + Math.floor(stage * 0.75), m2.x, 90);
             }
           }
         }
-        if (room.hazardActive <= 0) room.hazardT = 3.3;
+        if (room.hazardActive <= 0) room.hazardT = 3.3 * (tune.rest || 1);
       } else if (h === "gravity") {
-        if (room.hazardActive <= 0) room.hazardT = 3.7;
+        if (room.hazardActive <= 0) room.hazardT = 3.7 * (tune.rest || 1);
+      } else if (h === "crush") {
+        var cp = clamp(elapsed / room.hazardActiveMax, 0, 1);
+        if (!room.hazardStruck && cp >= 0.55 && Math.abs(pcx - room.hazardX) < 44) {
+          room.hazardStruck = true;
+          hazardHitPlayer(16 + Math.floor(stage * 0.9), room.hazardX, 70);
+          spawnParticles(room.hazardX, GY - 8, 14, { color: "#ffc05a", speed: 170, life: 0.4, gravity: 260, size: 1 });
+          G.shake = Math.max(G.shake, 2.6);
+          sfx("slam");
+        }
+        if (room.hazardActive <= 0) room.hazardT = 2.6 * (tune.rest || 1);
+      } else if (h === "wind") {
+        p.vx += room.hazardDir * 620 * dt;
+        if (p.x <= 4 || p.x + p.w >= room.worldW - 4) {
+          if (room.hazardTick <= 0) {
+            room.hazardTick = 0.75;
+            hazardHitPlayer(6 + Math.floor(stage * 0.5), room.hazardDir > 0 ? room.worldW - 10 : 10, 110);
+          }
+        }
+        if (room.hazardActive <= 0) room.hazardT = 2.9 * (tune.rest || 1);
+      } else if (h === "void") {
+        var vxgap = room.hazardX - pcx;
+        p.vx += clamp(vxgap * 4.0, -230, 230) * dt;
+        if (Math.abs(vxgap) < 27 && room.hazardTick <= 0) {
+          room.hazardTick = 0.65;
+          hazardHitPlayer(8 + Math.floor(stage * 0.65), room.hazardX, 90);
+        }
+        if (room.hazardActive <= 0) room.hazardT = 2.8 * (tune.rest || 1);
+      } else if (h === "blight") {
+        if (p.y + p.h >= GY - 12 && room.hazardMarks) {
+          for (var bm = 0; bm < room.hazardMarks.length; bm++) {
+            var pool = room.hazardMarks[bm];
+            if (Math.abs(pcx - pool.x) < 32 && room.hazardTick <= 0) {
+              room.hazardTick = 0.65;
+              hazardHitPlayer(9 + Math.floor(stage * 0.65), pool.x, 85);
+              break;
+            }
+          }
+        }
+        if (room.hazardActive <= 0) room.hazardT = 2.8 * (tune.rest || 1);
       }
       return;
     }
+
     room.hazardT -= dt;
     if (room.hazardT <= 0) {
       room.hazardStruck = false;
-      if (h === "tide") {
-        room.hazardWarnMax = 0.85;
-        room.hazardWarn = 0.85;
-        room.hazardDir = pcx > room.worldW - 200 ? -1 : 1;
+      if (h === "tide" || h === "frost") {
+        var wT = (h === "tide" ? 0.85 : 0.92) * (tune.warn || 1);
+        room.hazardWarnMax = wT;
+        room.hazardWarn = wT;
+        if (h === "tide") room.hazardDir = pcx > room.worldW - 200 ? -1 : 1;
+        else room.hazardDir = pcx > room.worldW / 2 ? -1 : 1;
       } else if (h === "beam") {
-        room.hazardWarnMax = 0.85;
-        room.hazardWarn = 0.85;
+        var wB = 0.85 * (tune.warn || 1);
+        room.hazardWarnMax = wB;
+        room.hazardWarn = wB;
         room.hazardX = clamp(pcx, 24, room.worldW - 24);
       } else if (h === "bloom") {
-        room.hazardWarnMax = 0.82;
-        room.hazardWarn = 0.82;
+        var wBl = 0.82 * (tune.warn || 1);
+        room.hazardWarnMax = wBl;
+        room.hazardWarn = wBl;
         room.hazardX = clamp(pcx, 30, room.worldW - 30);
       } else if (h === "storm") {
-        room.hazardWarnMax = 0.95;
-        room.hazardWarn = 0.95;
+        var wS = 0.95 * (tune.warn || 1);
+        room.hazardWarnMax = wS;
+        room.hazardWarn = wS;
         room.hazardMarks = [];
         var span = 58;
         var baseX = pcx;
         for (var k = 0; k < 3; k++) {
           room.hazardMarks.push({
             x: clamp(baseX + (k - 1) * span + (Math.random() * 28 - 14), 22, room.worldW - 22),
-            at: 0.68 - k * 0.19,
+            at: wS * (0.72 - k * 0.2),
             seed: Math.random(),
             struck: false
           });
         }
       } else if (h === "gravity") {
-        room.hazardWarnMax = 0.95;
-        room.hazardWarn = 0.95;
+        var wG = 0.95 * (tune.warn || 1);
+        room.hazardWarnMax = wG;
+        room.hazardWarn = wG;
+      } else if (h === "crush") {
+        var wC = 1.05 * (tune.warn || 1);
+        room.hazardWarnMax = wC;
+        room.hazardWarn = wC;
+        room.hazardX = clamp(pcx, 32, room.worldW - 32);
+      } else if (h === "wind") {
+        var wW = 0.82 * (tune.warn || 1);
+        room.hazardWarnMax = wW;
+        room.hazardWarn = wW;
+        room.hazardDir = pcx > room.worldW / 2 ? -1 : 1;
+      } else if (h === "void") {
+        var wV = 0.95 * (tune.warn || 1);
+        room.hazardWarnMax = wV;
+        room.hazardWarn = wV;
+        room.hazardX = clamp(pcx, 36, room.worldW - 36);
+      } else if (h === "blight") {
+        var wBt = 0.95 * (tune.warn || 1);
+        room.hazardWarnMax = wBt;
+        room.hazardWarn = wBt;
+        room.hazardMarks = [];
+        for (var b = 0; b < 3; b++) {
+          room.hazardMarks.push({ x: clamp(pcx + (b - 1) * 62 + (Math.random() * 22 - 11), 26, room.worldW - 26), seed: Math.random() });
+        }
       }
     }
   }
@@ -3412,6 +4639,77 @@
   }
 
   /* ---------- 暂停、重开、返回 ---------- */
+
+  function renderSwapList() {
+    if (!dom.swapList || !G.run) return;
+    var groups = [["light", "轻武器"], ["heavy", "重武器"], ["ranged", "远程"]];
+    dom.swapList.innerHTML = groups.map(function (grp) {
+      var keys = Object.keys(WEAPONS).filter(function (key) { return WEAPONS[key].kind === grp[0]; });
+      return '<div class="cells-weapon-group"><h3>' + grp[1] + '</h3><div class="cells-weapon-group__grid">' + keys.map(function (key) {
+        var w = WEAPONS[key];
+        var on = key === G.run.weapon;
+        return '<button type="button" class="cells-weapon-card' + (on ? " is-active" : "") + '" data-cells-swap-pick="' + key + '" aria-pressed="' + on + '">' +
+          '<span class="cells-weapon-card__en">' + w.en + "</span><b>" + w.name + "</b><small>" + w.role + "</small>" +
+          '<span class="cells-weapon-card__desc">' + w.desc + "</span></button>";
+      }).join("") + "</div></div>";
+    }).join("");
+  }
+
+  function openSwap() {
+    if (!G.run || (G.state !== "playing" && G.state !== "paused")) return;
+    if (G.state === "playing") {
+      if (G.pending || !player || player.dead) return;
+      G.state = "paused";
+      resetInput();
+      dom.prompt.hidden = true;
+      G.swapReturn = null;
+    } else {
+      G.swapReturn = G.overlay || "pause";
+    }
+    renderSwapList();
+    showOverlay("swap");
+    focusOverlay("cells-swap");
+    sfx("ui");
+  }
+
+  function closeSwap() {
+    if (G.overlay !== "swap") return;
+    var back = G.swapReturn;
+    G.swapReturn = null;
+    if (back) {
+      showOverlay(back);
+      if (back === "pause") focusOverlay("cells-pause");
+      else focusOverlay(back);
+    } else {
+      G.state = "playing";
+      hideOverlays();
+      resetInput();
+      focusGame();
+      updateHud(true);
+    }
+    sfx("ui");
+  }
+
+  function chooseSwapWeapon(key) {
+    if (!G.run || G.overlay !== "swap" || !WEAPONS[key]) { sfx("deny"); return; }
+    if (key !== G.run.weapon) {
+      G.run.weapon = key;
+      G.save.weapon = key;
+      writeSave();
+      G.selected = key;
+      player.attack = null;
+      player.comboStep = 0;
+      player.comboTimer = 0;
+      player.castLock = 0;
+      player.parryT = 0;
+      G.run.projectiles.length = 0;
+      addToast("已切换：" + WEAPONS[key].name);
+      sfx("buy");
+    } else {
+      sfx("ui");
+    }
+    closeSwap();
+  }
 
   function openHelp() {
     if (G.overlay === "help") return;
@@ -3474,7 +4772,7 @@
     var run = G.run;
     if (dom.pauseSummary) {
       var pw = WORLDS[Math.floor((run.stage - 1) / 5)] || WORLDS[0];
-      dom.pauseSummary.textContent = pw.name + " · 第 " + run.stage + "/15 层 · " + WEAPONS[run.weapon].name + " · 击杀 " + run.kills + " · 已肃清 " + run.roomsCleared + " 间 · 用时 " + fmtTime(run.time);
+      dom.pauseSummary.textContent = pw.name + " · 第 " + run.stage + "/" + STAGES.length + " 层 · " + WEAPONS[run.weapon].name + " · 击杀 " + run.kills + " · 已肃清 " + run.roomsCleared + " 间 · 用时 " + fmtTime(run.time);
     }
     showOverlay("pause");
     focusOverlay("cells-pause");
@@ -3659,7 +4957,236 @@
     ctx.fillRect(0, GY - 30, W, 32);
   }
 
+  function drawFarModern(bio, time, camX) {
+    var kind = bio.kind;
+    if (["moss", "hive", "kiln", "chime", "sanctum", "echo", "hail", "amber", "void", "genesis"].indexOf(kind) < 0) return false;
+    var i, x, y, h, w, k;
+    if (kind === "moss") {
+      for (i = 0; i < 6; i++) {
+        x = mod(i * 168 - camX * 0.2, 960) - 80;
+        h = 90 + unit(i, 11) * 80;
+        rect(x, GY - h, 34, h, bio.far);
+        rect(x + 5, GY - h - 8, 24, 9, bio.mid);
+        // 水车
+        ctx.save(); ctx.translate(x + 26, GY - 62); ctx.rotate(time * 0.28 + i);
+        ctx.strokeStyle = rgba(bio.mid, 0.8); ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(0, 0, 26, 0, TAU); ctx.stroke();
+        for (k = 0; k < 6; k++) line(0, 0, Math.cos(k / 6 * TAU) * 26, Math.sin(k / 6 * TAU) * 26, rgba(bio.accent, 0.35), 2);
+        ctx.restore();
+        // 垂苔
+        for (k = 0; k < 3; k++) rect(x + 6 + k * 10, GY - h + 10 + Math.sin(time + k + i) * 2, 3, 30 + unit(i + k, 12) * 24, rgba(bio.accent, 0.25));
+      }
+      for (i = 0; i < 9; i++) {
+        x = mod(i * 111 - camX * 0.35, 850) - 20;
+        rect(x, GY - 14 - unit(i, 13) * 34 + Math.sin(time * 1.3 + i) * 3, 2, 2, rgba(bio.glow, 0.45));
+      }
+    } else if (kind === "hive") {
+      for (i = 0; i < 9; i++) {
+        x = mod(i * 108 - camX * 0.22, 900) - 50;
+        y = 8 + unit(i, 21) * 80;
+        h = 34 + unit(i, 22) * 44;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.fillStyle = rgba(bio.far, 0.92);
+        ctx.beginPath();
+        for (k = 0; k < 6; k++) { var a = k / 6 * TAU + Math.PI / 6; var px = Math.cos(a) * 19; var py = Math.sin(a) * 19; if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py); }
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = rgba(bio.glow, 0.18 + 0.08 * Math.sin(time * 2 + i));
+        ctx.beginPath(); ctx.arc(0, 0, 9, 0, TAU); ctx.fill();
+        ctx.restore();
+        rect(x - 2, y + 18, 4, h, rgba(bio.mid, 0.55));
+        for (k = 0; k < 3; k++) rect(x + (k - 1) * 11, y + 24 + k * 15, 3, 3, rgba(bio.accent, 0.42));
+      }
+      // 蜂群光点
+      for (i = 0; i < 12; i++) {
+        var bx = mod(time * (26 + i % 3 * 8) + i * 79 - camX * 0.4, 900);
+        var by2 = 60 + Math.sin(time * 3 + i) * 30 + unit(i, 23) * 120;
+        rect(bx, by2, 2, 1, rgba(bio.glow, 0.55));
+        rect(bx + 2, by2 - 1, 1, 3, rgba(bio.accent, 0.4));
+      }
+    } else if (kind === "kiln") {
+      for (i = 0; i < 5; i++) {
+        x = mod(i * 190 - camX * 0.2, 960) - 90;
+        h = 120 + unit(i, 31) * 70;
+        ctx.fillStyle = bio.far;
+        ctx.beginPath(); ctx.moveTo(x - 30, GY); ctx.lineTo(x, GY - h); ctx.lineTo(x + 42, GY); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = rgba(bio.glow, 0.26 + 0.12 * Math.sin(time * 2.3 + i));
+        ctx.beginPath(); ctx.ellipse(x + 5, GY - 42, 16, 30, 0, 0, TAU); ctx.fill();
+        for (k = 0; k < 4; k++) rect(x - 10 + k * 10, GY - 54 - k * 4, 4, 30, rgba(bio.mid, 0.4));
+      }
+      for (i = 0; i < 18; i++) {
+        var kx = mod(i * 61 - camX * 0.36, 850);
+        var ky = GY - 20 - mod(time * (12 + i % 5 * 6) + i * 17, 130);
+        rect(kx, ky, 2, 2, rgba(bio.glow, 0.35 + 0.35 * Math.sin(time * 4 + i)));
+      }
+    } else if (kind === "chime") {
+      for (i = 0; i < 4; i++) {
+        x = mod(i * 230 - camX * 0.18, 980) - 100;
+        h = 150 + unit(i, 41) * 70;
+        rect(x, GY - h, 5, h, rgba(bio.far, 0.85));
+        rect(x - 26, GY - h, 57, 7, bio.far);
+        for (k = 0; k < 3; k++) {
+          var swing = Math.sin(time * 1.8 + i + k) * 5;
+          var cy = GY - h + 12 + k * 13;
+          var cw = 12 - k * 3;
+          ctx.fillStyle = rgba(bio.mid, 0.78 - k * 0.12);
+          ctx.beginPath(); ctx.moveTo(x + swing - cw, cy); ctx.lineTo(x + swing + cw, cy); ctx.lineTo(x + swing + cw + 2, cy + 22); ctx.lineTo(x + swing - cw - 2, cy + 22); ctx.closePath(); ctx.fill();
+          rect(x + swing - 1, cy + 22, 3, 5, rgba(bio.accent, 0.55));
+          ctx.strokeStyle = rgba(bio.accent, 0.18);
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.arc(x + swing, cy + 14, 18 + Math.sin(time * 3 + k) * 2, 0.2, Math.PI - 0.2); ctx.stroke();
+        }
+      }
+    } else if (kind === "sanctum") {
+      for (i = 0; i < 5; i++) {
+        x = mod(i * 178 - camX * 0.19, 950) - 80;
+        h = 100 + unit(i, 51) * 70;
+        ctx.strokeStyle = rgba(bio.mid, 0.72);
+        ctx.lineWidth = 9 + (i % 2) * 3;
+        ctx.beginPath();
+        ctx.arc(x + 44, GY, 46, Math.PI, Math.PI * 2);
+        ctx.stroke();
+        rect(x, GY - 80, 7, 80, bio.far);
+        rect(x + 80, GY - 74, 7, 74, bio.far);
+        for (k = 0; k < 4; k++) rect(x + 12 + k * 18, GY - 52 - (k % 2) * 22, 2, 22 + (k % 2) * 22, rgba(bio.accent, 0.2));
+        glow(x + 44, GY - 58, 20, bio.glow, 0.1 + 0.05 * Math.sin(time * 2.7 + i));
+      }
+      for (i = 0; i < 9; i++) {
+        var sx = mod(i * 97 - camX * 0.33, 860);
+        var sy = 40 + unit(i, 53) * 170 + Math.sin(time * 1.6 + i) * 4;
+        rect(sx, sy, 3, 3, rgba(bio.glow, 0.55));
+        rect(sx - 5, sy + 1, 13, 1, rgba(bio.accent, 0.22));
+      }
+    } else if (kind === "echo") {
+      // 拱形书架长廊
+      for (i = 0; i < 6; i++) {
+        x = mod(i * 160 - camX * 0.2, 960) - 40;
+        h = 110 + unit(i, 61) * 80;
+        rect(x, GY - h, 90, h, rgba(bio.far, 0.9));
+        for (var fl = 0; fl < 5; fl++) {
+          rect(x + 8, GY - h + 10 + fl * 22, 74, 4, rgba(bio.mid, 0.75));
+          for (k = 0; k < 7; k++) {
+            var bw = 4 + Math.floor(unit(i * 7 + fl * 3 + k, 62) * 5);
+            rect(x + 11 + k * 10, GY - h + 14 + fl * 22 - bw * 2, 4, bw * 2, rgba(k % 3 === 0 ? bio.accent : bio.mid, 0.55));
+          }
+        }
+      }
+      // 回声涟漪
+      ctx.save();
+      for (i = 0; i < 4; i++) {
+        var rx = 180 + i * 190 - camX * 0.28;
+        ctx.strokeStyle = rgba(bio.glow, 0.18 + 0.1 * Math.sin(time * 1.7 + i));
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(rx, GY - 110, 24 + mod(time * 12 + i * 9, 22), -1.2, 1.2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(rx, GY - 110, 42 + mod(time * 12 + i * 9, 22), -0.9, 0.9); ctx.stroke();
+      }
+      ctx.restore();
+    } else if (kind === "hail") {
+      for (i = 0; i < 6; i++) {
+        x = mod(i * 166 - camX * 0.22, 950) - 80;
+        h = 120 + unit(i, 71) * 90;
+        ctx.fillStyle = bio.far;
+        ctx.beginPath(); ctx.moveTo(x - 20, GY); ctx.lineTo(x + 8, GY - h); ctx.lineTo(x + 38, GY); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = rgba(bio.accent, 0.18);
+        ctx.beginPath(); ctx.moveTo(x + 8, GY - h); ctx.lineTo(x + 20, GY - h * 0.55); ctx.lineTo(x - 2, GY - h * 0.45); ctx.closePath(); ctx.fill();
+        rect(x + 6, GY - h + 12, 4, h * 0.4, rgba("#ffffff", 0.22));
+      }
+      for (i = 0; i < 16; i++) {
+        var hx = mod(i * 83 - camX * 0.4 - time * 40, 860);
+        var hy = mod(i * 53 + time * 230, 180);
+        line(hx, hy, hx - 4, hy + 12, rgba(bio.accent, 0.32), 1);
+      }
+    } else if (kind === "amber") {
+      for (i = 0; i < 6; i++) {
+        x = mod(i * 152 - camX * 0.22, 940) - 70;
+        h = 100 + unit(i, 81) * 110;
+        var aw = 26 + unit(i, 82) * 20;
+        ctx.fillStyle = rgba(bio.mid, 0.72);
+        ctx.beginPath();
+        ctx.moveTo(x, GY); ctx.lineTo(x + aw * 0.35, GY - h * 0.72); ctx.lineTo(x + aw * 0.55, GY - h); ctx.lineTo(x + aw * 0.74, GY - h * 0.64); ctx.lineTo(x + aw, GY);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = rgba(bio.glow, 0.22 + 0.08 * Math.sin(time * 1.6 + i));
+        ctx.beginPath(); ctx.moveTo(x + aw * 0.35, GY - h * 0.65); ctx.lineTo(x + aw * 0.55, GY - h * 0.9); ctx.lineTo(x + aw * 0.62, GY - h * 0.5); ctx.closePath(); ctx.fill();
+        for (k = 0; k < 3; k++) rect(x + 4 + k * 6, GY - 24 - k * 18, 2, 18, rgba(bio.accent, 0.2));
+      }
+      // 悬浮琥珀
+      for (i = 0; i < 8; i++) {
+        var fx = mod(i * 130 - camX * 0.36, 850);
+        var fy = 50 + unit(i, 83) * 140 + Math.sin(time * 1.5 + i) * 5;
+        glow(fx, fy, 9, bio.glow, 0.14);
+        rect(fx - 3, fy - 4, 6, 8, rgba(bio.glow, 0.38));
+        rect(fx - 1, fy - 2, 2, 2, rgba("#fff5d0", 0.65));
+      }
+    } else if (kind === "void") {
+      // 远景星云与星门碎片
+      ctx.save();
+      for (i = 0; i < 26; i++) {
+        x = mod(i * 137 - camX * 0.12, 960);
+        y = 16 + unit(i, 91) * 190;
+        var tw = 0.35 + 0.45 * Math.sin(time * 2 + i * 2.3);
+        rect(x, y, 2, 2, rgba(bio.accent, 0.55 * tw));
+      }
+      ctx.fillStyle = rgba(bio.mid, 0.35);
+      ctx.beginPath(); ctx.ellipse(260 - camX * 0.12, 120, 150, 42, -0.3, 0, TAU); ctx.fill();
+      ctx.fillStyle = rgba(bio.glow, 0.16);
+      ctx.beginPath(); ctx.ellipse(650 - camX * 0.12, 150, 180, 52, 0.25, 0, TAU); ctx.fill();
+      ctx.restore();
+      for (i = 0; i < 4; i++) {
+        x = mod(i * 240 - camX * 0.2, 960) - 90;
+        y = GY - 90 - unit(i, 92) * 70;
+        ctx.save();
+        ctx.translate(x + 26, y);
+        ctx.rotate(time * 0.12 + i * 0.7);
+        ctx.strokeStyle = rgba(bio.far, 0.9);
+        ctx.lineWidth = 5;
+        ctx.strokeRect(-26, -20, 52, 40);
+        ctx.fillStyle = rgba(bio.glow, 0.16);
+        ctx.fillRect(-21, -15, 42, 30);
+        ctx.restore();
+      }
+      for (i = 0; i < 6; i++) {
+        x = mod(i * 170 - camX * 0.28, 900) - 50;
+        rect(x, GY - 40 - unit(i, 93) * 60, 4, 40 + unit(i, 93) * 60, rgba(bio.far, 0.75));
+        rect(x - 4, GY - 44 - unit(i, 93) * 60, 12, 4, rgba(bio.mid, 0.6));
+      }
+    } else {
+      // genesis 星海巨树
+      for (i = 0; i < 18; i++) {
+        x = mod(i * 149 - camX * 0.1, 960);
+        y = 14 + unit(i, 101) * 170;
+        rect(x, y, 2, 2, rgba(bio.accent, 0.35 + 0.3 * Math.sin(time * 2.4 + i * 1.7)));
+      }
+      ctx.save();
+      ctx.fillStyle = rgba(bio.mid, 0.42);
+      ctx.beginPath(); ctx.ellipse(480 - camX * 0.1, 90, 220, 54, 0.1, 0, TAU); ctx.fill();
+      ctx.restore();
+      // 中央生命树
+      var tx = 520 - camX * 0.17;
+      rect(tx - 14, GY - 140, 28, 140, rgba(bio.far, 0.95));
+      rect(tx - 44, GY - 92, 32, 8, rgba(bio.far, 0.9));
+      rect(tx + 12, GY - 116, 38, 8, rgba(bio.far, 0.9));
+      rect(tx - 74, GY - 150, 16, 60, rgba(bio.far, 0.75));
+      rect(tx + 52, GY - 166, 14, 50, rgba(bio.far, 0.75));
+      glow(tx, GY - 172, 52, bio.glow, 0.12 + 0.04 * Math.sin(time * 1.5));
+      for (i = 0; i < 9; i++) {
+        var pa = i / 9 * TAU + time * 0.12;
+        var px2 = tx + Math.cos(pa) * (46 + (i % 3) * 20);
+        var py2 = GY - 170 + Math.sin(pa) * 30;
+        rect(px2 - 8, py2 - 6, 16, 12, rgba(bio.mid, 0.65));
+        rect(px2 - 4, py2 - 3, 6, 4, rgba(bio.glow, 0.35));
+      }
+      for (i = 0; i < 3; i++) {
+        x = mod(i * 340 - camX * 0.25, 960) - 80;
+        h = 100 + i * 22;
+        ctx.fillStyle = rgba(bio.far, 0.5);
+        ctx.beginPath(); ctx.moveTo(x - 34, GY); ctx.lineTo(x, GY - h); ctx.lineTo(x + 34, GY); ctx.closePath(); ctx.fill();
+      }
+    }
+    return true;
+  }
+
   function drawFar(bio, time, camX) {
+    if (drawFarModern(bio, time, camX)) return;
     var i, x, base, h, w;
     if (bio.kind === "keep") {
       for (i = 0; i < 7; i++) {
@@ -3888,6 +5415,50 @@
           rect(mk.x - 1, 0, 2, GY - 1, rgba(col, 0.12 + pulse * 0.15));
         });
         drawLabel("落雷预警", player.x + player.w / 2, GY - 42, col, 7);
+      } else if (h === "crush") {
+        for (var ci = 0; ci < 3; ci++) {
+          var cxx = room.hazardX + (ci - 1) * 4;
+          rect(cxx - 5, 0, 10, 12 + ci * 14, rgba(col, 0.35 + ci * 0.12));
+          rect(cxx - 2, 0, 4, 12 + ci * 14, rgba("#ffe8b0", 0.42));
+        }
+        ctx.save();
+        ctx.strokeStyle = rgba(col, 0.6 + pulse * 0.3);
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(room.hazardX, GY - 1, 44, 10, 0, 0, TAU); ctx.stroke();
+        ctx.restore();
+        drawLabel("琥珀压顶", room.hazardX, GY - 34, col, 7);
+      } else if (h === "wind") {
+        for (var wi = 0; wi < 6; wi++) {
+          var wy = 20 + wi * 32 + Math.sin(time * 3 + wi) * 4;
+          var wlen = 26 + Math.sin(time * 6 + wi) * 8;
+          line(room.hazardDir > 0 ? 12 : room.worldW - 12, wy, (room.hazardDir > 0 ? 12 : room.worldW - 12) + room.hazardDir * wlen, wy - 4, rgba(col, 0.36 + pulse * 0.25), 2);
+        }
+        drawLabel("蚀风将至", player.x + player.w / 2, GY - 42, col, 7);
+      } else if (h === "void") {
+        ctx.save();
+        ctx.strokeStyle = rgba(col, 0.65 + pulse * 0.25);
+        ctx.lineWidth = 2;
+        for (var vi = 0; vi < 3; vi++) {
+          ctx.beginPath();
+          ctx.ellipse(room.hazardX, GY - 18, 12 + vi * 8 + Math.sin(time * 4 + vi) * 2, 28 + vi * 8, 0, 0, TAU);
+          ctx.stroke();
+        }
+        ctx.fillStyle = rgba("#0b0718", 0.75);
+        ctx.beginPath(); ctx.arc(room.hazardX, GY - 18, 9 + pulse * 2, 0, TAU); ctx.fill();
+        rect(room.hazardX - 2, 0, 4, GY, rgba(col, 0.16 + pulse * 0.12));
+        ctx.restore();
+        drawLabel("虚引将至", room.hazardX, GY - 52, col, 7);
+      } else if (h === "blight") {
+        (room.hazardMarks || []).forEach(function (mk) {
+          ctx.save();
+          ctx.strokeStyle = rgba(col, 0.5 + pulse * 0.3);
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(mk.x, GY - 1, 26 + pulse * 3, 8, 0, 0, TAU); ctx.stroke();
+          ctx.fillStyle = rgba(col, 0.12);
+          ctx.beginPath(); ctx.ellipse(mk.x, GY - 1, 24, 7, 0, 0, TAU); ctx.fill();
+          ctx.restore();
+        });
+        drawLabel("腐池将至", player.x + player.w / 2, GY - 42, col, 7);
       } else if (h === "gravity") {
         for (var gi = 0; gi < 5; gi++) {
           var gx = 60 + gi * (room.worldW - 120) / 4;
@@ -3956,6 +5527,75 @@
       }
       ctx.restore();
       drawLabel("超重场", player.x + player.w / 2, GY - 42, col, 7);
+    } else if (h === "crush") {
+      var cp = clamp(1 - ap, 0, 1);
+      for (var ci2 = 0; ci2 < 4; ci2++) {
+        var cxx2 = room.hazardX + (ci2 - 1.5) * 9;
+        var chh = 26 + ci2 * 18;
+        rect(cxx2 - 6, 0, 12, chh + cp * 60, rgba(col, 0.26 + ci2 * 0.06));
+        rect(cxx2 - 3, 0, 6, chh + cp * 76, rgba("#ffe8b0", 0.55));
+      }
+      glow(room.hazardX, GY - 2, 34, col, 0.28);
+      ctx.save();
+      ctx.strokeStyle = rgba("#ffe8b0", 0.55 + 0.25 * pulse);
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(room.hazardX, GY - 1, 44, 10, 0, 0, TAU); ctx.stroke();
+      ctx.restore();
+      drawLabel("压顶!", room.hazardX, GY - 54, col, 8);
+    } else if (h === "wind") {
+      for (var wi2 = 0; wi2 < 12; wi2++) {
+        var wy2 = 12 + wi2 * 21 + Math.sin(time * 8 + wi2) * 5;
+        var wx0 = room.hazardDir > 0 ? 0 : room.worldW;
+        var wl = 60 + unit(wi2, 44) * 70;
+        line(wx0, wy2, wx0 + room.hazardDir * wl, wy2 - 6, rgba(col, 0.36 + 0.28 * Math.sin(time * 9 + wi2)), 2);
+      }
+      ctx.save();
+      ctx.fillStyle = rgba(col, 0.06 + 0.04 * pulse);
+      ctx.fillRect(camera.x, 0, W, GY);
+      ctx.restore();
+      drawLabel(room.hazardDir > 0 ? "蚀风 →" : "← 蚀风", player.x + player.w / 2, GY - 42, col, 7);
+    } else if (h === "void") {
+      ctx.save();
+      glow(room.hazardX, GY - 18, 36, col, 0.22);
+      for (var vi2 = 0; vi2 < 4; vi2++) {
+        ctx.strokeStyle = rgba(col, 0.55 - vi2 * 0.09);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(room.hazardX, GY - 18, 12 + vi2 * 10 + mod(time * 18, 10), 26 + vi2 * 9, time * 0.4 + vi2, 0, TAU);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#070512";
+      ctx.beginPath(); ctx.arc(room.hazardX, GY - 18, 13 + pulse * 2, 0, TAU); ctx.fill();
+      ctx.restore();
+      // 牵引线
+      var pdx = room.hazardX - (player.x + player.w / 2);
+      if (Math.abs(pdx) < 150) {
+        ctx.save();
+        ctx.strokeStyle = rgba(col, 0.18 + 0.12 * pulse);
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(player.x + player.w / 2, player.y + player.h / 2); ctx.lineTo(room.hazardX, GY - 18); ctx.stroke();
+        ctx.restore();
+      }
+      drawLabel("虚引", room.hazardX, GY - 52, col, 7);
+    } else if (h === "blight") {
+      (room.hazardMarks || []).forEach(function (mk) {
+        var brr = 28 + Math.sin(time * 5 + mk.seed * 7) * 3;
+        ctx.save();
+        ctx.fillStyle = rgba(col, 0.26 + 0.1 * pulse);
+        ctx.beginPath(); ctx.ellipse(mk.x, GY - 2, brr, 9, 0, 0, TAU); ctx.fill();
+        ctx.strokeStyle = rgba(col, 0.7);
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(mk.x, GY - 2, brr, 9, 0, 0, TAU); ctx.stroke();
+        for (var bu = 0; bu < 4; bu++) {
+          var bx2 = mk.x + Math.sin(time * 3 + bu * 2 + mk.seed * 9) * (brr * 0.55);
+          var bh2 = 6 + Math.abs(Math.sin(time * 5 + bu + mk.seed * 4)) * 10;
+          rect(bx2 - 2, GY - 3 - bh2, 4, bh2, rgba("#eaffb0", 0.5));
+          rect(bx2 - 3, GY - 4 - bh2, 6, 3, rgba(col, 0.8));
+        }
+        ctx.restore();
+      });
+      drawLabel("腐蚀", player.x + player.w / 2, GY - 42, col, 7);
     }
   }
 
@@ -4085,82 +5725,151 @@
   function drawPlayerWeapon(p) {
     var run = G.run;
     var w = WEAPONS[run.weapon];
+    var style = w.style || "blade";
+    var col = w.color || "#9fe8ff";
     var breathe = p.onGround && Math.abs(p.vx) < 12 ? Math.sin(p.animT * 2.2) * 0.6 : 0;
+    var hit = p.attack ? w.combo[p.attack.idx] : null;
+    var prog = p.attack ? clamp(p.attack.t / p.attack.dur, 0, 1) : 0;
+    var swung = p.attack ? Math.min(1, prog * 1.75) : 0;
     if (w.kind === "ranged") {
-      rect(1, -12 + breathe, 9, 2, "#6b5138");
-      rect(7, -15 + breathe, 2, 7, "#8d6f4c");
-      rect(8, -16 + breathe, 1, 9, "#cbb38a");
-      if (p.attack) {
-        var kick = Math.max(0, 1 - p.attack.t / p.attack.dur) * 2;
-        rect(1 - kick, -12 + breathe, 8, 2, "#8d6f4c");
-        rect(11 - kick, -12 + breathe, 3, 1, w.color);
-        ctx.strokeStyle = rgba(w.color, 0.55);
+      var rec = p.attack ? Math.max(0, 1 - prog * 2.2) : 0;
+      var barrel = style === "mortar" ? 13 : style === "rail" ? 22 : style === "repeater" ? 12 : style === "froststaff" || style === "hive" ? 10 : 11;
+      var stock = style === "chakram" ? "#7d6a4a" : "#6b5138";
+      rect(0 - rec, -12 + breathe, barrel - 1, 2, stock);
+      rect(barrel - 2 - rec, -15 + breathe, 3, 7, col);
+      if (style === "mortar") {
+        ctx.save();
+        ctx.translate(barrel - rec, -14 + breathe);
+        ctx.rotate(-0.58 - (p.attack ? prog * 0.4 : 0));
+        rect(-3, -4, 16, 7, "#7b5a3d");
+        rect(10, -5, 3, 9, col);
+        ctx.restore();
+      } else if (style === "rail") {
+        rect(barrel - 2 - rec, -16 + breathe, 12, 2, "#d8e6ff");
+        rect(barrel - 2 - rec, -10 + breathe, 12, 1, col);
+        rect(barrel + 4 - rec, -18 + breathe, 2, 10, rgba(col, 0.65));
+      } else if (style === "chakram") {
+        glow(barrel, -12 + breathe, 8, col, 0.12);
+        rect(barrel, -15 + breathe, 2, 8, col);
+        rect(barrel - 2 + rec, -13 + breathe, 6, 4, "#e4f3ff");
+      } else if (style === "hive") {
+        rect(barrel - 1 - rec, -14 + breathe, 6, 5, "#e2b13c");
+        rect(barrel + 2 - rec, -13 + breathe, 2, 3, col);
+      } else if (style === "froststaff") {
+        glow(barrel + 2 - rec, -14 + breathe, 7, col, 0.12);
+        rect(barrel, -17 + breathe, 3, 11, "#d7f4ff");
+        rect(barrel - 2 - rec, -15 + breathe, 2, 2, rgba("#ffffff", 0.8));
+      } else if (style === "blunderbuss") {
+        ctx.strokeStyle = rgba(col, 0.5);
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(9 - kick, -16 + breathe);
-        ctx.lineTo(7 - kick * 2, -12 + breathe);
-        ctx.lineTo(9 - kick, -8 + breathe);
+        ctx.moveTo(barrel - 1 - rec, -16 + breathe);
+        ctx.lineTo(barrel + 4 - rec, -14 + breathe);
+        ctx.lineTo(barrel + 4 - rec, -9 + breathe);
         ctx.stroke();
+      } else if (style === "tesla") {
+        for (var ti = 0; ti < 3; ti++) rect(barrel - 2 + ti * 3 - rec, -18 + breathe, 2, 5, rgba(col, 0.75));
       } else {
-        rect(9, -13 + breathe, 2, 2, w.color);
+        rect(barrel - 1 - rec, -16 + breathe, 2, 9, "#8d6f4c");
+        rect(barrel + 1 - rec, -13 + breathe, 2, 2, col);
+      }
+      if (p.attack) {
+        rect(barrel + 3, -13 + breathe, 2, 2, rgba(col, 0.8));
+        if (style !== "mortar" && style !== "rail") {
+          ctx.strokeStyle = rgba(col, 0.4 * (1 - prog));
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(barrel, -17 + breathe);
+          ctx.lineTo(barrel + 4, -12 + breathe);
+          ctx.stroke();
+        }
       }
       return;
     }
-    if (!p.attack) {
-      if (run.weapon === "lance") {
-        rect(-4, -13 + breathe, 21, 2, "#7a5b3c");
-        rect(17, -15 + breathe, 6, 5, w.color);
-        rect(21, -14 + breathe, 3, 2, "#fff3b0");
-        rect(3, -12 + breathe, 2, 2, "#e6edf0");
-      } else {
-        rect(4, -13 + breathe, 2, 8, "#3f5a68");
-        rect(5, -19 + breathe, 2, 7, "#dfe9e5");
-        rect(5, -21 + breathe, 2, 2, w.color);
-        rect(2, -12 + breathe, 5, 2, "#b28a52");
-      }
-      return;
-    }
-    var hit = w.combo[p.attack.idx];
-    var prog = clamp(p.attack.t / p.attack.dur, 0, 1);
-    if (run.weapon === "lance") {
-      var ext = Math.sin(Math.min(1, prog * 1.5) * Math.PI) * 12;
-      rect(2 + ext, -14 + breathe, 23, 2, "#7a5b3c");
-      rect(24 + ext, -16 + breathe, 7, 5, w.color);
-      rect(29 + ext, -15 + breathe, 3, 3, "#fff3b0");
-      rect(1 + ext, -13 + breathe, 4, 1, "#e6edf0");
-      if (prog < 0.72) {
-        rect(8 + ext, -17 + breathe, 14, 1, rgba(w.color, 0.5));
-        rect(4 + ext, -10 + breathe, 11, 1, rgba(w.color, 0.32));
-      }
-      return;
-    }
-    // 断钢刃：弧光 + 刀身
-    var a0 = hit.heavy ? -2.35 : -1.35;
-    var sweep = hit.heavy ? 3.75 : 2.05;
-    var a1 = a0 + sweep * Math.min(1, prog * 1.7);
-    ctx.save();
-    ctx.strokeStyle = rgba(w.color, 0.85 * (1 - prog * 0.35));
-    ctx.lineWidth = hit.heavy ? 3 : 2;
-    ctx.lineCap = "butt";
-    ctx.beginPath();
-    ctx.arc(4, -11 + breathe, hit.reach * 0.75, a0, a1);
-    ctx.stroke();
-    ctx.strokeStyle = rgba("#ffffff", 0.45 * (1 - prog));
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.arc(4, -11 + breathe, hit.reach * 0.86, a0, a1);
-    ctx.stroke();
-    ctx.restore();
-    var bx = 4 + Math.cos(a1) * hit.reach * 0.85;
-    var by = -11 + breathe + Math.sin(a1) * hit.reach * 0.85;
-    line(4 + Math.cos(a1) * 5, -11 + breathe + Math.sin(a1) * 5, bx, by, "#e9f3ef", hit.heavy ? 3 : 2);
-    rect(2, -13 + breathe, 5, 2, "#b28a52");
-    if (hit.heavy) {
-      ctx.fillStyle = rgba(w.color, 0.28 * (1 - prog));
+    // 近战通用：根据攻击进度绘制武器与弧光
+    var both = hit && hit.both;
+    var reach = hit ? hit.reach : 30;
+    var heavy = hit && hit.heavy;
+    var angleBase = both ? -Math.PI : -2.25;
+    var sweep = both ? Math.PI * 2 : (heavy ? 3.75 : 2.05);
+    var a1 = angleBase + sweep * swung;
+    var bx = 4 + Math.cos(a1) * reach * 0.85;
+    var by = -11 + breathe + Math.sin(a1) * reach * 0.85;
+    if (p.attack) {
+      ctx.save();
+      ctx.strokeStyle = rgba(col, 0.82 * (1 - prog * 0.35));
+      ctx.lineWidth = heavy ? 3 : 2;
+      ctx.lineCap = "round";
       ctx.beginPath();
-      ctx.arc(4, -11 + breathe, hit.reach * 0.72, a0, a1);
+      ctx.arc(4, -11 + breathe, reach * 0.75, angleBase, a1);
+      ctx.stroke();
+      ctx.strokeStyle = rgba("#ffffff", 0.42 * (1 - prog));
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(4, -11 + breathe, reach * 0.86, angleBase, a1);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.translate(4, -11 + breathe);
+    var idleAng = both ? -0.2 : (hit ? a1 - 0.15 : -1.0);
+    ctx.rotate(idleAng);
+    var L = hit ? Math.max(18, reach * 0.68) : 18;
+    var wood = "#7a5b3c", steel = "#dce8e7";
+    switch (style) {
+      case "dagger":
+        rect(0, -1, Math.min(L, 15), 2, steel); rect(Math.min(L, 15), -1, 3, 2, col); rect(-1, -2, 3, 4, wood); break;
+      case "rapier":
+        rect(0, 0, L + 6, 1, steel); rect(L + 5, 0, 3, 1, col); rect(-2, -3, 2, 7, col); rect(0, -2, 3, 2, wood); break;
+      case "whip":
+        for (var wi = 0; wi < 7; wi++) rect(L * 0.15 + wi * (L * 0.12), Math.sin(wi + swung * 5) * 2, 7, 2, wi > 4 ? col : "#8a5f46");
+        rect(-1, -2, 4, 4, wood); break;
+      case "claw":
+        for (var ci = 0; ci < 3; ci++) { rect(2, -4 + ci * 3, L * 0.9, 2, col); rect(L * 0.9, -5.5 + ci * 3, 4, 2, "#ffffff"); }
+        break;
+      case "fan":
+        ctx.fillStyle = rgba(col, p.attack ? 0.75 : 0.45);
+        ctx.beginPath(); ctx.arc(0, 0, 17, -0.7, 0.7); ctx.lineTo(0, 0); ctx.fill();
+        rect(0, -1, 9, 2, wood); break;
+      case "baton":
+        rect(0, -2, L * 0.95, 4, "#9fd7ff"); rect(L * 0.72, -3, 4, 6, "#eaf6ff"); rect(-1, -2, 4, 4, wood); break;
+      case "tonfa":
+        rect(0, -2, L, 4, "#ffe46b"); rect(-1, -6, 4, 12, "#cbb38a"); rect(L - 6, -3, 3, 6, "#fff6cc"); break;
+      case "cutlass":
+        rect(0, -1, L * 0.8, 3, steel); rect(L * 0.8, -3, 6, 4, col); break;
+      case "hook":
+        rect(0, -1, L, 2, "#cbb38a"); rect(L, -2, 3, 6, col); rect(L + 2, 3, 7, 2, col); rect(L + 7, 0, 2, 4, col); break;
+      case "lance":
+        rect(-4, -1, L + 10, 2, wood); rect(L + 6, -3, 8, 5, col); rect(L + 13, -2, 4, 2, "#fff3b0"); rect(L * 0.6, -3, 2, 6, "#e6edf0"); break;
+      case "scythe":
+        rect(-4, -1, L + 4, 2, wood); ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(L, -2, 12, -1.3, 1.0); ctx.stroke(); break;
+      case "hammer":
+      case "frostmaul":
+        rect(-2, -1, L, 3, wood); rect(L, -7, 10, 13, style === "frostmaul" ? "#c9f5ff" : col); rect(L + 2, -5, 5, 9, rgba("#ffffff", 0.55)); break;
+      case "greatsword":
+        rect(-2, -1, 6, 3, wood); rect(4, -3, L + 3, 6, steel); rect(L + 4, -2, 4, 4, col); rect(3, -5, 2, 10, col); break;
+      case "axe":
+        rect(-1, -1, L, 3, wood); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(L - 2, -7); ctx.lineTo(L + 10, -9); ctx.lineTo(L + 8, 2); ctx.lineTo(L - 2, 5); ctx.closePath(); ctx.fill(); break;
+      case "anchor":
+        rect(0, -1, L, 2, "#8bd7c0"); rect(-2, -5, 3, 10, "#8bd7c0"); ctx.strokeStyle = "#8bd7c0"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(L, 0, 7, 0.2, Math.PI - 0.2); ctx.stroke(); break;
+      case "mace":
+        rect(-1, -1, L, 3, wood); rect(L - 1, -6, 9, 11, col); for (var mi = 0; mi < 4; mi++) rect(L + 1 + (mi % 2) * 4, -9 + mi * 5, 3, 3, "#fff3b0"); break;
+      case "drill":
+        rect(-1, -2, L * 0.6, 4, "#8d6f4c"); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(L * 0.55, -6); ctx.lineTo(L + 10, 0); ctx.lineTo(L * 0.55, 6); ctx.closePath(); ctx.fill(); rect(L * 0.4, -5, 2, 10, "#cbb38a"); break;
+      case "flail":
+        rect(0, -1, L * 0.5, 2, wood); for (var fi = 0; fi < 4; fi++) rect(L * 0.5 + fi * 3, 1 + (fi % 2) * 2, 3, 1, "#b28a52"); rect(L * 0.5 + 12, -4, 7, 7, col); break;
+      default:
+        rect(0, -1, L, 2, steel); rect(L, -2, 4, 4, col); rect(-1, -3, 3, 6, wood);
+    }
+    ctx.restore();
+    if (hit && hit.heavy) {
+      ctx.save();
+      ctx.fillStyle = rgba(col, 0.24 * (1 - prog));
+      ctx.beginPath();
+      ctx.arc(4, -11 + breathe, reach * 0.72, angleBase, a1);
       ctx.lineTo(4, -11 + breathe);
       ctx.fill();
+      ctx.restore();
     }
   }
 
@@ -4277,7 +5986,7 @@
     if (e.invuln > 0 && Math.floor(e.invuln * 20) % 2 === 0) alpha = 0.6;
     ctx.save();
     ctx.globalAlpha = alpha;
-    if (e.type !== "bat" && e.type !== "wisp") shadowAt(cx, GY - 1, e.type === "boss" ? 19 : e.w * 0.5, e.type === "boss" ? 0.42 : 0.32);
+    if (e.type !== "bat" && e.type !== "wisp" && !e.fly) shadowAt(cx, GY - 1, e.type === "boss" ? 19 : e.w * 0.5, e.type === "boss" ? 0.42 : 0.32);
     if (e.elite) {
       ctx.strokeStyle = rgba("#ff6aa8", 0.42 + 0.15 * Math.sin(time * 5));
       ctx.lineWidth = 1;
@@ -4292,6 +6001,7 @@
     else if (e.type === "wisp") drawWisp(e, time);
     else if (e.type === "brute") drawBrute(e, time);
     else if (e.type === "boss") drawBoss(e, time, bio);
+    else if (e.morph) drawMorphEnemy(e, time);
     if (e.hitFlash > 0) {
       ctx.globalAlpha = Math.min(0.75, e.hitFlash * 4.5);
       ctx.fillStyle = "#ffffff";
@@ -4299,6 +6009,133 @@
     }
     ctx.restore();
     drawEnemyUi(e, time);
+  }
+
+  function drawMorphEnemy(e, time) {
+    var cx = Math.round(e.x + e.w / 2);
+    var by = Math.round(e.y + e.h);
+    var shape = e.shape || "bug";
+    var col = e.color || "#8fa8b8";
+    var accent = e.accent || "#fff2c4";
+    var dark = rgba("#07120f", 0.5);
+    var bob = e.fly ? Math.sin(time * 5 + e.seed * 9) * 2 : (e.actionKind && e.actionT < 0.25 ? -1 : 0);
+    ctx.save();
+    ctx.translate(cx, by + bob);
+    if (e.facing < 0) ctx.scale(-1, 1);
+    // 受击/预警光效
+    var warning = !!e.actionKind && e.actionT < 0.34;
+    if (warning) glow(0, -e.h * 0.5, e.w * 0.8, accent, 0.22 + 0.1 * Math.sin(time * 24));
+    if (e.slowT > 0) glow(0, -e.h * 0.5, e.w * 0.8, "#8fd7ff", 0.16);
+    if (e.burnT > 0) glow(0, -e.h * 0.4, e.w * 0.65, "#ff8a4d", 0.18 + 0.08 * Math.sin(time * 17));
+    // 按形态分类绘制
+    if (shape === "hawk" || shape === "wasp" || shape === "flea" || shape === "wraith" || shape === "shade" || shape === "whale" || shape === "orb" || shape === "eye") {
+      if (shape === "whale") {
+        rect(-e.w * 0.5, -e.h * 0.75, e.w, e.h * 0.55, col);
+        rect(e.w * 0.45, -e.h * 0.55, e.w * 0.28, 4, accent);
+        rect(-e.w * 0.22, -e.h * 0.82, e.w * 0.36, 4, rgba(accent, 0.5));
+        rect(-e.w * 0.15, -e.h * 0.54, 3, 3, "#07120f");
+      } else if (shape === "eye") {
+        for (var oe = 0; oe < 2; oe++) {
+          ctx.fillStyle = oe ? rgba(col, 0.75) : rgba(accent, 0.55);
+          ctx.beginPath(); ctx.arc(0, -e.h * 0.55, e.w * (oe ? 0.5 : 0.35), 0, TAU); ctx.fill();
+        }
+        rect(-1, -e.h * 0.58, 2, e.h * 0.22, "#07120f");
+      } else if (shape === "orb") {
+        glow(0, -e.h * 0.55, e.w, col, 0.2);
+        ctx.fillStyle = col; ctx.beginPath(); ctx.arc(0, -e.h * 0.55, e.w * 0.45, 0, TAU); ctx.fill();
+        rect(-e.w * 0.18, -e.h * 0.62, e.w * 0.12, 3, "#07120f");
+        rect(e.w * 0.08, -e.h * 0.62, e.w * 0.12, 3, "#07120f");
+      } else {
+        var flap = Math.sin(time * 14 + e.seed * 8) * 3;
+        ctx.fillStyle = rgba(col, 0.82);
+        ctx.beginPath(); ctx.moveTo(-3, -e.h * 0.55); ctx.lineTo(-e.w * 0.8, -e.h * 0.8 - flap); ctx.lineTo(-e.w * 0.2, -e.h * 0.35); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(3, -e.h * 0.55); ctx.lineTo(e.w * 0.8, -e.h * 0.8 - flap); ctx.lineTo(e.w * 0.2, -e.h * 0.35); ctx.fill();
+        rect(-e.w * 0.25, -e.h * 0.65, e.w * 0.5, e.h * 0.45, col);
+        rect(e.w * 0.12, -e.h * 0.56, 2, 2, accent);
+        if (shape === "wasp") rect(-e.w * 0.12, -e.h * 0.15, 2, 5, "#ffe46b");
+        if (shape === "shade" || shape === "wraith") {
+          ctx.fillStyle = rgba(col, 0.35);
+          ctx.beginPath(); ctx.moveTo(-e.w * 0.35, -e.h * 0.2); ctx.lineTo(-e.w * 0.45, 2); ctx.lineTo(0, -e.h * 0.1); ctx.lineTo(e.w * 0.4, 2); ctx.fill();
+        }
+      }
+    } else if (shape === "blob" || shape === "mushroom" || shape === "sprout" || shape === "petal" || shape === "hive" || shape === "furnace" || shape === "cannon") {
+      if (shape === "mushroom" || shape === "sprout") {
+        rect(-e.w * 0.14, -e.h * 0.45, e.w * 0.28, e.h * 0.45, "#d7c8ad");
+        rect(-e.w * 0.5, -e.h * 0.76, e.w, e.h * 0.35, col);
+        rect(-e.w * 0.3, -e.h * 0.82, e.w * 0.6, e.h * 0.15, accent);
+        rect(e.w * 0.15, -e.h * 0.56, 2, 2, "#07120f");
+      } else if (shape === "furnace" || shape === "cannon") {
+        rect(-e.w * 0.45, -e.h * 0.8, e.w * 0.9, e.h * 0.8, col);
+        rect(e.w * 0.25, -e.h * 0.62, e.w * 0.35, 4, "#3b2d33");
+        glow(5, -e.h * 0.42, e.w * 0.55, accent, 0.2 + 0.08 * Math.sin(time * 12));
+        rect(-e.w * 0.15, -e.h * 0.52, e.w * 0.4, e.h * 0.26, rgba(accent, 0.72));
+        rect(-e.w * 0.4, -e.h * 0.18, e.w * 0.8, e.h * 0.18, dark);
+      } else {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.ellipse(0, -e.h * 0.45, e.w * 0.5, e.h * 0.45, 0, 0, TAU);
+        ctx.fill();
+        rect(-e.w * 0.25, -e.h * 0.68, e.w * 0.18, 3, accent);
+        rect(e.w * 0.08, -e.h * 0.52, 3, 3, "#07120f");
+        if (shape === "hive") { rect(-e.w * 0.42, -e.h * 0.9, e.w * 0.84, e.h * 0.28, rgba(col, 0.7)); }
+        if (shape === "petal") { rect(-e.w * 0.55, -e.h * 0.55, e.w * 0.25, e.h * 0.2, accent); rect(e.w * 0.3, -e.h * 0.55, e.w * 0.25, e.h * 0.2, accent); }
+      }
+    } else if (shape === "tentacle" || shape === "eel" || shape === "spider" || shape === "stalker" || shape === "bug" || shape === "leaper" || shape === "frog" || shape === "toad" || shape === "turtle" || shape === "shell") {
+      if (shape === "spider" || shape === "bug") {
+        for (var li = 0; li < 4; li++) {
+          rect(-e.w * 0.42, -e.h * 0.55 + li * 3, e.w * 0.3, 1, col);
+          rect(4, -e.h * 0.55 + li * 3, e.w * 0.38, 1, col);
+        }
+        ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, -e.h * 0.48, e.w * 0.34, e.h * 0.36, 0, 0, TAU); ctx.fill();
+        rect(1, -e.h * 0.56, 3, 3, accent);
+      } else if (shape === "tentacle" || shape === "eel") {
+        var wig = Math.sin(time * 5 + e.seed * 7) * 3;
+        for (var ti2 = 0; ti2 < 4; ti2++) {
+          rect(-e.w * 0.35 + ti2 * (e.w * 0.2), -e.h * 0.85 + wig * (ti2 % 2 ? 1 : -1), 4, e.h * 0.8, rgba(col, 0.82 - ti2 * 0.1));
+        }
+        rect(-e.w * 0.3, -e.h * 0.95, e.w * 0.6, e.h * 0.25, col);
+        rect(e.w * 0.12, -e.h * 0.88, 2, 2, accent);
+      } else {
+        var crouch = shape === "turtle" || shape === "shell" ? 0.55 : 1;
+        ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, -e.h * 0.42 * crouch, e.w * 0.5, e.h * 0.42 * crouch, 0, 0, TAU); ctx.fill();
+        if (shape === "turtle" || shape === "shell") { rect(-e.w * 0.42, -e.h * 0.62, e.w * 0.84, 4, accent); rect(e.w * 0.28, -e.h * 0.45, e.w * 0.26, e.h * 0.22, col); }
+        else { rect(e.w * 0.18, -e.h * 0.62 * crouch, 4, 4, accent); rect(e.w * 0.34, -e.h * 0.35, 3, 3, rgba("#07120f", 0.7)); }
+        if (shape === "leaper" || shape === "frog" || shape === "toad") { rect(-e.w * 0.2, -2, e.w * 0.3, 3, rgba("#07120f", 0.55)); }
+      }
+    } else {
+      // 人形/骑士/法师/首领侍从
+      var lean = e.actionKind === "shieldBash" || e.actionKind === "spin" ? -2 : 0;
+      rect(-e.w * 0.28, -e.h * 0.48, e.w * 0.22, e.h * 0.48, dark);
+      rect(e.w * 0.08, -e.h * 0.45, e.w * 0.22, e.h * 0.45, dark);
+      rect(-e.w * 0.38, -e.h * 0.88 + lean, e.w * 0.72, e.h * 0.42, col);
+      rect(-e.w * 0.24, -e.h * 0.98 + lean, e.w * 0.46, e.h * 0.2, rgba(col, 0.8));
+      rect(e.w * 0.08, -e.h * 0.8 + lean, 3, 3, accent);
+      if (shape === "knight" || shape === "warden" || shape === "titan" || shape === "bearer") {
+        rect(-e.w * 0.52, -e.h * 0.72 + lean, e.w * 0.2, e.h * 0.42, rgba(col, 0.7));
+        rect(-e.w * 0.54, -e.h * 0.8 + lean, e.w * 0.25, 3, accent);
+      } else if (shape === "archer" || shape === "mancer" || shape === "priest" || shape === "herald" || shape === "dancer" || shape === "monk" || shape === "matron") {
+        ctx.strokeStyle = rgba(accent, 0.7);
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(e.w * 0.55, -e.h * 0.55 + lean, 7, -1.2, 1.2); ctx.stroke();
+        rect(e.w * 0.34, -e.h * 0.98 + lean, e.w * 0.22, e.h * 0.22, rgba(accent, 0.5));
+        if (shape === "matron" || shape === "priest" || shape === "herald") rect(-e.w * 0.62, -e.h * 0.9, e.w * 0.25, e.h * 0.64, rgba(accent, 0.28));
+      } else if (shape === "crystal") {
+        ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, -e.h); ctx.lineTo(e.w * 0.5, -e.h * 0.45); ctx.lineTo(0, -2); ctx.lineTo(-e.w * 0.5, -e.h * 0.45); ctx.closePath(); ctx.fill();
+        rect(-1, -e.h * 0.7, 2, e.h * 0.4, accent);
+      } else if (shape === "imp" || shape === "shade" || shape === "wraith") {
+        rect(-e.w * 0.42, -e.h, 4, 8, col); rect(e.w * 0.28, -e.h, 4, 8, col);
+        rect(-e.w * 0.2, -e.h * 0.84, 3, 2, accent); rect(e.w * 0.14, -e.h * 0.84, 3, 2, accent);
+      }
+    }
+    // 盾牌与动作提示
+    if (e.block && e.shieldUp) {
+      rect(e.facing >= 0 ? e.w * 0.12 : -e.w * 0.26, -e.h * 0.78, e.w * 0.14, e.h * 0.66, e.shieldColor || col);
+      rect(e.facing >= 0 ? e.w * 0.14 : -e.w * 0.24, -e.h * 0.7, e.w * 0.1, e.h * 0.4, rgba("#ffffff", 0.25));
+    }
+    if (e.stunT > 0) {
+      drawLabel("!", 0, -e.h - 8, "#ffd166", 9);
+    }
+    ctx.restore();
   }
 
   function drawHusk(e) {
@@ -4564,7 +6401,97 @@
   function drawBoss(e, time, bio) {
     if (e.variant === "oracle") { drawOracle(e, time); return; }
     if (e.variant === "mother") { drawMother(e, time); return; }
+    if (e.variant === "artificer") { drawArtificer(e, time); return; }
+    if (e.variant === "origin") { drawOrigin(e, time); return; }
     drawWarden(e, time, bio);
+  }
+
+  function drawArtificer(e, time) {
+    var cx = Math.round(e.x + e.w / 2);
+    var by = Math.round(e.y + e.h);
+    var wind = e.mode === "volley_wind" || e.mode === "ring_wind" || e.mode === "slam_wind" || e.mode === "beam_wind";
+    var rage = e.phase >= 2;
+    ctx.save();
+    ctx.translate(cx, by);
+    if (e.facing < 0) ctx.scale(-1, 1);
+    glow(0, -24, 30, rage ? "#ff7a6b" : "#ffc05a", 0.12 + (wind ? 0.08 : 0));
+    // 熔炉躯干与齿轮
+    rect(-13, -30, 26, 24, "#5a2d25");
+    rect(-10, -34, 20, 7, "#8a4632");
+    rect(-7, -22, 14, 11, rgba("#ffc05a", 0.7 + 0.2 * Math.sin(time * 7)));
+    rect(-3, -20, 6, 7, "#fff5cf");
+    rect(-16, -20, 5, 12, "#3f2420");
+    rect(11, -20, 5, 12, "#3f2420");
+    rect(-9, -6, 7, 6, "#2b1818");
+    rect(2, -6, 7, 6, "#2b1818");
+    // 大臂与铸锤
+    var swing = wind ? Math.sin(time * 15) * 0.3 : 0;
+    ctx.save();
+    ctx.translate(15, -26);
+    ctx.rotate(0.5 + swing);
+    rect(-2, -2, 17, 5, "#4b2a22");
+    rect(14, -8, 9, 17, "#c06a45");
+    rect(16, -5, 5, 10, rage ? "#ff6a5a" : "#ffd166");
+    rect(19, 5, 12, 3, "#e9d8c0");
+    ctx.restore();
+    // 背后烟囱与火星
+    rect(-25, -42, 6, 16, "#3a2420");
+    rect(-27, -45, 10, 4, "#6b3b30");
+    for (var i = 0; i < 5; i++) {
+      var sp = mod(time * 22 + i * 9, 24);
+      rect(-24 + Math.sin(time * 3 + i) * 5, -46 - sp, 2, 2, rgba("#ffcf6b", 0.8 - sp / 34));
+    }
+    // 头部目镜
+    rect(8, -38, 11, 9, "#3a2420");
+    rect(11, -36, 6, 4, rage ? "#ff5d5d" : "#ffe27a");
+    rect(13, -35, 2, 2, "#fff8df");
+    ctx.restore();
+    if (rage) glow(cx, by - 26, 32, "#ff5d5d", 0.06);
+  }
+
+  function drawOrigin(e, time) {
+    var cx = Math.round(e.x + e.w / 2);
+    var by = Math.round(e.y + e.h);
+    var p3 = e.phase >= 3;
+    var wind = e.mode === "volley_wind" || e.mode === "ring_wind" || e.mode === "slam_wind" || e.mode === "beam_wind";
+    ctx.save();
+    ctx.translate(cx, by);
+    if (e.facing < 0) ctx.scale(-1, 1);
+    var pulse = 0.5 + 0.5 * Math.sin(time * 4);
+    glow(0, -28, 36, p3 ? "#ff6ad5" : "#ffe27a", 0.14 + pulse * 0.06 + (wind ? 0.08 : 0));
+    // 环状星轨
+    ctx.save();
+    ctx.translate(0, -28);
+    for (var ring = 0; ring < 2; ring++) {
+      ctx.strokeStyle = rgba(p3 ? "#9e8cff" : "#ffe27a", 0.45 + ring * 0.15);
+      ctx.lineWidth = ring ? 3 : 2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 22 + ring * 8 + pulse * 2, 9 + ring * 3, Math.sin(time * 0.7) * 0.3 + ring * 0.8, 0, TAU);
+      ctx.stroke();
+    }
+    ctx.restore();
+    // 棱晶主体
+    ctx.fillStyle = p3 ? "#4c2d7a" : "#2d3a78";
+    ctx.beginPath();
+    ctx.moveTo(0, -44); ctx.lineTo(16, -24); ctx.lineTo(11, -4); ctx.lineTo(-11, -4); ctx.lineTo(-16, -24); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = p3 ? "#ff6ad5" : "#ffe27a";
+    ctx.beginPath(); ctx.moveTo(0, -38); ctx.lineTo(8, -24); ctx.lineTo(0, -9); ctx.lineTo(-8, -24); ctx.closePath(); ctx.fill();
+    rect(-2, -27, 4, 11, rgba("#ffffff", 0.7));
+    // 核心之眼
+    rect(-5, -36, 10, 5, "#fff8df");
+    rect(-2, -35, 4, 3, p3 ? "#ff2d9a" : "#7a5cff");
+    // 双翼碎片
+    for (var w = 0; w < 3; w++) {
+      var off = 20 + w * 9 + Math.sin(time * 3 + w) * 3;
+      rect(-off - 8, -30 + w * 7, 8, 3, rgba(p3 ? "#ff6ad5" : "#ffe27a", 0.75));
+      rect(off, -30 + w * 7, 8, 3, rgba(p3 ? "#ff6ad5" : "#ffe27a", 0.75));
+    }
+    // 底部触须
+    for (var t = 0; t < 4; t++) {
+      rect(-12 + t * 7, -5, 3, 5 + Math.sin(time * 5 + t) * 2, rgba("#8d7dff", 0.7));
+    }
+    ctx.restore();
+    if (p3) glow(cx, by - 28, 42, "#ff5d9e", 0.05 + pulse * 0.03);
   }
 
   function drawOracle(e, time) {
@@ -4781,6 +6708,28 @@
     });
   }
 
+  function drawBeams(room, time) {
+    if (!room.beams || !room.beams.length) return;
+    room.beams.forEach(function (b) {
+      var a = clamp(b.life / (b.maxLife || 0.4), 0, 1);
+      var col = b.color || "#ffe46b";
+      ctx.save();
+      ctx.globalAlpha = 0.28 + a * 0.7;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = (b.width || 3) + 4;
+      ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = Math.max(1, (b.width || 3) - 1);
+      ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke();
+      if (b.enemy) {
+        var minX = Math.min(b.x1, b.x2);
+        var maxX = Math.max(b.x1, b.x2);
+        rect(minX, b.y1 - 1, maxX - minX, 2, rgba(col, 0.5));
+      }
+      ctx.restore();
+    });
+  }
+
   function drawProjectiles(room, time) {
     G.run.projectiles.forEach(function (pr) {
       if (pr.kind === "arrow") {
@@ -4800,6 +6749,64 @@
         glow(pr.x, pr.y, r + 5, pr.color, 0.2);
         rect(pr.x - r, pr.y - r, r * 2, r * 2, rgba(pr.color, 0.92));
         rect(pr.x - Math.max(1, r - 2), pr.y - Math.max(1, r - 2), 2, 2, "#ffffff");
+      } else if (pr.kind === "bolt") {
+        var bdir = pr.vx >= 0 ? 1 : -1;
+        rect(pr.x - 4 * bdir, pr.y - 1, 8, 2, "#e9f3ef");
+        rect(pr.x + 2 * bdir, pr.y - 1, 3, 2, pr.color);
+      } else if (pr.kind === "iceShard") {
+        glow(pr.x, pr.y, 5, pr.color, 0.18);
+        rect(pr.x - 2, pr.y - 2, 4, 4, pr.color);
+        rect(pr.x - 1, pr.y - 3, 2, 6, "#e8fbff");
+      } else if (pr.kind === "iceLance") {
+        var idir = pr.vx >= 0 ? 1 : -1;
+        rect(pr.x - 10 * idir, pr.y - 1, 20, 2, rgba(pr.color, 0.5));
+        rect(pr.x - 4 * idir, pr.y - 2, 9, 4, pr.color);
+        rect(pr.x + 4 * idir, pr.y - 1, 5, 2, "#ffffff");
+      } else if (pr.kind === "bomb") {
+        glow(pr.x, pr.y, 7, "#ffb454", 0.15);
+        rect(pr.x - 3, pr.y - 3, 6, 6, "#3d3036");
+        rect(pr.x - 2, pr.y - 2, 2, 2, "#6b5a63");
+        rect(pr.x + 1, pr.y - 5, 2, 2, pr.color);
+        if (pr.life > 0.2) rect(pr.x + 2, pr.y - 7 - Math.sin(time * 30) * 1.5, 2, 2, "#ffd166");
+      } else if (pr.kind === "chakram") {
+        ctx.save();
+        ctx.translate(pr.x, pr.y);
+        ctx.rotate((pr.spin || 0) * 2.2);
+        ctx.strokeStyle = pr.color;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, 6, 0, TAU); ctx.stroke();
+        for (var ch = 0; ch < 3; ch++) {
+          var cha = ch / 3 * TAU;
+          line(0, 0, Math.cos(cha) * 8, Math.sin(cha) * 8, "#e9f3ef", 1);
+        }
+        ctx.restore();
+      } else if (pr.kind === "bee") {
+        rect(pr.x - 2, pr.y - 1, 4, 3, "#ffd166");
+        rect(pr.x - 1, pr.y - 2, 2, 1, "#3f3420");
+        rect(pr.x + 1, pr.y - 1, 1, 1, "#3f3420");
+        var wing = Math.sin(time * 40 + pr.x) > 0 ? -2 : 0;
+        rect(pr.x - 2, pr.y + wing, 4, 1, rgba("#ffffff", 0.55));
+      } else if (pr.kind === "spark") {
+        var sdir = pr.vx >= 0 ? 1 : -1;
+        rect(pr.x - 5 * sdir, pr.y - 1, 10, 1, rgba(pr.color, 0.7));
+        rect(pr.x - 1, pr.y - 1, 4, 2, pr.color);
+        rect(pr.x, pr.y - 2, 2, 4, "#fff6cc");
+      } else if (pr.kind === "spore") {
+        glow(pr.x, pr.y, 5, pr.color, 0.15);
+        rect(pr.x - 2, pr.y - 2, 4, 4, pr.color);
+        rect(pr.x - 1, pr.y - 3, 2, 6, rgba(pr.color, 0.55));
+      } else if (pr.kind === "wave") {
+        var wdir = pr.vx >= 0 ? 1 : -1;
+        ctx.save();
+        ctx.translate(pr.x, pr.y);
+        ctx.scale(wdir, 1);
+        ctx.strokeStyle = rgba(pr.color, 0.8);
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(-4, 0, 10, -1.2, 1.2); ctx.stroke();
+        ctx.strokeStyle = rgba("#ffffff", 0.55);
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(-2, 0, 7, -1.0, 1.0); ctx.stroke();
+        ctx.restore();
       } else if (pr.kind === "shock") {
         var step = Math.sin(time * 28 + pr.x * 0.25) * 2;
         rect(pr.x - 7, GY - 4, 14, 4, rgba(pr.color, 0.35));
@@ -4990,6 +6997,7 @@
     drawPickups(room);
     room.enemies.forEach(function (e) { drawEnemy(e, time); });
     drawPlayer(player, time);
+    drawBeams(room, time);
     drawProjectiles(room, time);
     drawBolts(room, time);
     drawSkillFx(room);
@@ -5026,6 +7034,7 @@
     setText(dom.cells, "✦ " + run.cells);
     setText(dom.kills, "击杀 " + run.kills);
     setText(dom.weapon, WEAPONS[run.weapon].name);
+    setText(dom.weaponHint, keyLabel(G.binds.swap && G.binds.swap[0]) + " 切换");
     var maxCd = skillCooldown(run);
     var ratio = clamp(p.skillCd / maxCd, 0, 1);
     dom.skillBar.style.width = ((1 - ratio) * 100).toFixed(1) + "%";
@@ -5045,7 +7054,7 @@
       dom.boss.hidden = false;
       setText(dom.bossName, boss.name || STAGES[run.stage - 1].bossName || "世界首领");
       dom.bossBar.style.width = clamp(boss.hp / boss.maxHp, 0, 1) * 100 + "%";
-      dom.bossBar.classList.toggle("is-rage", boss.phase === 2);
+      dom.bossBar.classList.toggle("is-rage", boss.phase >= 2);
     } else {
       dom.boss.hidden = true;
     }
@@ -5053,7 +7062,7 @@
 
   /* ---------- 输入 ---------- */
 
-  var BUFFER_ACTIONS = { jump: true, attack: true, roll: true, skill: true, flask: true, interact: true, parry: true };
+  var BUFFER_ACTIONS = { jump: true, attack: true, roll: true, skill: true, flask: true, interact: true, parry: true, swap: true };
 
   function onKeyDown(e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -5111,6 +7120,13 @@
       e.preventDefault();
       if (G.overlay === "help") closeHelp();
       else openHelp();
+      return;
+    }
+    if (G.overlay === "swap") {
+      if (e.code === "Escape" || e.code === "KeyP" || e.code === "KeyC") {
+        e.preventDefault();
+        closeSwap();
+      }
       return;
     }
     if (G.overlay === "help") {
@@ -5173,6 +7189,8 @@
         if (act === "start") { sfx("ui"); beginRun(G.selected); }
         else if (act === "research") openMeta();
         else if (act === "close-meta") closeMeta();
+        else if (act === "swap") openSwap();
+        else if (act === "close-swap") closeSwap();
         else if (act === "help") openHelp();
         else if (act === "close-help") closeHelp();
         else if (act === "settings") openSettings();
@@ -5194,6 +7212,8 @@
         sfx("ui");
         return;
       }
+      var swapPick = t.closest("[data-cells-swap-pick]");
+      if (swapPick) { chooseSwapWeapon(swapPick.getAttribute("data-cells-swap-pick")); return; }
       var scroll = t.closest("[data-cells-scroll]");
       if (scroll) { chooseScroll(scroll.getAttribute("data-cells-scroll")); return; }
       var buy = t.closest("[data-cells-buy]");
