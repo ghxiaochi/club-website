@@ -1,0 +1,39 @@
+# 细胞回廊图集与武器数据管线
+
+《细胞回廊》的主角、敌人、Boss、刀光与投射物来自《死亡细胞》复刻美术包，
+武器数值来自复刻资料包。生成物都落在仓库里，本目录是重跑它们的脚本。
+
+## 来源（可用环境变量覆盖）
+
+| 变量 | 默认值 | 用途 |
+|---|---|---|
+| `CELLS_DC_TAR` | `/root/share/DSHBox/deadcells_dcsim_v1.12_full.tar.xz` | 图集、`weapon.json`、`item.json`、语言文件 |
+| `CELLS_DC_PACK` | `/root/share/DSHBox/死亡细胞复刻资料包_v3.5_2026-12-27` | `weapons.csv`（中文名、伤害序列、暴击伤害） |
+| `CELLS_DC_CACHE` | `/tmp/dc` | 解压缓存（首次运行自动解出需要的文件） |
+
+## 脚本
+
+| 文件 | 作用 |
+|---|---|
+| `atlas.py` | BATL 图集解析（帧矩形、偏移、原始画布） |
+| `mo.py` | gettext `.mo` 读取（物品 id → 英文名） |
+| `build.py` | 裁帧、皮肤重着色、缩放、重打包 WebP，并写出 `js/cells-sprites.js` |
+| `enemies.json` | 敌人 / Boss 用到的图集、动画名与缩放 |
+| `gen_weapons.py` | 由 `weapon.json` + `weapons.csv` 生成 `weapons.generated.js`（原值伤害与暴击倍率） |
+| `apply_weapons.py` | 把 `weapons.generated.js` 写回 `js/cells.js` 的 `WEAPONS` 块 |
+| `sim.js` | Node 桩冒烟测试（真实逻辑，无浏览器） |
+| `mkdebug.sh` | 生成临时调试页 `cells-debug.html` 与 `js/cells-debug.js`（**不要提交**） |
+
+## 重跑
+
+```bash
+cd <仓库根>
+python3 scripts/cells/build.py . hero fx proj enemies   # 图集 + 帧表
+python3 scripts/cells/gen_weapons.py && python3 scripts/cells/apply_weapons.py
+node scripts/minify.mjs                                  # 压缩产物
+bash scripts/cells/mkdebug.sh && node scripts/cells/sim.js balanced 10 420
+rm -f cells-debug.html js/cells-debug.js js/cells-debug.min.js
+```
+
+改武器名单或数值：编辑 `gen_weapons.py` 里的 `SEL`；改敌人图集：编辑 `enemies.json`
+与 `js/cells.js` 里的 `ENEMY_SPR` / `BOSS_SPR`。
