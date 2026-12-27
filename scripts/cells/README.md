@@ -22,6 +22,7 @@
 | `gen_weapons.py` | 由 `weapon.json` + `weapons.csv` 生成 `weapons.generated.js`（原值伤害与暴击倍率） |
 | `apply_weapons.py` | 把 `weapons.generated.js` 写回 `js/cells.js` 的 `WEAPONS` 块 |
 | `sim.js` | Node 桩冒烟测试（真实逻辑，无浏览器） |
+| `attacktest.js` | 逐个敌人 / Boss 打出每一招，检查无异常、动作能结束、动画确实播放 |
 | `mkdebug.sh` | 生成临时调试页 `cells-debug.html` 与 `js/cells-debug.js`（**不要提交**） |
 
 ## 重跑

@@ -63,16 +63,38 @@
   function fmtNum(v) { return String(Math.max(0, Math.round(v || 0))); }
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
   function mod(n, m) { return ((n % m) + m) % m; }
+  /* unit 是纯函数：整数 (i, salt) 的结果按 key 缓存，表达式与旧实现完全一致 */
+  var UNIT_CACHE = new Map();
   function unit(i, salt) {
-    var v = Math.sin((i + 1) * 12.9898 + salt * 78.233) * 43758.5453;
-    return v - Math.floor(v);
+    if ((i | 0) === i && (salt | 0) === salt && i > -4096 && i < 4096 && salt >= 0 && salt < 1024) {
+      var k = (i + 4096) * 1024 + salt;
+      var v = UNIT_CACHE.get(k);
+      if (v === undefined) {
+        v = Math.sin((i + 1) * 12.9898 + salt * 78.233) * 43758.5453;
+        v -= Math.floor(v);
+        if (UNIT_CACHE.size > 65536) UNIT_CACHE.clear();
+        UNIT_CACHE.set(k, v);
+      }
+      return v;
+    }
+    var w = Math.sin((i + 1) * 12.9898 + salt * 78.233) * 43758.5453;
+    return w - Math.floor(w);
   }
+  /* rgba 的十六进制前缀按颜色缓存；alpha 不变时连整串一起复用（输出与旧实现逐字相同） */
+  var RGBA_CACHE = Object.create(null);
   function rgba(hex, alpha) {
-    var h = String(hex || "#ffffff").replace("#", "");
-    if (h.length === 3) h = h.replace(/(.)/g, "$1$1");
-    var n = parseInt(h, 16);
-    if (isNaN(n)) return "rgba(255,255,255," + alpha + ")";
-    return "rgba(" + ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + alpha + ")";
+    var key = hex || "#ffffff";
+    var c = RGBA_CACHE[key];
+    if (c === undefined) {
+      var h = String(key).replace("#", "");
+      if (h.length === 3) h = h.replace(/(.)/g, "$1$1");
+      var n = parseInt(h, 16);
+      c = { pre: isNaN(n) ? "" : "rgba(" + ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255) + ",", a: NaN, full: "" };
+      RGBA_CACHE[key] = c;
+    }
+    if (!c.pre) return "rgba(255,255,255," + alpha + ")";
+    if (c.a !== alpha) { c.a = alpha; c.full = c.pre + alpha + ")"; }
+    return c.full;
   }
   function mulberry32(a) {
     return function () {
@@ -1098,20 +1120,33 @@
   SPR_TINT.height = 320;
   var SPR_TINT_CTX = SPR_TINT.getContext("2d");
 
+  var SPR_PENDING = 0;
+  var SPR_LOADED = {};
+  function loadSpriteSet(set) {
+    if (!SPR || !SPR[set] || SPR_LOADED[set]) return;
+    SPR_LOADED[set] = true;
+    SPR_IMG[set] = [];
+    SPR[set].imgs.forEach(function (src, i) {
+      SPR_PENDING++;
+      var img = new Image();
+      img.onload = img.onerror = function () { SPR_PENDING--; if (SPR_PENDING <= 0) SPR_READY = true; };
+      img.src = src;
+      SPR_IMG[set][i] = img;
+    });
+  }
+  // 打开页面只加载主角、刀光与投射物；敌人与 Boss 图集等第一次开局再加载（没加载完时照旧回退原绘制）
   function loadSprites() {
     if (!SPR) return;
-    var pending = 0;
     Object.keys(SPR).forEach(function (set) {
-      SPR_IMG[set] = [];
-      SPR[set].imgs.forEach(function (src, i) {
-        pending++;
-        var img = new Image();
-        img.onload = img.onerror = function () { pending--; if (pending <= 0) SPR_READY = true; };
-        img.src = src;
-        SPR_IMG[set][i] = img;
-      });
+      if (set.charAt(0) !== "e_" && set.charAt(0) !== "b_") loadSpriteSet(set);
     });
-    if (!pending) SPR_READY = true;
+    if (!SPR_PENDING) SPR_READY = true;
+  }
+  function loadEnemySprites() {
+    if (!SPR) return;
+    Object.keys(SPR).forEach(function (set) {
+      if (set.charAt(0) === "e_" || set.charAt(0) === "b_") loadSpriteSet(set);
+    });
   }
   function sprCount(set, anim) {
     var a = SPR && SPR[set] && SPR[set].anims[anim];
@@ -1578,6 +1613,7 @@
   }
 
   function beginRun(weaponKey) {
+    loadEnemySprites();
     var key = WEAPONS[weaponKey] ? weaponKey : "balanced";
     G.save.weapon = key;
     writeSave();
@@ -5399,11 +5435,12 @@
 
   function openHelp() {
     if (G.overlay === "help") return;
-    if (G.state === "playing") {
+    var fromPlaying = G.state === "playing";
+    if (fromPlaying) {
       if (G.pending || !player || player.dead) return;
       pauseGame();
     }
-    G.helpReturn = { state: G.state, overlay: G.overlay };
+    G.helpReturn = { state: G.state, overlay: G.overlay, resume: fromPlaying };
     showOverlay("help");
     focusOverlay("cells-help");
     sfx("ui");
@@ -5413,6 +5450,7 @@
     if (G.overlay !== "help") return;
     var back = G.helpReturn;
     G.helpReturn = null;
+    if (back && back.resume) { resumeGame(); sfx("ui"); return; }
     var overlay = back && back.overlay ? back.overlay : (G.state === "playing" ? null : "menu");
     var target = overlay ? (overlay.indexOf("cells-") === 0 ? overlay : "cells-" + overlay) : null;
     showOverlay(overlay || null);
@@ -5423,13 +5461,14 @@
 
   function openSettings() {
     if (G.overlay === "settings") return;
-    if (G.state === "playing") {
+    var fromPlaying = G.state === "playing";
+    if (fromPlaying) {
       if (G.pending || !player || player.dead) return;
       pauseGame();
     } else if (G.state !== "menu" && G.state !== "paused") {
       return;
     }
-    G.settingsReturn = { state: G.state, overlay: G.overlay };
+    G.settingsReturn = { state: G.state, overlay: G.overlay, resume: fromPlaying };
     G.bindCapture = null;
     renderSettings();
     showOverlay("settings");
@@ -5442,6 +5481,7 @@
     G.bindCapture = null;
     var back = G.settingsReturn;
     G.settingsReturn = null;
+    if (back && back.resume) { resumeGame(); sfx("ui"); return; }
     var overlay = back && back.overlay ? back.overlay : (G.state === "paused" ? "pause" : "menu");
     var target = overlay ? (overlay.indexOf("cells-") === 0 ? overlay : "cells-" + overlay) : null;
     showOverlay(overlay);
@@ -5575,6 +5615,8 @@
   /* ---------- 绘制 ---------- */
 
   var ctx = null;
+  /* 装饰循环按世界宽度铺开，画布只画 [cam, cam + W]：draw() 里更新可见 x 区间，循环据此跳过屏幕外的元素 */
+  var VIEW_X0 = -1e9, VIEW_X1 = 1e9;
 
   function rect(x, y, w, h, color) {
     ctx.fillStyle = color;
@@ -5773,6 +5815,7 @@
     for (var i = 0; i < 52; i++) {
       var x = 14 + i * 37 + unit(i, 131) * 18;
       if (x > w - 16) break;
+      if (x + 14 < VIEW_X0 || x > VIEW_X1) continue;
       var s = unit(i, 132);
       if (s > 0.28) {
         var h = 2 + unit(i, 133) * 5;
@@ -5791,12 +5834,14 @@
       for (var j = 0; j < 30; j++) {
         var bx = mod(j * 43 + r * 17, w);
         if (bx > w - 20) continue;
+        if (bx + 18 < VIEW_X0 || bx > VIEW_X1) continue;
         rect(bx, yy, 9 + unit(j + r * 31, 134) * 8, 1, rgba(bio.tileDark, 0.85));
         rect(bx + 2, yy + 1, 4, 1, rgba("#ffffff", 0.045));
       }
     }
     // 平台装饰：苔边、垂藤、铆钉
     room.platforms.forEach(function (pl, pi) {
+      if (pl.x + pl.w < VIEW_X0 || pl.x > VIEW_X1) return;
       for (var px = pl.x + 4; px < pl.x + pl.w - 3; px += 8) {
         var ps = unit(Math.floor(px), 141 + pi);
         if (ps > 0.58) {
@@ -5864,6 +5909,7 @@
     // 前景草叶剪影
     for (var i = 0; i < 26; i++) {
       var x = mod(i * 53 + 11, room.worldW);
+      if (x + 6 < VIEW_X0 || x > VIEW_X1) continue;
       var h = 5 + unit(i, 151) * 9;
       var sway = Math.sin(time * 1.3 + i * 0.9) * 2;
       artStroke([[x, H - 1], [x + sway * 0.4, H - h * 0.65], [x + sway, H - h]], rgba("#02080c", 0.5), 1.4);
@@ -5871,6 +5917,7 @@
     // 漂浮光尘
     for (var m = 0; m < 22; m++) {
       var mx = mod(unit(m, 152) * 620 - time * (2 + unit(m, 153) * 5), room.worldW + 60) - 30;
+      if (mx + 4 < VIEW_X0 || mx - 4 > VIEW_X1) continue;
       var my = GY - 12 - mod(unit(m, 154) * 170 + time * (4 + unit(m, 155) * 9), 170);
       var ma = 0.12 + 0.24 * (0.5 + 0.5 * Math.sin(time * (0.8 + unit(m, 156)) + m * 2.3));
       glow(mx, my, 2.5, bio.glow, ma * 0.35);
@@ -6309,12 +6356,14 @@
       var y = GY + 7 + row * 9;
       if (y > H) break;
       for (x = -(row % 2) * 12; x < w; x += 26) {
+        if (x + 16 < VIEW_X0 || x > VIEW_X1) continue;
         var s = unit(Math.floor((x + row * 7) / 3), 11);
         if (s > 0.73) rect(x + 2, y, 14, 1, bio.tileDark);
         else if (s < 0.07) rect(x + 7, y + 2, 3, 2, rgba(bio.tileTop, 0.35));
       }
     }
     for (x = 8; x < w; x += 37) {
+      if (x + 14 < VIEW_X0 || x > VIEW_X1) continue;
       var s2 = unit(x, 21);
       if (s2 > 0.55) rect(x, GY - 1, 5 + (s2 * 9 | 0), 1, rgba(bio.accent, 0.35));
       else if (s2 < 0.24) rect(x, GY + 3, 4, 1, bio.tileDark);
@@ -6330,6 +6379,7 @@
   function drawPlatforms(room) {
     var bio = BIOMES[room.biome];
     room.platforms.forEach(function (pl) {
+      if (pl.x + pl.w < VIEW_X0 || pl.x > VIEW_X1) return;
       rect(pl.x, pl.y, pl.w, 6, bio.tile);
       rect(pl.x, pl.y, pl.w, 2, bio.tileTop);
       rect(pl.x + 1, pl.y + 2, pl.w - 2, 1, bio.tileDark);
@@ -9251,6 +9301,8 @@
     var room = run.room;
     var bio = BIOMES[room.biome];
     var cam = clamp(camera.x, 0, Math.max(0, room.worldW - W));
+    VIEW_X0 = cam - 40;
+    VIEW_X1 = cam + W + 40;
     var sh = G.shake;
     var sx = sh > 0.05 ? (Math.random() * 2 - 1) * sh : 0;
     var sy = sh > 0.05 ? (Math.random() * 2 - 1) * sh : 0;

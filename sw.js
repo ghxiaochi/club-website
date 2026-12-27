@@ -34,7 +34,7 @@
    发版时改 VERSION，更老的缓存在 activate 里被清掉。
    ========================================================= */
 
-const VERSION = "20261227c";
+const VERSION = "20261227d";
 const CACHE = `hnyz-v${VERSION}`;
 
 /* 站内根路径：用 "./" 就地解析，
@@ -137,15 +137,15 @@ const CORE = [
   `./css/b-c7368ef352.min.css${V}`,
   `./css/b-ca659cc998.min.css${V}`,
   `./js/j-0c27cbd0ec.min.js${V}`,
+  `./js/j-0c54a27904.min.js${V}`,
+  `./js/j-18884a2d9f.min.js${V}`,
+  `./js/j-3cdf4a953c.min.js${V}`,
+  `./js/j-41d2e918fb.min.js${V}`,
+  `./js/j-4dcbddfc40.min.js${V}`,
   `./js/j-716ae1c9c5.min.js${V}`,
   `./js/j-759e52904d.min.js${V}`,
-  `./js/j-9efbddf5a7.min.js${V}`,
-  `./js/j-b11f5b6e7b.min.js${V}`,
-  `./js/j-e49a1b764f.min.js${V}`,
-  `./js/j-eb1271c013.min.js${V}`,
-  `./js/j-f0849ab3c7.min.js${V}`,
-  `./js/j-fa8d1feca3.min.js${V}`,
-  `./js/j-fe3ca8860f.min.js${V}`,
+  `./js/j-d305feebfc.min.js${V}`,
+  `./js/j-ed1dcb821c.min.js${V}`,
   /* BUNDLES:END */
   /* 这个不能并：它是 <head> 里的同步脚本，必须在渲染前跑 */
   `./js/skin-boot.min.js${V}`,
@@ -166,60 +166,7 @@ const CORE = [
    而且只在点开角色卡/灯箱时才用。装完 SW 就把这些拉一遍，等于替每个
    访客预付了流量。现在交给 fetch 里的运行时缓存，看过哪张留哪张。 */
 const EXTRA = [
-  /* 细胞回廊的图集：只在玩游戏时用，激活后后台补，不拖慢安装 */
-  "./images/cells/b_artificer.webp",
-  "./images/cells/b_mother.webp",
-  "./images/cells/b_oracle.webp",
-  "./images/cells/b_origin.webp",
-  "./images/cells/b_warden.webp",
-  "./images/cells/e_AgressiveZombi_21.webp",
-  "./images/cells/e_AgressiveZombia_24.webp",
-  "./images/cells/e_Blowgunner_47.webp",
-  "./images/cells/e_Blowgunnera_53.webp",
-  "./images/cells/e_Bomber_20.webp",
-  "./images/cells/e_Bombera_23.webp",
-  "./images/cells/e_Bomberb_50.webp",
-  "./images/cells/e_BoneThrower_25.webp",
-  "./images/cells/e_Cat_44.webp",
-  "./images/cells/e_CrossbowMan_34.webp",
-  "./images/cells/e_Curser_28.webp",
-  "./images/cells/e_DoomBringer_52.webp",
-  "./images/cells/e_FatZombie_55.webp",
-  "./images/cells/e_Hardy_30.webp",
-  "./images/cells/e_HauntedArmor_37.webp",
-  "./images/cells/e_Imp_46.webp",
-  "./images/cells/e_Librarian_60.webp",
-  "./images/cells/e_Merman_20.webp",
-  "./images/cells/e_Mimic_36.webp",
-  "./images/cells/e_Necromant_40.webp",
-  "./images/cells/e_axeKnight_44.webp",
-  "./images/cells/e_bonePillar_41.webp",
-  "./images/cells/e_buer_20.webp",
-  "./images/cells/e_buera_27.webp",
-  "./images/cells/e_buerb_32.webp",
-  "./images/cells/e_comboter_29.webp",
-  "./images/cells/e_deathMage_46.webp",
-  "./images/cells/e_deathMagea_54.webp",
-  "./images/cells/e_defender_36.webp",
-  "./images/cells/e_flyZombie_20.webp",
-  "./images/cells/e_guillainThief_30.webp",
-  "./images/cells/e_hooker_22.webp",
-  "./images/cells/e_hookera_35.webp",
-  "./images/cells/e_kunai_27.webp",
-  "./images/cells/e_pirate_27.webp",
-  "./images/cells/e_rockLauncher_31.webp",
-  "./images/cells/e_skeletonArcher_39.webp",
-  "./images/cells/e_soreLooser_45.webp",
-  "./images/cells/e_soreLoosera_56.webp",
-  "./images/cells/e_stomper_33.webp",
-  "./images/cells/e_stompera_38.webp",
-  "./images/cells/e_stomperb_52.webp",
-  "./images/cells/e_unstableWorm_24.webp",
-  "./images/cells/e_unstableWorma_40.webp",
-  "./images/cells/e_zombieShield_48.webp",
-  "./images/cells/fx.webp",
-  "./images/cells/hero.webp",
-  "./images/cells/proj.webp",
+  /* 细胞回廊的图集（约 4 MB）只在玩游戏时用：交给运行时缓存，不替每个访客预付流量 */
   /* 皮肤与按需脚本：不切这套皮肤就不下载 */
   `./css/skin-halo.min.css${V}`,
   `./css/skin-term.min.css${V}`,
