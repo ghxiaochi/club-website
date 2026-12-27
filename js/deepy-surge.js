@@ -127,6 +127,112 @@
     { name: "深渊母核", hp: 11000, r: 52, dmg: 16, speed: 34, glyph: "◈" }
   ];
 
+
+  /* ---------------- 深海遗物 ---------------- */
+  var RELICS = [
+    { id: "heart", name: "珊瑚之心", glyph: "♥", cap: 5, desc: "最大生命 +20，并回复 20" },
+    { id: "eye", name: "深渊之眼", glyph: "◉", cap: 3, desc: "暴击率 +8%" },
+    { id: "turbine", name: "涡轮", glyph: "❂", cap: 3, desc: "武器冷却 -7%" },
+    { id: "core", name: "磁暴核心", glyph: "◎", cap: 3, desc: "拾取半径 +35%" },
+    { id: "scale", name: "贪婪之鳞", glyph: "◆", cap: 3, desc: "本局结晶 +20%" },
+    { id: "bell", name: "潮汐钟", glyph: "⍾", cap: 3, desc: "冲刺冷却 -20%" },
+    { id: "echo", name: "回声", glyph: "≋", cap: 3, desc: "每 25 秒一次全场声呐震爆" },
+    { id: "fang", name: "逆流之牙", glyph: "▲", cap: 3, desc: "伤害 +10%，最大生命 -10" },
+    { id: "fin", name: "疾流之鳍", glyph: "➤", cap: 3, desc: "移速 +7%" }
+  ];
+
+  /* ---------------- 深度阶段：随时间变暗变色，对齐 Boss 节点 ---------------- */
+  var DEPTHS = [
+    { t: 0, c1: [125, 211, 252], c2: [56, 189, 248] },
+    { t: 180, c1: [129, 140, 248], c2: [99, 102, 241] },
+    { t: 360, c1: [45, 212, 191], c2: [20, 184, 166] },
+    { t: 600, c1: [244, 114, 182], c2: [251, 113, 133] }
+  ];
+  var DP = { p1: "rgba(125,211,252,", p2: "rgba(56,189,248,", rgb1: "125,211,252", rgb2: "56,189,248" };
+  function setDepthPalette() {
+    var t = (G && G.time) || 0;
+    var i = 0;
+    while (i < DEPTHS.length - 1 && t >= DEPTHS[i + 1].t) i++;
+    var a = DEPTHS[i];
+    var b = DEPTHS[Math.min(i + 1, DEPTHS.length - 1)];
+    var k = i < DEPTHS.length - 1 ? clamp((t - a.t) / 8, 0, 1) : 0;
+    var c1 = [Math.round(a.c1[0] + (b.c1[0] - a.c1[0]) * k), Math.round(a.c1[1] + (b.c1[1] - a.c1[1]) * k), Math.round(a.c1[2] + (b.c1[2] - a.c1[2]) * k)];
+    var c2 = [Math.round(a.c2[0] + (b.c2[0] - a.c2[0]) * k), Math.round(a.c2[1] + (b.c2[1] - a.c2[1]) * k), Math.round(a.c2[2] + (b.c2[2] - a.c2[2]) * k)];
+    DP.rgb1 = c1.join(",");
+    DP.rgb2 = c2.join(",");
+    DP.p1 = "rgba(" + DP.rgb1 + ",";
+    DP.p2 = "rgba(" + DP.rgb2 + ",";
+  }
+
+  /* ---------------- 敌人像素精灵：启动时预渲染成小画布，绘制时一次 drawImage ---------------- */
+  var ENEMY_PIX = {
+    bug: {
+      pal: { a: "#fb7185", b: "#450a0a", c: "#fecdd3", d: "#9f1239" },
+      frames: [
+        ["................", "................", "..d..........d..", "...d.aaaaaa.d...", "....aaaaaaaa....", "...aaabaaabaa...", "...aaacaaacaa...", "...aaaaaaaaaa...", "....aaaaaaaa....", ".dd.aaaaaaaa.dd.", "d...aaaaaaaa...d", "....aaaaaaaa....", "...d.aaaaaa.d...", "..d..........d..", "................", "................"],
+        ["................", "................", "....d......d....", "...d.aaaaaa.d...", "....aaaaaaaa....", "...aaabaaabaa...", "...aaacaaacaa...", "...aaaaaaaaaa...", "....aaaaaaaa....", "..ddaaaaaaaadd..", ".d..aaaaaaaa..d.", "....aaaaaaaa....", "....d.aaaa.d....", "...d........d...", "................", "................"]
+      ]
+    },
+    popup: {
+      pal: { a: "#f59e0b", b: "#7c2d12", c: "#fef3c7", d: "#b45309" },
+      frames: [
+        ["................", "................", ".aaaaaaaaaaaaaa.", ".aaaaaaaaaaaaaa.", ".abbbbbbbbbbbba.", ".aaaaaaaaaaaaaa.", ".aaaccaaaaccaaa.", ".aaaccaaaaccaaa.", ".aaaaaaaaaaaaaa.", ".aaacccccccaaa.", ".aaaaaaaaaaaaaa.", ".aaacccccccaaa.", ".aaaaaaaaaaaaaa.", ".aaaaaaaaaaaaaa.", "................", "................"],
+        ["................", "................", ".aaaaaaaaaaaaaa.", ".aaaaaaaaaaaaba.", ".abbbbbbbbbbbba.", ".aaaaaaaaaaaaaa.", ".aaaccaaaaccaaa.", ".aaaccaaaaccaaa.", ".aaaaaaaaaaaaaa.", ".aaacccccccaaa.", ".aaaaaaaaaaaaaa.", ".aaacccccccaaa.", ".aaaaaaaaaaaaaa.", ".aaaaaaaaaaaaaa.", "................", "................"]
+      ]
+    },
+    notFound: {
+      pal: { a: "#c084fc", b: "#2e1065", c: "#ede9fe", d: "#7e22ce" },
+      frames: [
+        ["................", ".......aa.......", "......aaaa......", ".....aaaaaa.....", "....aaaaaaaa....", "...aaabaaabaa...", "..aaacaaaacaaa..", ".aaaaaaaaaaaaaa.", ".aaaaaaaaaaaaaa.", "..aaaaaaaaaaaa..", "...aaaccccaaa...", "....aaaaaaaa....", ".....aaaaaa.....", "......aaaa......", ".......aa.......", "................"],
+        ["................", ".......aa.......", "......aaaa......", ".....aaaaaa.....", "....aaaaaaaa....", "...aaaaaaaaaa...", "..aaaaaaaaaaaa..", ".aaabbaaaabbaaa.", ".aaaaaaaaaaaaaa.", "..aaaaaaaaaaaa..", "...aaaccccaaa...", "....aaaaaaaa....", ".....aaaaaa.....", "......aaaa......", ".......aa.......", "................"]
+      ]
+    },
+    disconnect: {
+      pal: { a: "#f97316", b: "#431407", c: "#fed7aa", d: "#9a3412" },
+      frames: [
+        ["................", ".....aaaaaa.....", "....aaaaaaaa....", "...aaaaaaaaaa...", "...aabaaaabaa...", "...aabaaaabaa...", "...aaaaaaaaaa...", "....aaaacaaa....", "....aaaacaaa....", "...aaaaaaaaaa...", "..aa.aaaaaa.aa..", ".a...aaaaaa...a.", ".....aaaaaa.....", "....aa....aa....", "....a......a....", "................"],
+        ["................", ".....aaaaaa.....", "....aaaaaaaa....", "...aaaaaaaaaa...", "...aabaaaabaa...", "...aabaaaabaa...", "...aaaaaaaaaa...", "....aaaacaaa....", "....aaaacaaa....", "...aaaaaaaaaa...", "..aa.aaaaaa.aa..", ".a...aaaaaa...a.", ".....aaaaaa.....", ".....aa..aa.....", "......a..a......", "................"]
+      ]
+    },
+    worm: {
+      pal: { a: "#2dd4bf", b: "#042f2e", c: "#99f6e4", d: "#0f766e" },
+      frames: [
+        ["................", "................", "................", "................", "....aaaaaa......", "..aaaaaaaaaa....", ".aaaabaaaaaaa...", ".aaaabaaaaaaac..", ".aaaaaaaaaaaac..", "..aaaaaaaaaa....", "....aaaaaa......", "................", "................", "................", "................", "................"],
+        ["................", "................", "................", "..........aa....", "....aaaaaa.aa...", "..aaaaaaaaaa....", ".aaaabaaaaaaa...", ".aaaabaaaaaaac..", ".aaaaaaaaaaaac..", "..aaaaaaaaaa....", "....aaaaaa......", "................", "................", "................", "................", "................"]
+      ]
+    }
+  };
+  var ELITE_PAL = { a: "#fbbf24", b: "#7c2d12", c: "#fef3c7", d: "#b45309" };
+  var ENEMY_SPR = {};
+  function buildEnemySprites() {
+    if (typeof document === "undefined" || !document.createElement) return;
+    var PX = 2;
+    Object.keys(ENEMY_PIX).forEach(function (type) {
+      var def = ENEMY_PIX[type];
+      var make = function (pal) {
+        return def.frames.map(function (rows) {
+          var c = document.createElement("canvas");
+          c.width = 16 * PX;
+          c.height = 16 * PX;
+          var g = c.getContext("2d");
+          if (!g) return null;
+          for (var y = 0; y < 16; y++) {
+            var row = rows[y];
+            for (var x = 0; x < 16; x++) {
+              var ch = row.charAt(x);
+              if (ch === ".") continue;
+              g.fillStyle = pal[ch] || "#fff";
+              g.fillRect(x * PX, y * PX, PX, PX);
+            }
+          }
+          return c;
+        });
+      };
+      var white = { a: "#ffffff", b: "#ffffff", c: "#ffffff", d: "#ffffff" };
+      ENEMY_SPR[type] = { frames: make(def.pal), elite: make(ELITE_PAL), flash: make(white) };
+    });
+  }
+
   /* ---------------- 工具函数 ---------------- */
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function clampInt(v, a, b) { return Math.floor(clamp(Number(v) || 0, a, b)); }
@@ -532,6 +638,7 @@
     els.comboChip = $('[data-hud="combo"]');
     els.supplyChip = $('[data-hud="supply"]');
     els.bountyChip = $('[data-hud="bounty"]');
+    els.relicChip = $('[data-hud="relic"]');
     els.hudDev = $('[data-hud="dev"]');
     els.cheatHint = $("[data-cheat-hint]");
     els.dashBtn = $('[data-dash-btn]');
@@ -764,7 +871,8 @@
       combo: 0, comboBest: 0, comboTimer: 0, comboPulse: 0,
       crate: null, crateCd: 28, crateCount: 0,
       bounty: null, bountyCd: 32, bountyKills: 0,
-      shield: 0, shieldMax: 0, shieldDelay: 0, regenT: 0
+      shield: 0, shieldMax: 0, shieldDelay: 0, regenT: 0,
+      relic: null, relicCd: 40, relics: {}, relicCount: 0, relicLast: "", echoT: 0
     };
   }
 
@@ -920,6 +1028,55 @@
     if (G.pendingLevels > 0 && G.phase === "playing") openLevelUp();
   }
 
+  function spawnRelic() {
+    var p = G.player;
+    var ang = G.fxRng() * Math.PI * 2;
+    var dist = 170 + G.fxRng() * 140;
+    G.relic = {
+      x: clamp(p.x + Math.cos(ang) * dist, -ARENA + 40, ARENA - 40),
+      y: clamp(p.y + Math.sin(ang) * dist, -ARENA + 40, ARENA - 40),
+      r: 14, life: 30, t: 0
+    };
+    G.relicCd = 58;
+    showToast("深海遗物在附近出现", 1300);
+    sound("locked", { volume: 0.16 });
+  }
+  function relicSonar() {
+    var arr = P.enemies.active.slice();
+    for (var i = 0; i < arr.length; i++) {
+      if (arr[i].active) damageEnemy(arr[i], 60 + G.time * 0.5);
+    }
+    if (G.boss.active) damageBoss(160 + G.time);
+    if (!G.reduced) G.shake = Math.max(G.shake, 2.4);
+    spawnBurst(G.player.x, G.player.y, 16, 1.8);
+    showToast("回声震爆", 900);
+    sound("view", { volume: 0.22 });
+  }
+  function pickRelic() {
+    var p = G.player;
+    var pool = RELICS.filter(function (r) { return (G.relics[r.id] || 0) < r.cap; });
+    if (!pool.length) {
+      p.hp = Math.min(p.maxHp, p.hp + 20);
+      G.relic = null;
+      G.relicCd = 58;
+      showToast("遗物已满，改为回复 20 生命", 1500);
+      return;
+    }
+    var r = pool[Math.floor(G.fxRng() * pool.length)];
+    G.relics[r.id] = (G.relics[r.id] || 0) + 1;
+    G.relicCount = (G.relicCount || 0) + 1;
+    G.relicLast = r.name;
+    G.relic = null;
+    G.relicCd = 58;
+    if (r.id === "heart") { p.maxHp += 20; p.hp = Math.min(p.maxHp, p.hp + 20); }
+    else if (r.id === "core") { p.pickup *= 1.35; }
+    else if (r.id === "bell") { G.dashCdMax = Math.max(1.2, G.dashCdMax * 0.8); }
+    else if (r.id === "fang") { G.dmgBonus += 0.10; p.maxHp = Math.max(20, Math.round(p.maxHp - 10)); p.hp = Math.min(p.hp, p.maxHp); }
+    else if (r.id === "fin") { p.speed *= 1.07; }
+    spawnBurst(p.x, p.y, 14, 1.6);
+    showToast("获得遗物：" + r.name + "，" + r.desc, 2100);
+    sound("view", { volume: 0.3 });
+  }
   function spawnBounty() {
     var type = pickEnemyType();
     var e = spawnEnemyAround(type);
@@ -963,6 +1120,18 @@
         spawnBounty();
         G.bountyCd = 58;
       }
+    }
+    if (G.relic) {
+      G.relic.t += dt;
+      G.relic.life -= dt;
+      var rdx = p.x - G.relic.x;
+      var rdy = p.y - G.relic.y;
+      var rr = p.r + 22;
+      if (rdx * rdx + rdy * rdy <= rr * rr) pickRelic();
+      else if (G.relic.life <= 0) { G.relic = null; G.relicCd = 50; }
+    } else {
+      G.relicCd -= dt;
+      if (G.relicCd <= 0) spawnRelic();
     }
   }
 
@@ -1269,7 +1438,7 @@
   function rollDamage(base) {
     var mult = 1 + 0.10 * (G.passives.power || 0) + G.dmgBonus + Math.min(0.25, (G.combo || 0) * 0.005);
     var dmg = base * mult;
-    var crit = 0.06 * (G.passives.crit || 0) + (G.char.crit || 0);
+    var crit = 0.06 * (G.passives.crit || 0) + (G.char.crit || 0) + 0.08 * ((G.relics && G.relics.eye) || 0);
     if (devMode) { dmg *= 4; crit = Math.max(crit, 1); }
     if (crit > 0 && G.rng() < crit) dmg *= 1.7;
     return dmg;
@@ -1311,7 +1480,8 @@
   function weaponCooldown(w, base) {
     var cool = G.passives.cool || 0;
     var charMult = G.charId === "mech" ? 0.9 : 1;
-    return Math.max(0.12, base * (1 - 0.08 * cool) * charMult * (devMode ? 0.4 : 1));
+    var turbine = (G.relics && G.relics.turbine) || 0;
+    return Math.max(0.12, base * (1 - 0.08 * cool) * (1 - 0.07 * turbine) * charMult * (devMode ? 0.4 : 1));
   }
 
   function fireWeapon(w) {
@@ -1971,6 +2141,10 @@
     if (G.phase !== "playing") return;
     updateParticles(dt);
     updateSpawner(dt);
+    if (G.relics.echo) {
+      G.echoT = (G.echoT || 0) + dt;
+      if (G.echoT >= 25) { G.echoT = 0; relicSonar(); }
+    }
   }
 
   /* ---------------- 升级三选一 ---------------- */
@@ -2199,7 +2373,7 @@
     var bounties = G.bountyKills || 0;
     var score = Math.floor(G.time * 2 + G.kills * 8 + G.level * 60 + bossKills * 250 + (G.comboBest || 0) * 2 + crates * 40 + bounties * 150 + (win ? 1200 : 0));
     var baseCrystals = Math.floor(G.kills * 0.02 + G.time / 30 + G.level * 1.5 + bossKills * 10 + (win ? 45 : 0));
-    var earned = Math.floor(baseCrystals * diff.crystal * (devMode ? 2 : 1));
+    var earned = Math.floor(baseCrystals * diff.crystal * (1 + 0.2 * ((G.relics && G.relics.scale) || 0)) * (devMode ? 2 : 1));
     var today = todayKey();
     var note = "";
 
@@ -2317,6 +2491,12 @@
       setText(els.bountyChip, bountyText);
       els.bountyChip.classList.toggle("is-hot", !!G.bounty);
     }
+    if (els.relicChip) {
+      var rn = G.relicCount || 0;
+      els.relicChip.hidden = rn < 1;
+      setText(els.relicChip, rn > 0 ? "遗物 " + rn + " · " + G.relicLast : "遗物 0");
+      els.relicChip.classList.toggle("is-hot", !!G.relic);
+    }
     var dashReady = G.dashCd <= 0 && G.dashT <= 0;
     if (els.dashBar) els.dashBar.style.width = (G.dashCdMax > 0 ? clamp(1 - G.dashCd / G.dashCdMax, 0, 1) * 100 : 100).toFixed(1) + "%";
     if (els.dashLabel) setText(els.dashLabel, dashReady ? "就绪" : (G.dashT > 0 ? "冲刺中" : G.dashCd.toFixed(1) + "s"));
@@ -2350,8 +2530,8 @@
       var x = ((i * 173.3 + T * (3.5 + (i % 3) * 1.6)) % (w + 40)) - 20 + Math.sin(T * 0.65 + i * 1.9) * (8 + (i % 4) * 4);
       var fade = y < 64 ? Math.max(0, y / 64) : 1;
       var a = (0.11 + (i % 3) * 0.035) * strength * fade;
-      ctx.fillStyle = "rgba(56,189,248," + ((a * 0.28).toFixed(3)) + ")";
-      ctx.strokeStyle = "rgba(125,211,252," + a.toFixed(3) + ")";
+      ctx.fillStyle = DP.p2 + ((a * 0.28).toFixed(3)) + ")";
+      ctx.strokeStyle = DP.p1 + a.toFixed(3) + ")";
       ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.strokeStyle = "rgba(224,242,254," + ((a * 0.95).toFixed(3)) + ")";
       ctx.beginPath(); ctx.arc(x - r * 0.28, y - r * 0.28, Math.max(0.7, r * 0.42), Math.PI * 0.9, Math.PI * 1.45); ctx.stroke();
@@ -2362,10 +2542,11 @@
   function drawAmbient() {
     var w = viewW, h = viewH;
     if (!w || !h) return;
+    setDepthPalette();
     ctx.clearRect(0, 0, w, h);
     var T = (G && G.ambientT) || 0;
     ctx.save();
-    ctx.strokeStyle = "rgba(125,211,252,0.055)";
+    ctx.strokeStyle = DP.p1 + "0.055)";
     ctx.lineWidth = 1;
     var spacing = 140;
     var ox = (T * 8) % spacing;
@@ -2380,7 +2561,7 @@
         var bx = (Math.sin(i * 12.9898 + T * 0.12) * 0.5 + 0.5) * w;
         var by = (Math.cos(i * 7.233 + T * 0.17) * 0.5 + 0.5) * h;
         var r = 2 + (i % 4);
-        ctx.fillStyle = i % 3 === 0 ? "rgba(125,211,252,0.18)" : "rgba(56,189,248,0.10)";
+        ctx.fillStyle = i % 3 === 0 ? DP.p1 + "0.18)" : DP.p2 + "0.10)";
         ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill();
       }
       drawSeaBubbles(w, h, T, 1.25);
@@ -2392,7 +2573,7 @@
     var w = viewW, h = viewH;
     var T = G.ambientT || 0;
     ctx.save();
-    ctx.strokeStyle = "rgba(125,211,252,0.065)";
+    ctx.strokeStyle = DP.p1 + "0.065)";
     ctx.lineWidth = 1;
     var spacing = 140;
     var startX = Math.floor((camX - w / 2) / spacing) * spacing;
@@ -2405,7 +2586,7 @@
       var sy = gy + oy;
       ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(w, sy); ctx.stroke();
     }
-    ctx.strokeStyle = "rgba(125,211,252,0.22)";
+    ctx.strokeStyle = DP.p1 + "0.22)";
     ctx.lineWidth = 2;
     ctx.strokeRect(-ARENA + ox, -ARENA + oy, ARENA * 2, ARENA * 2);
     if (!G.reduced) {
@@ -2414,9 +2595,9 @@
         var bx0 = w * (0.12 + bi * 0.24) + Math.sin(T * 0.22 + bi * 1.7) * 34;
         var bw0 = 38 + (bi % 2) * 22;
         var beam = ctx.createLinearGradient(bx0, 0, bx0 + 180, h);
-        beam.addColorStop(0, "rgba(125,211,252,0.085)");
-        beam.addColorStop(0.6, "rgba(56,189,248,0.025)");
-        beam.addColorStop(1, "rgba(56,189,248,0)");
+        beam.addColorStop(0, DP.p1 + "0.085)");
+        beam.addColorStop(0.6, DP.p2 + "0.025)");
+        beam.addColorStop(1, DP.p2 + "0)");
         ctx.fillStyle = beam;
         ctx.beginPath();
         ctx.moveTo(bx0 - bw0 * 0.4, 0);
@@ -2430,7 +2611,7 @@
         var bx = (Math.sin(i * 12.9898 + T * 0.16) * 0.5 + 0.5) * w;
         var by = (Math.cos(i * 7.233 + T * 0.21) * 0.5 + 0.5) * h;
         var r = 2 + (i % 4);
-        ctx.fillStyle = i % 3 === 0 ? "rgba(125,211,252,0.13)" : "rgba(56,189,248,0.07)";
+        ctx.fillStyle = i % 3 === 0 ? DP.p1 + "0.13)" : DP.p2 + "0.07)";
         ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill();
       }
       drawSeaBubbles(w, h, T, 1);
@@ -2438,6 +2619,122 @@
     ctx.restore();
   }
 
+  function cellRand(cx, cy, k) {
+    var v = Math.sin(cx * 127.1 + cy * 311.7 + k * 74.7) * 43758.5453;
+    return v - Math.floor(v);
+  }
+  // 海床剪影：启动时预渲染几种海带 / 礁石 / 珊瑚，运行时按 240px 格子确定性摆放，只画可见格子
+  var SEABED_SPR = { kelp: [], rock: [], coral: [] };
+  function buildSeabedSprites() {
+    if (typeof document === "undefined" || !document.createElement) return;
+    var mk = function (w, h) {
+      var c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      var g = c.getContext("2d");
+      return g ? { c: c, g: g } : null;
+    };
+    var kelpH = [46, 62, 78, 54];
+    for (var i = 0; i < 4; i++) {
+      for (var f = 0; f < 2; f++) {
+        var k = mk(48, 96);
+        if (!k) return;
+        var lean = f === 0 ? -7 : 7;
+        var h = kelpH[i];
+        k.g.strokeStyle = "#031422";
+        k.g.lineWidth = 5;
+        k.g.lineCap = "round";
+        for (var s = 0; s < 2; s++) {
+          var x0 = 18 + s * 10;
+          k.g.beginPath();
+          k.g.moveTo(x0, 92);
+          k.g.quadraticCurveTo(x0 + lean * 0.5, 92 - h * 0.5, x0 + lean, 92 - h + s * 10);
+          k.g.stroke();
+        }
+        SEABED_SPR.kelp.push({ c: k.c, w: 48, h: 96, ax: 24, ay: 92 });
+      }
+    }
+    var rockW = [44, 58, 72];
+    for (var r = 0; r < 3; r++) {
+      var rk = mk(96, 48);
+      if (!rk) return;
+      rk.g.fillStyle = "#031220";
+      rk.g.beginPath();
+      rk.g.ellipse(48, 30, rockW[r] / 2, rockW[r] * 0.23, 0, 0, Math.PI * 2);
+      rk.g.fill();
+      SEABED_SPR.rock.push({ c: rk.c, w: 96, h: 48, ax: 48, ay: 30 });
+    }
+    for (var q = 0; q < 3; q++) {
+      var co = mk(64, 64);
+      if (!co) return;
+      co.g.strokeStyle = "#041a28";
+      co.g.lineWidth = 3;
+      co.g.lineCap = "round";
+      for (var b = 0; b < 3; b++) {
+        var ba = -Math.PI / 2 + (b - 1) * (0.45 + q * 0.08);
+        co.g.beginPath();
+        co.g.moveTo(32, 58);
+        co.g.lineTo(32 + Math.cos(ba) * (18 + q * 3), 58 + Math.sin(ba) * (18 + q * 3));
+        co.g.stroke();
+      }
+      SEABED_SPR.coral.push({ c: co.c, w: 64, h: 64, ax: 32, ay: 58 });
+    }
+  }
+  var SEABED_CELLS = {};
+  function drawSeabed(ox, oy, camX, camY) {
+    if (liteMode === 2 || !SEABED_SPR.kelp.length) return;
+    var CELL = 240;
+    var T = G.ambientT || 0;
+    var x0 = Math.floor((camX - viewW / 2) / CELL) - 1;
+    var x1 = Math.floor((camX + viewW / 2) / CELL) + 1;
+    var y0 = Math.floor((camY - viewH / 2) / CELL) - 1;
+    var y1 = Math.floor((camY + viewH / 2) / CELL) + 1;
+    ctx.save();
+    ctx.globalAlpha = 0.42;
+    for (var cy = y0; cy <= y1; cy++) {
+      for (var cx = x0; cx <= x1; cx++) {
+        if (cx < -12 || cx > 12 || cy < -12 || cy > 12) continue;
+        var key = cx * 64 + cy;
+        var d = SEABED_CELLS[key];
+        if (!d) {
+          var kind = cellRand(cx, cy, 3);
+          d = SEABED_CELLS[key] = {
+            x: cx * CELL + cellRand(cx, cy, 1) * 190,
+            y: cy * CELL + cellRand(cx, cy, 2) * 190,
+            kelp: kind < 0.42 ? Math.floor(cellRand(cx, cy, 4) * 4) * 2 : -1,
+            other: kind < 0.42 ? null : (kind < 0.72 ? SEABED_SPR.rock[Math.floor(cellRand(cx, cy, 5) * 3)] : SEABED_SPR.coral[Math.floor(cellRand(cx, cy, 6) * 3)])
+          };
+        }
+        var sp = d.other || SEABED_SPR.kelp[d.kelp + (G.reduced ? 0 : (Math.sin(T * 0.9 + d.x * 0.02) > 0 ? 1 : 0))];
+        if (sp) ctx.drawImage(sp.c, Math.round(d.x + ox - sp.ax), Math.round(d.y + oy - sp.ay));
+      }
+    }
+    ctx.restore();
+  }
+  function drawRelic(ox, oy) {
+    var c = G.relic;
+    if (!c) return;
+    var x = c.x + ox, y = c.y + oy;
+    if (x < -80 || x > viewW + 80 || y < -80 || y > viewH + 80) return;
+    var T = (G.ambientT || 0) + G.time;
+    var bob = G.reduced ? 0 : Math.sin(T * 2.6) * 3;
+    var blink = c.life < 6 && !G.reduced && Math.floor(T * 6) % 2 === 0;
+    if (blink) return;
+    ctx.save();
+    var rr = 24 + (G.reduced ? 0 : Math.sin(T * 3.4) * 3);
+    ctx.strokeStyle = "rgba(125,211,252,0.7)";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = "rgba(8,32,52,0.9)";
+    ctx.beginPath();
+    ctx.moveTo(x, y - 16 + bob); ctx.lineTo(x + 14, y + bob); ctx.lineTo(x, y + 16 + bob); ctx.lineTo(x - 14, y + bob);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#fde68a";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = "#fde68a";
+    ctx.beginPath(); ctx.arc(x, y + bob, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
   function drawZones(ox, oy) {
     var arr = P.zones.active;
     for (var i = 0; i < arr.length; i++) {
@@ -2512,7 +2809,14 @@
         ctx.fillStyle = "rgba(0,8,18,0.38)";
         ctx.beginPath(); ctx.ellipse(x, y + r * 0.85, r * 1.05, r * 0.38, 0, 0, Math.PI * 2); ctx.fill();
       }
-      if (e.type === "bug") {
+      var sprSet = ENEMY_SPR[e.type];
+      if (sprSet && sprSet.frames[0]) {
+        var sframe = G.reduced ? 0 : (Math.floor((G.ambientT + G.time) * 5 + e.x * 0.013) & 1);
+        var simg = flash ? sprSet.flash[sframe] : (e.elite ? sprSet.elite[sframe] : sprSet.frames[sframe]);
+        var ssize = r * 2.5;
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(simg, Math.round(x - ssize / 2), Math.round(y - ssize / 2), Math.round(ssize), Math.round(ssize));
+      } else if (e.type === "bug") {
         ctx.fillStyle = flash ? "#fff" : (e.elite ? "#fbbf24" : "#fb7185");
         ctx.fillRect(x - r, y - r * 0.75, r * 2, r * 1.5);
         ctx.fillStyle = e.elite ? "#7c2d12" : "#450a0a";
@@ -2680,8 +2984,30 @@
     if (blink) ctx.globalAlpha = 0.45;
     if (deepyReady) {
       ctx.imageSmoothingEnabled = false;
-      var iw = 48, ih = 34;
+      var cid = G.charId;
+      var iw = cid === "xiaochao" ? 42 : 48, ih = cid === "xiaochao" ? 30 : 34;
+      if (p.dirX < -0.15) { ctx.translate(x, 0); ctx.scale(-1, 1); ctx.translate(-x, 0); }
+      if (cid === "ghost") ctx.globalAlpha *= 0.66;
       ctx.drawImage(deepyImg, x - iw / 2, y - ih / 2 + bob, iw, ih);
+      if (cid === "mech") {
+        ctx.fillStyle = "rgba(148,163,184,0.42)";
+        ctx.fillRect(x - 19, y - 13 + bob, 38, 26);
+        ctx.fillStyle = "#f59e0b";
+        ctx.fillRect(x + 8, y - 24 + bob, 3, 10);
+        ctx.fillStyle = "#fde68a";
+        ctx.fillRect(x + 7, y - 27 + bob, 5, 4);
+      } else if (cid === "aurora") {
+        ctx.strokeStyle = "rgba(167,139,250,0.85)";
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(x - 16, y + 4 + bob); ctx.lineTo(x + 20, y - 20 + bob); ctx.stroke();
+      } else if (cid === "shard") {
+        ctx.fillStyle = "#67e8f9";
+        for (var si = 0; si < 3; si++) ctx.fillRect(x - 18 + si * 7, y - 22 + bob + si * 2, 4, 9);
+      } else if (cid === "xiaochao") {
+        ctx.fillStyle = "#fb7185";
+        ctx.fillRect(x - 22, y + 2 + bob, 12, 4);
+        ctx.fillRect(x - 26, y + 5 + bob, 8, 3);
+      }
     } else {
       var px = x - 20, py = y - 13 + bob;
       ctx.fillStyle = "#7dd3fc";
@@ -2812,9 +3138,12 @@
     }
     var ox = viewW / 2 - camX;
     var oy = viewH / 2 - camY;
+    setDepthPalette();
     drawBackground(ox, oy, camX, camY);
+    drawSeabed(ox, oy, camX, camY);
     drawZones(ox, oy);
     drawCrate(ox, oy);
+    drawRelic(ox, oy);
     drawGems(ox, oy);
     drawEnemies(ox, oy);
     drawBoss(ox, oy);
@@ -3099,6 +3428,8 @@
   }
 
   function init() {
+    buildEnemySprites();
+    buildSeabedSprites();
     loadSave();
     try {
       var liteRaw = window.localStorage.getItem("hnyz:lite");

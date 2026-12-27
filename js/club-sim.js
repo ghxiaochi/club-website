@@ -75,7 +75,7 @@
     zhouye: { bg: "#1e1b4b", glow: "#a78bfa", skin: "#e0e7ff", hair: "#312e81", shirt: "#8b5cf6", dark: "#0f0a2e", accent: "#ede9fe" }
   };
 
-  function avatarSvg(def) {
+  function avatarSvg(def, mood) {
     var id = (def && def.id) || "";
     var p = AVATAR_PALETTE[id] || {
       bg: "#1e3a5f", glow: "#7dd3fc", skin: "#fde3c8", hair: "#1e293b",
@@ -129,7 +129,13 @@
       s += '<rect x="6" y="5" width="2" height="1" fill="' + p.hair + '"/>';
       s += '<rect x="6" y="7" width="1" height="1" fill="' + p.dark + '"/>';
       s += '<rect x="9" y="7" width="1" height="1" fill="' + p.dark + '"/>';
-      s += '<rect x="7" y="9" width="2" height="1" fill="' + p.dark + '"/>';
+      if (typeof mood === "number" && mood >= 70) {
+        s += '<rect x="6" y="9" width="4" height="1" fill="' + p.dark + '"/><rect x="5" y="8" width="1" height="1" fill="' + p.dark + '"/><rect x="10" y="8" width="1" height="1" fill="' + p.dark + '"/>';
+      } else if (typeof mood === "number" && mood < 40) {
+        s += '<rect x="6" y="10" width="4" height="1" fill="' + p.dark + '"/><rect x="5" y="11" width="1" height="1" fill="' + p.dark + '"/><rect x="10" y="11" width="1" height="1" fill="' + p.dark + '"/>';
+      } else {
+        s += '<rect x="7" y="9" width="2" height="1" fill="' + p.dark + '"/>';
+      }
       if (id === "ghxiaochi") {
         s += '<rect x="4" y="2" width="8" height="1" fill="' + p.glow + '"/>';
         s += '<rect x="3" y="6" width="1" height="3" fill="' + p.glow + '"/>';
@@ -211,6 +217,12 @@
     } else {
       a += '<rect x="54" y="34" width="212" height="46" fill="#0c304a" stroke="#1e5c7c"/><rect x="72" y="48" width="40" height="18" fill="#38bdf8" opacity=".55"/><rect x="128" y="44" width="40" height="22" fill="#fbbf24" opacity=".45"/><rect x="184" y="48" width="40" height="18" fill="#fb7185" opacity=".45"/>';
     }
+    // 昼夜：一周刻数映射成 24 小时，傍晚偏暖、夜里压暗，时段写在右上角
+    var hour = state && state.weekTick != null ? Math.floor((state.weekTick % CFG.constants.weekTicks) / CFG.constants.weekTicks * 24) : 12;
+    var shade = hour >= 20 || hour < 6 ? "rgba(2,6,23,0.42)" : hour >= 17 ? "rgba(251,146,60,0.12)" : hour < 9 ? "rgba(253,224,71,0.07)" : "";
+    var label = hour >= 20 || hour < 6 ? "夜晚" : hour >= 17 ? "傍晚" : hour < 9 ? "清晨" : "白天";
+    if (shade) a += '<rect width="320" height="110" fill="' + shade + '"/>';
+    a += '<text x="312" y="14" text-anchor="end" font-size="9" fill="#9bb7cc">' + label + "</text>";
     return '<svg class="club-scene" viewBox="0 0 320 110" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">' + a + "</svg>";
   }
 
@@ -1828,7 +1840,7 @@
       return '<article class="club-member" data-member="' + esc(m.id) + '">' +
         '<div class="club-member__top">' +
           '<div class="club-member__who">' +
-            '<span class="club-member__avatar">' + avatarSvg(def) + "</span>" +
+            '<span class="club-member__avatar">' + avatarSvg(def, m.mood) + "</span>" +
             '<span class="club-member__dot" style="background:' + safeColor(def.accent) + '"></span>' +
             '<span class="club-member__name" title="' + esc(def.quote || "") + '">' + esc(def.name) + "</span>" +
             traitHtml +

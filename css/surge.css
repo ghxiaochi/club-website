@@ -148,6 +148,7 @@ button, input { font: inherit; }
   transform: scale(calc(1 + var(--combo-pulse, 0) * 0.16));
   transition: transform 0.08s linear;
 }
+.surge-hud__relic { color: #fde68a; }
 .surge-hud__supply, .surge-hud__bounty {
   color: #fde68a;
   border-color: rgba(251, 191, 36, 0.38);

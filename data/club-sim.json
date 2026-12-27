@@ -317,6 +317,28 @@
       "repReq": 60,
       "repeatable": true,
       "desc": "开放日当天摆出社团的看家作品，让家长和新生都停下来看两眼。"
+    },
+    {
+      "id": "radio-request",
+      "name": "校园点歌电台",
+      "source": "站内事务",
+      "requirements": { "code": 110, "art": 60, "weld": 20 },
+      "deadlineTicks": 2600,
+      "reward": { "money": 430, "rep": 34, "xp": 66 },
+      "repReq": 22,
+      "repeatable": true,
+      "desc": "给广播站写一个点歌小程序，午休时全校都能用。"
+    },
+    {
+      "id": "yearbook",
+      "name": "毕业纪念册",
+      "source": "站内事务",
+      "requirements": { "code": 30, "art": 150, "weld": 0 },
+      "deadlineTicks": 2900,
+      "reward": { "money": 540, "rep": 46, "xp": 82 },
+      "repReq": 38,
+      "repeatable": true,
+      "desc": "把三年的照片和留言排成一本电子纪念册。"
     }
   ],
   "equipment": [
@@ -390,6 +412,13 @@
       "cost": 4800,
       "effects": { "art": 0.12, "weld": 0.12 },
       "desc": "画图 +12%，焊板 +12%。"
+    },
+    {
+      "id": "3d-printer",
+      "name": "3D 打印机",
+      "cost": 5400,
+      "effects": { "weld": 0.18 },
+      "desc": "焊板产出 +18%。"
     }
   ],
   "rooms": [
@@ -641,6 +670,32 @@
         { "label": "请学长分享经验", "hint": "全员经验 +35，声望 +10", "effects": { "allXp": 35, "rep": 10 } },
         { "label": "把机房钥匙交给他保管", "hint": "声望 +6，全员心情 +6", "effects": { "rep": 6, "allMood": 6 } }
       ]
+    },
+    {
+      "id": "open-source-star",
+      "title": "开源项目被点名",
+      "weight": 8,
+      "minRep": 20,
+      "minWeek": 3,
+      "body": "社团在 GitHub 上的项目被一位学长转发到了校友群，Issue 突然多了起来。",
+      "options": [
+        { "label": "连夜修 Issue", "hint": "全员精力 -15，声望 +10", "effects": { "allEnergy": -15, "rep": 10 } },
+        { "label": "写一份贡献指南", "hint": "代码库存 +40，声望 +4", "effects": { "code": 40, "rep": 4 } },
+        { "label": "先放着", "hint": "声望 -3", "effects": { "rep": -3 } }
+      ]
+    },
+    {
+      "id": "member-birthday",
+      "title": "成员生日",
+      "weight": 8,
+      "minRep": 0,
+      "minWeek": 2,
+      "body": "今天是社团里一位成员的生日，大家张罗着要庆祝。",
+      "options": [
+        { "label": "买蛋糕", "hint": "经费 -80，全员心情 +15", "effects": { "money": -80, "allMood": 15 } },
+        { "label": "一起打一局游戏", "hint": "全员心情 +8，精力 +6", "effects": { "allMood": 8, "allEnergy": 6 } },
+        { "label": "照常干活", "hint": "全员心情 -6", "effects": { "allMood": -6 } }
+      ]
     }
   ],
   "policies": [
@@ -660,7 +715,8 @@
     { "id": "fundraiser", "name": "经费大户", "title": "金主", "desc": "累计收入达到 ¥5,000。", "condition": { "stat": "totals.moneyEarned", "gte": 5000 } },
     { "id": "room-max", "name": "满配基地", "title": "基建狂魔", "desc": "把活动室升到最高级。", "condition": { "stat": "roomLevel", "gte": 6 } },
     { "id": "semester-3", "name": "薪火相传", "title": "老社长", "desc": "迎来第 3 学期。", "condition": { "stat": "semester", "gte": 3 } },
-    { "id": "legend", "name": "全图鉴达成", "title": "传奇社长", "ending": "传奇社团", "desc": "完成图鉴中的全部项目委托。", "condition": { "stat": "codexProjects", "ratio": 1 } }
+    { "id": "legend", "name": "全图鉴达成", "title": "传奇社长", "ending": "传奇社团", "desc": "完成图鉴中的全部项目委托。", "condition": { "stat": "codexProjects", "ratio": 1 } },
+    { "id": "codex-12", "name": "图鉴收藏家", "title": "项目图鉴家", "desc": "图鉴里收录 12 个项目。", "condition": { "stat": "codexProjects", "gte": 12 } }
   ],
   "legacyShop": [
     {
