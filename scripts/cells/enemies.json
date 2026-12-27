@@ -31,7 +31,11 @@
       "firewave",
       "loadShockWave",
       "shockWave",
-      "stun"
+      "stun",
+      "thrust",
+      "loadThrust",
+      "poisonCloud",
+      "loadPoisonCloud"
     ],
     "skin": "Queen_default_s.png",
     "scale": 0.461
@@ -50,7 +54,8 @@
       "cast",
       "dashLoad",
       "dash",
-      "stun"
+      "stun",
+      "spartanKick"
     ],
     "skin": "timeKeeper_default_s.png",
     "scale": 0.6
@@ -69,7 +74,9 @@
       "laserLoad",
       "laserBeam",
       "pillarLoad",
-      "pillar"
+      "pillar",
+      "ball",
+      "throwBomb"
     ],
     "skin": null,
     "scale": 0.566
@@ -87,7 +94,11 @@
       "atkLoadC",
       "atkC",
       "summon",
-      "knee"
+      "knee",
+      "atkLoadA",
+      "atkA",
+      "castBombLoad",
+      "castBomb"
     ],
     "skin": "HotK_default_s.png",
     "scale": 0.438
@@ -100,7 +111,9 @@
       "atkLoadA",
       "atkA",
       "hit",
-      "stunIdle"
+      "stunIdle",
+      "atkLoadB",
+      "atkB"
     ],
     "skin": null,
     "scale": 0.208
@@ -113,7 +126,9 @@
       "atkLoadC",
       "atkC",
       "hit",
-      "stunIdle"
+      "stunIdle",
+      "atkLoadD",
+      "atkD"
     ],
     "skin": null,
     "scale": 0.242
@@ -153,7 +168,8 @@
       "AtkA",
       "trot",
       "jumpLoad",
-      "jumpFly"
+      "jumpFly",
+      "AtkB"
     ],
     "skin": null,
     "scale": 0.436
@@ -164,7 +180,9 @@
       "idle",
       "walk",
       "loadAtkShoot",
-      "atkShoot"
+      "atkShoot",
+      "loadAtkMelee",
+      "atkMelee"
     ],
     "skin": null,
     "scale": 0.338
@@ -176,7 +194,9 @@
       "walk",
       "atkLoadProjectile",
       "atkProjectile",
-      "stunIdle"
+      "stunIdle",
+      "atkLoadA",
+      "atkA"
     ],
     "skin": null,
     "scale": 0.282
@@ -206,7 +226,8 @@
       "walk",
       "AtkA",
       "hit",
-      "stun"
+      "stun",
+      "AtkB"
     ],
     "skin": null,
     "scale": 0.522
@@ -219,7 +240,9 @@
       "loadAtkA",
       "atkA",
       "hit",
-      "stunIdle"
+      "stunIdle",
+      "loadAtkB",
+      "atkB"
     ],
     "skin": null,
     "scale": 0.545
@@ -290,7 +313,8 @@
       "loadAtk",
       "atk",
       "hit",
-      "stun"
+      "stun",
+      "atkThrowAxe"
     ],
     "skin": null,
     "scale": 0.374
@@ -353,7 +377,8 @@
       "atk",
       "hit",
       "stun",
-      "stunIdle"
+      "stunIdle",
+      "roll"
     ],
     "skin": null,
     "scale": 0.313
@@ -366,7 +391,8 @@
       "loadAtkA",
       "atkA",
       "hit",
-      "stunIdle"
+      "stunIdle",
+      "atkB"
     ],
     "skin": null,
     "scale": 0.404
@@ -435,7 +461,9 @@
     "anims": [
       "bonePillarIdle",
       "bonePillarAnticipRight",
-      "bonePillarAtkRight"
+      "bonePillarAtkRight",
+      "bonePillarAnticipLeft",
+      "bonePillarAtkLeft"
     ],
     "skin": null,
     "scale": 0.409
@@ -500,7 +528,9 @@
       "atkLoadA",
       "atkA",
       "hit",
-      "stunIdle"
+      "stunIdle",
+      "atkLoadB",
+      "atkB"
     ],
     "skin": null,
     "scale": 0.2
@@ -512,7 +542,8 @@
       "walk",
       "atkLoadA",
       "atkA",
-      "stunIdle"
+      "stunIdle",
+      "atkB"
     ],
     "skin": null,
     "scale": 0.296
@@ -524,7 +555,9 @@
       "walk",
       "atkLoad",
       "atk",
-      "hit"
+      "hit",
+      "idleAtkLoad",
+      "atkUp"
     ],
     "skin": null,
     "scale": 0.273
@@ -574,7 +607,9 @@
       "walk",
       "bashLoad",
       "bash",
-      "stunIdle"
+      "stunIdle",
+      "atk",
+      "atkLoad"
     ],
     "skin": null,
     "scale": 0.267
@@ -598,7 +633,9 @@
       "run",
       "atkA",
       "hit",
-      "stunIdle"
+      "stunIdle",
+      "atkB",
+      "atkC"
     ],
     "skin": null,
     "scale": 0.447
@@ -610,7 +647,9 @@
       "run",
       "atkA",
       "hit",
-      "stunIdle"
+      "stunIdle",
+      "atkB",
+      "atkC"
     ],
     "skin": null,
     "scale": 0.558
@@ -638,7 +677,9 @@
       "walk",
       "atkLoad",
       "atk",
-      "stunIdle"
+      "stunIdle",
+      "jumpLoad",
+      "jumpLoop"
     ],
     "skin": null,
     "scale": 0.327
@@ -650,7 +691,9 @@
       "walk",
       "atkLoad",
       "atk",
-      "stunIdle"
+      "stunIdle",
+      "jumpLoad",
+      "jumpLoop"
     ],
     "skin": null,
     "scale": 0.382
@@ -662,7 +705,9 @@
       "walk",
       "atkLoad",
       "atk",
-      "stunIdle"
+      "stunIdle",
+      "jumpLoad",
+      "jumpLoop"
     ],
     "skin": null,
     "scale": 0.518
@@ -674,7 +719,8 @@
       "walk",
       "atkLoad",
       "atk",
-      "hit"
+      "hit",
+      "volte"
     ],
     "skin": null,
     "scale": 0.243
@@ -698,7 +744,8 @@
       "walk",
       "atkLoad",
       "atk",
-      "stunIdle"
+      "stunIdle",
+      "breach"
     ],
     "skin": null,
     "scale": 0.48

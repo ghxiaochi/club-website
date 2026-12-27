@@ -1,0 +1,189 @@
+// 无浏览器冒烟测试：用桩 DOM/Canvas 在 Node 里跑 cells.js 的真实逻辑，检查异常与死循环。
+// 用法：先 bash scripts/cells/mkdebug.sh（生成临时 js/cells-debug.js），再 node scripts/cells/sim.js <武器key> [按键次数] [帧数]
+// 调试产物（js/cells-debug.js、cells-debug.html）不要提交。
+import fs from 'node:fs';
+import vm from 'node:vm';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const REPO = path.resolve(__dirname, '..', '..');
+function makeEl() {
+  const el = {
+    addEventListener() {}, removeEventListener() {}, setAttribute() {}, removeAttribute() {},
+    getAttribute() { return null; }, hasAttribute() { return false; },
+    classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } },
+    style: {}, dataset: {}, hidden: false, textContent: '', innerHTML: '', value: '',
+    focus() {}, blur() {}, click() {}, closest() { return null; },
+    querySelector() { return makeEl(); }, querySelectorAll() { return []; },
+    getBoundingClientRect() { return { width: 960, height: 540, left: 0, top: 0 }; },
+    getContext() { return makeCtx(); }, width: 960, height: 540, children: [], appendChild() {}, removeChild() {},
+    setPointerCapture() {}, contains() { return false; }
+  };
+  return el;
+}
+function uni() {
+  const f = function () {};
+  return new Proxy(f, {
+    get(t, k) { if (k === 'then' || k === Symbol.toPrimitive) return undefined; return uni(); },
+    apply() { return uni(); },
+    set() { return true; }
+  });
+}
+function makeCtx() {
+  const t = {
+    globalAlpha: 1, lineWidth: 1, fillStyle: '#000', strokeStyle: '#000', font: '10px sans-serif',
+    textAlign: 'left', textBaseline: 'alphabetic', globalCompositeOperation: 'source-over',
+    imageSmoothingEnabled: false, shadowBlur: 0, shadowColor: '', lineCap: 'butt', lineJoin: 'miter', filter: 'none'
+  };
+  return new Proxy(t, {
+    get(o, k) {
+      if (k in o) return o[k];
+      if (typeof k === 'symbol') return undefined;
+      return function () { return uni(); };
+    },
+    set(o, k, v) { o[k] = v; return true; }
+  });
+}
+
+const listeners = {};
+const doc = {
+  readyState: 'complete',
+  documentElement: Object.assign(makeEl(), { dataset: {} }),
+  addEventListener(type, fn) { (listeners[type] = listeners[type] || []).push(fn); },
+  removeEventListener() {},
+  dispatchEvent(ev) { (listeners[ev.type] || []).forEach((fn) => fn(ev)); return true; },
+  querySelector() { return makeEl(); }, querySelectorAll() { return []; },
+  getElementById() { return makeEl(); }, createElement() { return makeEl(); },
+  activeElement: null, hidden: false, body: makeEl()
+};
+let rafCb = null;
+const store = {};
+const sandbox = {
+  console, Math, JSON, Date, Object, Array, String, Number, Boolean, RegExp, Error, isFinite, parseInt, parseFloat,
+  setTimeout, clearTimeout, setInterval, clearInterval, Promise,
+  document: doc,
+  localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } },
+  performance: { now: () => Date.now() },
+  navigator: { userAgent: 'node', maxTouchPoints: 0 },
+  location: { hash: '', href: 'http://x/cells.html' },
+  requestAnimationFrame(cb) { rafCb = cb; return 1; },
+  cancelAnimationFrame() {},
+  addEventListener() {}, removeEventListener() {},
+  matchMedia() { return { matches: false, addEventListener() {}, removeEventListener() {} }; },
+  innerWidth: 1280, innerHeight: 800, devicePixelRatio: 1, scrollX: 0, scrollY: 0
+};
+sandbox.window = sandbox;
+sandbox.self = sandbox;
+sandbox.globalThis = sandbox;
+class Element {}
+sandbox.Element = Element;
+sandbox.HTMLElement = Element;
+class ImageStub {
+  constructor() { this.complete = true; this.naturalWidth = 1024; this.naturalHeight = 2048; }
+  set src(v) { this._src = v; if (this.onload) this.onload(); }
+  get src() { return this._src; }
+}
+sandbox.Image = ImageStub;
+class KeyboardEventStub { constructor(type, init) { this.type = type; Object.assign(this, init || {}); this.preventDefault = () => {}; } }
+sandbox.KeyboardEvent = KeyboardEventStub;
+
+vm.createContext(sandbox);
+vm.runInContext(fs.readFileSync(REPO + '/js/cells-sprites.js', 'utf8'), sandbox, { filename: 'cells-sprites.js' });
+vm.runInContext(fs.readFileSync(REPO + '/js/cells-debug.js', 'utf8'), sandbox, { filename: 'cells-debug.js' });
+
+const D = sandbox.__CELLS_DEBUG;
+
+// 攻击方式覆盖测试：逐个敌人强制打出每一招，逐个 Boss 打出每个新增招式，检查无异常、动作能正常结束、动画确实播放
+const key = (type, code) => doc.dispatchEvent(new KeyboardEventStub(type, { code, bubbles: true }));
+let ts = 0;
+const step = (n) => { for (let i = 0; i < n; i++) { ts += 1000 / 60; rafCb(ts); } };
+const P = () => D.getPlayer();
+let checked = 0;
+const problems = [];
+const animsSeen = new Set();
+
+function place(e, dx) {
+  const p = P();
+  e.x = Math.max(20, Math.min(D.G.run.room.worldW - 60, p.x + dx));
+  e.y = e.fly ? 90 : D.GY - e.h;
+  e.facing = -1;
+  e.hp = e.maxHp = 99999;
+  e.stunT = 0;
+  e.invuln = 0;
+  e.actionCd = 0;
+}
+
+D.beginRun('balanced');
+D.G.cheat = true;
+step(30);
+const room = D.G.run.room;
+
+for (const type of Object.keys(D.ENEMY_BASE)) {
+  const defs = D.ENEMY_ATK[type];
+  if (defs) {
+    defs.forEach((def, di) => {
+      room.enemies.length = 0;
+      const e = D.makeEnemy(type, 200, 3, false);
+      room.enemies.push(e);
+      place(e, 30);
+      D.sprLogClear();
+      D.morphStartAction(e, def.k, def);
+      let frames = 0;
+      while (e.actionKind && frames < 260) { place(e, 30); step(1); frames++; }
+      checked++;
+      if (e.actionKind) problems.push(`${type} 第${di + 1}招 ${def.k} 260 帧内没结束`);
+      const want = [def.w, def.a].filter(Boolean);
+      const got = new Set(D.sprLog().map((l) => l[1]));
+      animsSeen.add(`${type}:${def.k}:${[...got].join('/')}`);
+      if (want.length && !want.some((a) => got.has(a))) problems.push(`${type} 第${di + 1}招没播到动画 ${want.join('/')}（实际 ${[...got].join('/')}）`);
+    });
+  } else {
+    [false, true].forEach((alt) => {
+      room.enemies.length = 0;
+      const e = D.makeEnemy(type, 200, 3, false);
+      room.enemies.push(e);
+      place(e, 24);
+      D.sprLogClear();
+      e.mode = type === 'totem' ? 'charge' : type === 'brute' ? 'slam_wind' : type === 'bat' ? 'aim' : 'windup';
+      e.t = 0;
+      e.sprAlt = alt;
+      let frames = 0;
+      const busy = () => ['windup', 'charge', 'slam_wind', 'lunge', 'bash', 'dash', 'dive', 'slam', 'roll', 'aim'].indexOf(e.mode) >= 0;
+      while (busy() && frames < 260) { place(e, 24); step(1); frames++; }
+      checked++;
+      if (busy()) problems.push(`${type} ${alt ? '第二招' : '第一招'} 260 帧内没结束（mode=${e.mode}）`);
+      const cfg = D.ENEMY_SPR[type];
+      const want = alt && cfg.alt ? cfg.alt : [cfg.wind, cfg.atk];
+      const got = new Set(D.sprLog().map((l) => l[1]));
+      if (!want.some((a) => a && got.has(a))) problems.push(`${type} ${alt ? '第二招' : '第一招'} 没播到动画 ${want.join('/')}（实际 ${[...got].join('/')}）`);
+    });
+  }
+}
+
+const bossStages = [5, 10, 15, 20, 25];
+for (const stage of bossStages) {
+  const b = D.makeBoss(300, stage);
+  const variant = b.variant;
+  (D.BOSS_EXTRA[variant] || []).forEach((act) => {
+    room.enemies.length = 0;
+    room.enemies.push(b);
+    b.hp = b.maxHp = 99999;
+    b.phase = 1;
+    b.stunT = 0;
+    b.t = 0;
+    b.vx = 0;
+    D.sprLogClear();
+    if (D.BOSS_EXTRA_DEF[act]) { b.mode = 'melee_wind'; b.extraKind = act; }
+    else b.mode = act + '_wind';
+    let frames = 0;
+    while (['melee_wind', 'melee', 'bombs_wind', 'ball_wind', 'cloud_wind'].indexOf(b.mode) >= 0 && frames < 260) { step(1); frames++; }
+    checked++;
+    if (['melee_wind', 'melee', 'bombs_wind', 'ball_wind', 'cloud_wind'].indexOf(b.mode) >= 0) problems.push(`boss ${variant} ${act} 260 帧内没结束（mode=${b.mode}）`);
+    const pair = (D.BOSS_SPR[variant].act || {})[D.BOSS_EXTRA_DEF[act] ? 'melee' : act] || [];
+    const got = new Set(D.sprLog().map((l) => l[1]));
+    if (!pair.some((a) => a && got.has(a))) problems.push(`boss ${variant} ${act} 没播到动画 ${pair.join('/')}（实际 ${[...got].join('/')}）`);
+  });
+}
+
+console.log(`checked ${checked} problems ${problems.length}`);
+problems.slice(0, 20).forEach((x) => console.log('  ! ' + x));

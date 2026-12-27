@@ -1175,14 +1175,14 @@
 
   /* ---------- 敌人 / Boss 图集精灵层（复刻美术包） ---------- */
   var ENEMY_SPR = {
-    husk: { set: "e_AgressiveZombi_21", idle: "idle", move: "walk", wind: "atkLoadA", atk: "atkA", hit: "hit", stun: "stunIdle", windDur: 0.34, atkDur: 0.2, actLen: 0.5 },
-    guard: { set: "e_zombieShield_48", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", stun: "stunIdle", windDur: 0.42, atkDur: 0.22, actLen: 0.55 },
+    husk: { set: "e_AgressiveZombi_21", idle: "idle", move: "walk", wind: "atkLoadA", atk: "atkA", hit: "hit", stun: "stunIdle", windDur: 0.34, atkDur: 0.2, actLen: 0.5, alt: ["atkLoadB", "atkB"], altDur: [0.5, 0.26, 0.5] },
+    guard: { set: "e_zombieShield_48", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", stun: "stunIdle", windDur: 0.42, atkDur: 0.22, actLen: 0.55, alt: ["atkLoad", "breach"], altDur: [0.55, 0.34, 0.6] },
     spitter: { set: "e_Blowgunnera_53", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", hit: "hit", stun: "stunIdle", windDur: 0.46, atkDur: 0, actLen: 0.4 },
     bat: { set: "e_macFly_27", idle: "fly", move: "fly", wind: "atkLoad", atk: "atk", windDur: 0.32, atkDur: 0.48, actLen: 0.8 },
-    hound: { set: "e_Cat_44", idle: "Idle", move: "run", wind: "LoadAtkA", atk: "AtkA", windDur: 0.28, atkDur: 0.3, actLen: 0.6 },
-    totem: { set: "e_bonePillar_41", idle: "bonePillarIdle", wind: "bonePillarAnticipRight", atk: "bonePillarAtkRight", windDur: 0.62, atkDur: 0, actLen: 0.3, rest: "idle" },
-    wisp: { set: "e_Minimoth_31", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", hit: "hit", stun: "stun", windDur: 0.46, atkDur: 0, actLen: 0.4 },
-    brute: { set: "e_FatZombie_55", idle: "idle", move: "walk", wind: "loadAtkA", atk: "atkA", hit: "hit", stun: "stunIdle", windDur: 0.64, atkDur: 0.55, actLen: 0.8 },
+    hound: { set: "e_Cat_44", idle: "Idle", move: "run", wind: "LoadAtkA", atk: "AtkA", windDur: 0.28, atkDur: 0.3, actLen: 0.6, alt: ["LoadAtkA", "AtkB"], altDur: [0.4, 0.22, 0.6] },
+    totem: { set: "e_bonePillar_41", idle: "bonePillarIdle", wind: "bonePillarAnticipRight", atk: "bonePillarAtkRight", windDur: 0.62, atkDur: 0, actLen: 0.3, rest: "idle", alt: ["bonePillarAnticipLeft", "bonePillarAtkLeft"], altDur: [0.4, 0, 0.3] },
+    wisp: { set: "e_Minimoth_31", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", hit: "hit", stun: "stun", windDur: 0.46, atkDur: 0, actLen: 0.4, alt: ["atkLoad", "roll"], altDur: [0.3, 0.26, 0.56] },
+    brute: { set: "e_FatZombie_55", idle: "idle", move: "walk", wind: "loadAtkA", atk: "atkA", hit: "hit", stun: "stunIdle", windDur: 0.64, atkDur: 0.55, actLen: 0.8, alt: ["loadAtkB", "atkB"], altDur: [0.8, 0.6, 0.9] },
     sporeling: { set: "e_unstableWorm_24", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", hit: "hit" },
     puffcap: { set: "e_Blowgunnera_53", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", hit: "hit", stun: "stunIdle" },
     tendril: { set: "e_GardenerRonce_41", idle: "Atk", idleStill: true, wind: "Atk", atk: "Atk" },
@@ -1228,22 +1228,81 @@
     titanmaw: { set: "e_stomperb_52", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", stun: "stunIdle" },
     originherald: { set: "e_deathMagea_54", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", hit: "hit", stun: "stunIdle" }
   };
+  // 每种敌人的招式表：k=招式类型（复用 updateMorphAction 的逻辑），w/a=预警与出手动画，
+  // r=出手距离，m=伤害倍率，t/l=前摇与总时长。第一条是原有招式；图集里有第二套攻击动画的追加，类型与第一条不同
+  var RANGED_KINDS = { shoot: 1, burst: 1, ring: 1, mortar: 1, rain: 1, beam: 1, summon: 1 };
+  var ENEMY_ATK = {
+    sporeling: [{ k: "claw" }, { k: "spin", w: "atkLoad", a: "volte", r: 40, m: 0.9 }],
+    puffcap: [{ k: "shoot" }],
+    tendril: [{ k: "hook" }],
+    mycoshell: [{ k: "shieldBash" }],
+    capmatron: [{ k: "summon" }, { k: "shoot", w: "loadAtkA", a: "atkB", r: 150, m: 1.1, t: 0.5 }],
+    waxguard: [{ k: "spin" }],
+    dripper: [{ k: "cone" }, { k: "burst", w: "loadAtkB", a: "atkB", r: 110, m: 0.9 }],
+    stinger: [{ k: "lunge" }, { k: "claw", w: "atkLoadB", a: "atkB", r: 36, m: 1.1 }],
+    honeykeeper: [{ k: "burst" }, { k: "stomp", w: "LoadAtkA", a: "AtkB", r: 80, m: 1.2, t: 0.6 }],
+    snowflea: [{ k: "lunge" }],
+    icicle: [{ k: "rain" }, { k: "claw", w: "bonePillarAnticipLeft", a: "bonePillarAtkLeft", r: 44, m: 1.2, t: 0.5 }],
+    bellwraith: [{ k: "ring" }],
+    rimeshield: [{ k: "stomp" }, { k: "charge", w: "jumpLoad", a: "jumpLoop", r: 130, m: 1.1, t: 0.5 }],
+    galedancer: [{ k: "spin" }, { k: "shoot", w: "idleAtkLoad", a: "atkUp", r: 170, m: 0.9 }],
+    duster: [{ k: "cone" }],
+    kitehawk: [{ k: "charge" }, { k: "claw", w: "loadMeleeLoop", a: "atkMelee", r: 38, m: 1.1 }],
+    stormmonk: [{ k: "beam" }],
+    slagbeast: [{ k: "charge" }, { k: "claw", w: "atkA", a: "atkB", r: 40, m: 1.1 }, { k: "stomp", w: "atkA", a: "atkC", r: 70, m: 1.3, t: 0.6 }],
+    furnace: [{ k: "ring" }, { k: "charge", w: "jumpLoad", a: "jumpLoop", r: 120, m: 1.1, t: 0.5 }],
+    sparkimp: [{ k: "burst" }],
+    magmacannon: [{ k: "mortar" }, { k: "claw", w: "loadAtkMelee", a: "atkMelee", r: 44, m: 1.2, t: 0.5 }],
+    lotusleaper: [{ k: "spin" }, { k: "lunge", w: "idleJump", a: "AtkA", r: 100, m: 1.1 }],
+    mireeel: [{ k: "lunge" }],
+    petalbomber: [{ k: "rain" }],
+    pondshield: [{ k: "hook" }, { k: "claw", w: "atkLoad", a: "atk", r: 44, m: 1.1 }],
+    boneknight: [{ k: "combo" }, { k: "shoot", w: "loadAtk", a: "atkThrowAxe", r: 150, m: 1.1, t: 0.5 }],
+    ribarcher: [{ k: "burst" }],
+    marrowhound: [{ k: "lunge" }, { k: "claw", w: "LoadAtkA", a: "AtkB", r: 40, m: 1.2, t: 0.42 }],
+    skullmancer: [{ k: "summon" }, { k: "shoot", w: "atkLoadA", a: "atkA", r: 170, m: 1.1, t: 0.5 }],
+    voidlurker: [{ k: "claw" }, { k: "lunge", w: "atkLoadA", a: "atkB", r: 90, m: 1.1 }],
+    gazerspawn: [{ k: "beam" }],
+    riftstalker: [{ k: "charge" }, { k: "claw", w: "atkLoadD", a: "atkD", r: 42, m: 1.2, t: 0.46 }],
+    singularity: [{ k: "quake" }],
+    blighttick: [{ k: "claw" }, { k: "spin", w: "atkLoad", a: "volte", r: 40, m: 0.9 }],
+    biletoad: [{ k: "mortar" }, { k: "claw", w: "spitLoad", a: "atk", r: 46, m: 1.2, t: 0.46 }],
+    rotwarden: [{ k: "combo" }],
+    mireweaver: [{ k: "hook" }, { k: "claw", w: "loadAtk", a: "slash", r: 46, m: 1.2, t: 0.42 }],
+    plaguebearer: [{ k: "summon" }, { k: "stomp", w: "AtkA", a: "AtkB", r: 80, m: 1.2, t: 0.6 }],
+    primordialsprout: [{ k: "lunge" }],
+    starwhale: [{ k: "beam" }, { k: "burst", w: "atkBLoad", a: "atkB", r: 190, m: 0.9 }, { k: "rain", w: "atkCLoad", a: "atkC", r: 200, m: 1.0 }],
+    geneleaper: [{ k: "ring" }, { k: "claw", w: "atkA", a: "atkB", r: 42, m: 1.1 }],
+    suncaller: [{ k: "beam" }],
+    titanmaw: [{ k: "quake" }, { k: "charge", w: "jumpLoad", a: "jumpLoop", r: 120, m: 1.1, t: 0.55 }],
+    originherald: [{ k: "summon" }]
+  };
+
+  // Boss 新增招式：近战类走 melee_wind → melee（atkSpec 在 BOSS_EXTRA_DEF），其余直接生成弹道
+  var BOSS_EXTRA = { warden: ["sweep", "bombs"], oracle: ["kick"], mother: ["thrust", "cloud"], artificer: ["jab"], origin: ["ball", "bombs"] };
+  var BOSS_EXTRA_DEF = {
+    sweep: { wind: [0.56, 0.42], dur: 0.32, reach: 86, h: 46, dmg: 2, knock: 200, vx: 150 },
+    kick: { wind: [0.4, 0.3], dur: 0.26, reach: 62, h: 40, dmg: -3, knock: 270, vx: 60 },
+    thrust: { wind: [0.38, 0.28], dur: 0.22, reach: 112, h: 22, dmg: 0, knock: 150, vx: 210 },
+    jab: { wind: [0.34, 0.26], dur: 0.22, reach: 72, h: 34, dmg: -1, knock: 130, vx: 120 }
+  };
+
   var BOSS_SPR = {
-    warden: { set: "b_warden", idle: "idle", stun: "knee", act: { charge: ["runShieldLoad", "run"], slam: ["stompLoad", "atkD"], volley: ["throwLoad", "throw"], ring: ["atkLoadC", "atkC"], summon: ["summon", null] } },
-    oracle: { set: "b_oracle", idle: "idle", move: "run", stun: "stun", act: { charge: ["dashLoad", "dash"], slam: ["atkLoadA", "atkA"], volley: ["throwShurikenLoad", "throwShuriken"], ring: ["atkLoadB", "atkB"], summon: ["cast", "cast"], teleport: ["dashLoad", null] } },
-    mother: { set: "b_mother", idle: "idle", stun: "stun", act: { charge: ["loadLunge", "lunge"], slam: ["loadGroundStomp", "groundStomp"], volley: ["loadThrowBullets", "throwBullets"], ring: ["loadAllAround", "allAround"], beam: ["loadFirewave", "firewave"], summon: ["loadShockWave", "shockWave"] } },
-    artificer: { set: "b_artificer", idle: "behemothWalkIdleA", stun: "stunIdle", act: { charge: ["behemothAtkLoadB", "breach"], slam: ["behemothAtkLoadA", "behemothAtkB"], volley: ["behemothCast", "behemothCast"], ring: ["behemothShout", "behemothShout"], beam: ["behemothCast", "behemothCast"], summon: ["behemothShout", null] } },
-    origin: { set: "b_origin", idle: "idle", stun: "stun", act: { charge: ["dashLoad", "dash"], slam: ["atkLoad", "atk"], volley: ["atkLoad", "atk"], ring: ["spinLoad", "spin"], beam: ["laserLoad", "laserBeam"], summon: ["pillarLoad", "pillar"] } }
+    warden: { set: "b_warden", idle: "idle", stun: "knee", act: { charge: ["runShieldLoad", "run"], slam: ["stompLoad", "atkD"], volley: ["throwLoad", "throw"], ring: ["atkLoadC", "atkC"], summon: ["summon", null], melee: ["atkLoadA", "atkA"], bombs: ["castBombLoad", "castBomb"] } },
+    oracle: { set: "b_oracle", idle: "idle", move: "run", stun: "stun", act: { charge: ["dashLoad", "dash"], slam: ["atkLoadA", "atkA"], volley: ["throwShurikenLoad", "throwShuriken"], ring: ["atkLoadB", "atkB"], summon: ["cast", "cast"], teleport: ["dashLoad", null], melee: ["atkLoadA", "spartanKick"] } },
+    mother: { set: "b_mother", idle: "idle", stun: "stun", act: { charge: ["loadLunge", "lunge"], slam: ["loadGroundStomp", "groundStomp"], volley: ["loadThrowBullets", "throwBullets"], ring: ["loadAllAround", "allAround"], beam: ["loadFirewave", "firewave"], summon: ["loadShockWave", "shockWave"], melee: ["loadThrust", "thrust"], cloud: ["loadPoisonCloud", "poisonCloud"] } },
+    artificer: { set: "b_artificer", idle: "behemothWalkIdleA", stun: "stunIdle", act: { charge: ["behemothAtkLoadB", "breach"], slam: ["behemothAtkLoadA", "behemothAtkB"], volley: ["behemothCast", "behemothCast"], ring: ["behemothShout", "behemothShout"], beam: ["behemothCast", "behemothCast"], summon: ["behemothShout", null], melee: ["behemothAtkLoadA", "behemothAtkA"] } },
+    origin: { set: "b_origin", idle: "idle", stun: "stun", act: { charge: ["dashLoad", "dash"], slam: ["atkLoad", "atk"], volley: ["atkLoad", "atk"], ring: ["spinLoad", "spin"], beam: ["laserLoad", "laserBeam"], summon: ["pillarLoad", "pillar"], ball: ["atkLoad", "ball"], bombs: ["atkLoad", "throwBomb"] } }
   };
 
   // 变体招式的前摇 / 总时长（与 updateMorphAction 一致；只决定动画节奏，不改判定）
   var MORPH_WIND = { claw: 0.34, combo: 0.34, cone: 0.46, shieldBash: 0.34, spin: 0.36, lunge: 0.32, charge: 0.45, hook: 0.32, stomp: 0.52, quake: 0.64, shoot: 0.4, burst: 0.4, ring: 0.4, mortar: 0.4, summon: 0.4, rain: 0.5, beam: 0.5 };
   var MORPH_LEN = { claw: 0.66, combo: 0.86, cone: 0.82, shieldBash: 0.66, spin: 0.86, lunge: 1.22, charge: 1.35, hook: 1.22, stomp: 0.94, quake: 1.06, shoot: 0.82, burst: 0.82, ring: 0.82, mortar: 0.82, summon: 0.82, rain: 0.92, beam: 0.92 };
   // Boss 前摇 mode 的时长 [phase1, phase2+] 与 mode→招式映射（与 updateBoss 一致）
-  var BOSS_WIND = { charge_wind: [0.66, 0.5], slam_wind: [0.36, 0.27], volley_wind: [0.46, 0.36], ring_wind: [0.54, 0.42], beam_wind: [0.62, 0.46], summon: [0.45, 0.45], teleport_out: [0.28, 0.28], teleport_in: [0.3, 0.3] };
-  var BOSS_ACT = { charge_wind: "charge", charge: "charge", slam_wind: "slam", slam_air: "slam", volley_wind: "volley", ring_wind: "ring", beam_wind: "beam", summon: "summon", teleport_out: "teleport", teleport_in: "teleport" };
+  var BOSS_WIND = { melee_wind: [0.5, 0.38], bombs_wind: [0.66, 0.5], ball_wind: [0.56, 0.42], cloud_wind: [0.64, 0.5], charge_wind: [0.66, 0.5], slam_wind: [0.36, 0.27], volley_wind: [0.46, 0.36], ring_wind: [0.54, 0.42], beam_wind: [0.62, 0.46], summon: [0.45, 0.45], teleport_out: [0.28, 0.28], teleport_in: [0.3, 0.3] };
+  var BOSS_ACT = { melee_wind: "melee", melee: "melee", bombs_wind: "bombs", ball_wind: "ball", cloud_wind: "cloud", charge_wind: "charge", charge: "charge", slam_wind: "slam", slam_air: "slam", volley_wind: "volley", ring_wind: "ring", beam_wind: "beam", summon: "summon", teleport_out: "teleport", teleport_in: "teleport" };
   var BASE_WIND_RE = /^(windup|aim|charge|slam_wind)$/;
-  var BASE_ATK_RE = /^(lunge|bash|dash|dive|slam)$/;
+  var BASE_ATK_RE = /^(lunge|bash|dash|dive|slam|roll)$/;
 
   // 帧表锚点是原始画布中心：按动画取中位数，换算成「脚底 / 身体中心」相对锚点的偏移
   var SPR_OFF = {};
@@ -1280,7 +1339,7 @@
       loop = false;
     } else if (e.type === "boss") {
       pair = cfg.act && cfg.act[BOSS_ACT[mode] || (mode === "recover" ? e.lastAction : "")];
-      wd = BOSS_WIND[mode] ? BOSS_WIND[mode][e.phase >= 2 ? 1 : 0] : 0;
+      wd = mode === "melee_wind" && e.extraKind ? BOSS_EXTRA_DEF[e.extraKind].wind[e.phase >= 2 ? 1 : 0] : (BOSS_WIND[mode] ? BOSS_WIND[mode][e.phase >= 2 ? 1 : 0] : 0);
       if (pair && wd > 0 && pair[0] && sprCount(set, pair[0])) {
         anim = pair[0];
         idx = clamp(e.t / wd, 0, 0.999) * sprCount(set, anim);
@@ -1289,35 +1348,42 @@
         anim = pair[1];
         n = sprCount(set, anim);
         if (mode === "charge") idx = (time + ph) * 16;
-        else if (mode === "slam_air" || mode === "recover") { idx = clamp(e.t / (mode === "recover" ? 0.3 : 0.6), 0, 0.999) * n; loop = false; }
+        else if (mode === "slam_air" || mode === "recover" || mode === "melee") { idx = clamp(e.t / (mode === "recover" ? 0.3 : mode === "melee" ? 0.34 : 0.6), 0, 0.999) * n; loop = false; }
         else anim = null;
       }
     } else if (kind) {
-      wd = MORPH_WIND[kind] || 0.4;
+      wd = (e.atkDef && e.atkDef.t) || MORPH_WIND[kind] || 0.4;
+      var wA = (e.atkDef && e.atkDef.w) || cfg.wind;
+      var aA = (e.atkDef && e.atkDef.a) || cfg.atk;
       if (e.actionT < wd) {
-        if (cfg.wind && sprCount(set, cfg.wind)) { anim = cfg.wind; idx = clamp(e.actionT / wd, 0, 0.999) * sprCount(set, anim); loop = false; }
-        else if (cfg.atk && sprCount(set, cfg.atk)) { anim = cfg.atk; idx = 0; loop = false; }
-      } else if (cfg.atk && sprCount(set, cfg.atk)) {
-        anim = cfg.atk;
-        idx = clamp((e.actionT - wd) / Math.max(0.05, (MORPH_LEN[kind] || 0.8) - wd), 0, 0.999) * sprCount(set, anim);
+        if (wA && sprCount(set, wA)) { anim = wA; idx = clamp(e.actionT / wd, 0, 0.999) * sprCount(set, anim); loop = false; }
+        else if (aA && sprCount(set, aA)) { anim = aA; idx = 0; loop = false; }
+      } else if (aA && sprCount(set, aA)) {
+        anim = aA;
+        idx = clamp((e.actionT - wd) / Math.max(0.05, ((e.atkDef && e.atkDef.l) || MORPH_LEN[kind] || 0.8) - wd), 0, 0.999) * sprCount(set, anim);
         loop = false;
       }
     } else if (cfg.windDur != null) {
       var tau = -1;
+      var bW = e.sprAlt && cfg.alt ? cfg.alt[0] : cfg.wind;
+      var bA = e.sprAlt && cfg.alt ? cfg.alt[1] : cfg.atk;
+      var bWd = e.sprAlt && cfg.altDur ? cfg.altDur[0] : cfg.windDur;
+      var bAd = e.sprAlt && cfg.altDur ? cfg.altDur[1] : cfg.atkDur;
+      var bAl = e.sprAlt && cfg.altDur ? cfg.altDur[2] : cfg.actLen;
       if (BASE_WIND_RE.test(mode)) {
         e.sprArmed = true;
-        if (cfg.wind && sprCount(set, cfg.wind)) { anim = cfg.wind; idx = clamp(e.t / cfg.windDur, 0, 0.999) * sprCount(set, anim); loop = false; }
-        else if (cfg.atk && sprCount(set, cfg.atk)) { anim = cfg.atk; idx = 0; loop = false; }
+        if (bW && sprCount(set, bW)) { anim = bW; idx = clamp(e.t / bWd, 0, 0.999) * sprCount(set, anim); loop = false; }
+        else if (bA && sprCount(set, bA)) { anim = bA; idx = 0; loop = false; }
       } else if (BASE_ATK_RE.test(mode)) tau = e.t;
-      else if (mode === "recover" || mode === "retreat") tau = (cfg.atkDur || 0) + e.t;
+      else if (mode === "recover" || mode === "retreat") tau = (bAd || 0) + e.t;
       else if (cfg.rest && mode === cfg.rest) {
         // 出手后直接回到待机 mode 的敌人（如石柱）：前摇播完才允许接攻击动画，避免出生时误播
         if (e.sprArmed && e.t < cfg.actLen) tau = e.t;
         else e.sprArmed = false;
       }
-      if (tau >= 0 && cfg.atk && sprCount(set, cfg.atk)) {
-        anim = cfg.atk;
-        idx = clamp(tau / cfg.actLen, 0, 0.999) * sprCount(set, anim);
+      if (tau >= 0 && bA && sprCount(set, bA)) {
+        anim = bA;
+        idx = clamp(tau / bAl, 0, 0.999) * sprCount(set, anim);
         loop = false;
       }
     }
@@ -3192,15 +3258,17 @@
     if (e.mode === "windup") {
       e.t += dt;
       e.vx = 0;
-      if (e.t >= 0.34) { e.mode = "lunge"; e.t = 0; e.hitOnce = false; e.vx = e.facing * 126; }
+      if (e.t >= (e.sprAlt ? 0.5 : 0.34)) { e.mode = "lunge"; e.t = 0; e.hitOnce = false; e.vx = e.facing * (e.sprAlt ? 70 : 126); }
     } else if (e.mode === "lunge") {
       e.t += dt;
-      e.vx = e.facing * 126;
-      if (!e.hitOnce && overlap(e.x, e.y, e.w, e.h, p.x, p.y, p.w, p.h)) {
+      e.vx = e.facing * (e.sprAlt ? 70 : 126);
+      var hx = e.sprAlt ? (e.facing > 0 ? e.x : e.x - 16) : e.x;
+      if (!e.hitOnce && overlap(hx, e.y, e.w + (e.sprAlt ? 16 : 0), e.h, p.x, p.y, p.w, p.h)) {
         e.hitOnce = true;
-        hurtPlayer(e.dmg, e.x + e.w / 2);
+        if (e.sprAlt) hurtPlayer(Math.round(e.dmg * 1.3), e.x + e.w / 2, { knock: 150 });
+        else hurtPlayer(e.dmg, e.x + e.w / 2);
       }
-      if (e.t >= 0.2) { e.mode = "recover"; e.t = 0; e.vx = 0; }
+      if (e.t >= (e.sprAlt ? 0.26 : 0.2)) { e.mode = "recover"; e.t = 0; e.vx = 0; }
     } else if (e.mode === "recover") {
       e.t += dt;
       e.vx = approach(e.vx, 0, 500 * dt);
@@ -3214,6 +3282,7 @@
         e.mode = "windup";
         e.t = 0;
         e.vx = 0;
+        e.sprAlt = Math.random() < 0.45;
         sfx("telegraph");
       }
     }
@@ -3228,16 +3297,16 @@
       e.shieldUp = (e.shieldBreakT || 0) <= 0;
       e.t += dt;
       e.vx = 0;
-      if (e.t >= 0.42) { e.mode = "bash"; e.t = 0; e.hitOnce = false; e.shieldUp = false; e.vx = e.facing * 170; }
+      if (e.t >= (e.sprAlt ? 0.55 : 0.42)) { e.mode = "bash"; e.t = 0; e.hitOnce = false; e.shieldUp = false; e.vx = e.facing * (e.sprAlt ? 230 : 170); }
     } else if (e.mode === "bash") {
       e.shieldUp = false;
       e.t += dt;
-      e.vx = e.facing * 150;
+      e.vx = e.facing * (e.sprAlt ? 230 : 150);
       if (!e.hitOnce && overlap(e.x, e.y, e.w, e.h, p.x, p.y, p.w, p.h)) {
         e.hitOnce = true;
-        hurtPlayer(e.dmg, e.x + e.w / 2, { knock: 170 });
+        hurtPlayer(e.sprAlt ? Math.round(e.dmg * 1.2) : e.dmg, e.x + e.w / 2, { knock: e.sprAlt ? 230 : 170 });
       }
-      if (e.t >= 0.22) { e.mode = "recover"; e.t = 0; e.vx = 0; }
+      if (e.t >= (e.sprAlt ? 0.34 : 0.22)) { e.mode = "recover"; e.t = 0; e.vx = 0; }
     } else if (e.mode === "recover") {
       e.shieldUp = false;
       e.t += dt;
@@ -3253,6 +3322,7 @@
         e.mode = "windup";
         e.t = 0;
         e.vx = 0;
+        e.sprAlt = Math.random() < 0.4;
         sfx("telegraph");
       }
     }
@@ -3369,20 +3439,20 @@
     if (e.mode === "windup") {
       e.t += dt;
       e.vx = approach(e.vx, 0, 700 * dt);
-      if (e.t >= 0.28) {
+      if (e.t >= (e.sprAlt ? 0.4 : 0.28)) {
         e.mode = "dash";
         e.t = 0;
         e.hitOnce = false;
-        e.vx = e.facing * (215 + room.stage * 4);
+        e.vx = e.facing * (e.sprAlt ? 120 : 215 + room.stage * 4);
         sfx("telegraph");
       }
     } else if (e.mode === "dash") {
       e.t += dt;
       if (!e.hitOnce && overlap(e.x, e.y, e.w, e.h, p.x, p.y, p.w, p.h)) {
         e.hitOnce = true;
-        hurtPlayer(e.dmg, e.x + e.w / 2, { knock: 125 });
+        hurtPlayer(e.sprAlt ? Math.round(e.dmg * 1.25) : e.dmg, e.x + e.w / 2, { knock: e.sprAlt ? 150 : 125 });
       }
-      if (e.t >= 0.3 || Math.abs(e.vx) < 50) {
+      if (e.t >= (e.sprAlt ? 0.22 : 0.3) || Math.abs(e.vx) < 50) {
         e.mode = "recover";
         e.t = 0;
         e.vx *= 0.25;
@@ -3403,6 +3473,7 @@
         e.mode = "windup";
         e.t = 0;
         e.vx = 0;
+        e.sprAlt = Math.random() < 0.4;
         sfx("telegraph");
       } else if (adx > 62) {
         e.vx = approach(e.vx, e.facing * e.speed, 280 * dt);
@@ -3424,9 +3495,13 @@
     e.cool = Math.max(0, e.cool - dt);
     if (e.mode === "charge") {
       e.t += dt;
-      if (e.t >= 0.62) {
+      if (e.t >= (e.sprAlt ? 0.4 : 0.62)) {
         var cx = e.x + e.w / 2;
         var cy = e.y + 8;
+        if (e.sprAlt) {
+          spawnShock(cx, -1, 90, e.dmg);
+          spawnShock(cx, 1, 90, e.dmg);
+        } else {
         var base = Math.atan2(pcy - cy, pcx - cx);
         var n = room.stage >= 8 ? 5 : 3;
         for (var i = 0; i < n; i++) {
@@ -3437,6 +3512,7 @@
             vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
             dmg: e.dmg, life: 4, color: "#ff9a6b", r: 3
           });
+        }
         }
         e.mode = "idle";
         e.t = 0;
@@ -3449,6 +3525,7 @@
       if (e.cool <= 0 && Math.abs(pcx - (e.x + e.w / 2)) < 330) {
         e.mode = "charge";
         e.t = 0;
+        e.sprAlt = Math.random() < 0.4;
         sfx("telegraph");
       }
     }
@@ -3469,11 +3546,31 @@
       return;
     }
     if (e.mode === "stun") { e.mode = "float"; e.t = 0; }
+    if (e.mode === "roll") {
+      e.t += dt;
+      if (!e.hitOnce && overlap(e.x, e.y, e.w, e.h, p.x, p.y, p.w, p.h)) {
+        e.hitOnce = true;
+        hurtPlayer(e.dmg, cx, { knock: 140 });
+      }
+      if (e.t >= 0.26) { e.mode = "recover"; e.t = 0; e.cool = 1.1 + Math.random() * 0.6; }
+      integrateBat(e, room, dt);
+      return;
+    }
     if (e.mode === "windup") {
       e.t += dt;
       e.vx = approach(e.vx, 0, 420 * dt);
       e.vy = approach(e.vy, 0, 420 * dt);
-      if (e.t >= 0.46) {
+      if (e.t >= (e.sprAlt ? 0.3 : 0.46)) {
+        if (e.sprAlt) {
+          e.mode = "roll";
+          e.t = 0;
+          e.hitOnce = false;
+          e.vx = (pcx >= cx ? 1 : -1) * 260;
+          e.vy = clamp((pcy - cy) * 2.2, -160, 160);
+          sfx("roll");
+          integrateBat(e, room, dt);
+          return;
+        }
         var base = Math.atan2(pcy - cy, pcx - cx);
         var n = room.stage >= 12 ? 4 : 3;
         for (var i = 0; i < n; i++) {
@@ -3506,6 +3603,7 @@
       if (e.cool <= 0 && Math.abs(pcx - cx) < 270) {
         e.mode = "windup";
         e.t = 0;
+        e.sprAlt = Math.random() < 0.4;
         sfx("telegraph");
       }
     }
@@ -3521,23 +3619,28 @@
     if (e.mode === "slam_wind") {
       e.t += dt;
       e.vx = approach(e.vx, 0, 700 * dt);
-      if (e.t >= 0.64) {
+      if (e.t >= (e.sprAlt ? 0.8 : 0.64)) {
         e.mode = "slam";
         e.t = 0;
         G.shake = Math.max(G.shake, 2.4);
         var cx = e.x + e.w / 2;
         spawnParticles(cx, GY - 3, 18, { color: "#ffcf7a", speed: 200, life: 0.45, gravity: 360 });
-        spawnShock(cx, -1, 125, Math.round(e.dmg * 0.68));
-        spawnShock(cx, 1, 125, Math.round(e.dmg * 0.68));
-        if (overlap(cx - 30, GY - 20, 60, 20, p.x, p.y, p.w, p.h)) {
-          hurtPlayer(e.dmg, cx, { knock: 190 });
+        if (e.sprAlt) {
+          var bx = e.facing > 0 ? cx : cx - 66;
+          if (overlap(bx, e.y - 8, 66, e.h + 8, p.x, p.y, p.w, p.h)) hurtPlayer(Math.round(e.dmg * 1.25), cx, { knock: 220 });
+        } else {
+          spawnShock(cx, -1, 125, Math.round(e.dmg * 0.68));
+          spawnShock(cx, 1, 125, Math.round(e.dmg * 0.68));
+          if (overlap(cx - 30, GY - 20, 60, 20, p.x, p.y, p.w, p.h)) {
+            hurtPlayer(e.dmg, cx, { knock: 190 });
+          }
         }
         sfx("slam");
       }
     } else if (e.mode === "slam") {
       e.t += dt;
       e.vx = approach(e.vx, 0, 800 * dt);
-      if (e.t >= 0.55) { e.mode = "walk"; e.t = 0; }
+      if (e.t >= (e.sprAlt ? 0.6 : 0.55)) { e.mode = "walk"; e.t = 0; }
     } else {
       e.mode = "walk";
       e.facing = dx >= 0 ? 1 : -1;
@@ -3545,6 +3648,7 @@
         e.mode = "slam_wind";
         e.t = 0;
         e.vx = 0;
+        e.sprAlt = Math.random() < 0.4;
         sfx("telegraph");
       } else if (Math.abs(dx) > 34) {
         e.vx = approach(e.vx, e.facing * e.speed, 130 * dt);
@@ -3623,6 +3727,8 @@
         opts = ["charge", "slam", "volley"];
         if (e.phase >= 2) opts.push("ring");
       }
+      var extra = BOSS_EXTRA[variant] || [];
+      for (var xi = 0; xi < extra.length; xi++) opts.push(extra[xi]);
       action = pick(opts);
       if (action === e.lastAction && Math.random() < 0.7) {
         var idx = (opts.indexOf(action) + 1 + Math.floor(Math.random() * (opts.length - 1))) % opts.length;
@@ -3638,6 +3744,10 @@
     else if (action === "ring") e.mode = "ring_wind";
     else if (action === "teleport") e.mode = "teleport_out";
     else if (action === "beam") e.mode = "beam_wind";
+    else if (BOSS_EXTRA_DEF[action]) { e.mode = "melee_wind"; e.extraKind = action; }
+    else if (action === "bombs") e.mode = "bombs_wind";
+    else if (action === "ball") e.mode = "ball_wind";
+    else if (action === "cloud") e.mode = "cloud_wind";
     else { e.mode = "summon"; e.summonLeft--; }
     sfx("telegraph");
   }
@@ -3654,8 +3764,9 @@
     return BULLET_COLORS[e.bullet] || e.accent || e.color || "#ffb454";
   }
 
-  function morphStartAction(e, atk) {
+  function morphStartAction(e, atk, def) {
     e.actionKind = atk;
+    e.atkDef = def || null;
     e.actionT = 0;
     e.actionHit = 0;
     e.vx = 0;
@@ -3778,14 +3889,34 @@
       e.vx = approach(e.vx, targetVx, (ai === "juggernaut" || ai === "wall" ? 130 : 260) * dt);
     }
 
-    var rangedAtk = e.atk === "shoot" || e.atk === "burst" || e.atk === "ring" || e.atk === "mortar" || e.atk === "rain" || e.atk === "beam" || e.atk === "summon";
-    var inRange = rangedAtk ? (adx <= range + 20) : (adx <= range + 12 && (e.fly || Math.abs(dy) <= 46));
-    if (e.ai === "charger" && adx <= range + 35 && adx >= 25) inRange = true;
-    if (e.ai === "juggernaut" && adx <= range + 20) inRange = true;
-    if (inRange && e.actionCd <= 0) wantAttack = true;
+    var defs = ENEMY_ATK[e.type];
+    var chosen = null;
+    if (defs) {
+      var ok = [];
+      for (var di = 0; di < defs.length; di++) {
+        var d = defs[di];
+        var rr = d.r || range;
+        var reachOk = RANGED_KINDS[d.k] ? adx <= rr + 20 : (adx <= rr + 12 && (e.fly || Math.abs(dy) <= 46));
+        if ((d.k === "lunge" || d.k === "charge") && adx >= 25 && adx <= rr + 35) reachOk = true;
+        if ((d.k === "stomp" || d.k === "quake") && adx <= rr + 20) reachOk = true;
+        if (reachOk) ok.push(d);
+      }
+      if (ok.length) {
+        var pool = ok.length > 1 ? ok.filter(function (x) { return x !== e.lastAtkDef; }) : ok;
+        chosen = pick(pool.length ? pool : ok);
+      }
+      if (chosen && e.actionCd <= 0) wantAttack = true;
+    } else {
+      var rangedAtk = e.atk === "shoot" || e.atk === "burst" || e.atk === "ring" || e.atk === "mortar" || e.atk === "rain" || e.atk === "beam" || e.atk === "summon";
+      var inRange = rangedAtk ? (adx <= range + 20) : (adx <= range + 12 && (e.fly || Math.abs(dy) <= 46));
+      if (e.ai === "charger" && adx <= range + 35 && adx >= 25) inRange = true;
+      if (e.ai === "juggernaut" && adx <= range + 20) inRange = true;
+      if (inRange && e.actionCd <= 0) wantAttack = true;
+    }
 
     if (wantAttack) {
-      morphStartAction(e, e.atk || "claw");
+      if (chosen) { e.lastAtkDef = chosen; morphStartAction(e, chosen.k, chosen); }
+      else morphStartAction(e, e.atk || "claw");
     } else {
       if (e.fly) {
         e.aiT += dt * 0.7;
@@ -3804,14 +3935,16 @@
     var pcy = p.y + p.h / 2;
     var ecx = e.x + e.w / 2;
     var ecy = e.y + e.h / 2;
-    var range = e.range || 34;
+    var def = e.atkDef || {};
+    var range = def.r || e.range || 34;
+    var dmg = Math.round(dmg * (def.m || 1));
     var col = morphBulletColor(e);
     var stage = G.run.stage;
     var speed = e.speed * (e.slowT > 0 ? (e.slowMul || 0.6) : 1);
     var done = false;
 
     if (atk === "claw" || atk === "combo" || atk === "cone" || atk === "shieldBash") {
-      var wind = atk === "cone" ? 0.46 : 0.34;
+      var wind = def.t || (atk === "cone" ? 0.46 : 0.34);
       var lungeHit = false;
       if (e.actionT >= wind) {
         if (atk === "shieldBash" && !lungeHit && e.actionHit === 0) {
@@ -3825,11 +3958,11 @@
           var hh = e.h + (atk === "cone" ? 36 : 12);
           if (atk === "shieldBash") {
             if (overlap(hx, hy, hw, hh, p.x, p.y, p.w, p.h)) {
-              hurtPlayer(e.dmg, ecx, { knock: 190 });
+              hurtPlayer(dmg, ecx, { knock: 190 });
               e.actionHit = 1;
             }
           } else if (overlap(hx, hy, hw, hh, p.x, p.y, p.w, p.h)) {
-            hurtPlayer(e.dmg, ecx, { knock: 120 });
+            hurtPlayer(dmg, ecx, { knock: 120 });
             e.actionHit = atk === "combo" ? 1 : 99;
           } else {
             e.actionHit = atk === "combo" ? 1 : 99;
@@ -3843,7 +3976,7 @@
         } else if (atk === "combo" && e.actionT >= wind + 0.17 && e.actionHit === 1) {
           var bx = e.facing > 0 ? e.x : e.x - range;
           if (overlap(bx, e.y - 4, e.w + range, e.h + 8, p.x, p.y, p.w, p.h)) {
-            hurtPlayer(Math.round(e.dmg * 0.85), ecx, { knock: 140 });
+            hurtPlayer(Math.round(dmg * 0.85), ecx, { knock: 140 });
           }
           e.actionHit = 99;
         }
@@ -3851,20 +3984,20 @@
       }
       if (atk === "combo" && e.actionT < wind + 0.17 && e.actionHit > 0 && e.actionT < wind) { e.actionHit = 0; }
       if (atk === "combo" && e.spinStep === 1 && e.actionT >= wind) { /* keep 1 until second hit */ }
-      if (e.actionT >= (atk === "combo" ? 0.86 : atk === "cone" ? 0.82 : 0.66)) done = true;
+      if (e.actionT >= (def.l || (atk === "combo" ? 0.86 : atk === "cone" ? 0.82 : 0.66))) done = true;
       if (e.fly) { e.vx = approach(e.vx, 0, 260 * dt); e.vy = approach(e.vy, 0, 220 * dt); integrateBat(e, room, dt); }
       else { e.vx = approach(e.vx, 0, (atk === "shieldBash" && e.actionT < wind ? 600 : 380) * dt); stepGroundEnemy(e, dt); applyEnemyX(e, room, dt); }
     } else if (atk === "spin") {
       if (e.actionT >= 0.36 && e.actionHit === 0) {
         e.actionHit = 1;
-        if (dist(ecx, ecy, pcx, pcy) <= range + 28) hurtPlayer(e.dmg, ecx, { knock: 150 });
+        if (dist(ecx, ecy, pcx, pcy) <= range + 28) hurtPlayer(dmg, ecx, { knock: 150 });
         spawnParticles(ecx, ecy, 12, { color: col, speed: 150, life: 0.35, gravity: 60 });
       }
-      if (e.actionT >= 0.86) done = true;
+      if (e.actionT >= (def.l || 0.86)) done = true;
       if (e.fly) { e.vx = approach(e.vx, 0, 300 * dt); e.vy = approach(e.vy, 0, 240 * dt); integrateBat(e, room, dt); }
       else { stepGroundEnemy(e, dt); applyEnemyX(e, room, dt); }
     } else if (atk === "lunge" || atk === "charge" || atk === "hook") {
-      var wind2 = atk === "charge" ? 0.45 : 0.32;
+      var wind2 = def.t || (atk === "charge" ? 0.45 : 0.32);
       if (e.actionT < wind2) {
         e.vx = approach(e.vx, 0, 500 * dt);
         if (e.fly) { e.vy = approach(e.vy, clamp((pcy - ecy) * 2.4, -140, 140), 360 * dt); integrateBat(e, room, dt); }
@@ -3881,7 +4014,7 @@
         }
         if (overlap(e.x, e.y, e.w, e.h, p.x, p.y, p.w, p.h)) {
           e.actionHit = 1;
-          hurtPlayer(atk === "charge" ? e.dmg + 2 : e.dmg, ecx, { knock: atk === "charge" ? 200 : 150 });
+          hurtPlayer(atk === "charge" ? dmg + 2 : dmg, ecx, { knock: atk === "charge" ? 200 : 150 });
           e.vx = 0;
         }
         if (e.x <= 9 || e.x + e.w >= room.worldW - 9) {
@@ -3896,17 +4029,17 @@
         if (e.actionT >= wind2 + 0.9) done = true;
       }
     } else if (atk === "stomp" || atk === "quake") {
-      var wind3 = atk === "quake" ? 0.64 : 0.52;
+      var wind3 = def.t || (atk === "quake" ? 0.64 : 0.52);
       e.vx = approach(e.vx, 0, 600 * dt);
       if (!e.fly) { stepGroundEnemy(e, dt); applyEnemyX(e, room, dt); }
       else { e.vy = approach(e.vy, 0, 300 * dt); integrateBat(e, room, dt); }
       if (e.actionT >= wind3 && e.actionHit === 0) {
         e.actionHit = 1;
         var rr = atk === "quake" ? 112 : 72;
-        if (dist(ecx, ecy, pcx, pcy) <= rr + Math.max(p.w, p.h) / 2) hurtPlayer(e.dmg, ecx, { knock: 190 });
+        if (dist(ecx, ecy, pcx, pcy) <= rr + Math.max(p.w, p.h) / 2) hurtPlayer(dmg, ecx, { knock: 190 });
         if (atk === "quake") {
-          spawnShock(ecx, -1, 155, Math.round(e.dmg * 0.6));
-          spawnShock(ecx, 1, 155, Math.round(e.dmg * 0.6));
+          spawnShock(ecx, -1, 155, Math.round(dmg * 0.6));
+          spawnShock(ecx, 1, 155, Math.round(dmg * 0.6));
           G.shake = Math.max(G.shake, 3.2);
         } else {
           G.shake = Math.max(G.shake, 2.2);
@@ -3916,7 +4049,7 @@
       }
       if (e.actionT >= wind3 + 0.42) done = true;
     } else if (atk === "shoot" || atk === "burst" || atk === "ring" || atk === "mortar" || atk === "rain" || atk === "beam" || atk === "summon") {
-      var wind4 = atk === "rain" || atk === "beam" ? 0.5 : 0.4;
+      var wind4 = def.t || (atk === "rain" || atk === "beam" ? 0.5 : 0.4);
       e.vx = approach(e.vx, 0, 500 * dt);
       if (e.fly) { e.vy = approach(e.vy, 0, 300 * dt); integrateBat(e, room, dt); }
       else { stepGroundEnemy(e, dt); applyEnemyX(e, room, dt); }
@@ -3935,20 +4068,20 @@
           });
         };
         if (atk === "shoot") {
-          fire(aim, 135 + stage * 3, Math.max(5, Math.round(e.dmg * 0.75)), "orb", { life: 3.6, r: 3.5 });
+          fire(aim, 135 + stage * 3, Math.max(5, Math.round(dmg * 0.75)), "orb", { life: 3.6, r: 3.5 });
           sfx("orb");
         } else if (atk === "burst") {
-          for (var b = -1; b <= 1; b++) fire(aim + b * 0.2, 150 + stage * 3, Math.max(4, Math.round(e.dmg * 0.6)), "orb", { life: 3.2 });
+          for (var b = -1; b <= 1; b++) fire(aim + b * 0.2, 150 + stage * 3, Math.max(4, Math.round(dmg * 0.6)), "orb", { life: 3.2 });
           sfx("shoot");
         } else if (atk === "ring") {
           var n = e.elite ? 10 : 8;
-          for (var rI = 0; rI < n; rI++) fire(rI / n * TAU + 0.22, 112 + stage * 2, Math.max(4, Math.round(e.dmg * 0.55)), "orb", { life: 3.5, r: 3 });
+          for (var rI = 0; rI < n; rI++) fire(rI / n * TAU + 0.22, 112 + stage * 2, Math.max(4, Math.round(dmg * 0.55)), "orb", { life: 3.5, r: 3 });
           sfx("orb");
         } else if (atk === "mortar") {
           for (var m = -1; m <= 1; m++) {
             var tx = pcx + m * 34 + (Math.random() * 14 - 7);
             var ang = Math.atan2(-170, tx - ecx);
-            fire(ang, 180 + m * 12, Math.max(6, Math.round(e.dmg * 0.75)), "orb", {
+            fire(ang, 180 + m * 12, Math.max(6, Math.round(dmg * 0.75)), "orb", {
               vx: (tx - ecx) / 1.15, vy: -255, gravity: 430, life: 2.2, r: 4, color: col
             });
           }
@@ -3956,7 +4089,7 @@
         } else if (atk === "rain") {
           for (var r2 = 0; r2 < 5; r2++) {
             var rx = pcx + (r2 - 2) * 42 + (Math.random() * 18 - 9);
-            fire(-Math.PI / 2, 0, Math.max(5, Math.round(e.dmg * 0.64)), "orb", {
+            fire(-Math.PI / 2, 0, Math.max(5, Math.round(dmg * 0.64)), "orb", {
               x: rx, y: 22 + r2 * 8, vx: (Math.random() * 30 - 15), vy: 230 + stage * 4, gravity: 100, life: 2.6, r: 3.5
             });
           }
@@ -3966,7 +4099,7 @@
           room.beams.push({
             x1: ecx, y1: ecy, x2: ecx + e.facing * rng, y2: ecy,
             color: col, life: 0.42, maxLife: 0.42, width: 3, style: "enemy",
-            enemy: true, hit: false, dmg: e.dmg
+            enemy: true, hit: false, dmg: dmg
           });
           sfx("heavy");
         } else if (atk === "summon") {
@@ -4175,6 +4308,70 @@
         e.t = 0;
         sfx("boss");
       }
+    } else if (e.mode === "melee_wind") {
+      var md = BOSS_EXTRA_DEF[e.extraKind] || BOSS_EXTRA_DEF.sweep;
+      e.t += dt;
+      e.vx = 0;
+      e.facing = pcx >= e.x + e.w / 2 ? 1 : -1;
+      if (e.t >= md.wind[e.phase >= 2 ? 1 : 0]) { e.mode = "melee"; e.t = 0; e.hitOnce = false; sfx("boss"); }
+    } else if (e.mode === "melee") {
+      var md2 = BOSS_EXTRA_DEF[e.extraKind] || BOSS_EXTRA_DEF.sweep;
+      e.t += dt;
+      e.vx = e.facing * md2.vx;
+      var mx0 = e.facing > 0 ? e.x + e.w * 0.4 : e.x + e.w * 0.6 - md2.reach;
+      if (!e.hitOnce && overlap(mx0, e.y + e.h * 0.5 - md2.h / 2, md2.reach, md2.h, p.x, p.y, p.w, p.h)) {
+        e.hitOnce = true;
+        hurtPlayer(Math.max(4, e.dmg + md2.dmg), e.x + e.w / 2, { knock: md2.knock });
+      }
+      if (e.t >= md2.dur) { e.mode = "recover"; e.t = 0; e.vx = 0; }
+    } else if (e.mode === "bombs_wind") {
+      e.t += dt;
+      e.vx = 0;
+      e.facing = pcx >= e.x + e.w / 2 ? 1 : -1;
+      if (e.t >= BOSS_WIND.bombs_wind[e.phase >= 2 ? 1 : 0]) {
+        var groups = e.phase >= 2 ? 3 : 2;
+        var bcx = e.x + e.w / 2;
+        for (var gi = 0; gi < groups; gi++) {
+          var btx = pcx + (gi - (groups - 1) / 2) * 46 + (Math.random() * 16 - 8);
+          G.run.projectiles.push({
+            friendly: false, kind: "orb", x: bcx, y: e.y + 10, vx: (btx - bcx) / 1.1, vy: -250 - gi * 20,
+            gravity: 430, dmg: Math.max(6, e.dmg - 2), life: 2.4, color: "#ffb05c", r: 4, spin: 0
+          });
+        }
+        e.mode = "recover";
+        e.t = 0;
+        sfx("shoot");
+      }
+    } else if (e.mode === "ball_wind") {
+      e.t += dt;
+      e.vx = 0;
+      e.facing = pcx >= e.x + e.w / 2 ? 1 : -1;
+      if (e.t >= BOSS_WIND.ball_wind[e.phase >= 2 ? 1 : 0]) {
+        G.run.projectiles.push({
+          friendly: false, kind: "orb", x: e.x + e.w / 2 + e.facing * 16, y: e.y + 14, vx: e.facing * 190, vy: -170,
+          gravity: 520, dmg: Math.max(6, e.dmg - 1), life: 3.2, color: "#9e8cff", r: 7, bounce: 3, spin: 0
+        });
+        e.mode = "recover";
+        e.t = 0;
+        sfx("shoot");
+      }
+    } else if (e.mode === "cloud_wind") {
+      e.t += dt;
+      e.vx = 0;
+      e.facing = pcx >= e.x + e.w / 2 ? 1 : -1;
+      if (e.t >= BOSS_WIND.cloud_wind[e.phase >= 2 ? 1 : 0]) {
+        var pcy2 = p.y + p.h / 2;
+        for (var ci = 0; ci < 8; ci++) {
+          var ca = ci / 8 * TAU + 0.2;
+          G.run.projectiles.push({
+            friendly: false, kind: "orb", x: pcx + Math.cos(ca) * 26, y: pcy2 - 6 + Math.sin(ca) * 16,
+            vx: Math.cos(ca) * 16, vy: Math.sin(ca) * 10, dmg: Math.max(5, e.dmg - 4), life: 1.7, color: "#b6ff7a", r: 5, spin: 0
+          });
+        }
+        e.mode = "recover";
+        e.t = 0;
+        sfx("orb");
+      }
     } else if (e.mode === "recover") {
       e.t += dt;
       e.vx = approach(e.vx, 0, 700 * dt);
@@ -4367,7 +4564,10 @@
           hurtPlayer(pr.dmg, pr.x, { knock: 120 });
           alive = false;
         }
-        if (pr.gravity && pr.y >= GY - 2) alive = false;
+        if (pr.gravity && pr.y >= GY - 2) {
+          if (pr.bounce && pr.bounce > 0) { pr.bounce--; pr.y = GY - 3; pr.vy = -Math.abs(pr.vy) * 0.68; }
+          else alive = false;
+        }
         if (pr.x < 4 || pr.x > room.worldW - 4 || pr.y < 10 || pr.y > GY + 4) alive = false;
       } else if (pr.kind === "bolt") {
         var bdir = pr.vx >= 0 ? 1 : -1;
