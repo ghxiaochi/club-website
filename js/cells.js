@@ -1178,62 +1178,62 @@
     husk: { set: "e_AgressiveZombi_21", idle: "idle", move: "walk", wind: "atkLoadA", atk: "atkA", hit: "hit", stun: "stunIdle", windDur: 0.34, atkDur: 0.2, actLen: 0.5 },
     guard: { set: "e_zombieShield_48", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", stun: "stunIdle", windDur: 0.42, atkDur: 0.22, actLen: 0.55 },
     spitter: { set: "e_Blowgunnera_53", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", hit: "hit", stun: "stunIdle", windDur: 0.46, atkDur: 0, actLen: 0.4 },
-    bat: { set: "e_Bomber_20", idle: "idle", move: "fly", wind: "atkALoad", atk: "atkA", hit: "hit", stun: "stunIdle", windDur: 0.32, atkDur: 0.48, actLen: 0.8 },
+    bat: { set: "e_macFly_27", idle: "fly", move: "fly", wind: "atkLoad", atk: "atk", windDur: 0.32, atkDur: 0.48, actLen: 0.8 },
     hound: { set: "e_Cat_44", idle: "Idle", move: "run", wind: "LoadAtkA", atk: "AtkA", windDur: 0.28, atkDur: 0.3, actLen: 0.6 },
     totem: { set: "e_bonePillar_41", idle: "bonePillarIdle", wind: "bonePillarAnticipRight", atk: "bonePillarAtkRight", windDur: 0.62, atkDur: 0, actLen: 0.3, rest: "idle" },
-    wisp: { set: "e_buer_20", idle: "Idle", move: "Walk", wind: "Load", atk: "Atk", stun: "Stun", windDur: 0.46, atkDur: 0, actLen: 0.4 },
+    wisp: { set: "e_Minimoth_31", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", hit: "hit", stun: "stun", windDur: 0.46, atkDur: 0, actLen: 0.4 },
     brute: { set: "e_FatZombie_55", idle: "idle", move: "walk", wind: "loadAtkA", atk: "atkA", hit: "hit", stun: "stunIdle", windDur: 0.64, atkDur: 0.55, actLen: 0.8 },
     sporeling: { set: "e_unstableWorm_24", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", hit: "hit" },
     puffcap: { set: "e_Blowgunnera_53", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", hit: "hit", stun: "stunIdle" },
-    tendril: { set: "e_hookera_35", idle: "idle", move: "walk", wind: "hookLoad", atk: "hook", hit: "hit", stun: "stunIdle" },
+    tendril: { set: "e_GardenerRonce_41", idle: "Atk", idleStill: true, wind: "Atk", atk: "Atk" },
     mycoshell: { set: "e_defender_36", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", hit: "hit", stun: "stunIdle" },
     capmatron: { set: "e_Necromant_40", idle: "idle", move: "walk", wind: "loadAtkA", atk: "atkA", hit: "hit", stun: "stunIdle" },
     waxguard: { set: "e_comboter_29", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", hit: "hit", stun: "stunIdle" },
-    dripper: { set: "e_Mimic_36", idle: "idle", move: "walk", wind: "loadAtkA", atk: "atkA", stun: "stunIdle" },
+    dripper: { set: "e_blobby_38", idle: "idle", move: "walk", wind: "loadAtkA", atk: "atkA", hit: "hit", stun: "stun" },
     stinger: { set: "e_flyZombie_20", idle: "idle", move: "walk", wind: "atkLoadA", atk: "atkA", hit: "hit", stun: "stunIdle" },
-    honeykeeper: { set: "e_Bomberb_50", idle: "idle", move: "fly", wind: "atkALoad", atk: "atkA", hit: "hit", stun: "stunIdle" },
+    honeykeeper: { set: "e_GoldGorgerMiddle_44", idle: "Idle", move: "Walk", wind: "LoadAtkA", atk: "AtkA", stun: "Stun" },
     snowflea: { set: "e_Hardy_30", idle: "idle", move: "run", wind: "chargeload", atk: "charge", stun: "stunIdle" },
-    icicle: { set: "e_rockLauncher_31", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", hit: "hit", stun: "stunIdle" },
-    bellwraith: { set: "e_buerb_32", idle: "Idle", move: "Walk", wind: "Load", atk: "Atk", stun: "Stun" },
+    icicle: { set: "e_bonePillar_41", idle: "bonePillarIdle", wind: "bonePillarAnticipRight", atk: "bonePillarAtkRight" },
+    bellwraith: { set: "e_Librarian_52", idle: "idle", wind: "loadAtk", atk: "atk", hit: "hit", stun: "stun" },
     rimeshield: { set: "e_stomper_33", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", stun: "stunIdle" },
     galedancer: { set: "e_kunai_27", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", hit: "hit" },
     duster: { set: "e_Blowgunner_47", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", hit: "hit", stun: "stunIdle" },
-    kitehawk: { set: "e_Bomber_20", idle: "idle", move: "fly", wind: "atkALoad", atk: "atkA", hit: "hit", stun: "stunIdle" },
+    kitehawk: { set: "e_Harpy_17", idle: "idle", move: "walk", wind: "loadAtkDash", atk: "atkDash", hit: "hit", stun: "stun" },
     stormmonk: { set: "e_deathMage_46", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", hit: "hit", stun: "stunIdle" },
     slagbeast: { set: "e_soreLooser_45", idle: "idle", move: "run", atk: "atkA", hit: "hit", stun: "stunIdle" },
     furnace: { set: "e_stompera_38", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", stun: "stunIdle" },
     sparkimp: { set: "e_Imp_46", idle: "Idle", move: "Run", wind: "Jump", atk: "Jump" },
     magmacannon: { set: "e_CrossbowMan_34", idle: "idle", move: "walk", wind: "loadAtkShoot", atk: "atkShoot" },
-    lotusleaper: { set: "e_Cat_44", idle: "Idle", move: "trot", wind: "jumpLoad", atk: "jumpFly" },
+    lotusleaper: { set: "e_Merman_22", idle: "idle", move: "walk", wind: "idleJump", atk: "AtkA", hit: "hit", stun: "stunIdle" },
     mireeel: { set: "e_Merman_20", idle: "idle", move: "walk", atk: "AtkA", hit: "hit", stun: "stunIdle" },
-    petalbomber: { set: "e_Bombera_23", idle: "idle", move: "fly", wind: "atkALoad", atk: "atkA", hit: "hit", stun: "stunIdle" },
+    petalbomber: { set: "e_GardenerMushroom_33", idle: "bounce", move: "bounce", wind: "appear", atk: "throw" },
     pondshield: { set: "e_pirate_27", idle: "idle", move: "walk", wind: "bashLoad", atk: "bash", stun: "stunIdle" },
     boneknight: { set: "e_HauntedArmor_37", idle: "idle", move: "walk", wind: "loadAtk", atk: "atk", hit: "hit", stun: "stun" },
     ribarcher: { set: "e_skeletonArcher_39", idle: "idle", move: "walk", atk: "shoot", hit: "hit", stun: "stunIdle" },
     marrowhound: { set: "e_Cat_44", idle: "Idle", move: "run", wind: "LoadAtkA", atk: "AtkA" },
     skullmancer: { set: "e_Curser_28", idle: "idle", move: "walk", wind: "atkLoadProjectile", atk: "atkProjectile", stun: "stunIdle" },
     voidlurker: { set: "e_guillainThief_30", idle: "idle", move: "walk", wind: "atkLoadA", atk: "atkA", stun: "stunIdle" },
-    gazerspawn: { set: "e_buer_20", idle: "Idle", move: "Walk", wind: "Load", atk: "Atk", stun: "Stun" },
+    gazerspawn: { set: "e_morpher_28", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", hit: "hit", stun: "stun" },
     riftstalker: { set: "e_AgressiveZombia_24", idle: "idle", move: "walk", wind: "atkLoadC", atk: "atkC", hit: "hit", stun: "stunIdle" },
-    singularity: { set: "e_buerb_32", idle: "Idle", move: "Walk", wind: "Load", atk: "Atk", stun: "Stun" },
+    singularity: { set: "e_boilerroom_45", idle: "idle", wind: "load", atk: "idle", hit: "hit", stun: "stun" },
     blighttick: { set: "e_unstableWorm_24", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", hit: "hit" },
-    biletoad: { set: "e_BoneThrower_25", idle: "idle", move: "walk", atk: "AtkA", stun: "stunIdle" },
+    biletoad: { set: "e_spitter_18", idle: "idle", move: "walk", wind: "SpitLoad", atk: "spit", stun: "stunIdle" },
     rotwarden: { set: "e_axeKnight_44", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", hit: "hit", stun: "stunIdle" },
-    mireweaver: { set: "e_hooker_22", idle: "idle", move: "walk", wind: "hookLoad", atk: "hook", hit: "hit", stun: "stunIdle" },
+    mireweaver: { set: "e_Tick_11", idle: "idle", move: "walk", wind: "loadAtk", atk: "atk", hit: "hit", stun: "stunIdle" },
     plaguebearer: { set: "e_DoomBringer_52", idle: "idle", move: "walk", atk: "AtkA", hit: "hit", stun: "stun" },
     primordialsprout: { set: "e_unstableWorma_40", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", hit: "hit" },
-    starwhale: { set: "e_buera_27", idle: "Idle", move: "Walk", wind: "Load", atk: "Atk", stun: "Stun" },
+    starwhale: { set: "e_Demon_24", idle: "idle", move: "walk", wind: "atkALoad", atk: "atkA", hit: "hit", stun: "stunIdle" },
     geneleaper: { set: "e_soreLoosera_56", idle: "idle", move: "run", atk: "atkA", hit: "hit", stun: "stunIdle" },
-    suncaller: { set: "e_Librarian_60", idle: "idle", wind: "loadAtk", atk: "atk", hit: "hit", stun: "stun" },
+    suncaller: { set: "e_mago360_31", idle: "idle", move: "walk", wind: "idle", atk: "cast", hit: "hit", stun: "stun" },
     titanmaw: { set: "e_stomperb_52", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", stun: "stunIdle" },
     originherald: { set: "e_deathMagea_54", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", hit: "hit", stun: "stunIdle" }
   };
   var BOSS_SPR = {
-    warden: { set: "b_warden", idle: "idle", move: "walk", stun: "stunIdle", act: { charge: ["atkLoad", "walk"], slam: ["atkLoad", "atkA"], volley: ["atkLoad", "atkB"], ring: ["atkLoad", "atkC"], summon: ["atkLoad", null] } },
-    oracle: { set: "b_oracle", idle: "idle", stun: "stunIdle", act: { volley: ["atkLoadProjectile", "atkProjectile"], slam: ["atkLoadA", "atkA"], ring: ["atkLoadA", "atkA"] } },
-    mother: { set: "b_mother", idle: "idle", move: "walk", stun: "stunIdle", act: { charge: ["loadAtkA", "walk"], slam: ["loadAtkA", "atkA"], volley: ["loadAtkA", "atkA"], ring: ["loadAtkA", "atkA"], beam: ["loadAtkA", "atkA"], summon: ["loadAtkA", null] } },
-    artificer: { set: "b_artificer", idle: "idle", move: "walk", stun: "stunIdle", act: { charge: ["atkLoadA", "walk"], slam: ["atkLoadB", "atkB"], volley: ["atkLoadC", "atkC"], ring: ["atkLoadA", "atkA"], beam: ["atkLoadA", "atkA"] } },
-    origin: { set: "b_origin", idle: "idle", stun: "stun", act: { charge: ["atkLoad", "dash"], slam: ["atkLoad", "atk"], volley: ["atkLoad", "atk"], ring: ["spinLoad", "spin"], beam: ["laserLoad", "laserBeam"], summon: ["atkLoad", null] } }
+    warden: { set: "b_warden", idle: "idle", stun: "knee", act: { charge: ["runShieldLoad", "run"], slam: ["stompLoad", "atkD"], volley: ["throwLoad", "throw"], ring: ["atkLoadC", "atkC"], summon: ["summon", null] } },
+    oracle: { set: "b_oracle", idle: "idle", move: "run", stun: "stun", act: { charge: ["dashLoad", "dash"], slam: ["atkLoadA", "atkA"], volley: ["throwShurikenLoad", "throwShuriken"], ring: ["atkLoadB", "atkB"], summon: ["cast", "cast"], teleport: ["dashLoad", null] } },
+    mother: { set: "b_mother", idle: "idle", stun: "stun", act: { charge: ["loadLunge", "lunge"], slam: ["loadGroundStomp", "groundStomp"], volley: ["loadThrowBullets", "throwBullets"], ring: ["loadAllAround", "allAround"], beam: ["loadFirewave", "firewave"], summon: ["loadShockWave", "shockWave"] } },
+    artificer: { set: "b_artificer", idle: "behemothWalkIdleA", stun: "stunIdle", act: { charge: ["behemothAtkLoadB", "breach"], slam: ["behemothAtkLoadA", "behemothAtkB"], volley: ["behemothCast", "behemothCast"], ring: ["behemothShout", "behemothShout"], beam: ["behemothCast", "behemothCast"], summon: ["behemothShout", null] } },
+    origin: { set: "b_origin", idle: "idle", stun: "stun", act: { charge: ["dashLoad", "dash"], slam: ["atkLoad", "atk"], volley: ["atkLoad", "atk"], ring: ["spinLoad", "spin"], beam: ["laserLoad", "laserBeam"], summon: ["pillarLoad", "pillar"] } }
   };
 
   // 变体招式的前摇 / 总时长（与 updateMorphAction 一致；只决定动画节奏，不改判定）
@@ -1259,34 +1259,6 @@
       v = arr[n >> 1];
     }
     return (SPR_OFF[key] = v);
-  }
-
-  // 复刻包里敌人图集的洋红是引擎运行时着色的发光部位：离线管线没有皮肤表，这里换成暖色高光
-  var ENEMY_SPR_PAGE = {};
-  function enemySprPage(set, page) {
-    var key = set + "#" + page;
-    if (ENEMY_SPR_PAGE[key]) return ENEMY_SPR_PAGE[key];
-    var src = SPR_IMG[set] && SPR_IMG[set][page];
-    if (!src || !src.complete || !src.naturalWidth) return null;
-    var out = src;
-    try {
-      var c = document.createElement("canvas");
-      c.width = src.naturalWidth;
-      c.height = src.naturalHeight;
-      var g = c.getContext("2d");
-      g.drawImage(src, 0, 0);
-      var d = g.getImageData(0, 0, c.width, c.height), p = d.data;
-      for (var i = 0; i < p.length; i += 4) {
-        if (p[i] >= 235 && p[i + 1] <= 45 && p[i + 2] >= 235) { p[i] = 255; p[i + 1] = 233; p[i + 2] = 168; }
-      }
-      g.putImageData(d, 0, 0);
-      c.complete = true;
-      c.naturalWidth = c.width;
-      c.naturalHeight = c.height;
-      out = c;
-    } catch (err) { out = src; }
-    SPR_IMG[set][page] = out;
-    return (ENEMY_SPR_PAGE[key] = out);
   }
 
   function drawEnemySpr(e, time) {
@@ -1351,13 +1323,12 @@
     }
     if (!anim) {
       if (Math.abs(e.vx) > 6 && cfg.move && sprCount(set, cfg.move)) { anim = cfg.move; idx = (time + ph) * 12 * clamp(Math.abs(e.vx) / 40, 0.7, 1.4); }
-      else { anim = cfg.idle; idx = (time + ph) * 10; }
+      else { anim = cfg.idle; idx = cfg.idleStill ? 0 : (time + ph) * 10; }
     }
     n = sprCount(set, anim);
     if (!n) return false;
     if (loop) idx = ((idx % n) + n) % n;
     var arr = SPR[set].anims[anim];
-    if (!enemySprPage(set, arr[clamp(Math.floor(idx), 0, n - 1) * 7])) return false;
     var cx = Math.round(e.x + e.w / 2), by = Math.round(e.y + e.h);
     var ax = cx - fl * sprOff(set, cfg.idle, true, false);
     var ay = (e.fly ? e.y + e.h / 2 - sprOff(set, anim, false, true) : by - sprOff(set, cfg.idle, false, false));

@@ -12,7 +12,7 @@ dbg = '''  var __sprLog = [];
   drawSpr = function (set, anim, idx, ax, ay, facing, tint) { __sprLog.push([set, anim, Math.floor(idx), Math.round(ax), Math.round(ay), facing]); return __drawSpr(set, anim, idx, ax, ay, facing, tint); };
   window.__CELLS_DEBUG = { G: G, WEAPONS: WEAPONS, beginRun: beginRun, getPlayer: function () { return player; }, sprCount: sprCount, SPR: SPR, isReady: function () { return SPR_READY; },
     makeEnemy: makeEnemy, makeBoss: makeBoss, drawEnemy: drawEnemy, drawEnemySpr: drawEnemySpr, draw: draw, STAGES: STAGES, GY: GY, camera: camera, W: W,
-    ENEMY_SPR: ENEMY_SPR, BOSS_SPR: BOSS_SPR, ENEMY_SPR_PAGE: ENEMY_SPR_PAGE, sprLog: function () { return __sprLog; }, sprLogClear: function () { __sprLog.length = 0; } };
+    ENEMY_SPR: ENEMY_SPR, BOSS_SPR: BOSS_SPR, sprLog: function () { return __sprLog; }, sprLogClear: function () { __sprLog.length = 0; } };
 '''
 io.open('js/cells-debug.js', 'w', encoding='utf-8').write(src[:-len(tail)] + '\n' + dbg + tail)
 

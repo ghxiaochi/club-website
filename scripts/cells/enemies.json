@@ -1,629 +1,706 @@
 {
- "e_AgressiveZombi_21": {
-  "atlas": "AgressiveZombi",
-  "anims": [
-   "idle",
-   "walk",
-   "atkLoadA",
-   "atkA",
-   "hit",
-   "stunIdle"
-  ],
-  "skin": null,
-  "scale": 0.208
- },
- "e_AgressiveZombia_24": {
-  "atlas": "AgressiveZombi",
-  "anims": [
-   "idle",
-   "walk",
-   "atkLoadC",
-   "atkC",
-   "hit",
-   "stunIdle"
-  ],
-  "skin": null,
-  "scale": 0.242
- },
- "e_zombieShield_48": {
-  "atlas": "zombieShield",
-  "anims": [
-   "idle",
-   "walk",
-   "atkLoad",
-   "atk",
-   "stunIdle"
-  ],
-  "skin": null,
-  "scale": 0.48
- },
- "e_Blowgunner_47": {
-  "atlas": "Blowgunner",
-  "anims": [
-   "idle",
-   "walk",
-   "atkLoad",
-   "atk",
-   "hit",
-   "stunIdle"
-  ],
-  "skin": null,
-  "scale": 0.468
- },
- "e_Blowgunnera_53": {
-  "atlas": "Blowgunner",
-  "anims": [
-   "idle",
-   "walk",
-   "atkLoad",
-   "atk",
-   "hit",
-   "stunIdle"
-  ],
-  "skin": null,
-  "scale": 0.527
- },
- "e_Bomber_20": {
-  "atlas": "Bomber",
-  "anims": [
-   "idle",
-   "fly",
-   "atkALoad",
-   "atkA",
-   "hit",
-   "stunIdle"
-  ],
-  "skin": null,
-  "scale": 0.2
- },
- "e_Bombera_23": {
-  "atlas": "Bomber",
-  "anims": [
-   "idle",
-   "fly",
-   "atkALoad",
-   "atkA",
-   "hit",
-   "stunIdle"
-  ],
-  "skin": null,
-  "scale": 0.233
- },
- "e_Bomberb_50": {
-  "atlas": "Bomber",
-  "anims": [
-   "idle",
-   "fly",
-   "atkALoad",
-   "atkA",
-   "hit",
-   "stunIdle"
-  ],
-  "skin": null,
-  "scale": 0.5
- },
- "e_Cat_44": {
-  "atlas": "Cat",
-  "anims": [
-   "Idle",
-   "run",
-   "LoadAtkA",
-   "AtkA",
-   "trot",
-   "jumpLoad",
-   "jumpFly"
-  ],
-  "skin": null,
-  "scale": 0.436
- },
- "e_bonePillar_41": {
-  "atlas": "bonePillar",
-  "anims": [
-   "bonePillarIdle",
-   "bonePillarAnticipRight",
-   "bonePillarAtkRight"
-  ],
-  "skin": null,
-  "scale": 0.409
- },
- "e_buer_20": {
-  "atlas": "buer",
-  "anims": [
-   "Idle",
-   "Walk",
-   "Load",
-   "Atk",
-   "Stun"
-  ],
-  "skin": null,
-  "scale": 0.205
- },
- "e_buera_27": {
-  "atlas": "buer",
-  "anims": [
-   "Idle",
-   "Walk",
-   "Load",
-   "Atk",
-   "Stun"
-  ],
-  "skin": null,
-  "scale": 0.27
- },
- "e_buerb_32": {
-  "atlas": "buer",
-  "anims": [
-   "Idle",
-   "Walk",
-   "Load",
-   "Atk",
-   "Stun"
-  ],
-  "skin": null,
-  "scale": 0.323
- },
- "e_FatZombie_55": {
-  "atlas": "FatZombie",
-  "anims": [
-   "idle",
-   "walk",
-   "loadAtkA",
-   "atkA",
-   "hit",
-   "stunIdle"
-  ],
-  "skin": null,
-  "scale": 0.545
- },
- "e_unstableWorm_24": {
-  "atlas": "unstableWorm",
-  "anims": [
-   "idle",
-   "walk",
-   "atkLoad",
-   "atk",
-   "hit"
-  ],
-  "skin": null,
-  "scale": 0.243
- },
- "e_unstableWorma_40": {
-  "atlas": "unstableWorm",
-  "anims": [
-   "idle",
-   "walk",
-   "atkLoad",
-   "atk",
-   "hit"
-  ],
-  "skin": null,
-  "scale": 0.4
- },
- "e_hooker_22": {
-  "atlas": "hooker",
-  "anims": [
-   "idle",
-   "walk",
-   "hookLoad",
-   "hook",
-   "hit",
-   "stunIdle"
-  ],
-  "skin": null,
-  "scale": 0.224
- },
- "e_hookera_35": {
-  "atlas": "hooker",
-  "anims": [
-   "idle",
-   "walk",
-   "hookLoad",
-   "hook",
-   "hit",
-   "stunIdle"
-  ],
-  "skin": null,
-  "scale": 0.352
- },
- "e_defender_36": {
-  "atlas": "defender",
-  "anims": [
-   "idle",
-   "walk",
-   "atkLoad",
-   "atk",
-   "hit",
-   "stunIdle"
-  ],
-  "skin": null,
-  "scale": 0.362
- },
- "e_Necromant_40": {
-  "atlas": "Necromant",
-  "anims": [
-   "idle",
-   "walk",
-   "loadAtkA",
-   "atkA",
-   "hit",
-   "stunIdle"
-  ],
-  "skin": null,
-  "scale": 0.404
- },
- "e_comboter_29": {
-  "atlas": "comboter",
-  "anims": [
-   "idle",
-   "walk",
-   "atkLoad",
-   "atk",
-   "hit",
-   "stunIdle"
-  ],
-  "skin": null,
-  "scale": 0.291
- },
- "e_Mimic_36": {
-  "atlas": "Mimic",
-  "anims": [
-   "idle",
-   "walk",
-   "loadAtkA",
-   "atkA",
-   "stunIdle"
-  ],
-  "skin": null,
-  "scale": 0.36
- },
- "e_flyZombie_20": {
-  "atlas": "flyZombie",
-  "anims": [
-   "idle",
-   "walk",
-   "atkLoadA",
-   "atkA",
-   "hit",
-   "stunIdle"
-  ],
-  "skin": null,
-  "scale": 0.2
- },
- "e_Hardy_30": {
-  "atlas": "Hardy",
-  "anims": [
-   "idle",
-   "run",
-   "chargeload",
-   "charge",
-   "stunIdle"
-  ],
-  "skin": null,
-  "scale": 0.3
- },
- "e_rockLauncher_31": {
-  "atlas": "rockLauncher",
-  "anims": [
-   "idle",
-   "walk",
-   "atkLoad",
-   "atk",
-   "hit",
-   "stunIdle"
-  ],
-  "skin": null,
-  "scale": 0.314
- },
- "e_stomper_33": {
-  "atlas": "stomper",
-  "anims": [
-   "idle",
-   "walk",
-   "atkLoad",
-   "atk",
-   "stunIdle"
-  ],
-  "skin": null,
-  "scale": 0.327
- },
- "e_stompera_38": {
-  "atlas": "stomper",
-  "anims": [
-   "idle",
-   "walk",
-   "atkLoad",
-   "atk",
-   "stunIdle"
-  ],
-  "skin": null,
-  "scale": 0.382
- },
- "e_stomperb_52": {
-  "atlas": "stomper",
-  "anims": [
-   "idle",
-   "walk",
-   "atkLoad",
-   "atk",
-   "stunIdle"
-  ],
-  "skin": null,
-  "scale": 0.518
- },
- "e_kunai_27": {
-  "atlas": "kunai",
-  "anims": [
-   "idle",
-   "walk",
-   "atkLoad",
-   "atk",
-   "hit"
-  ],
-  "skin": null,
-  "scale": 0.273
- },
- "e_deathMage_46": {
-  "atlas": "deathMage",
-  "anims": [
-   "idle",
-   "walk",
-   "atkLoad",
-   "atk",
-   "hit",
-   "stunIdle"
-  ],
-  "skin": null,
-  "scale": 0.455
- },
- "e_deathMagea_54": {
-  "atlas": "deathMage",
-  "anims": [
-   "idle",
-   "walk",
-   "atkLoad",
-   "atk",
-   "hit",
-   "stunIdle"
-  ],
-  "skin": null,
-  "scale": 0.538
- },
- "e_soreLooser_45": {
-  "atlas": "soreLooser",
-  "anims": [
-   "idle",
-   "run",
-   "atkA",
-   "hit",
-   "stunIdle"
-  ],
-  "skin": null,
-  "scale": 0.447
- },
- "e_soreLoosera_56": {
-  "atlas": "soreLooser",
-  "anims": [
-   "idle",
-   "run",
-   "atkA",
-   "hit",
-   "stunIdle"
-  ],
-  "skin": null,
-  "scale": 0.558
- },
- "e_Imp_46": {
-  "atlas": "Imp",
-  "anims": [
-   "Idle",
-   "Run",
-   "Jump"
-  ],
-  "skin": null,
-  "scale": 0.465
- },
- "e_CrossbowMan_34": {
-  "atlas": "CrossbowMan",
-  "anims": [
-   "idle",
-   "walk",
-   "loadAtkShoot",
-   "atkShoot"
-  ],
-  "skin": null,
-  "scale": 0.338
- },
- "e_Merman_20": {
-  "atlas": "Merman",
-  "anims": [
-   "idle",
-   "walk",
-   "AtkA",
-   "hit",
-   "stunIdle"
-  ],
-  "skin": null,
-  "scale": 0.2
- },
- "e_pirate_27": {
-  "atlas": "pirate",
-  "anims": [
-   "idle",
-   "walk",
-   "bashLoad",
-   "bash",
-   "stunIdle"
-  ],
-  "skin": null,
-  "scale": 0.267
- },
- "e_HauntedArmor_37": {
-  "atlas": "HauntedArmor",
-  "anims": [
-   "idle",
-   "walk",
-   "loadAtk",
-   "atk",
-   "hit",
-   "stun"
-  ],
-  "skin": null,
-  "scale": 0.374
- },
- "e_skeletonArcher_39": {
-  "atlas": "skeletonArcher",
-  "anims": [
-   "idle",
-   "walk",
-   "shoot",
-   "hit",
-   "stunIdle"
-  ],
-  "skin": null,
-  "scale": 0.387
- },
- "e_Curser_28": {
-  "atlas": "Curser",
-  "anims": [
-   "idle",
-   "walk",
-   "atkLoadProjectile",
-   "atkProjectile",
-   "stunIdle"
-  ],
-  "skin": null,
-  "scale": 0.282
- },
- "e_guillainThief_30": {
-  "atlas": "guillainThief",
-  "anims": [
-   "idle",
-   "walk",
-   "atkLoadA",
-   "atkA",
-   "stunIdle"
-  ],
-  "skin": null,
-  "scale": 0.296
- },
- "e_BoneThrower_25": {
-  "atlas": "BoneThrower",
-  "anims": [
-   "idle",
-   "walk",
-   "AtkA",
-   "stunIdle"
-  ],
-  "skin": null,
-  "scale": 0.255
- },
- "e_axeKnight_44": {
-  "atlas": "axeKnight",
-  "anims": [
-   "idle",
-   "walk",
-   "atkLoad",
-   "atk",
-   "hit",
-   "stunIdle"
-  ],
-  "skin": null,
-  "scale": 0.444
- },
- "e_DoomBringer_52": {
-  "atlas": "DoomBringer",
-  "anims": [
-   "idle",
-   "walk",
-   "AtkA",
-   "hit",
-   "stun"
-  ],
-  "skin": null,
-  "scale": 0.522
- },
- "e_Librarian_60": {
-  "atlas": "Librarian",
-  "anims": [
-   "idle",
-   "loadAtk",
-   "atk",
-   "hit",
-   "stun"
-  ],
-  "skin": null,
-  "scale": 0.6
- },
- "b_warden": {
-  "atlas": "arbiter",
-  "anims": [
-   "idle",
-   "walk",
-   "hit",
-   "stunIdle",
-   "atkLoad",
-   "atkA",
-   "atkB",
-   "atkC"
-  ],
-  "skin": null,
-  "scale": 0.531
- },
- "b_oracle": {
-  "atlas": "Curser",
-  "anims": [
-   "idle",
-   "stunIdle",
-   "atkLoadProjectile",
-   "atkProjectile",
-   "atkLoadA",
-   "atkA"
-  ],
-  "skin": null,
-  "scale": 0.514
- },
- "b_mother": {
-  "atlas": "Necromant",
-  "anims": [
-   "idle",
-   "walk",
-   "stunIdle",
-   "loadAtkA",
-   "atkA"
-  ],
-  "skin": null,
-  "scale": 0.57
- },
- "b_artificer": {
-  "atlas": "AgressiveZombi",
-  "anims": [
-   "idle",
-   "walk",
-   "stunIdle",
-   "atkLoadA",
-   "atkLoadB",
-   "atkB",
-   "atkLoadC",
-   "atkC",
-   "atkA"
-  ],
-  "skin": null,
-  "scale": 0.508
- },
- "b_origin": {
-  "atlas": "observatoryBoss",
-  "anims": [
-   "idle",
-   "stun",
-   "atkLoad",
-   "dash",
-   "atk",
-   "spinLoad",
-   "spin",
-   "laserLoad",
-   "laserBeam"
-  ],
-  "skin": null,
-  "scale": 0.566
- }
+  "b_artificer": {
+    "atlas": "behemoth",
+    "anims": [
+      "behemothWalkIdleA",
+      "behemothAtkLoadB",
+      "breach",
+      "behemothAtkLoadA",
+      "behemothAtkB",
+      "behemothCast",
+      "behemothShout",
+      "behemothAtkA",
+      "stunIdle"
+    ],
+    "skin": "behemoth_default_s.png",
+    "scale": 0.556
+  },
+  "b_mother": {
+    "atlas": "Queen",
+    "anims": [
+      "idle",
+      "loadLunge",
+      "lunge",
+      "loadGroundStomp",
+      "groundStomp",
+      "loadThrowBullets",
+      "throwBullets",
+      "loadAllAround",
+      "allAround",
+      "loadFirewave",
+      "firewave",
+      "loadShockWave",
+      "shockWave",
+      "stun"
+    ],
+    "skin": "Queen_default_s.png",
+    "scale": 0.461
+  },
+  "b_oracle": {
+    "atlas": "timeKeeper",
+    "anims": [
+      "idle",
+      "run",
+      "atkLoadA",
+      "atkA",
+      "throwShurikenLoad",
+      "throwShuriken",
+      "atkLoadB",
+      "atkB",
+      "cast",
+      "dashLoad",
+      "dash",
+      "stun"
+    ],
+    "skin": "timeKeeper_default_s.png",
+    "scale": 0.6
+  },
+  "b_origin": {
+    "atlas": "observatoryBoss",
+    "anims": [
+      "idle",
+      "stun",
+      "atkLoad",
+      "dashLoad",
+      "dash",
+      "atk",
+      "spinLoad",
+      "spin",
+      "laserLoad",
+      "laserBeam",
+      "pillarLoad",
+      "pillar"
+    ],
+    "skin": null,
+    "scale": 0.566
+  },
+  "b_warden": {
+    "atlas": "HotK",
+    "anims": [
+      "idle",
+      "run",
+      "runShieldLoad",
+      "stompLoad",
+      "atkD",
+      "throwLoad",
+      "throw",
+      "atkLoadC",
+      "atkC",
+      "summon",
+      "knee"
+    ],
+    "skin": "HotK_default_s.png",
+    "scale": 0.438
+  },
+  "e_AgressiveZombi_21": {
+    "atlas": "AgressiveZombi",
+    "anims": [
+      "idle",
+      "walk",
+      "atkLoadA",
+      "atkA",
+      "hit",
+      "stunIdle"
+    ],
+    "skin": null,
+    "scale": 0.208
+  },
+  "e_AgressiveZombia_24": {
+    "atlas": "AgressiveZombi",
+    "anims": [
+      "idle",
+      "walk",
+      "atkLoadC",
+      "atkC",
+      "hit",
+      "stunIdle"
+    ],
+    "skin": null,
+    "scale": 0.242
+  },
+  "e_Blowgunner_47": {
+    "atlas": "Blowgunner",
+    "anims": [
+      "idle",
+      "walk",
+      "atkLoad",
+      "atk",
+      "hit",
+      "stunIdle"
+    ],
+    "skin": null,
+    "scale": 0.468
+  },
+  "e_Blowgunnera_53": {
+    "atlas": "Blowgunner",
+    "anims": [
+      "idle",
+      "walk",
+      "atkLoad",
+      "atk",
+      "hit",
+      "stunIdle"
+    ],
+    "skin": null,
+    "scale": 0.527
+  },
+  "e_Cat_44": {
+    "atlas": "Cat",
+    "anims": [
+      "Idle",
+      "run",
+      "LoadAtkA",
+      "AtkA",
+      "trot",
+      "jumpLoad",
+      "jumpFly"
+    ],
+    "skin": null,
+    "scale": 0.436
+  },
+  "e_CrossbowMan_34": {
+    "atlas": "CrossbowMan",
+    "anims": [
+      "idle",
+      "walk",
+      "loadAtkShoot",
+      "atkShoot"
+    ],
+    "skin": null,
+    "scale": 0.338
+  },
+  "e_Curser_28": {
+    "atlas": "Curser",
+    "anims": [
+      "idle",
+      "walk",
+      "atkLoadProjectile",
+      "atkProjectile",
+      "stunIdle"
+    ],
+    "skin": null,
+    "scale": 0.282
+  },
+  "e_Demon_24": {
+    "atlas": "Demon",
+    "anims": [
+      "idle",
+      "walk",
+      "atkALoad",
+      "atkA",
+      "atkBLoad",
+      "atkB",
+      "atkCLoad",
+      "atkC",
+      "hit",
+      "stun",
+      "stunIdle"
+    ],
+    "skin": null,
+    "scale": 0.245
+  },
+  "e_DoomBringer_52": {
+    "atlas": "DoomBringer",
+    "anims": [
+      "idle",
+      "walk",
+      "AtkA",
+      "hit",
+      "stun"
+    ],
+    "skin": null,
+    "scale": 0.522
+  },
+  "e_FatZombie_55": {
+    "atlas": "FatZombie",
+    "anims": [
+      "idle",
+      "walk",
+      "loadAtkA",
+      "atkA",
+      "hit",
+      "stunIdle"
+    ],
+    "skin": null,
+    "scale": 0.545
+  },
+  "e_GardenerMushroom_33": {
+    "atlas": "GardenerMushroom",
+    "anims": [
+      "appear",
+      "bounce",
+      "throw"
+    ],
+    "skin": null,
+    "scale": 0.329
+  },
+  "e_GardenerRonce_41": {
+    "atlas": "GardenerRonce",
+    "anims": [
+      "Atk"
+    ],
+    "skin": null,
+    "scale": 0.406
+  },
+  "e_GoldGorgerMiddle_44": {
+    "atlas": "GoldGorgerMiddle",
+    "anims": [
+      "Idle",
+      "Walk",
+      "LoadAtkA",
+      "AtkA",
+      "AtkB",
+      "Stun"
+    ],
+    "skin": null,
+    "scale": 0.444
+  },
+  "e_Hardy_30": {
+    "atlas": "Hardy",
+    "anims": [
+      "idle",
+      "run",
+      "chargeload",
+      "charge",
+      "stunIdle"
+    ],
+    "skin": null,
+    "scale": 0.3
+  },
+  "e_Harpy_17": {
+    "atlas": "Harpy",
+    "anims": [
+      "idle",
+      "walk",
+      "loadAtkDash",
+      "atkDash",
+      "loadMeleeLoop",
+      "atkMelee",
+      "hit",
+      "stun"
+    ],
+    "skin": null,
+    "scale": 0.167
+  },
+  "e_HauntedArmor_37": {
+    "atlas": "HauntedArmor",
+    "anims": [
+      "idle",
+      "walk",
+      "loadAtk",
+      "atk",
+      "hit",
+      "stun"
+    ],
+    "skin": null,
+    "scale": 0.374
+  },
+  "e_Imp_46": {
+    "atlas": "Imp",
+    "anims": [
+      "Idle",
+      "Run",
+      "Jump"
+    ],
+    "skin": null,
+    "scale": 0.465
+  },
+  "e_Librarian_52": {
+    "atlas": "Librarian",
+    "anims": [
+      "idle",
+      "loadAtk",
+      "atk",
+      "hit",
+      "stun",
+      "stunIdle"
+    ],
+    "skin": null,
+    "scale": 0.525
+  },
+  "e_Merman_20": {
+    "atlas": "Merman",
+    "anims": [
+      "idle",
+      "walk",
+      "AtkA",
+      "hit",
+      "stunIdle"
+    ],
+    "skin": null,
+    "scale": 0.2
+  },
+  "e_Merman_22": {
+    "atlas": "Merman",
+    "anims": [
+      "idle",
+      "walk",
+      "idleJump",
+      "AtkA",
+      "hit",
+      "stun",
+      "stunIdle"
+    ],
+    "skin": null,
+    "scale": 0.215
+  },
+  "e_Minimoth_31": {
+    "atlas": "Minimoth",
+    "anims": [
+      "idle",
+      "walk",
+      "atkLoad",
+      "atk",
+      "hit",
+      "stun",
+      "stunIdle"
+    ],
+    "skin": null,
+    "scale": 0.313
+  },
+  "e_Necromant_40": {
+    "atlas": "Necromant",
+    "anims": [
+      "idle",
+      "walk",
+      "loadAtkA",
+      "atkA",
+      "hit",
+      "stunIdle"
+    ],
+    "skin": null,
+    "scale": 0.404
+  },
+  "e_Tick_11": {
+    "atlas": "Tick",
+    "anims": [
+      "idle",
+      "walk",
+      "loadAtk",
+      "atk",
+      "slash",
+      "jump",
+      "hit",
+      "stun",
+      "stunIdle"
+    ],
+    "skin": null,
+    "scale": 0.111,
+    "digitGroup": true
+  },
+  "e_axeKnight_44": {
+    "atlas": "axeKnight",
+    "anims": [
+      "idle",
+      "walk",
+      "atkLoad",
+      "atk",
+      "hit",
+      "stunIdle"
+    ],
+    "skin": null,
+    "scale": 0.444
+  },
+  "e_blobby_38": {
+    "atlas": "blobby",
+    "anims": [
+      "idle",
+      "walk",
+      "loadAtkA",
+      "atkA",
+      "loadAtkB",
+      "atkB",
+      "hit",
+      "stun"
+    ],
+    "skin": null,
+    "scale": 0.379,
+    "digitGroup": true
+  },
+  "e_boilerroom_45": {
+    "atlas": "boilerroom",
+    "anims": [
+      "idle",
+      "load",
+      "idleToStun",
+      "hit",
+      "stun"
+    ],
+    "skin": null,
+    "scale": 0.447,
+    "digitGroup": true
+  },
+  "e_bonePillar_41": {
+    "atlas": "bonePillar",
+    "anims": [
+      "bonePillarIdle",
+      "bonePillarAnticipRight",
+      "bonePillarAtkRight"
+    ],
+    "skin": null,
+    "scale": 0.409
+  },
+  "e_comboter_29": {
+    "atlas": "comboter",
+    "anims": [
+      "idle",
+      "walk",
+      "atkLoad",
+      "atk",
+      "hit",
+      "stunIdle"
+    ],
+    "skin": null,
+    "scale": 0.291
+  },
+  "e_deathMage_46": {
+    "atlas": "deathMage",
+    "anims": [
+      "idle",
+      "walk",
+      "atkLoad",
+      "atk",
+      "hit",
+      "stunIdle"
+    ],
+    "skin": null,
+    "scale": 0.455
+  },
+  "e_deathMagea_54": {
+    "atlas": "deathMage",
+    "anims": [
+      "idle",
+      "walk",
+      "atkLoad",
+      "atk",
+      "hit",
+      "stunIdle"
+    ],
+    "skin": null,
+    "scale": 0.538
+  },
+  "e_defender_36": {
+    "atlas": "defender",
+    "anims": [
+      "idle",
+      "walk",
+      "atkLoad",
+      "atk",
+      "hit",
+      "stunIdle"
+    ],
+    "skin": null,
+    "scale": 0.362
+  },
+  "e_flyZombie_20": {
+    "atlas": "flyZombie",
+    "anims": [
+      "idle",
+      "walk",
+      "atkLoadA",
+      "atkA",
+      "hit",
+      "stunIdle"
+    ],
+    "skin": null,
+    "scale": 0.2
+  },
+  "e_guillainThief_30": {
+    "atlas": "guillainThief",
+    "anims": [
+      "idle",
+      "walk",
+      "atkLoadA",
+      "atkA",
+      "stunIdle"
+    ],
+    "skin": null,
+    "scale": 0.296
+  },
+  "e_kunai_27": {
+    "atlas": "kunai",
+    "anims": [
+      "idle",
+      "walk",
+      "atkLoad",
+      "atk",
+      "hit"
+    ],
+    "skin": null,
+    "scale": 0.273
+  },
+  "e_macFly_27": {
+    "atlas": "macFly",
+    "anims": [
+      "fly",
+      "atkLoad",
+      "atk"
+    ],
+    "skin": null,
+    "scale": 0.274,
+    "digitGroup": true
+  },
+  "e_mago360_31": {
+    "atlas": "mago360",
+    "anims": [
+      "idle",
+      "walk",
+      "cast",
+      "hit",
+      "stun",
+      "stunIdle"
+    ],
+    "skin": null,
+    "scale": 0.313
+  },
+  "e_morpher_28": {
+    "atlas": "morpher",
+    "anims": [
+      "idle",
+      "walk",
+      "atkLoad",
+      "atk",
+      "hit",
+      "stun",
+      "stunIdle"
+    ],
+    "skin": null,
+    "scale": 0.275
+  },
+  "e_pirate_27": {
+    "atlas": "pirate",
+    "anims": [
+      "idle",
+      "walk",
+      "bashLoad",
+      "bash",
+      "stunIdle"
+    ],
+    "skin": null,
+    "scale": 0.267
+  },
+  "e_skeletonArcher_39": {
+    "atlas": "skeletonArcher",
+    "anims": [
+      "idle",
+      "walk",
+      "shoot",
+      "hit",
+      "stunIdle"
+    ],
+    "skin": null,
+    "scale": 0.387
+  },
+  "e_soreLooser_45": {
+    "atlas": "soreLooser",
+    "anims": [
+      "idle",
+      "run",
+      "atkA",
+      "hit",
+      "stunIdle"
+    ],
+    "skin": null,
+    "scale": 0.447
+  },
+  "e_soreLoosera_56": {
+    "atlas": "soreLooser",
+    "anims": [
+      "idle",
+      "run",
+      "atkA",
+      "hit",
+      "stunIdle"
+    ],
+    "skin": null,
+    "scale": 0.558
+  },
+  "e_spitter_18": {
+    "atlas": "spitter",
+    "anims": [
+      "idle",
+      "walk",
+      "idleSpitLoad",
+      "SpitLoad",
+      "spitLoad",
+      "spit",
+      "atk",
+      "stun",
+      "stunIdle"
+    ],
+    "skin": null,
+    "scale": 0.175
+  },
+  "e_stomper_33": {
+    "atlas": "stomper",
+    "anims": [
+      "idle",
+      "walk",
+      "atkLoad",
+      "atk",
+      "stunIdle"
+    ],
+    "skin": null,
+    "scale": 0.327
+  },
+  "e_stompera_38": {
+    "atlas": "stomper",
+    "anims": [
+      "idle",
+      "walk",
+      "atkLoad",
+      "atk",
+      "stunIdle"
+    ],
+    "skin": null,
+    "scale": 0.382
+  },
+  "e_stomperb_52": {
+    "atlas": "stomper",
+    "anims": [
+      "idle",
+      "walk",
+      "atkLoad",
+      "atk",
+      "stunIdle"
+    ],
+    "skin": null,
+    "scale": 0.518
+  },
+  "e_unstableWorm_24": {
+    "atlas": "unstableWorm",
+    "anims": [
+      "idle",
+      "walk",
+      "atkLoad",
+      "atk",
+      "hit"
+    ],
+    "skin": null,
+    "scale": 0.243
+  },
+  "e_unstableWorma_40": {
+    "atlas": "unstableWorm",
+    "anims": [
+      "idle",
+      "walk",
+      "atkLoad",
+      "atk",
+      "hit"
+    ],
+    "skin": null,
+    "scale": 0.4
+  },
+  "e_zombieShield_48": {
+    "atlas": "zombieShield",
+    "anims": [
+      "idle",
+      "walk",
+      "atkLoad",
+      "atk",
+      "stunIdle"
+    ],
+    "skin": null,
+    "scale": 0.48
+  }
 }

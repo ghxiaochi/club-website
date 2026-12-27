@@ -26,6 +26,7 @@ def ensure_data():
     if missing:
         subprocess.run(['tar', '-xJf', TAR, '-C', DC] + missing, check=True)
 NUM = re.compile(r'_(\d{1,4})$')
+DIGIT = re.compile(r'^(.*[A-Za-z])(\d{1,4})$')  # 仅 digitGroup 图集：idle0000 这类无下划线的帧序号
 
 
 def ensure(paths):
@@ -40,16 +41,25 @@ def ensure(paths):
 _cache = {}
 
 
-def frames_of(atlas):
-    if atlas not in _cache:
+def frames_of(atlas, digit_group=False):
+    ck = (atlas, bool(digit_group))
+    if ck not in _cache:
         fr, pages = parse(os.path.join(ATLAS, atlas + '.atlas'))
         groups = {}
         order = []
         for p, n, v in fr:
             base = n.split('/')[-1]
             m = NUM.search(base)
-            key = base[:m.start()] if m else base
-            idx = int(m.group(1)) if m else None
+            if m:
+                key = base[:m.start()]
+                idx = int(m.group(1))
+            elif digit_group:
+                m2 = DIGIT.search(base)
+                key = m2.group(1) if m2 else base
+                idx = int(m2.group(2)) if m2 else None
+            else:
+                key = base
+                idx = None
             if key not in groups:
                 groups[key] = []
                 order.append(key)
@@ -58,8 +68,8 @@ def frames_of(atlas):
             g = groups[k]
             if all(x[0] is not None for x in g):
                 g.sort(key=lambda x: x[0])
-        _cache[atlas] = (groups, order, pages)
-    return _cache[atlas]
+        _cache[ck] = (groups, order, pages)
+    return _cache[ck]
 
 
 def skin_rows(name):
@@ -71,12 +81,16 @@ def skin_rows(name):
 
 
 def recolor(img, pal):
+    """索引色图集重着色：页面调色板条目形如 (R, G, 0)，真色在皮肤表 pal[行, 列] 里。
+
+    主角皮肤 256×4：列 = R，行 = G // 64。Boss 的 N×1 皮肤同一套约定，只是 R 按 256 // N 取整到列
+    （HotK 64×1 → R // 4，Queen / timeKeeper 32×1 → R // 8，behemoth 8×1 → R // 32），行恒为 0。
+    """
     a = np.array(img)
-    out = np.zeros_like(a)
     mask = a[..., 3] > 0
     rows = np.minimum(a[..., 1] // 64, pal.shape[0] - 1)
-    idx = np.minimum(a[..., 0], 255)
-    out = pal[rows, idx]
+    cols = np.minimum(a[..., 0] // max(1, 256 // pal.shape[1]), pal.shape[1] - 1)
+    out = pal[rows, cols]
     out[..., 3] = np.where(mask, a[..., 3], 0)
     return Image.fromarray(out, 'RGBA')
 
@@ -115,11 +129,11 @@ def pack(tiles, page_w=1024, page_h=2048):
     return out, place
 
 
-def build_set(out_dir, name, entries, scale, page_w=1024, page_h=2048, fmt='webp', tracks=None):
+def build_set(out_dir, name, entries, scale, page_w=1024, page_h=2048, fmt='webp', tracks=None, digit_group=False, fix_magenta=False):
     """entries: [(atlas, anim, out_key, skin_or_None)]"""
     need = set()
     for atlas, anim, key, skin in entries:
-        groups, order, pages = frames_of(atlas)
+        groups, order, pages = frames_of(atlas, digit_group)
         if anim not in groups:
             raise SystemExit(f'{atlas}: 找不到动画 {anim}')
         for idx, p, n, v in groups[anim]:
@@ -132,7 +146,7 @@ def build_set(out_dir, name, entries, scale, page_w=1024, page_h=2048, fmt='webp
     tiles = []
     anims = {}
     for atlas, anim, key, skin in entries:
-        groups, order, pages = frames_of(atlas)
+        groups, order, pages = frames_of(atlas, digit_group)
         pal = None
         if skin:
             if skin not in pals:
@@ -146,6 +160,12 @@ def build_set(out_dir, name, entries, scale, page_w=1024, page_h=2048, fmt='webp
             crop = imgs[p].crop((x, y, x + w, y + h))
             if pal is not None:
                 crop = recolor(crop, pal)
+            if fix_magenta:
+                # 复刻包里洋红是引擎运行时着色的发光位：离线换成暖色高光，运行时不再逐页 getImageData
+                a = np.array(crop)
+                mm = (a[..., 0] >= 235) & (a[..., 1] <= 45) & (a[..., 2] >= 235) & (a[..., 3] > 0)
+                a[mm] = (255, 233, 168, 255)
+                crop = Image.fromarray(a, 'RGBA')
             img = scaled(crop, scale)
             dx = round((ox - ow / 2) * scale)
             dy = round((oy - oh / 2) * scale)
@@ -262,7 +282,7 @@ def enemy_sets():
     sets = {}
     for set_name, c in cfg.items():
         entries = [(c['atlas'], a, a, c.get('skin')) for a in c['anims']]
-        sets[set_name] = (entries, c['scale'])
+        sets[set_name] = (entries, c['scale'], bool(c.get('digitGroup')))
     return sets
 
 
@@ -288,8 +308,22 @@ def main():
     if 'proj' in want:
         data['proj'] = build_set(out_dir, 'proj', proj_entries(), PROJ_SCALE, page_w=512, page_h=512)
     if 'enemies' in want:
-        for set_name, (entries, scale) in enemy_sets().items():
-            data[set_name] = build_set(out_dir, set_name, entries, scale, page_w=1024, page_h=1024)
+        for set_name, (entries, scale, digit) in enemy_sets().items():
+            data[set_name] = build_set(out_dir, set_name, entries, scale, page_w=1024, page_h=1024, digit_group=digit, fix_magenta=True)
+        # 帧表里也去掉不再配置的敌人 / Boss set（否则运行时会去加载已删除的图片）
+        live = set(enemy_sets().keys())
+        for k in [k for k in data if (k.startswith('e_') or k.startswith('b_')) and k not in live]:
+            del data[k]
+            print('  移除不再配置的 set', k)
+        # 删掉不再被引用的敌人 / Boss 图集文件
+        keep = set()
+        for k, v in data.items():
+            if k.startswith('e_') or k.startswith('b_'):
+                keep.update(os.path.basename(x) for x in v['imgs'])
+        for f in sorted(os.listdir(out_dir)):
+            if (f.startswith('e_') or f.startswith('b_')) and f.endswith('.webp') and f not in keep:
+                os.remove(os.path.join(out_dir, f))
+                print('  删除不再引用', f)
     with open(data_path, 'w', encoding='utf-8') as f:
         f.write('/* 细胞回廊：图集帧表（由复刻美术包离线生成，勿手改） */\n')
         f.write('window.CELLS_SPRITES = ' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n')

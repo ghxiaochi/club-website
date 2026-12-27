@@ -1,10 +1,12 @@
 // 无浏览器冒烟测试：用桩 DOM/Canvas 在 Node 里跑 cells.js 的真实逻辑，检查异常与死循环。
 // 用法：先 bash scripts/cells/mkdebug.sh（生成临时 js/cells-debug.js），再 node scripts/cells/sim.js <武器key> [按键次数] [帧数]
 // 调试产物（js/cells-debug.js、cells-debug.html）不要提交。
-const fs = require('fs');
-const vm = require('vm');
-
-const REPO = require('path').resolve(__dirname, '..', '..');
+import fs from 'node:fs';
+import vm from 'node:vm';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const REPO = path.resolve(__dirname, '..', '..');
 const weapon = process.argv[2] || 'balanced';
 const presses = +(process.argv[3] || 6);
 const frames = +(process.argv[4] || 400);
