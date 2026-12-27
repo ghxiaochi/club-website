@@ -230,273 +230,207 @@
   }
 
   var WEAPONS = {
-    blade: {
-      name: "断钢刃", en: "RIFT BLADE", role: "均衡", color: "#9fe8ff",
-      desc: "轻武器 · 三段连击，第三段挑飞并造成高伤害。",
-      kind: "light", style: "blade",
+    balanced: {name:"平衡之刃", en:"BALANCED BLADE", role:"六连击 / 叠伤", color:"#9fe8ff", desc:"六段快剑连击，连续命中每段伤害 +9%（上限 +90%），叠满 10 击后必定暴击；受到伤害清空累计。", kind:"light", trait:"chain", perHit:0.09, max:0.9, critAt:10,
       combo: [
-        { dmg: 9, reach: 31, y0: -9, y1: 22, knock: 70, lift: 0, dur: 0.16, hitAt: 0.05, heavy: false },
-        { dmg: 9, reach: 33, y0: -9, y1: 22, knock: 80, lift: 0, dur: 0.16, hitAt: 0.05, heavy: false },
-        { dmg: 15, reach: 39, y0: -13, y1: 24, knock: 170, lift: -140, dur: 0.22, hitAt: 0.08, heavy: true }
+        {anim:"atkBackStabberA",fx:"fxAtkBackstabberA",hitF:5,spd:1.5,cd:0,ch:0.1,lock:0.05,aw:2.7,ah:0,ox:0,oy:0,dmg:11,heavy:false,knock:75,lift:0},
+        {anim:"atkBackStabberB",fx:"fxAtkBackstabberB",hitF:5,spd:1.5,cd:0,ch:0.1,lock:0.15,aw:2.7,ah:0,ox:0,oy:0,dmg:15,heavy:false,knock:88,lift:0},
+        {anim:"atkBackStabberA",fx:"fxAtkBackstabberA",hitF:5,spd:2,cd:0,ch:0.07,lock:0.05,aw:2.7,ah:0,ox:0,oy:0,dmg:15,heavy:false,knock:88,lift:0},
+        {anim:"atkBackStabberB",fx:"fxAtkBackstabberB",hitF:5,spd:2,cd:0,ch:0.07,lock:0.15,aw:2.7,ah:0,ox:0,oy:0,dmg:15,heavy:false,knock:88,lift:0},
+        {anim:"atkKnifeB",fx:"fxKnifeB",hitF:7,spd:2,cd:0,ch:0.07,lock:0.05,aw:2.7,ah:0,ox:0,oy:0,dmg:15,heavy:false,knock:88,lift:0},
+        {anim:"atkSaberA",fx:"fxSaberA",hitF:9,spd:1,cd:0,ch:0.3,lock:0.3,aw:2.85,ah:0,ox:0,oy:-0.65,dmg:24,heavy:true,knock:116,lift:-72},
       ]
     },
-    dagger: {
-      name: "裂隙短匕", en: "RIFT DAGGER", role: "速攻 / 流血", color: "#ff9db3",
-      desc: "轻武器 · 四段极速短刺，每击附带流血，末段前突挑飞。",
-      kind: "light", style: "dagger",
+    assassin: {name:"刺客匕首", en:"ASSASSIN'S DAGGER", role:"背刺暴击", color:"#ff9db3", desc:"两段短刺，从敌人背后命中必定暴击。", kind:"light", trait:"back",
       combo: [
-        { dmg: 6, reach: 24, y0: -8, y1: 19, knock: 28, dur: 0.105, hitAt: 0.03, effect: { type: "bleed", dps: 2.2, dur: 1.7 } },
-        { dmg: 6, reach: 25, y0: -8, y1: 19, knock: 30, dur: 0.105, hitAt: 0.03, effect: { type: "bleed", dps: 2.2, dur: 1.9 } },
-        { dmg: 6, reach: 26, y0: -8, y1: 19, knock: 32, dur: 0.105, hitAt: 0.03, effect: { type: "bleed", dps: 2.5, dur: 2.0 } },
-        { dmg: 11, reach: 31, y0: -11, y1: 22, knock: 120, lift: -85, lunge: 42, dur: 0.17, hitAt: 0.06, heavy: false, effect: { type: "bleed", dps: 3.0, dur: 2.3 } }
+        {anim:"atkKnifeA",fx:"fxKnifeA",hitF:7,spd:1,cd:0,ch:0.2,lock:0,aw:2.5,ah:3.5,ox:0,oy:0,dmg:17,heavy:false,knock:94,lift:0},
+        {anim:"atkKnifeB",fx:"fxKnifeB",hitF:7,spd:1,cd:0,ch:0.2,lock:0.1,aw:2.7,ah:0,ox:0,oy:-0.5,dmg:18,heavy:false,knock:97,lift:-59},
       ]
     },
-    rapier: {
-      name: "蜂刺细剑", en: "WASP RAPIER", role: "远距直刺 / 破盾", color: "#ffe28a",
-      desc: "轻武器 · 两段细长突刺，范围窄但距离远，穿透盾防并造成流血。",
-      kind: "light", style: "rapier", breaksGuard: true,
+    torch: {name:"火把", en:"TORCH", role:"四连 / 灼烧", color:"#ffb05c", desc:"四段火把连击，命中使敌人燃烧。", kind:"light",
       combo: [
-        { dmg: 14, reach: 52, y0: -3, y1: 14, knock: 90, dur: 0.2, hitAt: 0.055, effect: { type: "bleed", dps: 2.2, dur: 1.8 } },
-        { dmg: 21, reach: 59, y0: -5, y1: 16, knock: 165, lift: -55, dur: 0.28, hitAt: 0.09, heavy: true, effect: { type: "bleed", dps: 3.2, dur: 2.4 } }
+        {anim:"atkTorchA",fx:"fxTorchAtkA",hitF:7,spd:2,cd:0,ch:0.21,lock:0.1,aw:3,ah:0,ox:0,oy:0,dmg:20,heavy:false,knock:104,lift:0,effect:{"type":"burn","dps":3.2,"dur":2.7}},
+        {anim:"atkTorchB",fx:"fxTorchAtkB",hitF:19,spd:2,cd:0,ch:0.32,lock:0.1,aw:3.6,ah:3.7,ox:0,oy:-0.5,dmg:23,heavy:false,knock:113,lift:0,effect:{"type":"burn","dps":3.2,"dur":2.7}},
+        {anim:"atkTorchA",fx:"fxTorchAtkA",hitF:7,spd:1.66,cd:0,ch:0.25,lock:0.1,aw:3,ah:0,ox:0,oy:0,dmg:25,heavy:false,knock:120,lift:0,effect:{"type":"burn","dps":3.2,"dur":2.7}},
+        {anim:"atkTorchB",fx:"fxTorchAtkB",hitF:19,spd:1.66,cd:0,ch:0.39,lock:0.3,aw:3.6,ah:3.7,ox:0,oy:-0.5,dmg:28,heavy:true,knock:129,lift:-81,effect:{"type":"burn","dps":3.2,"dur":2.7}},
       ]
     },
-    whip: {
-      name: "棘轮链鞭", en: "RATCHET LASH", role: "中距长鞭 / 拉拽", color: "#ffac6b",
-      desc: "轻武器 · 两段长距离横扫，第二段把敌人拉近并附加流血。",
-      kind: "light", style: "whip",
+    katana: {name:"服部武士刀", en:"HATTORI'S KATANA", role:"三连 / 居合突进", color:"#e8f4ff", desc:"三段快斩，第四段蓄力后居合突进穿过敌人并暴击。", kind:"light",
       combo: [
-        { dmg: 8, reach: 64, y0: -10, y1: 22, knock: 45, dur: 0.18, hitAt: 0.055, effect: { type: "bleed", dps: 2.0, dur: 1.8 } },
-        { dmg: 13, reach: 73, y0: -13, y1: 24, knock: 60, pull: 48, dur: 0.25, hitAt: 0.08, effect: { type: "bleed", dps: 2.8, dur: 2.3 } }
+        {anim:"AtkKatanaB2",fx:"fxBeheadedKatanaB2",hitF:6,spd:1,cd:0.1,ch:0.2,lock:0,aw:4,ah:2,ox:0.5,oy:0,dmg:14,heavy:false,knock:84,lift:0},
+        {anim:"AtkKatanaB3",fx:"fxBeheadedKatanaB3",hitF:5,spd:1,cd:0.3,ch:0.2,lock:0,aw:4,ah:2,ox:0.5,oy:0,dmg:17,heavy:false,knock:94,lift:0},
+        {anim:"AtkKatanaB4",fx:"fxBeheadedKatanaB",hitF:3,spd:1,cd:0.4,ch:0.2,lock:0.3,aw:4,ah:2,ox:0.5,oy:0,dmg:20,heavy:true,knock:104,lift:-64},
+        {anim:"AtkKatanaA",fx:"fxBeheadedKatanaB",hitF:6,spd:1,cd:0.4,ch:0.2,lock:0.3,aw:4,ah:2,ox:0.5,oy:0,pre:{"anim":"LoadAtkKatanaA","dur":0.3},dash:78,alwaysCrit:true,dmg:51,heavy:true,knock:203,lift:-120},
       ]
     },
-    claw: {
-      name: "幽灵爪", en: "WRAITH CLAW", role: "短打吸血", color: "#b6ffd0",
-      desc: "轻武器 · 三段极短快抓，每次命中回复生命。",
-      kind: "light", style: "claw",
+    spear: {name:"战争长矛", en:"WAR SPEAR", role:"长距突刺", color:"#ffd166", desc:"三段长矛突刺，距离远；一击同时命中多个敌人时暴击。", kind:"light", trait:"multi",
       combo: [
-        { dmg: 6, reach: 23, y0: -10, y1: 21, knock: 26, dur: 0.11, hitAt: 0.035, healOnHit: 1 },
-        { dmg: 6, reach: 24, y0: -10, y1: 21, knock: 28, dur: 0.11, hitAt: 0.035, healOnHit: 1 },
-        { dmg: 11, reach: 29, y0: -13, y1: 24, knock: 95, lift: -65, dur: 0.18, hitAt: 0.06, healOnHit: 1 }
+        {anim:"atkSpear2A",fx:"fxSpearA",hitF:13,spd:1.33,cd:0,ch:0.38,lock:0,aw:6,ah:0.5,ox:0.2,oy:0,dmg:13,heavy:false,knock:81,lift:0},
+        {anim:"atkSpear2B",fx:"fxSpearB",hitF:2,spd:1,cd:0,ch:0.1,lock:0,aw:6,ah:1,ox:0,oy:0.3,dmg:14,heavy:false,knock:84,lift:0},
+        {anim:"atkSpear2C",fx:"fxSpearC",hitF:2,spd:1,cd:0,ch:0.2,lock:0.2,aw:6,ah:1,ox:0,oy:0,dmg:15,heavy:false,knock:88,lift:-53},
       ]
     },
-    fan: {
-      name: "回风双扇", en: "TWIN GALE FANS", role: "环身双面 / 击退", color: "#ffc6e8",
-      desc: "轻武器 · 两段环身回旋扇击，同时命中身前与身后并击退。",
-      kind: "light", style: "fan",
+    rapier: {name:"细剑", en:"RAPIER", role:"四连刺 / 翻滚暴击", color:"#ffe28a", desc:"四段极速突刺，翻滚或招架成功后 0.8 秒内必定暴击。", kind:"light", trait:"rollParry",
       combo: [
-        { dmg: 9, both: true, reach: 42, y0: -22, y1: 26, knock: 105, dur: 0.18, hitAt: 0.055 },
-        { dmg: 14, both: true, reach: 49, y0: -24, y1: 28, knock: 175, lift: -55, dur: 0.25, hitAt: 0.08, heavy: true }
+        {anim:"atkRapierA",fx:"fxRapierA",hitF:6,spd:1,cd:0,ch:0.2,lock:0.1,aw:3,ah:0.8,ox:0.5,oy:-0.1,dmg:13,heavy:false,knock:81,lift:0},
+        {anim:"atkRapierB",fx:"fxRapierB",hitF:2,spd:1,cd:0,ch:0.1,lock:0,aw:3,ah:0.8,ox:1,oy:-0.2,dmg:11,heavy:false,knock:75,lift:0},
+        {anim:"atkRapierB",fx:"fxRapierC",hitF:2,spd:1,cd:0,ch:0.1,lock:0,aw:3,ah:0.8,ox:1,oy:-0.1,dmg:11,heavy:false,knock:75,lift:0},
+        {anim:"atkRapierB",fx:"fxRapierA",hitF:2,spd:1,cd:0,ch:0.1,lock:0.25,aw:3,ah:0.8,ox:1,oy:-0.1,dmg:11,heavy:false,knock:75,lift:-44},
       ]
     },
-    baton: {
-      name: "镇暴短棍", en: "RIOT BATON", role: "钝击 / 硬直", color: "#9fd7ff",
-      desc: "轻武器 · 两段钝击必定造成硬直，并可击破盾卫格挡。",
-      kind: "light", style: "baton", breaksGuard: true,
+    skewer: {name:"肉串", en:"MEAT SKEWER", role:"穿刺位移", color:"#ff8a8a", desc:"第一段穿刺并闪到敌人身后，随后两段暴击。", kind:"light", trait:"skewer",
       combo: [
-        { dmg: 10, reach: 31, y0: -9, y1: 21, knock: 55, stun: 0.55, dur: 0.16, hitAt: 0.05 },
-        { dmg: 16, reach: 36, y0: -11, y1: 23, knock: 125, lift: -35, stun: 0.85, dur: 0.23, hitAt: 0.075, heavy: true }
+        {anim:"atkDashSwordA",fx:"fxDashSwordA",hitF:9,spd:1,cd:0,ch:0.2,lock:0.1,aw:7.5,ah:0.5,ox:0.5,oy:0,dmg:19,heavy:false,knock:100,lift:0},
+        {anim:"atkDashSwordB",fx:"fxDashSwordB",hitF:6,spd:0.75,cd:0,ch:0.2,lock:0.06,aw:3.5,ah:2.4,ox:0.5,oy:-0.85,dmg:21,heavy:false,knock:107,lift:0},
+        {anim:"atkDashSwordC",fx:"fxDashSwordC",hitF:6,spd:1,cd:0,ch:0.1,lock:0.06,aw:3.5,ah:2,ox:0.5,oy:0,dmg:21,heavy:false,knock:107,lift:-66},
       ]
     },
-    tonfa: {
-      name: "震电拐", en: "ARC TONFA", role: "突进 / 电震", color: "#ffe46b",
-      desc: "轻武器 · 两段突进肘击，第二段环身放电并短暂麻痹周围敌人。",
-      kind: "light", style: "tonfa", breaksGuard: true,
+    whip: {name:"瓦尔蒙特之鞭", en:"VALMONT'S WHIP", role:"中距 / 拉近", color:"#ffac6b", desc:"长鞭横扫并把敌人拉到身前，无视护盾；鞭梢命中暴击。", kind:"light", trait:"tip", pull:52, breaksGuard:true,
       combo: [
-        { dmg: 9, reach: 34, y0: -9, y1: 21, knock: 75, lunge: 55, dur: 0.16, hitAt: 0.045 },
-        { dmg: 15, both: true, reach: 46, y0: -16, y1: 25, knock: 120, stun: 0.35, chain: 1, chainDmg: 6, dur: 0.24, hitAt: 0.075, heavy: true }
+        {anim:"atkWhip",fx:"fxWhip",hitF:10,spd:1,cd:0.25,ch:0.3,lock:0.1,aw:6,ah:3,ox:0,oy:-0.7,dmg:35,heavy:true,knock:152,lift:-97},
       ]
     },
-    cutlass: {
-      name: "潮汐弯刀", en: "TIDAL CUTLASS", role: "近战 / 水浪", color: "#7ef0ff",
-      desc: "轻武器 · 两段弯刀斩，第二段释放穿透水浪。",
-      kind: "light", style: "cutlass",
+    vorpan: {name:"平底锅", en:"VORPAN", role:"四连 / 眩晕", color:"#cfd8dc", desc:"四段平底锅连击，敌人面向你时暴击，第三段眩晕。", kind:"light", trait:"front", stun:0.7,
       combo: [
-        { dmg: 10, reach: 37, y0: -10, y1: 22, knock: 70, dur: 0.17, hitAt: 0.05 },
-        { dmg: 15, reach: 42, y0: -12, y1: 24, knock: 130, lift: -45, wave: true, dur: 0.27, hitAt: 0.07, heavy: true }
+        {anim:"atkPanA",fx:"fxPanHitA",hitF:8,spd:1,cd:0,ch:0.25,lock:0.1,aw:2.5,ah:0,ox:0,oy:0,dmg:12,heavy:false,knock:78,lift:0},
+        {anim:"atkPanB",fx:"fxPanHitB",hitF:5,spd:1,cd:0,ch:0.2,lock:0.1,aw:2.5,ah:0,ox:0,oy:0,dmg:16,heavy:false,knock:91,lift:0},
+        {anim:"atkPanC",fx:"fxPanHitC",hitF:6,spd:1,cd:0,ch:0.3,lock:0.05,aw:2.7,ah:3,ox:0,oy:-0.25,dmg:23,heavy:false,knock:113,lift:0,stun:0.7},
+        {anim:"atkPanD",fx:"fxPanHitC",hitF:9,spd:1,cd:0,ch:0.3,lock:0.1,aw:2.7,ah:3,ox:0,oy:-0.25,dmg:28,heavy:false,knock:129,lift:-81},
       ]
     },
-    hook: {
-      name: "噬骨钩爪", en: "BONEGRIP HOOK", role: "长钩拉拽 / 重击", color: "#f2e5c9",
-      desc: "轻武器 · 两段钩击，第一段把远处的敌人拉到身前，第二段重击挑飞。",
-      kind: "light", style: "hook",
+    fans: {name:"闪击双扇", en:"FLASHING FANS", role:"招架后暴击", color:"#ffc6e8", desc:"三段双扇回旋，成功招架后 8 秒内必定暴击。", kind:"light", trait:"parryBuff",
       combo: [
-        { dmg: 8, reach: 66, y0: -8, y1: 17, knock: 20, pull: 58, dur: 0.21, hitAt: 0.07 },
-        { dmg: 18, reach: 36, y0: -14, y1: 25, knock: 165, lift: -135, dur: 0.29, hitAt: 0.09, heavy: true, effect: { type: "bleed", dps: 3.2, dur: 2.4 } }
+        {anim:"atkFanA",fx:"fxAtkFanA",hitF:5,spd:1.25,cd:0,ch:0.18,lock:0.15,aw:4,ah:0,ox:0,oy:0,dmg:17,heavy:false,knock:94,lift:0},
+        {anim:"atkFanB",fx:"fxAtkFanB",hitF:12,spd:1.5,cd:0,ch:0.4,lock:0.2,aw:4,ah:0,ox:0,oy:0,dmg:30,heavy:true,knock:136,lift:-86},
+        {anim:"atkFanC",fx:"fxAtkFanC",hitF:7,spd:2,cd:0,ch:0.25,lock:0.2,aw:4,ah:0,ox:0,oy:0,dmg:20,heavy:false,knock:104,lift:-64},
       ]
     },
-    lance: {
-      name: "破城矛", en: "SIEGE LANCE", role: "重击", color: "#ffd166",
-      desc: "重武器 · 两段重型突刺，距离更长，可以击穿盾卫的格挡。",
-      kind: "heavy", style: "lance", breaksGuard: true,
+    broadsword: {name:"阔剑", en:"BROADSWORD", role:"三段重斩", color:"#a8c7ff", desc:"三段沉重斩击，后两段必定暴击。", kind:"heavy", breaksGuard:true,
       combo: [
-        { dmg: 18, reach: 55, y0: -12, y1: 23, knock: 115, lift: 0, dur: 0.29, hitAt: 0.09, heavy: false },
-        { dmg: 28, reach: 62, y0: -13, y1: 24, knock: 200, lift: -85, dur: 0.38, hitAt: 0.12, heavy: true }
+        {anim:"atkBroadSwordA",fx:"fxAtkBroadSwordA",hitF:8,spd:1,cd:0,ch:0.4,lock:0.2,aw:4.1,ah:2,ox:0,oy:0,dmg:32,heavy:true,knock:142,lift:-90},
+        {anim:"atkBroadSwordB",fx:"fxAtkBroadSwordB",hitF:12,spd:1,cd:0,ch:0.5,lock:0.25,aw:4.5,ah:0,ox:-1,oy:-1,dmg:35,heavy:true,knock:152,lift:-97,alwaysCrit:true},
+        {anim:"atkBroadSwordC",fx:"fxAtkBroadSwordC",hitF:16,spd:1,cd:0,ch:0.5,lock:0.4,aw:6.5,ah:0,ox:-2,oy:-0.2,dmg:56,heavy:true,knock:210,lift:-120,alwaysCrit:true},
       ]
     },
-    scythe: {
-      name: "裂空镰", en: "VOID SCYTHE", role: "大范围横扫", color: "#c79bff",
-      desc: "重武器 · 两段超大范围横扫，第二段斩破格挡并把敌人挑飞。",
-      kind: "heavy", style: "scythe", breaksGuard: true,
+    shovel: {name:"铁锹", en:"SHOVEL", role:"击退 / 大范围", color:"#b8c4cc", desc:"三段铁锹重击，击退敌人，第三段范围极大。", kind:"heavy", breaksGuard:true,
       combo: [
-        { dmg: 15, reach: 63, y0: -15, y1: 28, knock: 85, dur: 0.26, hitAt: 0.075 },
-        { dmg: 25, reach: 73, y0: -18, y1: 31, knock: 195, lift: -95, dur: 0.35, hitAt: 0.11, heavy: true }
+        {anim:"atkShovelA",fx:"fxShovelA",hitF:13,spd:1,cd:0,ch:0.4,lock:0.15,aw:4,ah:2,ox:0,oy:0,dmg:27,heavy:false,knock:126,lift:0},
+        {anim:"atkShovelB",fx:"fxShovelB",hitF:6,spd:1,cd:0,ch:0.2,lock:0.15,aw:5,ah:0,ox:-1,oy:-1,dmg:19,heavy:false,knock:100,lift:0},
+        {anim:"atkShovelC",fx:"fxShovelC",hitF:9,spd:1,cd:0,ch:0.4,lock:0.3,aw:6,ah:0,ox:-2,oy:-1,dmg:46,heavy:true,knock:187,lift:-120},
       ]
     },
-    hammer: {
-      name: "碎星锤", en: "STARCRUSHER MAUL", role: "重锤 / 范围震荡", color: "#ffb454",
-      desc: "重武器 · 挥速缓慢，第二锤引发范围震荡与强力击飞。",
-      kind: "heavy", style: "hammer", breaksGuard: true,
+    nutcracker: {name:"胡桃夹子", en:"NUTCRACKER", role:"眩晕 / 追伤", color:"#ffb454", desc:"三段重锤，对眩晕、冰冻或定身的目标暴击。", kind:"heavy", trait:"stunned", breaksGuard:true, stun:0.5,
       combo: [
-        { dmg: 20, reach: 42, y0: -14, y1: 25, knock: 85, dur: 0.37, hitAt: 0.13, heavy: true },
-        { dmg: 30, reach: 52, y0: -17, y1: 29, knock: 195, lift: -95, aoe: true, aoeR: 68, aoeDmg: 18, dur: 0.5, hitAt: 0.16, heavy: true }
+        {anim:"AtkHammerA",fx:"fxHammerA",hitF:12,spd:1,cd:0,ch:0.5,lock:0.2,aw:5,ah:0,ox:0,oy:-0.15,dmg:27,heavy:false,knock:126,lift:0},
+        {anim:"AtkHammerB",fx:"fxAtkBroadSwordA",hitF:15,spd:1,cd:0,ch:0.4,lock:0.2,aw:4,ah:0,ox:0.5,oy:-0.5,dmg:33,heavy:true,knock:145,lift:-92},
+        {anim:"AtkHammerC",fx:"fxHammerC",hitF:15,spd:1,cd:0,ch:0.5,lock:0.1,aw:5,ah:0,ox:0,oy:-1,dmg:54,heavy:true,knock:210,lift:-120},
       ]
     },
-    greatsword: {
-      name: "断岳重剑", en: "MOUNTAINBREAKER", role: "三连重斩 / 剑气", color: "#a8c7ff",
-      desc: "重武器 · 三段重斩，第三段向前斩出穿透裂地剑气。",
-      kind: "heavy", style: "greatsword",
+    lance: {name:"对称长矛", en:"SYMMETRICAL LANCE", role:"超长横扫", color:"#9fd7ff", desc:"三段长戟，第二段范围极长；一击多敌或 1.5 秒内连杀 2 敌后暴击。", kind:"heavy", trait:"multiKill",
       combo: [
-        { dmg: 16, reach: 44, y0: -12, y1: 24, knock: 80, dur: 0.3, hitAt: 0.085 },
-        { dmg: 19, reach: 49, y0: -13, y1: 25, knock: 95, dur: 0.32, hitAt: 0.09 },
-        { dmg: 29, reach: 58, y0: -17, y1: 29, knock: 205, lift: -75, wave: true, dur: 0.43, hitAt: 0.125, heavy: true }
+        {anim:"halberdAtkA",fx:"halberdFxAtkA",hitF:18,spd:1,cd:0,ch:0.6,lock:0.2,aw:6.5,ah:1.5,ox:0.5,oy:0,dmg:25,heavy:false,knock:120,lift:0},
+        {anim:"halberdAtkB",fx:"halberdFxAtkB",hitF:5,spd:1,cd:0,ch:0.17,lock:0.2,aw:13,ah:2,ox:-6.5,oy:0,dmg:33,heavy:true,knock:145,lift:-92},
+        {anim:"halberdAtkC",fx:"halberdFxAtkC",hitF:9,spd:1,cd:0,ch:0.3,lock:0.35,aw:8,ah:1.5,ox:0.5,oy:0,dmg:51,heavy:true,knock:203,lift:-120},
       ]
     },
-    axe: {
-      name: "裂颅斧", en: "SKULLCLEAVER", role: "重劈 / 流血处决", color: "#ff8a6b",
-      desc: "重武器 · 两段重劈附带流血，第二段对半血以下的敌人额外增伤 50%。",
-      kind: "heavy", style: "axe", breaksGuard: true,
+    flawless: {name:"无瑕", en:"FLAWLESS", role:"无伤暴击", color:"#fff3c4", desc:"四段长戟，15 秒内未受伤时必定暴击。", kind:"heavy", trait:"noHurt",
       combo: [
-        { dmg: 18, reach: 38, y0: -12, y1: 24, knock: 70, dur: 0.31, hitAt: 0.09, effect: { type: "bleed", dps: 3.2, dur: 2.4 } },
-        { dmg: 27, reach: 44, y0: -14, y1: 26, knock: 160, lift: -60, bonusBelow: 0.5, bonusPct: 0.5, dur: 0.4, hitAt: 0.12, heavy: true, effect: { type: "bleed", dps: 4.2, dur: 2.8 } }
+        {anim:"perfectHalberdAtkA",fx:"fxPerfectHalberdAtkA",hitF:13,spd:1,cd:0,ch:0.45,lock:0.2,aw:4.2,ah:0,ox:-0.5,oy:-1,dmg:27,heavy:false,knock:126,lift:0},
+        {anim:"perfectHalberdAtkB",fx:"fxPerfectHalberdAtkB",hitF:6,spd:1,cd:0,ch:0.15,lock:0.2,aw:5.5,ah:1.5,ox:0,oy:0,dmg:30,heavy:true,knock:136,lift:-86},
+        {anim:"perfectHalberdAtkC",fx:"fxPerfectHalberdAtkC",hitF:18,spd:1,cd:0,ch:0.55,lock:0.2,aw:4.6,ah:0,ox:-1,oy:-0.25,dmg:33,heavy:true,knock:145,lift:-92},
+        {anim:"perfectHalberdAtkD",fx:"fxPerfectHalberdAtkD",hitF:5,spd:1,cd:0,ch:0.15,lock:0.4,aw:6.5,ah:1.5,ox:0,oy:0,dmg:54,heavy:true,knock:210,lift:-120},
       ]
     },
-    anchor: {
-      name: "沉海锚", en: "DROWNED ANCHOR", role: "远钩重砸", color: "#8bd7c0",
-      desc: "重武器 · 第一段抛锚拉近敌人，第二段环身重砸造成大击退。",
-      kind: "heavy", style: "anchor", breaksGuard: true,
+    ovenaxe: {name:"炉火之斧", en:"OVEN AXE", role:"四段 / 旋转斩", color:"#ff8a6b", desc:"四段巨斧，第四段回旋斩；连续打出第三、四段时暴击。", kind:"heavy", trait:"repeatLast", breaksGuard:true,
       combo: [
-        { dmg: 15, reach: 69, y0: -10, y1: 22, knock: 25, pull: 62, dur: 0.34, hitAt: 0.12, heavy: false },
-        { dmg: 33, both: true, reach: 55, y0: -18, y1: 30, knock: 215, lift: -80, aoe: true, aoeR: 62, aoeDmg: 10, dur: 0.45, hitAt: 0.15, heavy: true }
+        {anim:"AtkOvenAxeA",hitF:18,spd:0.9,cd:0,ch:0.6,lock:0.2,aw:5,ah:2,ox:0,oy:0,dmg:67,heavy:true,knock:210,lift:-120},
+        {anim:"AtkOvenAxeB",hitF:27,spd:0.9,cd:0,ch:0.75,lock:0.25,aw:5.5,ah:3,ox:-0.5,oy:0,dmg:77,heavy:true,knock:210,lift:-120},
+        {anim:"AtkOvenAxeC",hitF:29,spd:1,cd:0,ch:0.8,lock:0.46,aw:6,ah:2,ox:-1,oy:0,dmg:84,heavy:true,knock:210,lift:-120},
+        {anim:"AtkOvenAxeSPIN",hitF:36,spd:1,cd:0,ch:0.8,lock:0.46,aw:6,ah:2,ox:-1,oy:0,dmg:84,heavy:true,knock:210,lift:-120},
       ]
     },
-    mace: {
-      name: "雷罚战锤", en: "STORMJUDGE MACE", role: "雷击 / 范围电链", color: "#ffe46b",
-      desc: "重武器 · 两段战锤，第二段引落范围天雷并连锁电击附近敌人。",
-      kind: "heavy", style: "mace", breaksGuard: true,
+    wrecking: {name:"破坏球", en:"WRECKING BALL", role:"拉近 / 抛球", color:"#c79bff", desc:"四段链球：第二段打身后，第三段抛出铁球，第四段收回并拉近敌人。", kind:"heavy", pull:40, breaksGuard:true,
       combo: [
-        { dmg: 18, reach: 42, y0: -13, y1: 25, knock: 80, dur: 0.35, hitAt: 0.11, heavy: true },
-        { dmg: 27, reach: 49, y0: -17, y1: 29, knock: 170, lift: -60, aoe: true, aoeR: 70, aoeDmg: 16, chain: 3, chainDmg: 8, stun: 0.35, dur: 0.46, hitAt: 0.15, heavy: true }
+        {anim:"AtkWreckingballA",hitF:21,spd:1.3,cd:0,ch:0.7,lock:0.4,aw:4,ah:2,ox:0,oy:0,dmg:61,heavy:true,knock:210,lift:-120},
+        {anim:"AtkWreckingballB",hitF:29,spd:1.5,cd:0,ch:0.62,lock:0.25,aw:4.5,ah:3,ox:0,oy:0,dmg:55,heavy:true,knock:210,lift:-120,back:true},
+        {anim:"AtkWreckingballC",hitF:21,spd:1,cd:0,ch:0.7,lock:0.1,aw:6,ah:2,ox:-1,oy:0,dmg:37,heavy:true,knock:158,lift:-101,shot:{"spr":"axeBall0","speed":260,"life":0.55,"pull":46,"knock":60,"big":true}},
+        {anim:"AtkWreckingballD",hitF:36,spd:1.2,cd:0,ch:0.6,lock:0.2,aw:6,ah:2,ox:-1,oy:0,dmg:77,heavy:true,knock:210,lift:-120},
       ]
     },
-    drill: {
-      name: "破岩钻", en: "STONEPIERCE DRILL", role: "多段连击 / 破盾", color: "#ffd08a",
-      desc: "重武器 · 两段连续多段钻进，前冲极远，专门破除盾防。",
-      kind: "heavy", style: "drill", breaksGuard: true,
+    shark: {name:"深渊之口", en:"MAW OF THE DEEP", role:"撕咬 / 定身", color:"#7ef0ff", desc:"两段撕咬，第三段投出鲨鱼：咬住目标使其定身并流血，对定身目标暴击。", kind:"heavy", trait:"rooted",
       combo: [
-        { dmg: 5, hits: 4, reach: 38, y0: -10, y1: 22, knock: 10, lunge: 64, dur: 0.32, hitAt: 0.08, heavy: false },
-        { dmg: 7, hits: 5, reach: 48, y0: -12, y1: 24, knock: 12, lunge: 72, dur: 0.36, hitAt: 0.09, heavy: true }
+        {anim:"AtkSharkA",fx:"fxSharkA",hitF:14,spd:1.3,cd:0,ch:0.48,lock:0.35,aw:5,ah:0,ox:0,oy:-0.15,dmg:28,heavy:true,knock:129,lift:-81},
+        {anim:"AtkSharkB",fx:"fxSharkB",hitF:15,spd:1.3,cd:0,ch:0.54,lock:0.3,aw:4,ah:0,ox:0.5,oy:-0.5,dmg:31,heavy:true,knock:139,lift:-88},
+        {anim:"AtkSharkC",hitF:16,spd:1,cd:0,ch:0.54,lock:0.35,aw:0,ah:0,ox:0,oy:0,dmg:25,heavy:true,knock:120,lift:-75,shot:{"spr":"thrown","speed":300,"life":0.9,"root":1.6,"bleed":true,"knock":40,"big":true}},
       ]
     },
-    flail: {
-      name: "流星链锤", en: "METEOR FLAIL", role: "环身重锤 / 挑飞", color: "#c79bff",
-      desc: "重武器 · 两段 360° 链锤回旋，把身周敌人全部击退挑飞。",
-      kind: "heavy", style: "flail", breaksGuard: true,
+    reaper: {name:"死神镰刀", en:"DEATH'S SCYTHE", role:"大范围 / 幽灵", color:"#b6ffd0", desc:"四段巨镰横扫；被击杀的敌人化为幽灵，撞上敌人时自爆。", kind:"heavy", trait:"ghost",
       combo: [
-        { dmg: 16, both: true, reach: 52, y0: -22, y1: 28, knock: 120, dur: 0.32, hitAt: 0.1, heavy: true },
-        { dmg: 25, both: true, reach: 61, y0: -25, y1: 31, knock: 195, lift: -115, dur: 0.42, hitAt: 0.14, heavy: true }
+        {anim:"AtkReaperToolA",fx:"FXAtkReaperToolA",hitF:9,spd:1,cd:0,ch:0.3,lock:0.3,aw:7,ah:2.7,ox:-1,oy:0,dmg:29,heavy:true,knock:132,lift:-83},
+        {anim:"AtkReaperToolB",fx:"FXAtkReaperToolB",hitF:3,spd:1,cd:0,ch:0.1,lock:0.18,aw:8,ah:5,ox:-2,oy:-1,dmg:34,heavy:true,knock:148,lift:-94},
+        {anim:"AtkReaperToolC",fx:"FXAtkReaperToolC",hitF:13,spd:1,cd:0,ch:0.43,lock:0.4,aw:7.5,ah:2.6,ox:-1,oy:0,dmg:42,heavy:true,knock:174,lift:-112},
+        {anim:"AtkReaperToolD",hitF:5,spd:1,cd:0,ch:0.16,lock:0.37,aw:8.5,ah:6.5,ox:-3.7,oy:-1,dmg:30,heavy:true,knock:136,lift:-86},
       ]
     },
-    frostmaul: {
-      name: "霜重槌", en: "FROSTMAUL", role: "冰霜范围 / 减速", color: "#c9f5ff",
-      desc: "重武器 · 两段重槌，第二段释放霜环造成范围伤害并大幅减速。",
-      kind: "heavy", style: "frostmaul", breaksGuard: true,
+    toothpick: {name:"牙签", en:"TOOTHPICK", role:"蓄力重击", color:"#e6c79c", desc:"三段蓄力重击，前摇极长、伤害极高。", kind:"heavy", breaksGuard:true,
       combo: [
-        { dmg: 18, reach: 42, y0: -13, y1: 25, knock: 75, dur: 0.35, hitAt: 0.11, heavy: true, effect: { type: "chill", mul: 0.65, dur: 1.8 } },
-        { dmg: 26, reach: 49, y0: -17, y1: 29, knock: 120, lift: -50, aoe: true, aoeR: 76, aoeDmg: 14, dur: 0.46, hitAt: 0.15, heavy: true, effect: { type: "chill", mul: 0.55, dur: 2.6 } }
+        {anim:"BigourdinAtkA",fx:"fxAtkBigourdinA",hitF:2,spd:1,cd:0,ch:0.06667,lock:0.3,aw:5,ah:0,ox:0,oy:0,pre:{"anim":"BigourdinAtkAPreload","dur":0.4},dmg:42,heavy:true,knock:174,lift:-112},
+        {anim:"BigourdinAtkB",fx:"fxAtkBigourdinB",hitF:3,spd:1,cd:0,ch:0.1,lock:0.3,aw:5,ah:0,ox:0,oy:0,pre:{"anim":"BigourdinAtkBPreload","dur":0.5670000000000001},dmg:56,heavy:true,knock:210,lift:-120},
+        {anim:"BigourdinAtkC",fx:"fxAtkBigourdinC",hitF:3,spd:1,cd:0,ch:0.1,lock:0.3,aw:5.5,ah:0,ox:0,oy:0,pre:{"anim":"BigourdinAtkCPreload","dur":0.65},dmg:70,heavy:true,knock:210,lift:-120},
       ]
     },
-    arc: {
-      name: "电弧弩", en: "ARC CROSSBOW", role: "远程", color: "#8ef0d2",
-      desc: "远程 · 高速穿透弩矢，命中后跳电波及一名附近敌人。",
-      kind: "ranged", style: "crossbow",
+    quickbow: {name:"迅捷之弓", en:"QUICK BOW", role:"速射", color:"#b6ffd0", desc:"快速单发短弓；目标身上嵌着 3 支以上箭矢时暴击。", kind:"ranged", shot:{"spr":"smallArrow","speed":430,"life":1.1,"knock":26,"critStuck":3},
       combo: [
-        { dmg: 13, dur: 0.23, hitAt: 0.04, speed: 385, knock: 55, pierce: 1, chain: 1, chainDmg: 7, shot: "arrow", life: 1.4 }
+        {anim:"fastBowShoot",hitF:0,spd:1,cd:0.1,ch:0.1,lock:0.1,aw:0,ah:0,ox:0,oy:0,pre:{"anim":"fastBow","dur":0.1},dmg:14,heavy:false,knock:84,lift:-50},
       ]
     },
-    scatter: {
-      name: "雷暴霰弹", en: "STORMBURST", role: "散射", color: "#8fd7ff",
-      desc: "远程 · 四枚近距扇形电弹，命中会短暂麻痹并跳电。",
-      kind: "ranged", style: "blunderbuss",
+    marksman: {name:"神射手之弓", en:"MARKSMAN'S BOW", role:"远距暴击", color:"#ffe6a8", desc:"神射手之弓，箭矢穿透敌人；远距离命中暴击。", kind:"ranged", shot:{"spr":"heavyArrow","speed":560,"life":1.4,"knock":80,"pierce":3,"critFar":150},
       combo: [
-        { dmg: 5, dur: 0.28, hitAt: 0.05, speed: 315, knock: 30, pierce: 0, pellets: 4, spread: 0.34, life: 0.26, shot: "pellet", chain: 1, chainDmg: 4, stun: 0.2, heavy: true }
+        {anim:"longBowShoot",hitF:0,spd:1,cd:0.35,ch:0.2,lock:0.2,aw:0,ah:0,ox:0,oy:0,pre:{"anim":"longBow","dur":0.2},dmg:33,heavy:true,knock:145,lift:-92},
       ]
     },
-    repeater: {
-      name: "连珠弩", en: "REPEATING CROSSBOW", role: "速射弹幕", color: "#ffd166",
-      desc: "远程 · 一次扣发三连弩矢，单发威力低但持续输出密集。",
-      kind: "ranged", style: "repeater",
+    icebow: {name:"冰弓", en:"ICE BOW", role:"冰冻", color:"#c9f5ff", desc:"冰弓，命中冻结敌人 1.2 秒，解冻后减速。", kind:"ranged", shot:{"spr":"iceArrow","speed":430,"life":1.2,"knock":30,"freeze":1.2,"chill":true},
       combo: [
-        { dmg: 7, dur: 0.36, hitAt: 0.05, speed: 430, knock: 22, pierce: 0, pellets: 3, spread: 0.045, delay: 0.07, life: 0.85, shot: "bolt" }
+        {anim:"frostBowShoot",hitF:0,spd:1,cd:0.4,ch:0.19,lock:0.2,aw:0,ah:0,ox:0,oy:0,pre:{"anim":"frostBow","dur":0.19},dmg:34,heavy:true,knock:148,lift:-94},
       ]
     },
-    mortar: {
-      name: "熔核迫击炮", en: "MAGMA MORTAR", role: "抛射 / 范围灼烧", color: "#ff8a4a",
-      desc: "远程 · 抛物线熔核弹，落地范围爆炸并点燃敌人。",
-      kind: "ranged", style: "mortar",
+    heavycross: {name:"重型弩", en:"HEAVY CROSSBOW", role:"多矢 / 破盾", color:"#8ef0d2", desc:"重型弩，一次射出 5 支短射程弩箭，可破盾；装填缓慢。", kind:"ranged", shot:{"spr":"smallBolt0","speed":380,"life":0.34,"knock":46,"pellets":5,"spread":0.5,"pelletMul":0.42,"breaksGuard":true},
       combo: [
-        { dmg: 21, dur: 0.45, hitAt: 0.11, speed: 250, vy: -260, gravity: 520, lob: true, knock: 70, pierce: 0, life: 1.9, shot: "bomb", explode: true, explodeR: 58, explodeDmg: 18, effect: { type: "burn", dps: 3.4, dur: 2.4 }, heavy: true }
+        {anim:"crossbowShoot",hitF:0,spd:0.8,cd:0.5,ch:0.57,lock:0.5,aw:0,ah:0,ox:0,oy:0,post:{"anim":"heavyCrossBowReload","dur":0.5},pre:{"anim":"crossbowShoot","dur":0.57},dmg:77,heavy:true,knock:210,lift:-120},
       ]
     },
-    froststaff: {
-      name: "霜棱法杖", en: "FROSTSPIRE STAFF", role: "冰霜弹幕 / 穿透冰枪", color: "#c9f5ff",
-      desc: "远程 · 一段三枚冰棱减速，二段凝聚穿透冰枪造成强减速。",
-      kind: "ranged", style: "froststaff",
+    repeater: {name:"连发弩", en:"REPEATER CROSSBOW", role:"按住连射", color:"#ffd166", desc:"连发弩，按住攻击键快速连射；对定身目标暴击。", kind:"ranged", shot:{"spr":"smallBolt0","speed":450,"life":0.9,"knock":14,"critRooted":true}, auto:true,
       combo: [
-        { dmg: 8, dur: 0.28, hitAt: 0.05, speed: 325, knock: 24, pierce: 0, pellets: 3, spread: 0.28, life: 0.55, shot: "iceShard", effect: { type: "chill", mul: 0.6, dur: 2.2 } },
-        { dmg: 19, dur: 0.36, hitAt: 0.1, speed: 570, knock: 95, pierce: 3, life: 0.75, shot: "iceLance", heavy: true, effect: { type: "chill", mul: 0.45, dur: 2.8 } }
+        {anim:"multiCrossbowShoot",hitF:0,spd:0.2,cd:0,ch:0.08,lock:0.05,aw:0,ah:0,ox:0,oy:0,pre:{"anim":"multiCrossbowShoot","dur":0.08},dmg:12,heavy:false,knock:78,lift:-46},
       ]
     },
-    chakram: {
-      name: "回旋轮", en: "CHAKRAM", role: "回旋镖", color: "#b6ffd0",
-      desc: "远程 · 掷出回旋利刃，去程与回程都能命中敌人。",
-      kind: "ranged", style: "chakram",
+    explosive: {name:"爆炸弩", en:"EXPLOSIVE CROSSBOW", role:"爆炸 / 暴击伤口", color:"#ff8a4a", desc:"爆炸弩，弩箭命中后范围爆炸；被直接命中的敌人留下暴击伤口。", kind:"ranged", shot:{"spr":"explosiveArrow","speed":400,"life":1.2,"knock":60,"explode":true,"explodeR":50,"wound":3},
       combo: [
-        { dmg: 12, dur: 0.29, hitAt: 0.05, speed: 320, knock: 45, pierce: 99, boomerang: true, life: 1.0, shot: "chakram" }
+        {anim:"explosiveCrossbowShoot",hitF:0,spd:1.4,cd:0.2,ch:0.5,lock:0.1,aw:0,ah:0,ox:0,oy:0,pre:{"anim":"explosiveCrossbowShoot","dur":0.5},dmg:41,heavy:true,knock:171,lift:-110},
       ]
     },
-    hive: {
-      name: "蜂巢发射器", en: "HIVE LAUNCHER", role: "追踪 / 毒伤", color: "#e0ff8a",
-      desc: "远程 · 两段各射出两枚追踪蜂群，命中后附加中毒。",
-      kind: "ranged", style: "hive",
+    knife: {name:"飞刀", en:"THROWING KNIFE", role:"瞬发 / 流血", color:"#ff9db3", desc:"瞬发飞刀，自动瞄准最近的敌人，命中造成流血。", kind:"ranged", shot:{"spr":"thrown_items_knife","speed":470,"life":1.0,"knock":18,"aim":true,"spin":true,"bleed":true},
       combo: [
-        { dmg: 6, dur: 0.33, hitAt: 0.06, speed: 290, knock: 18, pierce: 0, pellets: 2, spread: 0.18, homing: true, life: 1.5, shot: "bee", effect: { type: "poison", dps: 2.6, dur: 3.0 } },
-        { dmg: 6, dur: 0.33, hitAt: 0.06, speed: 310, knock: 20, pierce: 0, pellets: 2, spread: 0.16, delay: 0.06, homing: true, life: 1.5, shot: "bee", effect: { type: "poison", dps: 3.0, dur: 3.2 } }
+        {anim:"throw",fx:"fxThrow",hitF:5,spd:1.5,cd:0.25,ch:0.1,lock:0,aw:0,ah:0,ox:0,oy:0,dmg:14,heavy:false,knock:84,lift:-50},
       ]
     },
-    tesla: {
-      name: "磁弧链枪", en: "TESLA ARC", role: "连锁电击", color: "#8fd7ff",
-      desc: "远程 · 高速电弹命中后连锁两名敌人，并麻痹目标。",
-      kind: "ranged", style: "tesla",
+    blowgun: {name:"吹箭筒", en:"BLOWGUN", role:"毒镖 / 背刺", color:"#a8ff3d", desc:"吹箭筒，命中使目标中毒；从背后命中暴击。", kind:"ranged", shot:{"spr":"blowdart","speed":520,"life":0.9,"knock":12,"poison":true,"critBack":true},
       combo: [
-        { dmg: 10, dur: 0.26, hitAt: 0.05, speed: 465, knock: 35, pierce: 0, chain: 2, chainDmg: 9, stun: 0.28, life: 0.9, shot: "spark" }
+        {anim:"blowgunAtk",hitF:4,spd:1,cd:0,ch:0.15,lock:0.2,aw:0,ah:0,ox:0,oy:0,dmg:19,heavy:false,knock:100,lift:-61},
       ]
     },
-    rail: {
-      name: "星轨磁轨炮", en: "RAIL CANNON", role: "蓄力贯穿光束", color: "#ffe6a8",
-      desc: "远程 · 蓄力后射出直线光束，贯穿整条路径上的所有敌人并破盾击退。",
-      kind: "ranged", style: "rail",
+    lightning: {name:"闪电箭", en:"LIGHTNING BOLT", role:"连锁闪电", color:"#8fd7ff", desc:"引导闪电，在最多 3 个敌人之间连锁并使其感电。", kind:"ranged", cast:"chain",
       combo: [
-        { dmg: 46, dur: 0.56, hitAt: 0.25, beam: true, range: 520, knock: 150, lift: -45, breaksGuard: true, heavy: true, shot: "rail" }
+        {anim:"idleCastA",hitF:15,spd:2,cd:0,ch:0.2,lock:0.25,aw:11,ah:3,ox:0,oy:0,dmg:29,heavy:false,knock:132,lift:-83},
       ]
     },
-    sporegun: {
-      name: "裂变孢子枪", en: "FISSION SPOREGUN", role: "分裂 / 毒伤", color: "#a8ff3d",
-      desc: "远程 · 孢子弹命中后分裂成三枚追踪孢子，附加中毒。",
-      kind: "ranged", style: "sporegun",
+    cards: {name:"杀戮牌组", en:"KILLING DECK", role:"四段 / 收牌暴击", color:"#f0e6ff", desc:"四段牌组：单牌、前后双牌、七张扇形，第四段收回全部卡牌并暴击。", kind:"ranged", cards:true,
       combo: [
-        { dmg: 13, dur: 0.35, hitAt: 0.07, speed: 305, knock: 30, pierce: 0, life: 0.9, shot: "spore", split: 3, effect: { type: "poison", dps: 2.4, dur: 2.6 }, heavy: true }
+        {anim:"AtkCardsA",hitF:8,spd:1,cd:0,ch:0.27,lock:0.2,aw:6,ah:1,ox:0,oy:0.3,dmg:35,heavy:true,knock:152,lift:-97},
+        {anim:"AtkCardsB",hitF:8,spd:1,cd:0,ch:0.27,lock:0.2,aw:6,ah:1,ox:0,oy:0,dmg:31,heavy:true,knock:139,lift:-88},
+        {anim:"AtkCardsC",hitF:8,spd:1,cd:0,ch:0.27,lock:0.2,aw:6,ah:1,ox:0,oy:0,dmg:19,heavy:false,knock:100,lift:0},
+        {anim:"AtkCardsE",hitF:6,spd:1,cd:0,ch:0.27,lock:0.2,aw:6,ah:1,ox:0,oy:0,dmg:19,heavy:false,knock:100,lift:-61},
       ]
-    }
+    },
   };
 
   var SCROLLS = [
@@ -593,7 +527,7 @@
   var DEFAULT_SAVE = {
     v: 1, cells: 0,
     upgrades: { vital: 0, flask: 0, edge: 0 },
-    weapon: "blade", wins: 0, bestDepth: 0, bestTime: 0, runs: 0, totalKills: 0
+    weapon: "balanced", wins: 0, bestDepth: 0, bestTime: 0, runs: 0, totalKills: 0
   };
 
   /* ---------- 存档、音效、状态 ---------- */
@@ -1152,6 +1086,316 @@
     }, 2300);
   }
 
+  /* ---------- 图集精灵（复刻美术包） ---------- */
+  var SPR = window.CELLS_SPRITES || null;
+  var SPR_IMG = {};
+  var SPR_READY = false;
+  var SPR_TINT = document.createElement("canvas");
+  SPR_TINT.width = 320;
+  SPR_TINT.height = 320;
+  var SPR_TINT_CTX = SPR_TINT.getContext("2d");
+
+  function loadSprites() {
+    if (!SPR) return;
+    var pending = 0;
+    Object.keys(SPR).forEach(function (set) {
+      SPR_IMG[set] = [];
+      SPR[set].imgs.forEach(function (src, i) {
+        pending++;
+        var img = new Image();
+        img.onload = img.onerror = function () { pending--; if (pending <= 0) SPR_READY = true; };
+        img.src = src;
+        SPR_IMG[set][i] = img;
+      });
+    });
+    if (!pending) SPR_READY = true;
+  }
+  function sprCount(set, anim) {
+    var a = SPR && SPR[set] && SPR[set].anims[anim];
+    return a ? a.length / 7 : 0;
+  }
+  function sprFrame(set, anim, idx) {
+    var a = SPR && SPR[set] && SPR[set].anims[anim];
+    if (!a) return null;
+    var n = a.length / 7;
+    var i = clamp(Math.floor(idx), 0, n - 1) * 7;
+    var img = SPR_IMG[set] && SPR_IMG[set][a[i]];
+    if (!img || !img.complete || !img.naturalWidth) return null;
+    return { img: img, x: a[i + 1], y: a[i + 2], w: a[i + 3], h: a[i + 4], dx: a[i + 5], dy: a[i + 6] };
+  }
+  function drawSpr(set, anim, idx, ax, ay, facing, tint) {
+    var f = sprFrame(set, anim, idx);
+    if (!f) return false;
+    var src = f.img, sx = f.x, sy = f.y, w = f.w, h = f.h;
+    if (tint) {
+      var c = SPR_TINT_CTX;
+      c.globalCompositeOperation = "source-over";
+      c.clearRect(0, 0, 320, 320);
+      c.drawImage(f.img, sx, sy, w, h, 0, 0, w, h);
+      c.globalCompositeOperation = "source-atop";
+      c.globalAlpha = 0.7;
+      c.fillStyle = tint;
+      c.fillRect(0, 0, w, h);
+      c.globalAlpha = 1;
+      c.globalCompositeOperation = "source-over";
+      src = SPR_TINT; sx = 0; sy = 0;
+    }
+    ax = Math.round(ax); ay = Math.round(ay);
+    if (facing < 0) {
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.scale(-1, 1);
+      ctx.drawImage(src, sx, sy, w, h, -f.dx - w, f.dy, w, h);
+      ctx.restore();
+    } else {
+      ctx.drawImage(src, sx, sy, w, h, ax + f.dx, ay + f.dy, w, h);
+    }
+    return true;
+  }
+  function spawnSprFx(room, anim, x, y, facing, color, dur) {
+    if (!room || !anim || !sprCount("fx", anim)) return;
+    room.sprFx = room.sprFx || [];
+    if (room.sprFx.length > 16) room.sprFx.shift();
+    room.sprFx.push({ anim: anim, x: x, y: y, facing: facing, color: color, t: 0, dur: dur || 0.2 });
+  }
+  function drawSprFx(room) {
+    if (!room.sprFx || !room.sprFx.length) return;
+    room.sprFx.forEach(function (f) {
+      var n = sprCount("fx", f.anim);
+      if (!n) return;
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      drawSpr("fx", f.anim, clamp(f.t / f.dur, 0, 0.999) * n, f.x, f.y, f.facing, f.color);
+      ctx.restore();
+    });
+  }
+
+  /* ---------- 敌人 / Boss 图集精灵层（复刻美术包） ---------- */
+  var ENEMY_SPR = {
+    husk: { set: "e_AgressiveZombi_21", idle: "idle", move: "walk", wind: "atkLoadA", atk: "atkA", hit: "hit", stun: "stunIdle", windDur: 0.34, atkDur: 0.2, actLen: 0.5 },
+    guard: { set: "e_zombieShield_48", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", stun: "stunIdle", windDur: 0.42, atkDur: 0.22, actLen: 0.55 },
+    spitter: { set: "e_Blowgunnera_53", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", hit: "hit", stun: "stunIdle", windDur: 0.46, atkDur: 0, actLen: 0.4 },
+    bat: { set: "e_Bomber_20", idle: "idle", move: "fly", wind: "atkALoad", atk: "atkA", hit: "hit", stun: "stunIdle", windDur: 0.32, atkDur: 0.48, actLen: 0.8 },
+    hound: { set: "e_Cat_44", idle: "Idle", move: "run", wind: "LoadAtkA", atk: "AtkA", windDur: 0.28, atkDur: 0.3, actLen: 0.6 },
+    totem: { set: "e_bonePillar_41", idle: "bonePillarIdle", wind: "bonePillarAnticipRight", atk: "bonePillarAtkRight", windDur: 0.62, atkDur: 0, actLen: 0.3, rest: "idle" },
+    wisp: { set: "e_buer_20", idle: "Idle", move: "Walk", wind: "Load", atk: "Atk", stun: "Stun", windDur: 0.46, atkDur: 0, actLen: 0.4 },
+    brute: { set: "e_FatZombie_55", idle: "idle", move: "walk", wind: "loadAtkA", atk: "atkA", hit: "hit", stun: "stunIdle", windDur: 0.64, atkDur: 0.55, actLen: 0.8 },
+    sporeling: { set: "e_unstableWorm_24", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", hit: "hit" },
+    puffcap: { set: "e_Blowgunnera_53", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", hit: "hit", stun: "stunIdle" },
+    tendril: { set: "e_hookera_35", idle: "idle", move: "walk", wind: "hookLoad", atk: "hook", hit: "hit", stun: "stunIdle" },
+    mycoshell: { set: "e_defender_36", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", hit: "hit", stun: "stunIdle" },
+    capmatron: { set: "e_Necromant_40", idle: "idle", move: "walk", wind: "loadAtkA", atk: "atkA", hit: "hit", stun: "stunIdle" },
+    waxguard: { set: "e_comboter_29", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", hit: "hit", stun: "stunIdle" },
+    dripper: { set: "e_Mimic_36", idle: "idle", move: "walk", wind: "loadAtkA", atk: "atkA", stun: "stunIdle" },
+    stinger: { set: "e_flyZombie_20", idle: "idle", move: "walk", wind: "atkLoadA", atk: "atkA", hit: "hit", stun: "stunIdle" },
+    honeykeeper: { set: "e_Bomberb_50", idle: "idle", move: "fly", wind: "atkALoad", atk: "atkA", hit: "hit", stun: "stunIdle" },
+    snowflea: { set: "e_Hardy_30", idle: "idle", move: "run", wind: "chargeload", atk: "charge", stun: "stunIdle" },
+    icicle: { set: "e_rockLauncher_31", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", hit: "hit", stun: "stunIdle" },
+    bellwraith: { set: "e_buerb_32", idle: "Idle", move: "Walk", wind: "Load", atk: "Atk", stun: "Stun" },
+    rimeshield: { set: "e_stomper_33", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", stun: "stunIdle" },
+    galedancer: { set: "e_kunai_27", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", hit: "hit" },
+    duster: { set: "e_Blowgunner_47", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", hit: "hit", stun: "stunIdle" },
+    kitehawk: { set: "e_Bomber_20", idle: "idle", move: "fly", wind: "atkALoad", atk: "atkA", hit: "hit", stun: "stunIdle" },
+    stormmonk: { set: "e_deathMage_46", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", hit: "hit", stun: "stunIdle" },
+    slagbeast: { set: "e_soreLooser_45", idle: "idle", move: "run", atk: "atkA", hit: "hit", stun: "stunIdle" },
+    furnace: { set: "e_stompera_38", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", stun: "stunIdle" },
+    sparkimp: { set: "e_Imp_46", idle: "Idle", move: "Run", wind: "Jump", atk: "Jump" },
+    magmacannon: { set: "e_CrossbowMan_34", idle: "idle", move: "walk", wind: "loadAtkShoot", atk: "atkShoot" },
+    lotusleaper: { set: "e_Cat_44", idle: "Idle", move: "trot", wind: "jumpLoad", atk: "jumpFly" },
+    mireeel: { set: "e_Merman_20", idle: "idle", move: "walk", atk: "AtkA", hit: "hit", stun: "stunIdle" },
+    petalbomber: { set: "e_Bombera_23", idle: "idle", move: "fly", wind: "atkALoad", atk: "atkA", hit: "hit", stun: "stunIdle" },
+    pondshield: { set: "e_pirate_27", idle: "idle", move: "walk", wind: "bashLoad", atk: "bash", stun: "stunIdle" },
+    boneknight: { set: "e_HauntedArmor_37", idle: "idle", move: "walk", wind: "loadAtk", atk: "atk", hit: "hit", stun: "stun" },
+    ribarcher: { set: "e_skeletonArcher_39", idle: "idle", move: "walk", atk: "shoot", hit: "hit", stun: "stunIdle" },
+    marrowhound: { set: "e_Cat_44", idle: "Idle", move: "run", wind: "LoadAtkA", atk: "AtkA" },
+    skullmancer: { set: "e_Curser_28", idle: "idle", move: "walk", wind: "atkLoadProjectile", atk: "atkProjectile", stun: "stunIdle" },
+    voidlurker: { set: "e_guillainThief_30", idle: "idle", move: "walk", wind: "atkLoadA", atk: "atkA", stun: "stunIdle" },
+    gazerspawn: { set: "e_buer_20", idle: "Idle", move: "Walk", wind: "Load", atk: "Atk", stun: "Stun" },
+    riftstalker: { set: "e_AgressiveZombia_24", idle: "idle", move: "walk", wind: "atkLoadC", atk: "atkC", hit: "hit", stun: "stunIdle" },
+    singularity: { set: "e_buerb_32", idle: "Idle", move: "Walk", wind: "Load", atk: "Atk", stun: "Stun" },
+    blighttick: { set: "e_unstableWorm_24", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", hit: "hit" },
+    biletoad: { set: "e_BoneThrower_25", idle: "idle", move: "walk", atk: "AtkA", stun: "stunIdle" },
+    rotwarden: { set: "e_axeKnight_44", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", hit: "hit", stun: "stunIdle" },
+    mireweaver: { set: "e_hooker_22", idle: "idle", move: "walk", wind: "hookLoad", atk: "hook", hit: "hit", stun: "stunIdle" },
+    plaguebearer: { set: "e_DoomBringer_52", idle: "idle", move: "walk", atk: "AtkA", hit: "hit", stun: "stun" },
+    primordialsprout: { set: "e_unstableWorma_40", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", hit: "hit" },
+    starwhale: { set: "e_buera_27", idle: "Idle", move: "Walk", wind: "Load", atk: "Atk", stun: "Stun" },
+    geneleaper: { set: "e_soreLoosera_56", idle: "idle", move: "run", atk: "atkA", hit: "hit", stun: "stunIdle" },
+    suncaller: { set: "e_Librarian_60", idle: "idle", wind: "loadAtk", atk: "atk", hit: "hit", stun: "stun" },
+    titanmaw: { set: "e_stomperb_52", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", stun: "stunIdle" },
+    originherald: { set: "e_deathMagea_54", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", hit: "hit", stun: "stunIdle" }
+  };
+  var BOSS_SPR = {
+    warden: { set: "b_warden", idle: "idle", move: "walk", stun: "stunIdle", act: { charge: ["atkLoad", "walk"], slam: ["atkLoad", "atkA"], volley: ["atkLoad", "atkB"], ring: ["atkLoad", "atkC"], summon: ["atkLoad", null] } },
+    oracle: { set: "b_oracle", idle: "idle", stun: "stunIdle", act: { volley: ["atkLoadProjectile", "atkProjectile"], slam: ["atkLoadA", "atkA"], ring: ["atkLoadA", "atkA"] } },
+    mother: { set: "b_mother", idle: "idle", move: "walk", stun: "stunIdle", act: { charge: ["loadAtkA", "walk"], slam: ["loadAtkA", "atkA"], volley: ["loadAtkA", "atkA"], ring: ["loadAtkA", "atkA"], beam: ["loadAtkA", "atkA"], summon: ["loadAtkA", null] } },
+    artificer: { set: "b_artificer", idle: "idle", move: "walk", stun: "stunIdle", act: { charge: ["atkLoadA", "walk"], slam: ["atkLoadB", "atkB"], volley: ["atkLoadC", "atkC"], ring: ["atkLoadA", "atkA"], beam: ["atkLoadA", "atkA"] } },
+    origin: { set: "b_origin", idle: "idle", stun: "stun", act: { charge: ["atkLoad", "dash"], slam: ["atkLoad", "atk"], volley: ["atkLoad", "atk"], ring: ["spinLoad", "spin"], beam: ["laserLoad", "laserBeam"], summon: ["atkLoad", null] } }
+  };
+
+  // 变体招式的前摇 / 总时长（与 updateMorphAction 一致；只决定动画节奏，不改判定）
+  var MORPH_WIND = { claw: 0.34, combo: 0.34, cone: 0.46, shieldBash: 0.34, spin: 0.36, lunge: 0.32, charge: 0.45, hook: 0.32, stomp: 0.52, quake: 0.64, shoot: 0.4, burst: 0.4, ring: 0.4, mortar: 0.4, summon: 0.4, rain: 0.5, beam: 0.5 };
+  var MORPH_LEN = { claw: 0.66, combo: 0.86, cone: 0.82, shieldBash: 0.66, spin: 0.86, lunge: 1.22, charge: 1.35, hook: 1.22, stomp: 0.94, quake: 1.06, shoot: 0.82, burst: 0.82, ring: 0.82, mortar: 0.82, summon: 0.82, rain: 0.92, beam: 0.92 };
+  // Boss 前摇 mode 的时长 [phase1, phase2+] 与 mode→招式映射（与 updateBoss 一致）
+  var BOSS_WIND = { charge_wind: [0.66, 0.5], slam_wind: [0.36, 0.27], volley_wind: [0.46, 0.36], ring_wind: [0.54, 0.42], beam_wind: [0.62, 0.46], summon: [0.45, 0.45], teleport_out: [0.28, 0.28], teleport_in: [0.3, 0.3] };
+  var BOSS_ACT = { charge_wind: "charge", charge: "charge", slam_wind: "slam", slam_air: "slam", volley_wind: "volley", ring_wind: "ring", beam_wind: "beam", summon: "summon", teleport_out: "teleport", teleport_in: "teleport" };
+  var BASE_WIND_RE = /^(windup|aim|charge|slam_wind)$/;
+  var BASE_ATK_RE = /^(lunge|bash|dash|dive|slam)$/;
+
+  // 帧表锚点是原始画布中心：按动画取中位数，换算成「脚底 / 身体中心」相对锚点的偏移
+  var SPR_OFF = {};
+  function sprOff(set, anim, col, mid) {
+    var key = set + "|" + anim + "|" + (col ? 1 : 0) + (mid ? 1 : 0);
+    if (key in SPR_OFF) return SPR_OFF[key];
+    var a = SPR && SPR[set] && SPR[set].anims[anim];
+    var v = 0;
+    if (a) {
+      var n = a.length / 7, arr = [];
+      for (var i = 0; i < n; i++) arr.push(col ? a[i * 7 + 5] + a[i * 7 + 3] / 2 : a[i * 7 + 6] + a[i * 7 + 4] / (mid ? 2 : 1));
+      arr.sort(function (x, y) { return x - y; });
+      v = arr[n >> 1];
+    }
+    return (SPR_OFF[key] = v);
+  }
+
+  // 复刻包里敌人图集的洋红是引擎运行时着色的发光部位：离线管线没有皮肤表，这里换成暖色高光
+  var ENEMY_SPR_PAGE = {};
+  function enemySprPage(set, page) {
+    var key = set + "#" + page;
+    if (ENEMY_SPR_PAGE[key]) return ENEMY_SPR_PAGE[key];
+    var src = SPR_IMG[set] && SPR_IMG[set][page];
+    if (!src || !src.complete || !src.naturalWidth) return null;
+    var out = src;
+    try {
+      var c = document.createElement("canvas");
+      c.width = src.naturalWidth;
+      c.height = src.naturalHeight;
+      var g = c.getContext("2d");
+      g.drawImage(src, 0, 0);
+      var d = g.getImageData(0, 0, c.width, c.height), p = d.data;
+      for (var i = 0; i < p.length; i += 4) {
+        if (p[i] >= 235 && p[i + 1] <= 45 && p[i + 2] >= 235) { p[i] = 255; p[i + 1] = 233; p[i + 2] = 168; }
+      }
+      g.putImageData(d, 0, 0);
+      c.complete = true;
+      c.naturalWidth = c.width;
+      c.naturalHeight = c.height;
+      out = c;
+    } catch (err) { out = src; }
+    SPR_IMG[set][page] = out;
+    return (ENEMY_SPR_PAGE[key] = out);
+  }
+
+  function drawEnemySpr(e, time) {
+    var cfg = e.type === "boss" ? BOSS_SPR[e.variant] : ENEMY_SPR[e.type];
+    if (!cfg || !SPR) return false;
+    var set = cfg.set;
+    if (!sprCount(set, cfg.idle)) return false;
+    var fl = e.facing < 0 ? -1 : 1;
+    var ph = (e.homeX != null ? e.homeX : e.w * 7 + e.h * 13) * 0.013;
+    var mode = e.mode || "", kind = e.actionKind || "";
+    var anim = null, idx = 0, loop = true, n, pair, wd;
+    if (e.stunT > 0 && cfg.stun && sprCount(set, cfg.stun)) {
+      anim = cfg.stun;
+      idx = (time + ph) * 12;
+    } else if (e.hitFlash > 0.06 && cfg.hit && sprCount(set, cfg.hit)) {
+      n = sprCount(set, cfg.hit);
+      anim = cfg.hit;
+      idx = clamp((0.15 - e.hitFlash) / 0.15, 0, 0.999) * n;
+      loop = false;
+    } else if (e.type === "boss") {
+      pair = cfg.act && cfg.act[BOSS_ACT[mode] || (mode === "recover" ? e.lastAction : "")];
+      wd = BOSS_WIND[mode] ? BOSS_WIND[mode][e.phase >= 2 ? 1 : 0] : 0;
+      if (pair && wd > 0 && pair[0] && sprCount(set, pair[0])) {
+        anim = pair[0];
+        idx = clamp(e.t / wd, 0, 0.999) * sprCount(set, anim);
+        loop = false;
+      } else if (pair && pair[1] && sprCount(set, pair[1])) {
+        anim = pair[1];
+        n = sprCount(set, anim);
+        if (mode === "charge") idx = (time + ph) * 16;
+        else if (mode === "slam_air" || mode === "recover") { idx = clamp(e.t / (mode === "recover" ? 0.3 : 0.6), 0, 0.999) * n; loop = false; }
+        else anim = null;
+      }
+    } else if (kind) {
+      wd = MORPH_WIND[kind] || 0.4;
+      if (e.actionT < wd) {
+        if (cfg.wind && sprCount(set, cfg.wind)) { anim = cfg.wind; idx = clamp(e.actionT / wd, 0, 0.999) * sprCount(set, anim); loop = false; }
+        else if (cfg.atk && sprCount(set, cfg.atk)) { anim = cfg.atk; idx = 0; loop = false; }
+      } else if (cfg.atk && sprCount(set, cfg.atk)) {
+        anim = cfg.atk;
+        idx = clamp((e.actionT - wd) / Math.max(0.05, (MORPH_LEN[kind] || 0.8) - wd), 0, 0.999) * sprCount(set, anim);
+        loop = false;
+      }
+    } else if (cfg.windDur != null) {
+      var tau = -1;
+      if (BASE_WIND_RE.test(mode)) {
+        e.sprArmed = true;
+        if (cfg.wind && sprCount(set, cfg.wind)) { anim = cfg.wind; idx = clamp(e.t / cfg.windDur, 0, 0.999) * sprCount(set, anim); loop = false; }
+        else if (cfg.atk && sprCount(set, cfg.atk)) { anim = cfg.atk; idx = 0; loop = false; }
+      } else if (BASE_ATK_RE.test(mode)) tau = e.t;
+      else if (mode === "recover" || mode === "retreat") tau = (cfg.atkDur || 0) + e.t;
+      else if (cfg.rest && mode === cfg.rest) {
+        // 出手后直接回到待机 mode 的敌人（如石柱）：前摇播完才允许接攻击动画，避免出生时误播
+        if (e.sprArmed && e.t < cfg.actLen) tau = e.t;
+        else e.sprArmed = false;
+      }
+      if (tau >= 0 && cfg.atk && sprCount(set, cfg.atk)) {
+        anim = cfg.atk;
+        idx = clamp(tau / cfg.actLen, 0, 0.999) * sprCount(set, anim);
+        loop = false;
+      }
+    }
+    if (!anim) {
+      if (Math.abs(e.vx) > 6 && cfg.move && sprCount(set, cfg.move)) { anim = cfg.move; idx = (time + ph) * 12 * clamp(Math.abs(e.vx) / 40, 0.7, 1.4); }
+      else { anim = cfg.idle; idx = (time + ph) * 10; }
+    }
+    n = sprCount(set, anim);
+    if (!n) return false;
+    if (loop) idx = ((idx % n) + n) % n;
+    var arr = SPR[set].anims[anim];
+    if (!enemySprPage(set, arr[clamp(Math.floor(idx), 0, n - 1) * 7])) return false;
+    var cx = Math.round(e.x + e.w / 2), by = Math.round(e.y + e.h);
+    var ax = cx - fl * sprOff(set, cfg.idle, true, false);
+    var ay = (e.fly ? e.y + e.h / 2 - sprOff(set, anim, false, true) : by - sprOff(set, anim, false, false));
+    var ok;
+    if (e.elite) {
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.scale(1.08, 1.08);
+      ok = drawSpr(set, anim, idx, 0, 0, fl);
+      ctx.restore();
+    } else ok = drawSpr(set, anim, idx, ax, ay, fl);
+    if (!ok) return false;
+    // 预警 / 状态光晕与原有叠加层（盾、蓄力环、精英光环、灼烧/中毒/减速/眩晕）
+    var winding = e.type === "boss" ? (BOSS_WIND[mode] ? true : false) : kind ? e.actionT < (MORPH_WIND[kind] || 0.4) : BASE_WIND_RE.test(mode);
+    var accent = e.accent || "#fff2c4";
+    if (kind && e.actionT < 0.34) glow(cx, by - e.h * 0.5, e.w * 0.8, accent, 0.22 + 0.1 * Math.sin(time * 24));
+    if (e.slowT > 0) glow(cx, by - e.h * 0.5, e.w * 0.8, "#8fd7ff", 0.16);
+    if (e.burnT > 0) glow(cx, by - e.h * 0.4, e.w * 0.65, "#ff8a4d", 0.18 + 0.08 * Math.sin(time * 17));
+    var deep = (e.elite ? 1.08 : 1) * (Math.max(e.w, e.h) <= 14 ? 1.26 : 1);
+    ctx.save();
+    ctx.translate(cx, by);
+    ctx.scale(fl * deep, deep);
+    drawMorphEnemyFx(e, time, e.w, e.h, e.seed || 0, winding ? 0.7 + 0.3 * Math.sin(time * 10) : 0);
+    ctx.restore();
+    return true;
+  }
+
+  /* ---------- 招式时序：前摇 / 命中帧 / 后摇 / 冷却 ---------- */
+  var SPR_FPS = 30;
+  function strikeInfo(s) {
+    var n = sprCount("hero", s.anim) || 12;
+    var ft = 1 / (SPR_FPS * (s.spd || 1));
+    var pre = s.pre ? s.pre.dur : 0;
+    var main = n * ft;
+    var hitAt = pre + (s.hitF || 0) * ft;
+    var lockEnd = hitAt + (s.lock || 0);
+    var animEnd = pre + main;
+    var post = s.post ? s.post.dur : 0;
+    return { ft: ft, pre: pre, n: n, hitAt: hitAt, lockEnd: lockEnd, animEnd: animEnd, post: post, dur: Math.max(lockEnd, animEnd) + post };
+  }
+
   /* ---------- 数值 ---------- */
 
   function maxHp(run) {
@@ -1169,10 +1413,10 @@
   function skillCooldown(run) {
     return 4.6 * Math.max(0.55, 1 - run.tactics * 0.07) * (G.cheat ? 0.35 : 1);
   }
-  function rollDamage(base) {
+  function rollDamage(base, force, mul) {
     var run = G.run;
-    var crit = Math.random() < critChance(run);
-    var amount = base * damageMultiplier(run) * (crit ? 1.65 : 1);
+    var crit = !!force || Math.random() < critChance(run);
+    var amount = base * damageMultiplier(run) * (crit ? (mul || 1.65) : 1);
     return { amount: Math.max(1, Math.round(amount)), crit: crit };
   }
 
@@ -1287,12 +1531,13 @@
       parryT: 0, parryCd: 0, parryFlash: 0, parryDir: 1,
       attack: null, comboStep: 0, comboTimer: 0, castLock: 0,
       skillCd: 0, invuln: 0, hurtFlash: 0, healFlash: 0,
-      animT: 0, dead: false, deadT: 0
+      animT: 0, dead: false, deadT: 0,
+      attackCd: 0, chainHits: 0, rollParryT: 0, parryBuffT: 0, lanceBuffT: 0, noHurtT: 0, landT: 0, skewerCrit: 0, lastStrike: null, killN: 0, killT: 0
     };
   }
 
   function beginRun(weaponKey) {
-    var key = WEAPONS[weaponKey] ? weaponKey : "blade";
+    var key = WEAPONS[weaponKey] ? weaponKey : "balanced";
     G.save.weapon = key;
     writeSave();
     G.selected = key;
@@ -1929,16 +2174,14 @@
   function startAttack(idx) {
     var run = G.run;
     var w = WEAPONS[run.weapon];
-    var hit = w.combo[idx % w.combo.length];
-    player.attack = { t: 0, dur: hit.dur, hitAt: hit.hitAt, idx: idx % w.combo.length, hitDone: false, queued: false };
+    idx = idx % w.combo.length;
+    var s = w.combo[idx];
+    var tm = strikeInfo(s);
+    player.attack = { t: 0, dur: tm.dur, hitAt: tm.hitAt, lockEnd: tm.lockEnd, animEnd: tm.animEnd, pre: tm.pre, ft: tm.ft, n: tm.n, post: tm.post, idx: idx, s: s, hitDone: false, queued: false };
+    player.attackCd = s.cd || 0;
     player.comboTimer = 0;
-    if (hit.lunge && player.onGround) {
-      var room = run.room;
-      player.x = clamp(player.x + player.facing * hit.lunge * 0.35, 4, room.worldW - 4 - player.w);
-      player.vx = player.facing * Math.min(120, hit.lunge * 1.4);
-      spawnDust(player.x + player.w / 2, player.y + player.h, 4);
-    }
-    if (w.kind !== "ranged") sfx(hit.heavy ? "heavy" : "swing");
+    player.lastStrike = { idx: idx, t: player.animT };
+    if (w.kind !== "ranged") sfx(s.heavy ? "heavy" : "swing");
   }
 
   function applyStatus(e, eff) {
@@ -1995,139 +2238,186 @@
     }
   }
 
-  function performAttackHit(hit, idx) {
+  function performAttackHit(s, idx) {
     var run = G.run;
     var p = player;
     var room = run.room;
     var w = WEAPONS[run.weapon];
     var pcx = p.x + p.w / 2;
     var pcy = p.y + p.h / 2;
-    if (w.kind === "ranged") {
-      if (hit.beam) {
-        var rng = hit.range || 480;
-        var y0 = pcy;
-        var x1 = pcx;
-        var x2 = pcx + p.facing * rng;
-        room.beams.push({ x1: x1, y1: y0, x2: x2, y2: y0, color: w.color, life: 0.26, maxLife: 0.26, width: 4, style: "rail" });
-        var beamAny = false;
-        room.enemies.forEach(function (e) {
-          if (!e || e.dead || e.invuln > 0) return;
-          var ex = e.x + e.w / 2;
-          var ey = e.y + e.h / 2;
-          var inX = p.facing > 0 ? (ex >= pcx - 4 && ex <= pcx + rng) : (ex <= pcx + 4 && ex >= pcx - rng);
-          if (inX && Math.abs(ey - y0) <= 20 + e.h * 0.5) {
-            beamAny = true;
-            hitEnemy(e, hit.dmg, {
-              knock: hit.knock, lift: hit.lift, heavy: true, srcX: pcx, srcY: y0, kind: "ranged",
-              breaksGuard: true, effect: hit.effect, stun: hit.stun, chain: hit.chain, chainDmg: hit.chainDmg
-            });
-            spawnParticles(ex, ey, 6, { color: w.color, speed: 100, life: 0.24, gravity: 0, size: 1 });
-          }
+    var trait = w.trait || "";
+    var alwaysCrit = !!s.alwaysCrit;
+    var critIf = "";
+    var dmgMul = 1;
+    if (trait === "chain") {
+      dmgMul = 1 + w.perHit * Math.min(Math.round(w.max / w.perHit), p.chainHits || 0);
+      if ((p.chainHits || 0) >= w.critAt) alwaysCrit = true;
+    } else if (trait === "back") critIf = "back";
+    else if (trait === "front") critIf = "front";
+    else if (trait === "stunned") critIf = "stunned";
+    else if (trait === "rooted") critIf = "rooted";
+    else if (trait === "multi" || trait === "multiKill") critIf = "multi";
+    else if (trait === "rollParry") { if (p.rollParryT > 0) alwaysCrit = true; }
+    else if (trait === "parryBuff") { if (p.parryBuffT > 0) alwaysCrit = true; }
+    else if (trait === "noHurt") { if ((p.noHurtT || 0) >= 15) alwaysCrit = true; }
+    else if (trait === "repeatLast") {
+      var ls = p.lastStrike;
+      if (idx === 3 && ls && ls.idx === 2 && p.animT - ls.t < 1.6) alwaysCrit = true;
+    } else if (trait === "skewer") { if (idx > 0 && (p.skewerCrit || 0) > 0) alwaysCrit = true; }
+    if (trait === "multiKill" && (p.lanceBuffT || 0) > 0) alwaysCrit = true;
+    if (s.fx && p.attack) spawnSprFx(room, s.fx, pcx, p.y + p.h, p.facing, w.color, Math.max(0.16, p.attack.animEnd - p.attack.hitAt + 0.06));
+
+    if (w.kind === "ranged") { performRangedHit(w, s, idx, pcx, pcy); return; }
+
+    var reach = s.aw > 0 ? Math.min(112, s.aw * 11.5) : 30;
+    var topY = -9;
+    var botY = 22;
+    if (s.ah > 0) {
+      var hh = s.ah * 11;
+      var mid = p.h * 0.5 + (s.oy || 0) * 11;
+      topY = mid - hh / 2;
+      botY = mid + hh / 2;
+    }
+    var dir = s.back ? -p.facing : p.facing;
+    var boxX = dir > 0 ? p.x + 2 : p.x + 2 - reach;
+    var boxY = p.y + topY;
+    var boxH = botY - topY;
+    var targets = [];
+    room.enemies.forEach(function (e) {
+      if (!e.dead && overlap(boxX, boxY, reach, boxH, e.x, e.y, e.w, e.h)) targets.push(e);
+    });
+    var multi = targets.length >= 2;
+    var hits = 0;
+    targets.forEach(function (e) {
+      var o = {
+        knock: s.knock, lift: s.lift, heavy: !!s.heavy, srcX: pcx, srcY: p.y - 6, kind: "melee",
+        breaksGuard: !!(w.breaksGuard || s.breaksGuard), effect: s.effect || null, stun: s.stun || 0,
+        pull: w.pull || s.pull || 0, alwaysCrit: alwaysCrit || (multi && critIf === "multi"), critIf: critIf,
+        dmgMul: dmgMul, color: w.color
+      };
+      if (trait === "tip" && Math.abs((e.x + e.w / 2) - pcx) >= reach * 0.62) { o.alwaysCrit = true; o.critMul = 2.2; }
+      hitEnemy(e, s.dmg, o);
+      hits++;
+    });
+    if (trait === "chain" && hits) p.chainHits = (p.chainHits || 0) + hits;
+    if (trait === "skewer") {
+      if (idx === 0) {
+        if (targets.length) {
+          var t = targets[0];
+          p.x = clamp(t.x + (p.facing > 0 ? t.w + 3 : -p.w - 3), 4, room.worldW - 4 - p.w);
+          p.skewerCrit = 2;
+          spawnParticles(t.x + t.w / 2, t.y + t.h / 2, 8, { color: w.color, speed: 120, life: 0.24, gravity: 0 });
+        } else {
+          p.x = clamp(p.x + p.facing * 34, 4, room.worldW - 4 - p.w);
+        }
+      } else if (p.skewerCrit > 0) p.skewerCrit--;
+    }
+    if (s.dash) {
+      p.x = clamp(p.x + p.facing * s.dash, 4, room.worldW - 4 - p.w);
+      p.invuln = Math.max(p.invuln, 0.2);
+      spawnDust(p.x + p.w / 2, p.y + p.h, 6);
+    }
+    if (s.shot) fireSprProjectile(room, p, s.shot, s, w, pcx + p.facing * 10, pcy - 2, 0, p.facing);
+    if (hits) {
+      G.hitstop = Math.max(G.hitstop, s.heavy ? 0.06 : 0.03);
+      G.shake = Math.max(G.shake, s.heavy ? 1.8 : 0.8);
+      sfx(s.heavy ? "heavy" : "hit");
+    }
+  }
+
+  function fireSprProjectile(room, p, shot, s, w, ox, oy, ang, facing, extra) {
+    var sp = shot.speed || 400;
+    var pr = {
+      friendly: true, kind: "spr", spr: shot.spr, x: ox, y: oy,
+      vx: Math.cos(ang) * sp * facing, vy: Math.sin(ang) * sp,
+      dmg: Math.max(1, Math.round(s.dmg * (shot.pelletMul || 1))), knock: shot.knock != null ? shot.knock : s.knock, lift: 0,
+      pierce: shot.pierce || 0, life: shot.life || 1.1, color: w.color, hitList: [], delay: 0, gravity: 0,
+      effect: shot.bleed ? { type: "bleed", dps: 2.6, dur: 3 } : shot.poison ? { type: "poison", dps: 2.4, dur: 2.6 } : null,
+      breaksGuard: !!shot.breaksGuard, explode: !!shot.explode, explodeR: shot.explodeR || 0,
+      explodeDmg: shot.explode ? Math.round(s.dmg * 0.6) : 0, heavy: !!s.heavy, age: 0, spin: shot.spin ? 0.001 : 0,
+      returning: false, travel: 0, critFar: shot.critFar || 0, critStuck: shot.critStuck || 0, critRooted: !!shot.critRooted,
+      critIf: shot.critBack ? "back" : "", freeze: shot.freeze || 0, root: shot.root || 0, wound: shot.wound || 0,
+      stuck: shot.critStuck ? 1 : 0, pull: shot.pull || 0, big: !!shot.big
+    };
+    if (extra) for (var k in extra) pr[k] = extra[k];
+    G.run.projectiles.push(pr);
+    return pr;
+  }
+
+  function performRangedHit(w, s, idx, pcx, pcy) {
+    var run = G.run;
+    var p = player;
+    var room = run.room;
+    var shot = w.shot || s.shot;
+    var ox = pcx + p.facing * 8;
+    var oy = p.y + 9;
+    if (w.cast === "chain") {
+      var first = null;
+      var bd = 230;
+      room.enemies.forEach(function (e) {
+        if (e.dead) return;
+        var d = dist(pcx, pcy, e.x + e.w / 2, e.y + e.h / 2);
+        if (d < bd) { bd = d; first = e; }
+      });
+      if (!first) { sfx("shoot"); return; }
+      var fx = first.x + first.w / 2;
+      var fy = first.y + first.h / 2;
+      spawnBolt(pcx, pcy - 6, fx, fy, w.color, 0.24);
+      hitEnemy(first, s.dmg, { kind: "ranged", knock: s.knock, srcX: pcx, srcY: pcy, effect: { type: "shock", dur: 0.35 }, color: w.color, breaksGuard: true });
+      chainLightning(fx, fy, first, 2, Math.round(s.dmg * 0.7), w.color);
+      sfx("parry_hit");
+      G.shake = Math.max(G.shake, 1.2);
+      return;
+    }
+    if (w.cards) {
+      var cardShot = { spr: "beheadedCard", speed: 360, life: 0.5, knock: 20, pierce: 1, spin: true };
+      if (idx === 3) {
+        run.projectiles.forEach(function (pr) {
+          if (!pr.card || !pr.lingering) return;
+          pr.lingering = false;
+          pr.returning = true;
+          pr.alwaysCrit = true;
+          pr.dmg = Math.round(pr.dmg * 1.6);
+          pr.hitList = [];
+          pr.life = 1.1;
+          var a = Math.atan2(pcy - pr.y, pcx - pr.x);
+          pr.vx = Math.cos(a) * 420;
+          pr.vy = Math.sin(a) * 420;
         });
-        p.vx -= p.facing * 110;
-        p.castLock = Math.max(p.castLock, 0.1);
-        G.shake = Math.max(G.shake, beamAny ? 2.4 : 1.4);
-        if (beamAny) G.hitstop = Math.max(G.hitstop, 0.07);
-        sfx(beamAny ? "heavy" : "shoot");
-        spawnParticles(pcx + p.facing * 12, y0, 10, { color: w.color, speed: 130, life: 0.28, gravity: 0 });
-        return;
+        fireSprProjectile(room, p, { spr: "beheadedCard", speed: 330, life: 0.7, knock: 30, pierce: 9, spin: true }, s, w, ox, oy, 0, p.facing, { card: true, boomerang: true, alwaysCrit: true });
+      } else {
+        var n = idx === 0 ? 1 : idx === 1 ? 2 : 7;
+        for (var ci = 0; ci < n; ci++) {
+          var ang = n === 1 ? 0 : n === 2 ? (ci === 0 ? 0 : Math.PI) : (ci / (n - 1) - 0.5) * 0.9;
+          fireSprProjectile(room, p, cardShot, s, w, ox, oy, ang, p.facing, { card: true, linger: 1.5 });
+        }
       }
-      var pellets = hit.pellets || 1;
-      var spread = hit.spread || 0;
-      for (var pi = 0; pi < pellets; pi++) {
-        var ang = pellets === 1 ? 0 : (pi / (pellets - 1) - 0.5) * spread;
-        var pr = {
-          friendly: true, kind: hit.shot || "arrow",
-          x: pcx + p.facing * 9, y: p.y + 9 + (pellets > 1 ? (pi - (pellets - 1) / 2) * 1.4 : 0),
-          vx: p.facing * (hit.speed || 320) * Math.cos(ang),
-          vy: hit.vy != null ? hit.vy : Math.sin(ang) * (hit.speed || 320) * 0.62,
-          dmg: hit.dmg, knock: hit.knock, lift: hit.lift || 0, pierce: hit.pierce || 0,
-          life: hit.life || 1.2, color: w.color, hitList: [], delay: (hit.delay || 0) * pi,
-          gravity: hit.gravity || 0, lob: !!hit.lob, homing: !!hit.homing, boomerang: !!hit.boomerang,
-          split: hit.split || 0, effect: hit.effect, stun: hit.stun, chain: hit.chain, chainDmg: hit.chainDmg,
-          explode: !!hit.explode, explodeR: hit.explodeR || 0, explodeDmg: hit.explodeDmg || 0,
-          heavy: !!hit.heavy, age: 0, spin: 0, returning: false
-        };
-        run.projectiles.push(pr);
-      }
-      p.vx -= p.facing * (hit.heavy ? 48 : 18);
-      spawnParticles(pcx + p.facing * 10, p.y + 9, 3 + Math.min(4, pellets), { color: w.color, speed: w.kind === "ranged" ? 80 : 55, life: 0.16, gravity: 0, size: 1 });
-      if (hit.heavy) G.shake = Math.max(G.shake, 1.1);
+      p.vx -= p.facing * 14;
       sfx("shoot");
       return;
     }
-    var reach = hit.reach || 30;
-    var boxX = hit.both ? pcx - reach : (p.facing > 0 ? p.x + 2 : p.x + 2 - reach);
-    var boxW = hit.both ? reach * 2 : reach;
-    var topY = hit.y0 == null ? -10 : hit.y0;
-    var botY = hit.y1 == null ? 22 : hit.y1;
-    var boxY = p.y + topY;
-    var boxH = botY - topY;
-    var any = false;
-    var repeat = Math.max(1, hit.hits || 1);
-    var opts = {
-      knock: hit.knock, lift: hit.lift, heavy: !!hit.heavy,
-      srcX: pcx, srcY: p.y - 6, kind: "melee",
-      breaksGuard: !!(hit.breaksGuard || w.breaksGuard),
-      effect: hit.effect, stun: hit.stun, chain: hit.chain, chainDmg: hit.chainDmg,
-      pull: hit.pull, healOnHit: hit.healOnHit || 0,
-      bonusBelow: hit.bonusBelow, bonusPct: hit.bonusPct
-    };
-    room.enemies.forEach(function (e) {
-      if (!e || e.dead) return;
-      if (!overlap(boxX, boxY, boxW, boxH, e.x, e.y, e.w, e.h)) return;
-      if (repeat > 1) {
-        for (var h = 0; h < repeat; h++) {
-          if (e.dead) break;
-          hitEnemy(e, hit.dmg, {
-            knock: h === repeat - 1 ? hit.knock : 8,
-            lift: h === repeat - 1 ? hit.lift : 0,
-            heavy: !!hit.heavy && h === repeat - 1,
-            srcX: pcx, srcY: p.y - 6, kind: "melee", breaksGuard: opts.breaksGuard,
-            effect: hit.effect, stun: hit.stun, chain: hit.chain, chainDmg: hit.chainDmg,
-            pull: h === repeat - 1 ? hit.pull : 0, healOnHit: hit.healOnHit || 0,
-            bonusBelow: hit.bonusBelow, bonusPct: hit.bonusPct
-          });
-        }
-      } else {
-        hitEnemy(e, hit.dmg, opts);
-      }
-      any = true;
-    });
-    if (hit.aoe) {
-      var ax = hit.both ? pcx : pcx + p.facing * Math.min(reach * 0.72, 44);
-      var ay = p.y + p.h * 0.6;
+    if (!shot) return;
+    var pellets = shot.pellets || 1;
+    var aim = null;
+    if (shot.aim) {
+      var best = null;
+      var bd2 = 260;
       room.enemies.forEach(function (e) {
-        if (!e || e.dead) return;
-        var ex = e.x + e.w / 2;
-        var ey = e.y + e.h / 2;
-        if (dist(ax, ay, ex, ey) <= (hit.aoeR || 56) + Math.max(e.w, e.h) * 0.3) {
-          hitEnemy(e, hit.aoeDmg || Math.round(hit.dmg * 0.5), {
-            knock: Math.round((hit.knock || 80) * 0.6), lift: hit.lift ? hit.lift * 0.5 : 0,
-            heavy: false, srcX: ax, srcY: ay, kind: "melee", breaksGuard: opts.breaksGuard,
-            effect: hit.effect, stun: hit.stun, chain: hit.chain, chainDmg: hit.chainDmg
-          });
-          any = true;
-        }
+        if (e.dead) return;
+        var d = dist(pcx, pcy, e.x + e.w / 2, e.y + e.h / 2);
+        if (d < bd2) { bd2 = d; best = e; }
       });
-      spawnParticles(ax, ay, 10, { color: w.color, speed: 130, life: 0.34, gravity: 180, size: 1 });
-      G.shake = Math.max(G.shake, 2.4);
-      sfx("slam");
+      if (best) aim = Math.atan2(best.y + best.h / 2 - oy, best.x + best.w / 2 - ox);
     }
-    if (hit.wave) {
-      run.projectiles.push({
-        friendly: true, kind: "wave", x: pcx + p.facing * 12, y: p.y + 10,
-        vx: p.facing * 330, vy: 0, dmg: Math.round(hit.dmg * 0.65), knock: 85, lift: 0,
-        pierce: 99, life: 0.72, color: w.color, hitList: [], hitEvery: 0.28, hitTimes: {}, heavy: false,
-        effect: hit.effect || null, age: 0, spin: 0, delay: 0, gravity: 0
-      });
-      spawnParticles(pcx + p.facing * 14, p.y + 10, 7, { color: w.color, speed: 105, life: 0.25, gravity: 0, size: 1 });
+    for (var pi = 0; pi < pellets; pi++) {
+      var a2 = pellets === 1 ? 0 : (pi / (pellets - 1) - 0.5) * (shot.spread || 0);
+      if (aim != null) fireSprProjectile(room, p, shot, s, w, ox, oy, aim, 1);
+      else fireSprProjectile(room, p, shot, s, w, ox, oy + (pellets > 1 ? (pi - (pellets - 1) / 2) * 1.5 : 0), a2, p.facing);
     }
-    if (any) {
-      G.hitstop = Math.max(G.hitstop, hit.heavy ? 0.06 : 0.03);
-      G.shake = Math.max(G.shake, hit.heavy ? 1.8 : 0.8);
-      sfx(hit.heavy ? "heavy" : "hit");
-    }
+    p.vx -= p.facing * (s.heavy ? 48 : 18);
+    spawnParticles(ox + p.facing * 2, oy, 3, { color: w.color, speed: 70, life: 0.16, gravity: 0, size: 1 });
+    if (s.heavy) G.shake = Math.max(G.shake, 1.1);
+    sfx("shoot");
   }
 
   function castSkill() {
@@ -2202,6 +2492,8 @@
     if (!p || !run) return false;
     p.parryT = 0;
     p.parryFlash = 0.36;
+    p.rollParryT = 0.8;
+    p.parryBuffT = 8;
     p.invuln = Math.max(p.invuln, PARRY_INVULN);
     p.attack = null;
     p.comboStep = 0;
@@ -2266,6 +2558,8 @@
       curseBurst = true;
     }
     run.hp = Math.max(0, run.hp - dmg);
+    p.chainHits = 0;
+    p.noHurtT = 0;
     p.invuln = 0.85;
     p.hurtFlash = 0.32;
     p.attack = null;
@@ -2326,6 +2620,12 @@
     p.parryT = Math.max(0, p.parryT - dt);
     p.parryFlash = Math.max(0, p.parryFlash - dt);
     p.comboTimer = Math.max(0, p.comboTimer - dt);
+    p.attackCd = Math.max(0, (p.attackCd || 0) - dt);
+    p.rollParryT = Math.max(0, (p.rollParryT || 0) - dt);
+    p.parryBuffT = Math.max(0, (p.parryBuffT || 0) - dt);
+    p.lanceBuffT = Math.max(0, (p.lanceBuffT || 0) - dt);
+    p.landT = Math.max(0, (p.landT || 0) - dt);
+    if (!p.dead) p.noHurtT = (p.noHurtT || 0) + dt;
     p.dropT = Math.max(0, p.dropT - dt);
     if (p.comboTimer <= 0 && !p.attack) p.comboStep = 0;
     p.animT += dt;
@@ -2399,6 +2699,7 @@
         p.rollDir = mx !== 0 ? mx : p.facing;
         p.facing = p.rollDir;
         p.rollCd = Math.max(0.2, 0.5 * (1 - 0.15 * run.swift));
+        p.rollParryT = 0.8;
         p.rollSpeed = airRoll ? 230 : 244;
         p.attack = null;
         p.comboStep = 0;
@@ -2428,11 +2729,14 @@
       }
       if (p.rollT <= 0) p.vx *= 0.3;
     } else {
+      if (WEAPONS[run.weapon].auto && isDown("attack") && !p.attack && p.attackCd <= 0) buf.attack = 0.05;
       if (buf.attack > 0) {
         if (!p.attack) {
-          startAttack(p.comboTimer > 0 ? p.comboStep : 0);
-          buf.attack = 0;
-        } else if (!p.attack.queued && (p.attack.hitDone || p.attack.t >= p.attack.hitAt)) {
+          if (p.attackCd <= 0) {
+            startAttack(p.comboTimer > 0 ? p.comboStep : 0);
+            buf.attack = 0;
+          }
+        } else if (!p.attack.queued && p.attack.t >= p.attack.hitAt) {
           p.attack.queued = true;
           buf.attack = 0;
         }
@@ -2451,19 +2755,16 @@
         a.t += dt;
         if (!a.hitDone && a.t >= a.hitAt) {
           a.hitDone = true;
-          performAttackHit(WEAPONS[run.weapon].combo[a.idx], a.idx);
+          performAttackHit(a.s, a.idx);
         }
-        if (a.t >= a.dur) {
-          var comboW = WEAPONS[run.weapon].combo;
-          var next = (a.idx + 1) % comboW.length;
-          if (a.queued) {
-            p.attack = null;
-            startAttack(next);
-          } else {
-            p.attack = null;
-            p.comboStep = next;
-            p.comboTimer = comboW.length > 1 ? 0.42 : 0.26;
-          }
+        var comboW = WEAPONS[run.weapon].combo;
+        var next = (a.idx + 1) % comboW.length;
+        if (a.queued && a.t >= a.lockEnd && p.attackCd <= 0) {
+          startAttack(next);
+        } else if (a.t >= a.dur) {
+          p.attack = null;
+          p.comboStep = next;
+          p.comboTimer = comboW.length > 1 ? 0.5 : 0.3;
         }
       }
 
@@ -2471,7 +2772,7 @@
       var accel = p.onGround ? 1500 : 1100;
       if (mx !== 0 && p.vx * mx < 0) accel *= 2.2;
       var targetVx = mx * speed * moveScale;
-      if (p.attack) {
+      if (p.attack && p.attack.t < p.attack.lockEnd) {
         var wkind = WEAPONS[run.weapon].kind;
         targetVx *= wkind === "ranged" ? 0.62 : wkind === "heavy" ? 0.3 : 0.5;
       }
@@ -2518,6 +2819,7 @@
       p.airRolls = 1;
       p.coyote = 0.1;
       if (!wasGrounded && impact > 240) {
+        p.landT = 0.12;
         spawnDust(p.x + p.w / 2, landY, impact > 420 ? 8 : 4);
       }
     } else {
@@ -2545,8 +2847,12 @@
     var fromFront = ((opts.srcX == null ? ecx - e.facing * 30 : opts.srcX) - ecx) * e.facing >= -2;
     var breaksGuard = !!opts.breaksGuard;
     if (hasShield && !breaksGuard && fromFront) blocked = true;
-    var roll = rollDamage(baseDmg);
+    var forceCrit = !!opts.alwaysCrit || (opts.critIf === "back" && !fromFront) || (opts.critIf === "front" && fromFront) ||
+      (opts.critIf === "stunned" && ((e.stunT || 0) > 0 || (e.rootT || 0) > 0 || (e.freezeT || 0) > 0)) ||
+      (opts.critIf === "rooted" && (e.rootT || 0) > 0) || (e.woundT || 0) > 0;
+    var roll = rollDamage(baseDmg * (opts.dmgMul || 1), forceCrit, opts.critMul);
     var dmg = roll.amount;
+    if (e.woundT > 0) e.woundT = 0;
     if (!isFinite(dmg) || dmg < 1) dmg = 1;
     if (opts.bonusBelow && e.type !== "boss" && e.hp / e.maxHp <= opts.bonusBelow) {
       dmg = Math.round(dmg * (1 + (opts.bonusPct || 0)));
@@ -2557,6 +2863,16 @@
     }
     e.hp -= dmg;
     e.hitFlash = 0.15;
+    if (opts.stuck) e.stuck = (e.stuck || 0) + 1;
+    if (opts.root) { e.rootT = Math.max(e.rootT || 0, opts.root); e.vx = 0; }
+    if (opts.freeze) {
+      e.freezeT = opts.freeze;
+      e.stunT = Math.max(e.stunT || 0, opts.freeze);
+      e.actionKind = "";
+      e.actionT = 0;
+      applyStatus(e, { type: "chill", mul: 0.55, dur: 2.4 });
+    }
+    if (opts.wound) e.woundT = opts.wound;
     var col = e.color || "#ff9f6e";
     var dir = (opts.srcX == null ? ecx - e.facing * 30 : opts.srcX) <= ecx ? 1 : -1;
     if (!isFinite(e.hp)) e.hp = 0;
@@ -2677,6 +2993,23 @@
     e.hidden = false;
     var run = G.run;
     var room = run.room;
+    var wpn = run && WEAPONS[run.weapon];
+    if (wpn && player) {
+      if (wpn.trait === "ghost" && e.type !== "boss") {
+        run.projectiles.push({
+          friendly: true, kind: "spr", spr: "fxMagicOrb", x: e.x + e.w / 2, y: e.y + e.h / 2, vx: -e.facing * 40, vy: -70,
+          dmg: 6, knock: 60, lift: 0, pierce: 0, life: 2.4, color: wpn.color, hitList: [], delay: 0.25, gravity: 0,
+          homing: true, explode: true, explodeR: 42, explodeDmg: Math.max(8, Math.round(e.maxHp * 0.5)), heavy: false,
+          age: 0, spin: 0.001, returning: false, travel: 0
+        });
+      }
+      if (wpn.trait === "multiKill") {
+        if (player.animT - (player.killT || 0) < 1.5) player.killN = (player.killN || 0) + 1;
+        else player.killN = 1;
+        player.killT = player.animT;
+        if (player.killN >= 2) { player.lanceBuffT = 6; player.killN = 0; }
+      }
+    }
     if (e.type === "boss") {
       run.kills++;
       run.bossDown = true;
@@ -2779,6 +3112,9 @@
       if (e.invuln > 0) e.invuln = Math.max(0, e.invuln - dt);
       if (e.dead) { e.deadT = (isFinite(e.deadT) ? e.deadT : 0) + dt; continue; }
       if (e.stunT > 0) e.stunT = Math.max(0, e.stunT - dt);
+      if (e.rootT > 0) { e.rootT = Math.max(0, e.rootT - dt); e.vx = 0; }
+      if (e.freezeT > 0) e.freezeT = Math.max(0, e.freezeT - dt);
+      if (e.woundT > 0) e.woundT = Math.max(0, e.woundT - dt);
       if (e.slowT > 0) {
         e.slowT = Math.max(0, e.slowT - dt);
         if (e.slowT === 0) e.slowMul = 1;
@@ -3863,6 +4199,9 @@
   function updateProjectiles(dt) {
     var run = G.run;
     var room = run.room;
+    if (room.sprFx && room.sprFx.length) {
+      room.sprFx = room.sprFx.filter(function (f) { f.t += dt; return f.t < f.dur; });
+    }
     var p = player;
     var arr = run.projectiles;
     var keep = [];
@@ -3890,7 +4229,15 @@
     for (var i = 0; i < arr.length; i++) {
       var pr = arr[i];
       pr.life -= dt;
-      if (pr.life <= 0) continue;
+      if (pr.life <= 0) {
+        if (pr.linger && !pr.lingering && !pr.returning) {
+          pr.lingering = true;
+          pr.life = pr.linger;
+          pr.vx = 0;
+          pr.vy = 0;
+          pr.hitList = [];
+        } else continue;
+      }
       if (pr.delay && pr.delay > 0) {
         pr.delay -= dt;
         keep.push(pr);
@@ -3923,11 +4270,14 @@
           pr.vy = -pr.vy * 0.92;
           pr.hitList = [];
         }
-        if (pr.gravity) pr.vy += pr.gravity * dt;
-        pr.x += pr.vx * dt;
-        pr.y += pr.vy * dt;
+        if (!pr.lingering) {
+          if (pr.gravity) pr.vy += pr.gravity * dt;
+          pr.x += pr.vx * dt;
+          pr.y += pr.vy * dt;
+          pr.travel = (pr.travel || 0) + Math.sqrt(pr.vx * pr.vx + pr.vy * pr.vy) * dt;
+        }
 
-        for (var j = 0; j < room.enemies.length && alive; j++) {
+        for (var j = 0; j < room.enemies.length && alive && !pr.lingering; j++) {
           var e = room.enemies[j];
           if (!e || e.dead || e.invuln > 0) continue;
           if (pr.kind === "wave") {
@@ -3952,9 +4302,13 @@
           else if (pr.hitList) pr.hitList.push(e);
           hitEnemy(e, pr.dmg, {
             knock: pr.knock, lift: pr.lift, heavy: !!pr.heavy, srcX: pr.x, srcY: pr.y,
-            kind: pr.kind === "pellet" ? "pellet" : "ranged",
+            kind: "ranged",
             breaksGuard: !!pr.breaksGuard, effect: pr.effect || null, stun: pr.stun,
-            chain: pr.chain, chainDmg: pr.chainDmg, color: pr.color
+            chain: pr.chain, chainDmg: pr.chainDmg, color: pr.color,
+            alwaysCrit: !!pr.alwaysCrit || (pr.critFar > 0 && (pr.travel || 0) >= pr.critFar) ||
+              (pr.critStuck > 0 && (e.stuck || 0) >= pr.critStuck) || (pr.critRooted && (e.rootT || 0) > 0),
+            critIf: pr.critIf || "", freeze: pr.freeze || 0, root: pr.root || 0, wound: pr.wound || 0,
+            stuck: pr.stuck || 0, pull: pr.pull || 0
           });
           spawnParticles(pr.x, pr.y, 4, { color: pr.color, speed: 85, life: 0.2, gravity: 120, size: 1 });
           if (pr.explode && !pr.exploded) {
@@ -6351,6 +6705,93 @@
     ctx.restore();
   }
 
+  function drawSpritePlayer(p, time) {
+    if (!p) return;
+    var run = G.run;
+    var cx = Math.round(p.x + p.w / 2);
+    var by = Math.round(p.y + p.h);
+    var alpha = 1;
+    if (p.invuln > 0 && p.rollT <= 0 && !p.dead && Math.floor(p.invuln * 24) % 2 === 0) alpha = 0.5;
+    var anim = "idle";
+    var idx = 0;
+    var loop = true;
+    var a = p.attack;
+    var t = p.animT;
+    if (p.dead) {
+      var d = p.deadT || 0;
+      alpha = clamp(1 - (d - 1.0) / 0.5, 0, 1);
+      if (alpha <= 0) return;
+      if (d < 0.45) { anim = "headPopStart"; idx = d / 0.45 * sprCount("hero", anim); loop = false; }
+      else { anim = "headPopLoop"; idx = (d - 0.45) * 16; }
+    } else if (p.rollT > 0) {
+      var k = clamp(1 - p.rollT / 0.24, 0, 1);
+      loop = false;
+      if (k < 0.15) { anim = "rollStart"; idx = k / 0.15 * sprCount("hero", anim); }
+      else if (k < 0.72) { anim = "rolling"; idx = (k - 0.15) / 0.57 * sprCount("hero", anim); }
+      else { anim = "rollEnd"; idx = (k - 0.72) / 0.28 * sprCount("hero", anim) * 0.5; }
+    } else if (a) {
+      var s = a.s;
+      loop = false;
+      if (a.t < a.pre) { anim = s.pre.anim; idx = a.t / a.pre * sprCount("hero", anim); }
+      else if (a.t < a.animEnd) { anim = s.anim; idx = (a.t - a.pre) / a.ft; }
+      else if (s.post) { anim = s.post.anim; idx = (a.t - a.animEnd) / Math.max(0.05, a.post) * sprCount("hero", anim); }
+      else { anim = s.anim; idx = a.n - 1; }
+    } else if (p.parryT > 0 || p.parryFlash > 0) {
+      anim = "kick";
+      idx = (p.parryT > 0 ? PARRY_WINDOW - p.parryT : 0.3) * 30;
+      loop = false;
+    } else if (p.healFlash > 0.2) {
+      anim = "drink";
+      idx = (0.5 - p.healFlash) / 0.3 * sprCount("hero", anim);
+      loop = false;
+    } else if (run.room && run.room.skillFx) {
+      anim = "castA";
+      idx = run.room.skillFx.t / run.room.skillFx.dur * sprCount("hero", anim);
+      loop = false;
+    } else if (p.hurtFlash > 0) {
+      anim = "stun";
+      idx = (0.32 - p.hurtFlash) / 0.32 * 8;
+      loop = false;
+    } else if (!p.onGround) {
+      anim = "jumpUp";
+      var jn = sprCount("hero", anim);
+      idx = p.vy < 0 ? clamp(-p.vy / 380, 0.25, 1) * jn : jn - 1;
+      loop = false;
+    } else if (p.landT > 0) {
+      anim = "land";
+      idx = (0.12 - p.landT) / 0.12 * sprCount("hero", anim);
+      loop = false;
+    } else if (Math.abs(p.vx) > 25) {
+      anim = "run";
+      idx = t * 30 * clamp(Math.abs(p.vx) / 132, 0.6, 1.35);
+    } else if (isDown("down")) {
+      anim = "crouchIdle";
+      idx = t * 12;
+    } else {
+      idx = t * 16.5;
+    }
+    var n = sprCount("hero", anim);
+    if (n && loop) idx = idx % n;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    if (!p.dead) shadowAt(cx, Math.min(GY - 1, by + 0.5), 7, 0.34);
+    if (!drawSpr("hero", anim, idx, cx, by, p.facing)) {
+      ctx.restore();
+      drawHeroPlayer(p, time);
+      return;
+    }
+    if (p.parryT > 0 || p.parryFlash > 0) {
+      var active = p.parryT > 0;
+      ctx.globalAlpha = alpha * (active ? 0.72 + 0.24 * Math.sin(time * 38) : Math.min(1, p.parryFlash / 0.36));
+      ctx.strokeStyle = active ? "#b9ffe6" : "#ffd166";
+      ctx.lineWidth = active ? 2.2 : 3;
+      ctx.beginPath();
+      ctx.arc(cx, by - 10, active ? 14 : 15 + (0.36 - p.parryFlash) * 26, -1.05, 1.05);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   /* ---------- 角色与武器：分层像素美术 ---------- */
   function drawHeroPlayer(p, time) {
     if (!p) return;
@@ -7400,6 +7841,11 @@
       artStroke([[bw * 0.15, -bh * 0.2], [bw * 0.34, -1]], dark, 3);
     }
 
+    drawMorphEnemyFx(e, time, bw, bh, seed, wind);
+    ctx.restore();
+  }
+
+  function drawMorphEnemyFx(e, time, bw, bh, seed, wind) {
     /* ---------- 防御盾 / 蓄力护环 ---------- */
     if (e.block && e.shieldUp) {
       ctx.save();
@@ -7467,7 +7913,6 @@
       }
       ctx.restore();
     }
-    ctx.restore();
   }
 
   function drawEnemy(e, time) {
@@ -7514,6 +7959,7 @@
       ctx.strokeRect(Math.round(e.x) - 2.5, Math.round(e.y) - 2.5, e.w + 5, e.h + 5);
     }
     if (e.type === "boss") drawBoss(e, time, bio);
+    else if (drawEnemySpr(e, time)) { /* 图集精灵已绘制 */ }
     else if (e.shape) drawMorphEnemyHero(e, time);
     else if (e.type === "husk") drawHusk(e, time);
     else if (e.type === "guard") drawGuard(e, time);
@@ -7956,7 +8402,7 @@
       drawStar4(sx, sy, 2.4 + pulse, rgba(aura, 0.75), 1);
     }
     ctx.restore();
-    drawMorphEnemyHero(e, time);
+    if (!drawEnemySpr(e, time)) drawMorphEnemyHero(e, time);
   }
 
   function drawArtificer(e, time) {
@@ -8285,6 +8731,21 @@
 
   function drawProjectiles(room, time) {
     G.run.projectiles.forEach(function (pr) {
+      if (pr.kind === "spr") {
+        var f = sprFrame("proj", pr.spr, pr.spin ? pr.spin * 2 : 0);
+        if (f) {
+          ctx.save();
+          ctx.translate(Math.round(pr.x), Math.round(pr.y));
+          if (pr.spin) ctx.rotate(pr.spin * 2.2);
+          else {
+            ctx.rotate(Math.atan2(pr.vy, pr.vx));
+            if (Math.cos(Math.atan2(pr.vy, pr.vx)) < 0) ctx.scale(1, -1);
+          }
+          ctx.drawImage(f.img, f.x, f.y, f.w, f.h, -f.w / 2, -f.h / 2, f.w, f.h);
+          ctx.restore();
+        }
+        return;
+      }
       if (pr.kind === "arrow") {
         var dir = pr.vx >= 0 ? 1 : -1;
         rect(pr.x - pr.vx * 0.03 - 3, pr.y - 1, 6, 2, rgba(pr.color, 0.22));
@@ -8552,7 +9013,9 @@
     room.portals.forEach(function (pt, i) { drawPortal(pt, room, time, i); });
     drawPickups(room);
     room.enemies.forEach(function (e) { drawEnemy(e, time); });
-    drawHeroPlayer(player, time);
+    if (SPR_READY) drawSpritePlayer(player, time);
+    else drawHeroPlayer(player, time);
+    drawSprFx(room);
     drawBeams(room, time);
     drawProjectiles(room, time);
     drawBolts(room, time);
@@ -8986,6 +9449,7 @@
     document.addEventListener("fullscreenchange", scheduleResize);
     document.addEventListener("webkitfullscreenchange", scheduleResize);
     loadCellArt();
+    loadSprites();
     updateSoundButton();
     updateFullscreenButton();
     renderMenu();

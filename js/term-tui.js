@@ -63,7 +63,7 @@
       var hit = src && /[?&]v=([^&]+)/.exec(src);
       ver = hit && hit[1];
     }
-    return "?v=" + (ver || "20261227b");
+    return "?v=" + (ver || "20261227c");
   })();
 
   var mq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
