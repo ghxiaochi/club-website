@@ -21,7 +21,8 @@ import re
 bust = int(time.time())
 html, na = re.subn(r'<script src="js/cells-sprites\.min\.js\?v=[^"]+"></script>', '<script src="js/cells-sprites.min.js?b=%d"></script>' % bust, html)
 html, nb = re.subn(r'<script src="js/cells\.min\.js\?v=[^"]+" defer></script>', '<script src="js/cells-debug.js?b=%d"></script>' % bust, html)
-assert na == 1 and nb == 1, (na, nb)
+html, nc = re.subn(r'<link rel="stylesheet" href="css/cells\.min\.css\?v=[^"]+">', '<link rel="stylesheet" href="css/cells.min.css?b=%d">' % bust, html)
+assert na == 1 and nb == 1 and nc == 1, (na, nb, nc)
 harness = r'''<pre id="dbg" style="position:fixed;left:4px;top:4px;z-index:9999;color:#9f9;font:11px monospace;background:rgba(0,0,0,.7);padding:2px 4px;max-width:70vw;white-space:pre-wrap">boot</pre>
 <script>
 (function(){
@@ -29,6 +30,25 @@ harness = r'''<pre id="dbg" style="position:fixed;left:4px;top:4px;z-index:9999;
   window.addEventListener('error',function(e){ st.textContent+='\nERR '+(e.message||'')+' @'+(e.filename||'').split('/').pop()+':'+e.lineno; });
   var q={}; location.hash.slice(1).split('&').forEach(function(kv){ var p=kv.split('='); if(p[0]) q[p[0]]=p[1]; });
   var D=null,t0=0,ts=0,stage=0,done=false,lastPress=-1,gameFrame=null,frames=0;
+  // 命中测试：看每个按钮中心点最上层的元素是谁（验证触屏下弹层是否盖住掌机按键）
+  if(q.mode==='hit'){
+    done=true;
+    window.addEventListener('load',function(){
+      var res=[];
+      [['start','[data-cells-action="start"]'],['confirm','[data-cells-touch="confirm"]'],['attack','[data-cells-touch="attack"]'],['sound','[data-cells-sound]'],['pause','[data-cells-pause]']].forEach(function(pair){
+        var el=document.querySelector(pair[1]);
+        if(!el){ res.push(pair[0]+':missing'); return; }
+        var r=el.getBoundingClientRect();
+        var top=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+        res.push(pair[0]+':'+(top&&(top===el||el.contains(top))?'ok':(top?(top.tagName+'.'+String(top.className).split(' ')[0]):'null')));
+      });
+      var ov=document.querySelector('.cells-overlay:not([hidden])'), cf=document.querySelector('[data-cells-touch="confirm"]');
+      var rr=function(el){ if(!el) return 'none'; var r=el.getBoundingClientRect(); return [Math.round(r.left),Math.round(r.top),Math.round(r.right),Math.round(r.bottom)].join(','); };
+      var cs=ov?getComputedStyle(ov):null;
+      var ctx=[]; (function(){ var el=ov&&ov.parentElement; while(el&&el!==document.documentElement){ var c=getComputedStyle(el); var why=[]; if(c.transform!=='none') why.push('transform'); if(c.filter!=='none') why.push('filter'); if(c.backdropFilter&&c.backdropFilter!=='none') why.push('backdrop'); if(c.willChange!=='auto') why.push('will-change'); if(c.isolation!=='auto') why.push('isolation'); if(c.contain!=='none') why.push('contain:'+c.contain); if(c.mixBlendMode!=='normal') why.push('blend'); if(c.position!=='static'&&c.zIndex!=='auto') why.push('z:'+c.zIndex); if(parseFloat(c.opacity)<1) why.push('opacity'); if(why.length) ctx.push(el.tagName+'.'+String(el.className).split(' ')[0]+'['+why.join(',')+']'); el=el.parentElement; } })();
+      document.title='HIT '+res.join(' ')+' | ctx='+ctx.join(' > ')+' | ov pos='+(cs&&cs.position)+' pe='+(cs&&cs.pointerEvents)+' z='+(cs&&cs.zIndex)+' rect='+rr(ov)+' | confirm rect='+rr(cf)+' vh='+window.innerHeight;
+    });
+  }
   var press=function(code){ document.dispatchEvent(new KeyboardEvent('keydown',{code:code,bubbles:true})); document.dispatchEvent(new KeyboardEvent('keyup',{code:code,bubbles:true})); };
   // 页面在后台时 rAF 会停摆：接管 rAF，由 Worker 定时器手动推进游戏帧
   window.requestAnimationFrame=function(cb){ if(!gameFrame) gameFrame=cb; return 0; };
@@ -37,7 +57,19 @@ harness = r'''<pre id="dbg" style="position:fixed;left:4px;top:4px;z-index:9999;
     ts+=1000/60; frames++;
     gameFrame(ts);
     if(done) return;
-    if(!D){ D=window.__CELLS_DEBUG; if(!D){ st.textContent='no debug hook'; done=true; return; } D.beginRun(q.w||'balanced'); t0=ts; return; }
+    if(!D){ D=window.__CELLS_DEBUG; if(!D){ st.textContent='no debug hook'; done=true; return; } if(q.mode==='menu'){
+      st.textContent='menu mode';
+      var errs=[]; window.addEventListener('error',function(e){ errs.push((e.message||'')+' @'+(e.filename||'').split('/').pop()+':'+e.lineno); });
+      setTimeout(function(){
+        var btn=document.querySelector('[data-cells-action="start"]');
+        var before=D.G.state+'/'+D.G.overlay;
+        if(q.tap){ ['pointerdown','touchstart','touchend','pointerup'].forEach(function(t){ btn.dispatchEvent(new Event(t,{bubbles:true,cancelable:true})); }); }
+        else btn.click();
+        var hud=document.querySelector('[data-cells-hud]');
+        document.title='MENU before='+before+' after='+D.G.state+'/'+D.G.overlay+' stage='+(D.G.run&&D.G.run.stage)+' room='+(D.G.run&&D.G.run.room&&D.G.run.room.type)+' hudHidden='+(hud&&hud.hidden)+' errs='+errs.join('|');
+      },1500);
+      done=true; return;
+    } D.beginRun(q.w||'balanced'); t0=ts; return; }
     var p=D.getPlayer(), el=(ts-t0)/1000;
     if(!p||!D.G.run) return;
     if(q.mode==='gallery'){

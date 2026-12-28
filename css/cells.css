@@ -32,6 +32,7 @@ html, body {
 
 button { font: inherit; }
 [hidden] { display: none !important; }
+html, body { overscroll-behavior: none; }
 
 .cells-page {
   min-height: 100vh;
@@ -514,6 +515,7 @@ button { font: inherit; }
   color: var(--cl-text);
   font: 700 12px/1.25 var(--cl-mono);
   cursor: pointer;
+  touch-action: manipulation;
   transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease, opacity 0.18s ease;
 }
 .cells-btn:hover:not(:disabled), .cells-btn:focus-visible {
@@ -1317,7 +1319,14 @@ button { font: inherit; }
     inset: 0;
     z-index: 60;
     padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    /* 背景不拦截触摸：弹层打开时掌机按键（确认 / 动作键）和顶栏按钮仍然点得到 */
+    pointer-events: none;
   }
+  .cells-overlay > .cells-panel { pointer-events: auto; }
+  /* 舞台是隔离的层叠上下文，弹层被关在里面；掌机按键在舞台之后绘制，会盖住弹层里的按钮
+     （竖屏平板上「开始下潜」正好落在摇杆下面）。把舞台整体抬到掌机之上。 */
+  .cells-stage { z-index: 1; }
+  .cells-pad { z-index: 0; }
   .cells-panel {
     padding: 16px 14px;
     border-radius: 13px;
