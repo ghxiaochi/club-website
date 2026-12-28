@@ -1072,15 +1072,24 @@
     if (!G.cheat || !run || !player) return;
     var room = run.room;
     if (name === "goto") {
-      startRoom(arg.stage, arg.type);
+      var stage = clamp(Math.floor(Number(arg && arg.stage)) || 1, 1, STAGES.length);
+      var type = ROOM_INFO[arg && arg.type] ? arg.type : "combat";
+      startRoom(stage, type);
+      closePanel();
+      return;
     } else if (name === "spawn-enemy") {
+      if (!ENEMY_BASE[arg]) { addToast("未知敌人：" + arg); return; }
       var e = makeEnemy(arg, clamp(player.x + player.facing * 110, 20, room.worldW - 40), Math.max(1, run.stage), false);
       room.enemies.push(e);
       addToast("生成 " + enemyName(arg));
+      closePanel();
+      return;
     } else if (name === "spawn-boss") {
       var st = DUEL_BOSS_STAGE[arg] || 5;
       room.enemies.push(makeBoss(clamp(player.x + player.facing * 150, 20, room.worldW - 60), st));
       addToast("生成 " + ((STAGES[st - 1] || {}).bossName || arg));
+      closePanel();
+      return;
     } else if (name === "gold") { run.gold += 100; }
     else if (name === "cells") { run.cells += 10; }
     else if (name === "heal") { run.hp = maxHp(run); player.healFlash = 0.5; }
@@ -1155,7 +1164,9 @@
   }
   function devPick(sel, attr) {
     var el = $(sel);
-    return el ? el.getAttribute(attr) : null;
+    if (!el) return null;
+    if (attr === "value") return el.value;
+    return el.getAttribute(attr);
   }
   function toggleCheat(force) {
     var next = typeof force === "boolean" ? force : !G.cheat;
@@ -1244,7 +1255,11 @@
     activeStickPointer = null;
     var pad = document.querySelector("[data-cells-stick]");
     var knob = document.querySelector("[data-cells-stick-knob]");
-    if (pad) pad.classList.remove("is-down");
+    if (pad) {
+      pad.classList.remove("is-down", "is-float");
+      pad.style.left = "";
+      pad.style.top = "";
+    }
     if (knob) knob.style.transform = "";
   }
   function resetInput() {
@@ -1419,7 +1434,9 @@
       ctx.save();
       ctx.translate(ax, ay);
       ctx.scale(-1, 1);
-      ctx.drawImage(src, sx, sy, w, h, -f.dx - w, f.dy, w, h);
+      // 镜像时帧框也要以锚点为中心翻转：右向画在 ax+dx，左向就必须画在 ax-(dx+w)，
+      // 也就是放大坐标里从 dx 开始；写成 -dx-w 会把帧框留在原处，朝左时人物/武器整体偏移
+      ctx.drawImage(src, sx, sy, w, h, f.dx, f.dy, w, h);
       ctx.restore();
     } else {
       ctx.drawImage(src, sx, sy, w, h, ax + f.dx, ay + f.dy, w, h);
@@ -1604,11 +1621,13 @@
         anim = pair[0];
         idx = clamp(e.t / mvVal(mv.wind, e.phase - 1), 0, 0.999) * sprCount(set, anim);
         loop = false;
-      } else if (pair && pair[1] && sprCount(set, pair[1]) && !(mv.kind === "slam" && !e.onGround && mode === "mv_act")) {
-        anim = pair[1];
-        n = sprCount(set, anim);
-        if (mode === "mv_act" && mv.kind === "charge") idx = (time + ph) * 16;
-        else { idx = clamp(e.t / (mode === "mv_act" ? Math.max(0.25, mvVal(mv.dur, e.phase - 1)) : 0.3), 0, 0.999) * n; loop = false; }
+      } else if (mode === "mv_act" || mode === "recover") {
+        if (pair && pair[1] && sprCount(set, pair[1]) && !(mv.kind === "slam" && !e.onGround && mode === "mv_act")) {
+          anim = pair[1];
+          n = sprCount(set, anim);
+          if (mode === "mv_act" && mv.kind === "charge") idx = (time + ph) * 16;
+          else { idx = clamp(e.t / (mode === "mv_act" ? Math.max(0.25, mvVal(mv.dur, e.phase - 1)) : 0.3), 0, 0.999) * n; loop = false; }
+        }
       }
     } else if (kind) {
       wd = (e.atkDef && e.atkDef.t) || MORPH_WIND[kind] || 0.4;
@@ -1902,6 +1921,7 @@
       { kind: "lobby", x: 690, label: "返回大厅" }
     ]);
     run.training = true;
+    run.duelTarget = null;
     run.hp = maxHp(run);
     run.flasks = maxFlasks();
     addToast("训练房 · 满血、无奖励");
@@ -1988,6 +2008,7 @@
     run.projectiles.length = 0;
     room.marks.length = 0;
     room.enemies.push(e);
+    run.duelTarget = e;
     run.hp = maxHp(run);
     run.flasks = maxFlasks();
     G.pending = null;
@@ -2005,6 +2026,7 @@
     room.marks.length = 0;
     room.beams.length = 0;
     room.pickups.length = 0;
+    run.duelTarget = null;
     run.hp = maxHp(run);
     run.flasks = maxFlasks();
     G.pending = null;
@@ -2024,6 +2046,8 @@
   }
   function startRoom(stage, type) {
     var run = G.run;
+    run.training = false;
+    run.duelTarget = null;
     run.stage = stage;
     run.roomType = type;
     run.roomIndex++;
@@ -2077,6 +2101,7 @@
       if (stage % 5 === 1) biomeTone(roomInfo.biome);
     }
     updateHud(true);
+    playSceneTransition("room");
   }
 
   function finishRun(victory, reason) {
@@ -2120,6 +2145,7 @@
     renderResult();
     showOverlay("result");
     focusOverlay("cells-result");
+    playSceneTransition("result");
     if (victory) sfx("clear");
   }
 
@@ -3311,11 +3337,13 @@
       p.coyote = Math.max(0, p.coyote - dt);
     }
 
-    // 根位移跟随：攻击动画里身体的前后位移逐帧作用到逻辑位置（限速），
-    // 绘制时再把锚点补回去，于是判定框、身体和动画位移始终重合，不会瞬移或漂移
+    // 根位移跟随：复刻包骨骼轨迹里的水平位移逐帧作用到逻辑位置，
+    // 绘制时再把锚点补回去，于是判定框、身体和动画位移始终重合。
+    // 不再按每帧上限截断——轨迹帧间本来就会跳 8~17px（细剑/肉串的突刺），
+    // 截断会丢掉位移，动作结束回不到位（实测细剑朝右残差 -4.3px、朝左 +4.3px）
     var hst2 = heroAnimState(p);
     var hrx = p.attack ? sprRoot(hst2.anim, hst2.idx) : 0;
-    var rdx = clamp((hrx - p.rootPrev) * p.facing, -ROOT_STEP, ROOT_STEP);
+    var rdx = (hrx - p.rootPrev) * p.facing;
     if (rdx) p.x = clamp(p.x + rdx, 4, room.worldW - 4 - p.w);
     p.rootPrev = hrx;
   }
@@ -3478,10 +3506,10 @@
     e.actionT = 0;
     e.hidden = false;
     var run = G.run;
-    if (run && run.training) {   // 训练房：无掉落、无计数，打完回到选择界面
+    if (run && run.training) {   // 训练房：无掉落、无计数；只有对战目标倒下才结束，召唤的小兵不算
       spawnParticles(e.x + e.w / 2, e.y + e.h / 2, 16, { color: e.color || "#c18cff", speed: 160, life: 0.5, gravity: 240 });
       sfx("die");
-      G.pending = { duel: true, delay: 1.0 };
+      if (e === run.duelTarget) G.pending = { duel: true, delay: 1.0 };
       return;
     }
     var room = run.room;
@@ -5985,6 +6013,7 @@
     renderMenu();
     showOverlay("menu");
     focusOverlay("cells-menu");
+    playSceneTransition("menu");
   }
 
   function updatePending(dt) {
@@ -7542,7 +7571,6 @@
     if (!r) return 0;
     return r[clamp(Math.floor(idx), 0, r.length - 1)] || 0;
   }
-  var ROOT_STEP = 4;
 
   function drawSpritePlayer(p, time) {
     if (!p) return;
@@ -9996,6 +10024,22 @@
     }
   }
 
+  var sceneTransTimer = 0;
+  var sceneTransEl = null;
+  // 场景切换过场：只播放视觉叠层，不延迟状态切换、不拦截输入；重复触发只重置计时
+  function playSceneTransition(kind) {
+    if (!sceneTransEl) sceneTransEl = document.querySelector("[data-cells-transition]");
+    if (!sceneTransEl) return;
+    sceneTransEl.setAttribute("data-kind", kind || "room");
+    sceneTransEl.classList.remove("is-on");
+    void sceneTransEl.offsetWidth;
+    sceneTransEl.classList.add("is-on");
+    window.clearTimeout(sceneTransTimer);
+    sceneTransTimer = window.setTimeout(function () {
+      if (sceneTransEl) sceneTransEl.classList.remove("is-on");
+    }, 460);
+  }
+
   function setupInput() {
     document.addEventListener("keydown", onKeyDown);
     document.addEventListener("keyup", onKeyUp);
@@ -10015,6 +10059,7 @@
         if (action.tagName === "A") ev.preventDefault();
         var act = action.getAttribute("data-cells-action");
         if (act === "start") { sfx("ui"); beginRun(G.selected); }
+        else if (act === "layout") { if (window.HNYZ_PAD) window.HNYZ_PAD.toggle(); else addToast("触控布局模块未加载"); }
         else if (act === "research") openMeta();
         else if (act === "close-meta") closeMeta();
         else if (act === "swap") openSwap();
@@ -10151,45 +10196,57 @@
     });
     var stick = $("[data-cells-stick]");
     var knob = $("[data-cells-stick-knob]");
-    if (stick) {
-      var moveStick = function (ev) {
-        var r = stick.getBoundingClientRect();
-        var cx = r.left + r.width / 2;
-        var cy = r.top + r.height / 2;
-        var limit = Math.max(18, Math.min(r.width, r.height) * 0.3);
-        var dx = (ev.clientX - cx) / limit;
-        var dy = (ev.clientY - cy) / limit;
-        var len = Math.sqrt(dx * dx + dy * dy);
-        if (len > 1) { dx /= len; dy /= len; len = 1; }
-        touch.stickX = dx;
-        touch.stickY = dy;
-        stick.classList.toggle("is-down", len > 0.28);
-        if (knob) {
-          knob.style.transform = "translate(" + (dx * 0.72 * limit).toFixed(1) + "px," + (dy * 0.72 * limit).toFixed(1) + "px)";
-        }
-      };
-      var releaseStick = function (ev) {
-        if (ev && activeStickPointer !== null && ev.pointerId !== activeStickPointer) return;
-        resetStickInput();
-      };
-      stick.addEventListener("pointerdown", function (ev) {
+    var floatSx = 0, floatSy = 0;
+    var floatMove = function (ev) {
+      var dx = ev.clientX - floatSx;
+      var dy = ev.clientY - floatSy;
+      var limit = 28;
+      var nx = dx / limit, ny = dy / limit;
+      var nlen = Math.sqrt(nx * nx + ny * ny);
+      if (nlen > 1) { nx /= nlen; ny /= nlen; }
+      touch.stickX = nx;
+      touch.stickY = ny;
+      if (knob) {
+        knob.style.transform = "translate(" + (nx * limit * 0.72).toFixed(1) + "px," + (ny * limit * 0.72).toFixed(1) + "px)";
+      }
+    };
+    var releaseFloat = function (ev) {
+      if (ev && activeStickPointer !== null && ev.pointerId !== activeStickPointer) return;
+      resetStickInput();
+    };
+    var padHost = dom.stage || dom.canvas;
+    if (padHost) {
+      // 浮动摇杆：在游戏画面上任意位置按下开始，摇杆出现在触点；移动逻辑仍走 touch.stickX/Y
+      padHost.addEventListener("pointerdown", function (ev) {
+        if (G.state !== "playing" || G.overlay) return;
+        if (window.HNYZ_PAD && window.HNYZ_PAD.isEditing()) return;
+        if (ev.target && ev.target.closest && ev.target.closest("button, a, input, select, [data-cells-action]")) return;
+        audio.ensure();
+        if (ev.pointerType === "mouse") { focusGame(); return; }
+        if (activeStickPointer !== null) return;
         ev.preventDefault();
         activeStickPointer = ev.pointerId;
-        if (stick.setPointerCapture) {
-          try { stick.setPointerCapture(ev.pointerId); } catch (err) { /* ignore */ }
+        floatSx = ev.clientX;
+        floatSy = ev.clientY;
+        if (stick) {
+          stick.classList.add("is-float", "is-down");
+          stick.style.left = floatSx + "px";
+          stick.style.top = floatSy + "px";
         }
-        moveStick(ev);
-        audio.ensure();
+        if (padHost.setPointerCapture) {
+          try { padHost.setPointerCapture(ev.pointerId); } catch (err) { /* ignore */ }
+        }
+        floatMove(ev);
       });
-      stick.addEventListener("pointermove", function (ev) {
+      padHost.addEventListener("pointermove", function (ev) {
         if (activeStickPointer === null || ev.pointerId !== activeStickPointer) return;
         ev.preventDefault();
-        moveStick(ev);
+        floatMove(ev);
       });
-      stick.addEventListener("pointerup", releaseStick);
-      stick.addEventListener("pointercancel", releaseStick);
-      stick.addEventListener("lostpointercapture", releaseStick);
-      stick.addEventListener("contextmenu", function (ev) { ev.preventDefault(); });
+      padHost.addEventListener("pointerup", releaseFloat);
+      padHost.addEventListener("pointercancel", releaseFloat);
+      padHost.addEventListener("lostpointercapture", releaseFloat);
+      padHost.addEventListener("contextmenu", function (ev) { ev.preventDefault(); });
     }
     if (dom.canvas) {
       dom.canvas.addEventListener("pointerdown", function () {
@@ -10302,6 +10359,13 @@
     renderSettings();
     showOverlay("menu");
     setupInput();
+    if (window.HNYZ_PAD) {
+      window.HNYZ_PAD.init({
+        selector: "[data-cells-slot], [data-cells-touch='confirm']",
+        storageKey: "hnyz:cells-pad-layout:v1",
+        onChange: function (editing) { if (editing) resetInput(); }
+      });
+    }
     updateSoundButton();
     try {
       var first = $('#cells-menu [data-cells-action="start"]');

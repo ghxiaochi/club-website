@@ -1879,8 +1879,7 @@ html[data-lite="1"] .cells-btn--primary::after { animation: none !important; tra
   background-size: 4px 4px, auto, auto;
 }
 
-/* 开发者面板 */
-.cells-dev-tools { display: grid; gap: 6px; margin: 8px 0; }
+/* 开发者面板 */.cells-dev-tools { display: grid; gap: 6px; margin: 8px 0; }
 .cells-dev-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; }
 .cells-dev-row select { max-width: 180px; }
 .cells-dev-flag { display: inline-flex; align-items: center; gap: 4px; margin-right: 8px; }
@@ -1888,3 +1887,88 @@ html[data-lite="1"] .cells-btn--primary::after { animation: none !important; tra
 .cells-dev-group { margin: 8px 0 2px; font-size: 12px; color: var(--cells-accent, #7ef0ff); }
 .cells-dev-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; }
 .cells-dev-item input { width: 92px; }
+
+/* 浮动摇杆：只在下按时出现在触摸点，不再占据掌机左侧 */
+.cells-stick { position: fixed; left: 0; top: 0; z-index: 46; display: none; pointer-events: none; }
+.cells-stick.is-float { display: block; transform: translate(-50%, -50%); }
+.cells-stick.is-float .cells-stick__hint { display: none; }
+.cells-layout-btn { font-size: 17px; line-height: 1; }
+
+/* 触控按键布局自定义 */
+.pad-layout-bar {
+  position: fixed;
+  left: 50%;
+  top: max(10px, env(safe-area-inset-top, 0px));
+  transform: translateX(-50%);
+  z-index: 130;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(126, 240, 200, 0.45);
+  background: rgba(6, 22, 18, 0.96);
+  color: #e8f5ff;
+  font: 700 12px/1.2 var(--cl-sans);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+.pad-layout-bar[hidden] { display: none; }
+.pad-layout-bar__hint { pointer-events: none; }
+.pad-layout-bar button {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(126, 240, 200, 0.45);
+  background: rgba(14, 48, 38, 0.95);
+  color: #e8f5ff;
+  font: 700 12px/1 var(--cl-sans);
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+html.pad-layout-active [data-cells-slot],
+html.pad-layout-active [data-cells-touch="confirm"] {
+  outline: 2px dashed #7ef0ff;
+  outline-offset: 2px;
+  cursor: grab;
+  touch-action: none;
+}
+html.pad-layout-active [data-cells-slot].is-dragging,
+html.pad-layout-active [data-cells-touch="confirm"].is-dragging { outline-style: solid; z-index: 60 !important; }
+
+/* 过场动画：菜单↔游戏、房间/场景切换，不拦截输入 */
+.cells-transition {
+  position: fixed;
+  top: 0; right: 0; bottom: 0; left: 0;
+  top: 0; /* fallback: 旧内核 */
+  right: 0; /* fallback: 旧内核 */
+  bottom: 0; /* fallback: 旧内核 */
+  left: 0; /* fallback: 旧内核 */
+  inset: 0;
+  z-index: 140;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(126, 240, 200, 0.28), rgba(4, 14, 12, 0.96) 58%),
+    repeating-linear-gradient(0deg, rgba(126, 240, 200, 0.05) 0 2px, transparent 2px 5px);
+}
+.cells-transition.is-on { visibility: visible; animation: cells-scene-fade 0.42s ease-out both; }
+@keyframes cells-scene-fade {
+  0% { opacity: 0; }
+  16% { opacity: 1; }
+  66% { opacity: 0.9; }
+  100% { opacity: 0; visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cells-transition.is-on { animation: none; visibility: hidden; opacity: 0; }
+}
+.cells-stage { touch-action: none; }
+
+/* 触屏布局：舞台不再做隔离层叠上下文，弹层（fixed z60）直接压住掌机区与自定义按键；
+   .cells-pad 不建层叠上下文，固定在舞台上的自定义按键 z45 在舞台之上、弹层之下 */
+@media (hover: none) and (pointer: coarse) {
+  .cells-stage { isolation: auto; z-index: auto; }
+  .cells-pad { z-index: auto; }
+}

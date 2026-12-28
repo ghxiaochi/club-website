@@ -49,9 +49,9 @@
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="application-name" content="HNYZ">
-  <link rel="preload" as="script" href="js/cells-sprites.min.js?v=20261228c">
-  <link rel="preload" as="script" href="js/cells.min.js?v=20261228c">
-  <link rel="stylesheet" href="css/cells.min.css?v=20261228c">
+  <link rel="preload" as="script" href="js/cells-sprites.min.js?v=20261228d">
+  <link rel="preload" as="script" href="js/cells.min.js?v=20261228d">
+  <link rel="stylesheet" href="css/cells.min.css?v=20261228d">
 </head>
 <body class="cells-page">
 
@@ -64,6 +64,7 @@
       <div class="cells-top-actions">
         <button class="cells-icon-btn" type="button" data-cells-sound aria-label="关闭音效" aria-pressed="true" title="关闭音效"><svg class="cells-icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4.5 4.5 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/></svg></button>
         <button class="cells-icon-btn" type="button" data-cells-fullscreen aria-label="全屏游玩" title="全屏游玩"><svg class="cells-icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button>
+        <button class="cells-icon-btn cells-layout-btn" type="button" data-cells-action="layout" aria-label="自定义触控按键布局" title="自定义按键布局">✥</button>
         <button class="cells-icon-btn" type="button" data-cells-action="help" aria-label="操作说明" title="操作说明 (H)"><svg class="cells-icon-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.2a2.6 2.6 0 1 1 4.2 2.1c-1 .7-1.8 1.2-1.8 2.7"/><circle cx="12" cy="17.2" r=".8"/></svg></button>
         <button class="cells-icon-btn" type="button" data-cells-action="settings" aria-label="设置" title="设置"><svg class="cells-icon-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"/></svg></button>
         <button class="cells-icon-btn" type="button" data-cells-pause aria-label="暂停" title="暂停 (Esc)"><svg class="cells-icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg></button>
@@ -72,7 +73,7 @@
 
     <div class="cells-play">
     <section class="cells-stage" id="cells-stage" aria-label="细胞回廊游戏区域">
-      <canvas id="cells-canvas" width="960" height="540" tabindex="0" aria-label="细胞回廊像素动作游戏画面。默认使用 A 和 D 移动，空格跳跃，J 攻击，K 翻滚，L 招架，U 脉冲，I 喝修复液，O 互动，C 切换武器，H 查看操作说明；键位可在设置中自定义。手机左侧为摇杆与确认键，右侧为全部动作键。"></canvas>
+      <canvas id="cells-canvas" width="960" height="540" tabindex="0" aria-label="细胞回廊像素动作游戏画面。默认使用 A 和 D 移动，空格跳跃，J 攻击，K 翻滚，L 招架，U 脉冲，I 喝修复液，O 互动，C 切换武器，H 查看操作说明；键位可在设置中自定义。手机在游戏画面任意位置按下并拖动使用浮动摇杆，下方为确认键，右侧为全部动作键。"></canvas>
       <div class="cells-scan" aria-hidden="true"></div>
 
       <div class="cells-hud" data-cells-hud hidden>
@@ -128,7 +129,7 @@
             <button class="cells-btn cells-btn--ghost" type="button" data-cells-action="help">操作说明</button>
             <button class="cells-btn cells-btn--ghost" type="button" data-cells-action="settings">键位与设置</button>
           </div>
-          <p class="cells-menu-hint">键盘：<span data-cells-bind-summary>方向 A/D/S · 跳 空格 · 攻 J · 翻滚 K · 招架 L · 脉冲 U · 修复 I · 互动 O · 换武 C</span> · H 说明 · Esc 暂停<br>触屏：左侧摇杆 + 确认键，右侧肩键与菱形动作键；全部动作键都在右手，可在设置中自定义。</p>
+          <p class="cells-menu-hint">键盘：<span data-cells-bind-summary>方向 A/D/S · 跳 空格 · 攻 J · 翻滚 K · 招架 L · 脉冲 U · 修复 I · 互动 O · 换武 C</span> · H 说明 · Esc 暂停<br>触屏：在游戏画面上按下并拖动浮动摇杆 + 确认键，右侧肩键与菱形动作键；全部动作键都在右手，可在设置中自定义。</p>
         </div>
       </div>
 
@@ -253,11 +254,11 @@
             <section class="cells-help-card">
               <h3>移动与跳跃</h3>
               <div class="cells-help-row">
-                <span class="cells-keys"><kbd data-cells-key="left">A / ←</kbd><kbd>触屏 摇杆左</kbd></span>
+                <span class="cells-keys"><kbd data-cells-key="left">A / ←</kbd><kbd>触屏 画面左拖</kbd></span>
                 <span class="cells-help-desc">向左移动。按住持续移动；移动中反向会更快停下并转身。</span>
               </div>
               <div class="cells-help-row">
-                <span class="cells-keys"><kbd data-cells-key="right">D / →</kbd><kbd>触屏 摇杆右</kbd></span>
+                <span class="cells-keys"><kbd data-cells-key="right">D / →</kbd><kbd>触屏 画面右拖</kbd></span>
                 <span class="cells-help-desc">向右移动。移动中反向会更快停下并转身。</span>
               </div>
               <div class="cells-help-row">
@@ -265,7 +266,7 @@
                 <span class="cells-help-desc">跳跃。按住跳得更高，松开提前截断；空中再按一次可二段跳（出招后仍可用）。跳跃可取消翻滚、施法后摇，以及攻击命中后的后摇。</span>
               </div>
               <div class="cells-help-row">
-                <span class="cells-keys"><kbd data-cells-key="down">S / ↓</kbd><kbd>触屏 摇杆下</kbd> + <kbd data-cells-key="jump">空格</kbd><kbd>触屏 ▶ 跳</kbd></span>
+                <span class="cells-keys"><kbd data-cells-key="down">S / ↓</kbd><kbd>触屏 画面下拖</kbd> + <kbd data-cells-key="jump">空格</kbd><kbd>触屏 ▶ 跳</kbd></span>
                 <span class="cells-help-desc">站在<b>单向平台</b>上时，同时按住下再按跳即可穿下平台；不在平台上或单独按下不会触发。空按下没有其他效果。</span>
               </div>
             </section>
@@ -427,9 +428,11 @@
   </main>
 
   <!-- 细胞回廊不参与 bundle：图集帧表单独加载（不带 defer，保证在游戏脚本之前执行） -->
-  <script src="js/cells-sprites.min.js?v=20261228c"></script>
-  <!-- 存档模块同步加载：细胞回廊只有这一条 defer 脚本，打包脚本就不会把它并进 bundle -->
-  <script src="js/save-file.min.js?v=20261228c"></script>
-  <script src="js/cells.min.js?v=20261228c" defer></script>
+  <script src="js/cells-sprites.min.js?v=20261228d"></script>
+  <!-- 存档模块与触控布局共用模块同步加载：细胞回廊只有一条 defer 脚本，不参与 bundle -->
+  <script src="js/save-file.min.js?v=20261228d"></script>
+  <script src="js/pad-layout.min.js?v=20261228d"></script>
+  <script src="js/cells.min.js?v=20261228d" defer></script>
+  <div class="cells-transition" data-cells-transition aria-hidden="true"></div>
 </body>
 </html>

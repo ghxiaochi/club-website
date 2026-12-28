@@ -291,6 +291,7 @@
     "css": [],
     "js": [
       [
+        "js/pad-layout.min.js",
         "js/save-file.min.js",
         "js/sfx.min.js",
         "js/deepy-surge.min.js"

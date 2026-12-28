@@ -378,9 +378,12 @@
     var raw = String(dom.cheatInput.value || "").trim().toUpperCase().replace(/\s+/g, " ");
     dom.cheatInput.value = "";
     if (!raw) return;
-    if (raw === "HNYZ" || raw === "HNYZ ON" || raw === "HNYZ 开" || raw === "HNYZ 开启") { setDevMode(true); return; }
-    if (raw === "HNYZ OFF" || raw === "HNYZ 关" || raw === "HNYZ 关闭") { setDevMode(false); return; }
-    if (raw === "HNYZ RICH" || raw === "HNYZ 暴富" || raw === "HNYZ 补给") { setDevMode(true, true); devGrant(); return; }
+    var isOn = raw === "HNYZ" || raw === "HNYZ ON" || raw === "HNYZ 开" || raw === "HNYZ 开启" || raw === "DEEPSEEK" || raw === "DEEPSEEK ON";
+    var isOff = raw === "HNYZ OFF" || raw === "HNYZ 关" || raw === "HNYZ 关闭" || raw === "DEEPSEEK OFF";
+    var isRich = raw === "HNYZ RICH" || raw === "HNYZ 暴富" || raw === "HNYZ 补给" || raw === "DEEPSEEK RICH";
+    if (isOn) { setDevMode(true); return; }
+    if (isOff) { setDevMode(false); return; }
+    if (isRich) { setDevMode(true, true); devGrant(); return; }
     toast("彩蛋码不对，再想想？", "warn");
     sfx("locked");
   }
@@ -392,7 +395,7 @@
     if (typeof event.key !== "string" || event.key.length !== 1) return;
     if (!/[a-zA-Z]/.test(event.key)) { cheatBuffer = ""; return; }
     cheatBuffer = (cheatBuffer + event.key.toLowerCase()).slice(-8);
-    if (cheatBuffer.indexOf("hnyz") >= 0) {
+    if (cheatBuffer.indexOf("hnyz") >= 0 || cheatBuffer.indexOf("deepseek") >= 0) {
       cheatBuffer = "";
       toggleDevMode();
     }

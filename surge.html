@@ -46,7 +46,7 @@
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="application-name" content="HNYZ">
-  <link rel="stylesheet" href="css/surge.min.css?v=20261228c">
+  <link rel="stylesheet" href="css/surge.min.css?v=20261228d">
 </head>
 <body class="surge-page">
 
@@ -57,6 +57,7 @@
       </a>
       <p class="surge-brand">Deepy 深海突围 <span>// SURGE</span></p>
       <div class="surge-top-actions">
+        <button class="surge-icon-btn surge-layout-btn" type="button" data-action="layout" aria-label="自定义触控按键布局" title="自定义按键布局">✥</button>
         <button class="surge-icon-btn" type="button" data-sound-toggle aria-pressed="true" aria-label="关闭音效" title="关闭音效">♪</button>
         <button class="surge-icon-btn" type="button" data-action="pause" aria-label="暂停游戏" title="暂停">Ⅱ</button>
       </div>
@@ -174,6 +175,26 @@
         </div>
       </div>
 
+      <div class="surge-overlay" id="surge-dev" role="dialog" aria-modal="true" aria-labelledby="surge-dev-title" hidden>
+        <div class="surge-panel surge-panel--small surge-dev-panel">
+          <p class="surge-kicker">DEVELOPER</p>
+          <h2 id="surge-dev-title">开发者面板</h2>
+          <p class="surge-hint">只影响当前这一局，不改存档；关闭后恢复正常规则。</p>
+          <p class="surge-hint" data-dev-info></p>
+          <div class="surge-dev-grid">
+            <label>Boss <select data-dev-boss><option value="0">内存泄漏兽</option><option value="1">404 领主</option><option value="2">断线之王</option><option value="3">深渊母核</option></select></label>
+            <button class="surge-btn surge-btn--ghost" type="button" data-dev-action="spawn-boss">生成 Boss</button>
+            <button class="surge-btn surge-btn--ghost" type="button" data-dev-action="levelup">升一级</button>
+            <button class="surge-btn surge-btn--ghost" type="button" data-dev-action="heal">回满血</button>
+            <button class="surge-btn surge-btn--ghost" type="button" data-dev-action="time">时间 +60 秒</button>
+            <button class="surge-btn surge-btn--ghost" type="button" data-dev-action="toggle">关闭开发者模式</button>
+          </div>
+          <div class="surge-menu-actions">
+            <button class="surge-btn" type="button" data-action="close-dev">返回游戏</button>
+          </div>
+        </div>
+      </div>
+
       <div class="surge-overlay" id="surge-result" role="dialog" aria-modal="true" aria-labelledby="surge-result-title" hidden>
         <div class="surge-panel surge-panel--result">
           <p class="surge-kicker" data-result-kicker>RUN COMPLETE</p>
@@ -193,6 +214,7 @@
     </section>
   </main>
 
-  <script src="js/j-c204c15408.min.js?v=20261228c" defer></script>
+  <div class="surge-transition" data-surge-transition aria-hidden="true"></div>
+  <script src="js/j-393ef870e1.min.js?v=20261228d" defer></script>
 </body>
 </html>

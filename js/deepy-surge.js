@@ -560,6 +560,21 @@
   var toastTimer = 0;
   var deepyImg = null, deepyReady = false;
   var cardLockUntil = 0;
+  var sceneTransTimer = 0;
+  var sceneTransEl = null;
+  // 场景切换过场：只播放视觉叠层，不延迟状态切换、不拦截输入
+  function playSceneTransition(kind) {
+    if (!sceneTransEl) sceneTransEl = document.querySelector("[data-surge-transition]");
+    if (!sceneTransEl) return;
+    sceneTransEl.setAttribute("data-kind", kind || "start");
+    sceneTransEl.classList.remove("is-on");
+    void sceneTransEl.offsetWidth;
+    sceneTransEl.classList.add("is-on");
+    window.clearTimeout(sceneTransTimer);
+    sceneTransTimer = window.setTimeout(function () {
+      if (sceneTransEl) sceneTransEl.classList.remove("is-on");
+    }, 460);
+  }
 
   function $(sel) { return document.querySelector(sel); }
   function setText(el, text) { if (el && el.textContent !== text) el.textContent = text; }
@@ -584,6 +599,76 @@
     if (els.hudDev) els.hudDev.hidden = !devMode;
     if (G.phase === "menu") renderMenu();
     updateHud(true);
+    if (!devMode && els.dev && !els.dev.hidden) closeDevPanel();
+  }
+
+  function renderDevPanel() {
+    var info = document.querySelector("[data-dev-info]");
+    if (!info || !G || !G.player) return;
+    info.textContent = "Lv." + G.level + " · 生命 " + Math.ceil(G.player.hp) + "/" + G.player.maxHp +
+      " · 击杀 " + G.kills + " · 时间 " + formatTime(G.time) + " · " + (devMode ? "开发者模式已开启" : "开发者模式未开启");
+  }
+
+  function openDevPanel() {
+    if (!devMode) { showToast("先输入 HNYZ 或 DEEPSEEK 开启开发者模式", 2400); return false; }
+    if (!els.dev) return false;
+    if (G.phase === "playing") { pauseGame(); els.pause.hidden = true; }
+    else if (G.phase !== "paused") { showToast("先开始一局再打开开发者面板", 1800); return false; }
+    els.pause.hidden = true;
+    els.levelup.hidden = true;
+    els.result.hidden = true;
+    els.dev.hidden = false;
+    renderDevPanel();
+    return true;
+  }
+
+  function closeDevPanel() {
+    if (!els.dev || els.dev.hidden) return;
+    els.dev.hidden = true;
+    if (G.phase === "paused") {
+      G.phase = "playing";
+      acc = 0;
+      lastTs = 0;
+      if (G.pendingLevels > 0) openLevelUp();
+    }
+  }
+
+  function handleDevAction(name) {
+    if (!devMode) return;
+    if (name === "close-dev") { closeDevPanel(); return; }
+    if (G.phase !== "paused") return;
+    if (name === "spawn-boss") {
+      var sel = document.querySelector("[data-dev-boss]");
+      var idx = clampInt(sel && sel.value, 0, BOSSES.length - 1);
+      spawnBoss(idx);
+      closeDevPanel();
+      showToast("已生成 Boss：" + BOSSES[idx].name, 1800);
+      sound("boss", { volume: 0.3 });
+      return;
+    }
+    if (name === "levelup") {
+      addXp(needXp(G.level));
+      closeDevPanel();
+      return;
+    }
+    if (name === "heal") {
+      if (G.player) { G.player.hp = G.player.maxHp; G.player.iframes = Math.max(G.player.iframes || 0, 0.4); }
+      updateHud(true);
+      renderDevPanel();
+      showToast("生命已回满", 1200);
+      return;
+    }
+    if (name === "time") {
+      G.time += 60;
+      updateHud(true);
+      renderDevPanel();
+      showToast("时间 +60 秒", 1200);
+      return;
+    }
+    if (name === "toggle") {
+      toggleDevMode(false);
+      closeDevPanel();
+    }
   }
 
   function handleCheatKey(key) {
@@ -608,6 +693,7 @@
     els.levelup = document.getElementById("surge-levelup");
     els.pause = document.getElementById("surge-pause");
     els.result = document.getElementById("surge-result");
+    els.dev = document.getElementById("surge-dev");
     els.hud = $(".surge-hud");
     els.toast = $("[data-surge-toast]");
     els.cardList = $("[data-card-list]");
@@ -729,12 +815,14 @@
     if (els.dashBtn) els.dashBtn.hidden = true;
     setText(els.codeMsg, save.shared.length ? "已导入 " + save.shared.length + " 条外部成绩（仅展示，不影响本地最高分）。" : "导入记录只写入共享列表，不覆盖你的最高分。");
     renderMenu();
+    playSceneTransition("menu");
   }
 
   function hideOverlays() {
     if (els.levelup) els.levelup.hidden = true;
     if (els.pause) els.pause.hidden = true;
     if (els.result) els.result.hidden = true;
+    if (els.dev) els.dev.hidden = true;
   }
 
   /* ---------------- 成绩码 ---------------- */
@@ -891,6 +979,8 @@
     if (els.hudDev) els.hudDev.hidden = !devMode;
     updateHud(true);
     setTimeout(function () { if (canvas) canvas.focus(); }, 0);
+    if (window.HNYZ_PAD) window.HNYZ_PAD.apply();
+    playSceneTransition("start");
     sound("click", { volume: 0.28 });
   }
 
@@ -2450,6 +2540,7 @@
     setText(els.resultCode, note || "本地成绩已保存，可复制成绩码分享。");
     updateHud(true);
     sound(win ? "view" : "locked", { volume: 0.3 });
+    playSceneTransition("result");
   }
 
   /* ---------------- HUD ---------------- */
@@ -3197,6 +3288,11 @@
   function onClick(event) {
     var target = event.target;
     if (!target || !target.closest) return;
+    var devAct = target.closest("[data-dev-action]");
+    if (devAct) {
+      handleDevAction(devAct.getAttribute("data-dev-action"));
+      return;
+    }
     if (target.closest("[data-sound-toggle]")) return;
 
     var cardBtn = target.closest("[data-card-index]");
@@ -3317,6 +3413,12 @@
     if (action === "dash") {
       if (G.phase === "playing" && G.dashCd <= 0 && G.dashT <= 0) G.dashRequest = true;
       return;
+    } else if (action === "layout") {
+      if (window.HNYZ_PAD) window.HNYZ_PAD.toggle();
+      return;
+    } else if (action === "close-dev") {
+      closeDevPanel();
+      return;
     } else if (action === "start") {
       ensureUiSelection();
       startRun(false);
@@ -3360,6 +3462,12 @@
   function onKeyDown(event) {
     var t = event.target;
     if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+    if (event.code === "F2" || event.key === "F2") {
+      event.preventDefault();
+      if (els.dev && !els.dev.hidden) closeDevPanel();
+      else openDevPanel();
+      return;
+    }
     var key = (event.key || "").toLowerCase();
     if (!event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey) {
       if (handleCheatKey(key)) { event.preventDefault(); return; }
@@ -3395,6 +3503,7 @@
 
   function onPointerDown(event) {
     if (G.phase !== "playing") return;
+    if (window.HNYZ_PAD && window.HNYZ_PAD.isEditing()) return;
     if (touch.active) return;
     var pos = pointerPos(event);
     touch.active = true;
@@ -3478,6 +3587,14 @@
       if (G.phase === "playing") pauseGame();
     });
     window.addEventListener("resize", resize);
+    if (window.HNYZ_PAD) {
+      window.HNYZ_PAD.init({
+        selector: '[data-action="dash"]',
+        storageKey: "hnyz:surge-pad-layout:v1",
+        zIndex: 3,
+        onChange: function (editing) { if (editing) { touch.active = false; touch.id = -1; } }
+      });
+    }
     if (window.ResizeObserver) {
       try { new window.ResizeObserver(resize).observe(stage); } catch (e) { /* 忽略 */ }
     }

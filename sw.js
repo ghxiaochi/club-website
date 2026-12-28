@@ -34,7 +34,7 @@
    发版时改 VERSION，更老的缓存在 activate 里被清掉。
    ========================================================= */
 
-const VERSION = "20261228c";
+const VERSION = "20261228d";
 const CACHE = `hnyz-v${VERSION}`;
 
 /* 站内根路径：用 "./" 就地解析，
@@ -91,6 +91,8 @@ const CORE = [
   `./css/cells.min.css${V}`,
   `./js/cells.min.js${V}`,
   `./js/cells-sprites.min.js${V}`,
+  `./js/save-file.min.js${V}`,
+  `./js/pad-layout.min.js${V}`,
   "./images/cells/grad/keep.png",
   "./images/cells/grad/fungi.png",
   "./images/cells/grad/clock.png",
@@ -136,16 +138,16 @@ const CORE = [
   `./css/b-c314329936.min.css${V}`,
   `./css/b-c7368ef352.min.css${V}`,
   `./css/b-ca659cc998.min.css${V}`,
-  `./js/j-52e536e128.min.js${V}`,
-  `./js/j-63f7603589.min.js${V}`,
+  `./js/j-085d53f3e9.min.js${V}`,
+  `./js/j-393ef870e1.min.js${V}`,
+  `./js/j-441f4efa6a.min.js${V}`,
   `./js/j-759e52904d.min.js${V}`,
-  `./js/j-85fc0221eb.min.js${V}`,
-  `./js/j-921e4c29f2.min.js${V}`,
-  `./js/j-c204c15408.min.js${V}`,
-  `./js/j-d11c1d4523.min.js${V}`,
-  `./js/j-d735df36b3.min.js${V}`,
-  `./js/j-e059e9c718.min.js${V}`,
-  `./js/j-fda04ed85b.min.js${V}`,
+  `./js/j-949884a031.min.js${V}`,
+  `./js/j-95ad11d644.min.js${V}`,
+  `./js/j-9870e0a35a.min.js${V}`,
+  `./js/j-a6c7fac004.min.js${V}`,
+  `./js/j-bec73249d6.min.js${V}`,
+  `./js/j-ede12ded71.min.js${V}`,
   /* BUNDLES:END */
   /* 这个不能并：它是 <head> 里的同步脚本，必须在渲染前跑 */
   `./js/skin-boot.min.js${V}`,
