@@ -10196,6 +10196,8 @@
     });
     var stick = $("[data-cells-stick]");
     var knob = $("[data-cells-stick-knob]");
+    // 浮动摇杆不再固定在掌机左侧：挪到 body 下，桌面/触屏都能在触点显示
+    if (stick && stick.parentNode !== document.body) document.body.appendChild(stick);
     var floatSx = 0, floatSy = 0;
     var floatMove = function (ev) {
       var dx = ev.clientX - floatSx;
@@ -10214,7 +10216,8 @@
       if (ev && activeStickPointer !== null && ev.pointerId !== activeStickPointer) return;
       resetStickInput();
     };
-    var padHost = dom.stage || dom.canvas;
+    // 触摸区覆盖舞台与掌机空白区（按钮除外）：旧摇杆位置、画布任意位置按下都能起摇杆
+    var padHost = (dom.stage && dom.stage.parentElement) || dom.stage || dom.canvas;
     if (padHost) {
       // 浮动摇杆：在游戏画面上任意位置按下开始，摇杆出现在触点；移动逻辑仍走 touch.stickX/Y
       padHost.addEventListener("pointerdown", function (ev) {
@@ -10222,7 +10225,7 @@
         if (window.HNYZ_PAD && window.HNYZ_PAD.isEditing()) return;
         if (ev.target && ev.target.closest && ev.target.closest("button, a, input, select, [data-cells-action]")) return;
         audio.ensure();
-        if (ev.pointerType === "mouse") { focusGame(); return; }
+        focusGame();
         if (activeStickPointer !== null) return;
         ev.preventDefault();
         activeStickPointer = ev.pointerId;
@@ -10233,19 +10236,22 @@
           stick.style.left = floatSx + "px";
           stick.style.top = floatSy + "px";
         }
-        if (padHost.setPointerCapture) {
-          try { padHost.setPointerCapture(ev.pointerId); } catch (err) { /* ignore */ }
+        var capEl = ev.target && ev.target.setPointerCapture ? ev.target : padHost;
+        if (capEl && capEl.setPointerCapture) {
+          try { capEl.setPointerCapture(ev.pointerId); } catch (err) { /* ignore */ }
         }
         floatMove(ev);
       });
-      padHost.addEventListener("pointermove", function (ev) {
+      // 指针可能拖出舞台/画布：移动与抬起挂到 window，避免真机上丢事件
+      var onFloatMove = function (ev) {
         if (activeStickPointer === null || ev.pointerId !== activeStickPointer) return;
         ev.preventDefault();
         floatMove(ev);
-      });
-      padHost.addEventListener("pointerup", releaseFloat);
-      padHost.addEventListener("pointercancel", releaseFloat);
-      padHost.addEventListener("lostpointercapture", releaseFloat);
+      };
+      window.addEventListener("pointermove", onFloatMove, { passive: false });
+      window.addEventListener("pointerup", releaseFloat);
+      window.addEventListener("pointercancel", releaseFloat);
+      window.addEventListener("lostpointercapture", releaseFloat);
       padHost.addEventListener("contextmenu", function (ev) { ev.preventDefault(); });
     }
     if (dom.canvas) {

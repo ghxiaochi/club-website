@@ -1972,3 +1972,4 @@ html.pad-layout-active [data-cells-touch="confirm"].is-dragging { outline-style:
   .cells-stage { isolation: auto; z-index: auto; }
   .cells-pad { z-index: auto; }
 }
+.cells-pad { touch-action: none; }
