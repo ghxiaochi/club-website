@@ -17,6 +17,8 @@ dbg = '''  var __sprLog = [];
 io.open('js/cells-debug.js', 'w', encoding='utf-8').write(src[:-len(tail)] + '\n' + dbg + tail)
 
 html = io.open('cells.html', encoding='utf-8').read()
+# 页面最早的报错写进标题：游戏脚本在顶层抛错时，调试钩子不会建立
+html = html.replace('<meta charset="UTF-8">', '<meta charset="UTF-8">\n<script>window.addEventListener("error",function(e){var t=e.target;window.__earlyErr=(t&&t.tagName==="SCRIPT"?"SCRIPT FAIL "+t.src:(e.message||"")+" @"+(e.filename||"").split("/").pop()+":"+e.lineno+":"+e.colno);document.title="ERR "+window.__earlyErr;},true);</script>', 1)
 import re
 bust = int(time.time())
 html, na = re.subn(r'<script src="js/cells-sprites\.min\.js\?v=[^"]+"></script>', '<script src="js/cells-sprites.min.js?b=%d"></script>' % bust, html)
@@ -30,6 +32,23 @@ harness = r'''<pre id="dbg" style="position:fixed;left:4px;top:4px;z-index:9999;
   window.addEventListener('error',function(e){ st.textContent+='\nERR '+(e.message||'')+' @'+(e.filename||'').split('/').pop()+':'+e.lineno; });
   var q={}; location.hash.slice(1).split('&').forEach(function(kv){ var p=kv.split('='); if(p[0]) q[p[0]]=p[1]; });
   var D=null,t0=0,ts=0,stage=0,done=false,lastPress=-1,gameFrame=null,frames=0;
+  // 点击测试：加载完成后对「开始下潜」派发一次 click，把前后状态与报错写进标题
+  if(q.mode==='clickstart'){
+    done=true;
+    window.addEventListener('load',function(){
+      var out='';
+      try{
+        var D=window.__CELLS_DEBUG, btn=document.querySelector('[data-cells-action="start"]');
+        out+=' D='+(typeof D)+' btn='+(!!btn)+' early='+(window.__earlyErr||'none')+' lite='+document.documentElement.dataset.lite+' sprites='+(typeof window.CELLS_SPRITES)+' save='+(typeof window.HNYZ_SAVE)+' res='+(window.performance&&performance.getEntriesByType?performance.getEntriesByType('resource').filter(function(r){return /cells-(debug|sprites)/.test(r.name);}).map(function(r){return r.name.split('/').pop()+':'+r.responseStatus+':'+r.transferSize;}).join(','):'n/a');
+        if(D&&btn){
+          var before=D.G.state+'/'+D.G.overlay;
+          btn.click();
+          out+=' before='+before+' after='+D.G.state+'/'+D.G.overlay+' stage='+(D.G.run&&D.G.run.stage)+' room='+(D.G.run&&D.G.run.room&&D.G.run.room.type)+' menuHidden='+(document.getElementById('cells-menu')||{}).hidden;
+        }
+      }catch(e){ out+=' EX '+e.message; }
+      document.title='CLICK'+out;
+    });
+  }
   // 命中测试：看每个按钮中心点最上层的元素是谁（验证触屏下弹层是否盖住掌机按键）
   if(q.mode==='hit'){
     done=true;

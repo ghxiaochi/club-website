@@ -104,6 +104,26 @@ for (const script of ["compat-fallback", "minify", "bundle"]) {
   }
 }
 
+/* ---------- 4. 页面脚本标签成对 ----------
+   少一个 </script> 会把后面的 <script src> 吞成前一个脚本的正文，
+   那个脚本就永远不会加载，而 HTML 看起来完全正常（20261228a 的事故）。 */
+console.log("\n[4] 页面脚本标签");
+let unbalanced = 0;
+for (const page of fs.readdirSync(ROOT).filter((f) => f.endsWith(".html"))) {
+  const html = read(page);
+  const open = (html.match(/<script\b/g) || []).length;
+  const close = (html.match(/<\/script>/g) || []).length;
+  if (open !== close) {
+    fail(`${page} 的 <script> 有 ${open} 个，</script> 只有 ${close} 个`);
+    unbalanced++;
+  }
+}
+if (!/<script src="js\/cells\.min\.js\?v=[^"]+" defer><\/script>/.test(read("cells.html"))) {
+  fail("cells.html 里找不到完整闭合的 js/cells.min.js 脚本标签");
+  unbalanced++;
+}
+if (!unbalanced) pass("所有页面的 <script> 都成对闭合，细胞回廊游戏脚本标签完整");
+
 /* ---------- 汇总 ---------- */
 if (failed) {
   console.error(`\n自检失败 ${failed} 项。`);
