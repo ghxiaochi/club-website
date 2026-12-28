@@ -56,6 +56,7 @@
     ],
     "js": [
       [
+        "js/save-file.min.js",
         "js/sfx.min.js",
         "js/club-sim.min.js"
       ]
@@ -290,6 +291,7 @@
     "css": [],
     "js": [
       [
+        "js/save-file.min.js",
         "js/sfx.min.js",
         "js/deepy-surge.min.js"
       ]

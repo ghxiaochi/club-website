@@ -49,9 +49,9 @@
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="application-name" content="HNYZ">
-  <link rel="preload" as="script" href="js/cells-sprites.min.js?v=20261227e">
-  <link rel="preload" as="script" href="js/cells.min.js?v=20261227e">
-  <link rel="stylesheet" href="css/cells.min.css?v=20261227e">
+  <link rel="preload" as="script" href="js/cells-sprites.min.js?v=20261228a">
+  <link rel="preload" as="script" href="js/cells.min.js?v=20261228a">
+  <link rel="stylesheet" href="css/cells.min.css?v=20261228a">
 </head>
 <body class="cells-page">
 
@@ -121,13 +121,7 @@
           <p class="cells-kicker">ROGUE CELLS // HNYZ ORIGINAL</p>
           <h1 id="cells-menu-title">细胞回廊</h1>
           <p class="cells-lead">在崩坏的实验回廊里，换一条命，再往下走一层。30 件武器、25 层、5 片世界、52 种敌人与 4 枚卷轴，途中还能随时换武器。</p>
-          <div class="cells-section">
-            <div class="cells-section__head">
-              <h2>选择起手武器</h2>
-              <span data-cells-best>最佳：尚未下潜</span>
-            </div>
-            <div class="cells-weapons" data-cells-weapons role="group" aria-label="选择起手武器"></div>
-          </div>
+          <p class="cells-menu-hint">武器和难度在开始大厅里选择。<span data-cells-best>最佳：尚未下潜</span></p>
           <div class="cells-menu-actions">
             <button class="cells-btn cells-btn--primary" type="button" data-cells-action="start">开始下潜</button>
             <button class="cells-btn" type="button" data-cells-action="research">细胞研究 <b data-cells-menu-cells>0</b></button>
@@ -169,6 +163,55 @@
           <div class="cells-weapons cells-weapons--swap" data-cells-swap-list role="group" aria-label="选择要切换的武器"></div>
           <div class="cells-menu-actions">
             <button class="cells-btn cells-btn--ghost" type="button" data-cells-action="close-swap">返回战斗</button>
+          </div>
+        </div>
+      </div>
+      <div class="cells-overlay" id="cells-diff" role="dialog" aria-modal="true" aria-labelledby="cells-diff-title" hidden>
+        <div class="cells-panel cells-panel--swap">
+          <p class="cells-kicker">DIFFICULTY</p>
+          <h2 id="cells-diff-title">难度装置</h2>
+          <p class="cells-panel__lead">只影响敌人生命、伤害与 Boss 招式密度。</p>
+          <div class="cells-weapon-group__grid" data-cells-diff-list role="group" aria-label="选择难度"></div>
+          <div class="cells-menu-actions">
+            <button class="cells-btn cells-btn--ghost" type="button" data-cells-action="close-diff">返回大厅</button>
+          </div>
+        </div>
+      </div>
+      <div class="cells-overlay" id="cells-save" role="dialog" aria-modal="true" aria-labelledby="cells-save-title" hidden>
+        <div class="cells-panel cells-panel--small">
+          <p class="cells-kicker">SAVE TERMINAL</p>
+          <h2 id="cells-save-title">存档终端</h2>
+          <p class="cells-panel__lead">把站内三个游戏的存档导出成文件，或从文件导入。</p>
+          <div class="cells-menu-actions">
+            <button class="cells-btn cells-btn--primary" type="button" data-cells-action="save-export">导出存档文件</button>
+            <button class="cells-btn" type="button" data-cells-action="save-import">从文件导入</button>
+            <button class="cells-btn cells-btn--ghost" type="button" data-cells-action="close-save">返回大厅</button>
+          </div>
+          <p class="cells-menu-hint" data-cells-save-status></p>
+          <input type="file" accept="application/json,.json" data-cells-save-file hidden>
+        </div>
+      </div>
+      <div class="cells-overlay" id="cells-training" role="dialog" aria-modal="true" aria-labelledby="cells-training-title" hidden>
+        <div class="cells-panel cells-panel--swap">
+          <p class="cells-kicker">TRAINING</p>
+          <h2 id="cells-training-title">选择对战目标</h2>
+          <p class="cells-panel__lead">1 对 1。满血、无奖励，打完回到这里。</p>
+          <div class="cells-weapons cells-weapons--swap" data-cells-train-list role="group" aria-label="选择对战目标"></div>
+          <div class="cells-menu-actions">
+            <button class="cells-btn cells-btn--ghost" type="button" data-cells-action="close-training">关闭</button>
+          </div>
+        </div>
+      </div>
+      <div class="cells-overlay" id="cells-dev" role="dialog" aria-modal="true" aria-labelledby="cells-dev-title" hidden>
+        <div class="cells-panel cells-panel--swap">
+          <p class="cells-kicker">DEVELOPER</p>
+          <h2 id="cells-dev-title">开发者面板</h2>
+          <p class="cells-panel__lead">改动只在本页有效：关闭开发者模式或刷新后恢复原值，不会写入存档。</p>
+          <div class="cells-dev-tools" data-cells-dev-tools></div>
+          <div class="cells-dev-body" data-cells-dev-body></div>
+          <div class="cells-menu-actions">
+            <button class="cells-btn" type="button" data-cells-action="dev-reset">全部恢复默认</button>
+            <button class="cells-btn cells-btn--ghost" type="button" data-cells-action="close-dev">关闭</button>
           </div>
         </div>
       </div>
@@ -316,6 +359,7 @@
             <div class="cells-cheat-box__row">
               <input class="cells-cheat-input" data-cells-cheat-input type="text" maxlength="32" placeholder="输入 HNYZ / DEEPSEEK" autocomplete="off" aria-label="彩蛋码">
               <button class="cells-btn cells-btn--small" type="button" data-cells-action="cheat-submit">激活</button>
+              <button class="cells-btn cells-btn--small" type="button" data-cells-action="dev-panel">数值面板</button>
             </div>
             <p class="cells-cheat-status" data-cells-cheat-status>开发者模式状态：未开启</p>
           </div>
@@ -383,7 +427,8 @@
   </main>
 
   <!-- 细胞回廊不参与 bundle：图集帧表单独加载（不带 defer，保证在游戏脚本之前执行） -->
-  <script src="js/cells-sprites.min.js?v=20261227e"></script>
-  <script src="js/cells.min.js?v=20261227e" defer></script>
+  <script src="js/cells-sprites.min.js?v=20261228a"></script>
+  <script src="js/save-file.min.js?v=20261228a" defer>
+<script src="js/cells.min.js?v=20261228a" defer></script>
 </body>
 </html>

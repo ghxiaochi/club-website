@@ -111,6 +111,7 @@ body.club-modal-open {
   color: var(--text-soft);
 }
 .club-ghost-btn:hover { border-color: var(--blue); color: var(--blue); }
+.club-save-status { font-size: 12px; color: #64748b; margin: 4px 0 0; min-height: 1em; }
 .club-sound-btn { min-width: 40px; padding: 8px 10px; }
 
 .club-primary-btn {

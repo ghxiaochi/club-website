@@ -23,6 +23,8 @@
 | `apply_weapons.py` | 把 `weapons.generated.js` 写回 `js/cells.js` 的 `WEAPONS` 块 |
 | `sim.js` | Node 桩冒烟测试（真实逻辑，无浏览器） |
 | `attacktest.js` | 逐个敌人 / Boss 打出每一招，检查无异常、动作能结束、动画确实播放 |
+| `lobbytest.js` | 开始大厅与训练房自检：开局进大厅、装置交互、难度倍率、对局与重置、结算保护 |
+| `devtest.js` | 开发者模式自检：默认关闭且改不动、开启后可改并生效、关闭后全部恢复、存档不变 |
 | `mkdebug.sh` | 生成临时调试页 `cells-debug.html` 与 `js/cells-debug.js`（**不要提交**） |
 
 ## 重跑

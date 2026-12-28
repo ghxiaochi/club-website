@@ -1869,3 +1869,13 @@ html[data-lite="1"] .cells-btn--primary::after { animation: none !important; tra
     linear-gradient(180deg, rgba(11, 29, 25, 0.98), rgba(5, 14, 12, 0.98));
   background-size: 4px 4px, auto, auto;
 }
+
+/* 开发者面板 */
+.cells-dev-tools { display: grid; gap: 6px; margin: 8px 0; }
+.cells-dev-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; }
+.cells-dev-row select { max-width: 180px; }
+.cells-dev-flag { display: inline-flex; align-items: center; gap: 4px; margin-right: 8px; }
+.cells-dev-body { max-height: 42vh; overflow: auto; display: grid; gap: 2px; padding-right: 4px; }
+.cells-dev-group { margin: 8px 0 2px; font-size: 12px; color: var(--cells-accent, #7ef0ff); }
+.cells-dev-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; }
+.cells-dev-item input { width: 92px; }

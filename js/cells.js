@@ -493,6 +493,20 @@
 
   // 武器伤害改用资料包原值后，敌人血量按「资料包 Boss 血量 ÷ 现有 Boss 血量」的中位数（≈4.8）上调
   var HP_SCALE = 4.8;
+  // 开发者模式可调的玩家 / 敌人成长参数（正常游玩时保持这些初值）
+  var TUNE = {
+    baseHp: 100, moveSpeed: 132, jumpV: 388, doubleJumpV: 352, rollSpeed: 244, rollAirSpeed: 230,
+    flaskHeal: 0.36, hurtIframe: 0.85,
+    enemyHpGrowth: 0.27, enemyDmgGrowth: 0.13, enemySpdGrowth: 1.5
+  };
+  // 难度：只影响敌人生命、伤害与 Boss 招式密度；任何一档都能直接选
+  var DIFFS = [
+    { name: "轻松", hp: 0.8, dmg: 0.75, tempo: 1.25, desc: "敌人更脆、伤害更低，Boss 出招更慢。" },
+    { name: "标准", hp: 1, dmg: 1, tempo: 1, desc: "原版数值。" },
+    { name: "硬核", hp: 1.25, dmg: 1.25, tempo: 0.85, desc: "敌人更硬更痛，Boss 出招更密。" },
+    { name: "噩梦", hp: 1.55, dmg: 1.5, tempo: 0.72, desc: "留给熟悉每个 Boss 的人。" },
+    { name: "炼狱", hp: 1.9, dmg: 1.8, tempo: 0.6, desc: "极限压力，Boss 几乎不休息。" }
+  ];
 
   var ENEMY_BASE = {
     husk: { shape: "husk", w: 12, h: 18, hp: 28, dmg: 12, speed: 26, color: "#78493b", accent: "#ffb454", glow: "#ffb454" },
@@ -550,7 +564,7 @@
   };
 
   var DEFAULT_SAVE = {
-    v: 1, cells: 0,
+    v: 1, cells: 0, difficulty: 1,
     upgrades: { vital: 0, flask: 0, edge: 0 },
     weapon: "balanced", wins: 0, bestDepth: 0, bestTime: 0, runs: 0, totalKills: 0
   };
@@ -564,6 +578,7 @@
       if (raw && typeof raw === "object") {
         out.cells = clamp(Math.floor(Number(raw.cells) || 0), 0, 999999);
         if (WEAPONS[raw.weapon]) out.weapon = raw.weapon;
+        if (raw.difficulty != null) out.difficulty = clamp(Math.floor(Number(raw.difficulty) || 0), 0, DIFFS.length - 1);
         out.wins = clamp(Math.floor(Number(raw.wins) || 0), 0, 999999);
         out.runs = clamp(Math.floor(Number(raw.runs) || 0), 0, 999999);
         out.bestDepth = clamp(Math.floor(Number(raw.bestDepth) || 0), 0, STAGES.length);
@@ -884,7 +899,7 @@
     }
     var status = $("[data-cells-cheat-status]");
     if (status) {
-      status.textContent = G.cheat ? "开发者模式状态：已开启（无敌 / 伤害×4 / 必暴击 / 冷却缩减 / 移速提升）" : "开发者模式状态：未开启";
+      status.textContent = G.cheat ? "开发者模式状态：已开启（无敌 / 伤害×4 / 必暴击 / 冷却缩减 / 移速提升）。按 F2 或点下方按钮打开数值面板。" : "开发者模式状态：未开启";
       status.classList.toggle("is-on", !!G.cheat);
     }
     updateBindSummary();
@@ -928,11 +943,232 @@
     addToast("已恢复默认键位");
     sfx("ui");
   }
+  /* ---------------- 开发者模式 ----------------
+     在原有作弊开关（G.cheat）上扩展：开启时记下所有可调项的原值，面板里改的是游戏实际读取的对象；
+     关闭时逐项写回原值并清掉所有开关，改动不写入存档。 */
+  var DEV = { orig: null, timeScale: 1, freezeAI: false, showBoxes: false, showStats: false, fps: 60 };
+  function devGroups() {
+    var num = function (label, get, set, min, max, step) { return { label: label, get: get, set: set, min: min, max: max, step: step }; };
+    var t = function (key, label, min, max, step) {
+      return num(label, function () { return TUNE[key]; }, function (v) { TUNE[key] = v; }, min, max, step);
+    };
+    var v = function (label, get, set, min, max, step) { return num(label, get, set, min, max, step); };
+    var groups = [];
+    groups.push({ name: "玩家", rows: [
+      t("baseHp", "基础生命", 1, 999, 1), t("moveSpeed", "移动速度", 20, 600, 1),
+      t("jumpV", "跳跃初速", 100, 900, 1), t("doubleJumpV", "二段跳初速", 100, 900, 1),
+      t("rollSpeed", "翻滚速度", 60, 700, 1), t("rollAirSpeed", "空中翻滚速度", 60, 700, 1),
+      v("重力", function () { return GRAV; }, function (x) { GRAV = x; }, 100, 3000, 10),
+      t("flaskHeal", "修复液回复比例", 0, 1, 0.01), t("hurtIframe", "受击无敌时间", 0, 5, 0.05),
+      v("招架窗口", function () { return PARRY_WINDOW; }, function (x) { PARRY_WINDOW = x; }, 0.02, 1, 0.01),
+      v("招架冷却", function () { return PARRY_CD; }, function (x) { PARRY_CD = x; }, 0.1, 5, 0.05),
+      v("输入缓冲", function () { return BUFFER_TIME; }, function (x) { BUFFER_TIME = x; }, 0.05, 1, 0.01)
+    ] });
+    groups.push({ name: "敌人成长", rows: [
+      v("生命倍率 HP_SCALE", function () { return HP_SCALE; }, function (x) { HP_SCALE = x; }, 0.1, 50, 0.1),
+      t("enemyHpGrowth", "每层生命成长", 0, 2, 0.01), t("enemyDmgGrowth", "每层伤害成长", 0, 2, 0.01), t("enemySpdGrowth", "每层移速成长", 0, 20, 0.1)
+    ] });
+    Object.keys(ENEMY_BASE).forEach(function (k) {
+      var b = ENEMY_BASE[k];
+      groups.push({ name: "敌人 · " + enemyName(k), rows: [
+        v("生命", function () { return b.hp; }, function (x) { b.hp = x; }, 1, 9999, 1),
+        v("伤害", function () { return b.dmg; }, function (x) { b.dmg = x; }, 0, 999, 1),
+        v("移速", function () { return b.speed; }, function (x) { b.speed = x; }, 0, 400, 1)
+      ] });
+    });
+    Object.keys(BOSS_CFG).forEach(function (k) {
+      var c = BOSS_CFG[k];
+      var st = STAGES.find(function (s) { return s.bossVariant === k; });
+      groups.push({ name: "Boss · " + ((st && st.bossName) || k), rows: [
+        v("生命", function () { return c.hp; }, function (x) { c.hp = x; }, 1, 999999, 10),
+        v("伤害", function () { return c.dmg; }, function (x) { c.dmg = x; }, 0, 999, 1),
+        v("移速", function () { return c.speed; }, function (x) { c.speed = x; }, 0, 400, 1),
+        v("召唤次数", function () { return c.summon; }, function (x) { c.summon = x; }, 0, 20, 1)
+      ] });
+    });
+    Object.keys(WEAPONS).forEach(function (k) {
+      var w = WEAPONS[k];
+      var rows = w.combo.map(function (s, i) {
+        return v("第 " + (i + 1) + " 段伤害", function () { return s.dmg; }, function (x) { s.dmg = x; }, 0, 99999, 1);
+      });
+      rows.push(v("暴击倍率", function () { return w.combo[0].critMul; }, function (x) { w.combo.forEach(function (s) { s.critMul = x; }); }, 1, 20, 0.01));
+      rows.push(v("出手速度", function () { return w.combo[0].spd; }, function (x) { w.combo.forEach(function (s) { s.spd = x; }); }, 0.2, 4, 0.05));
+      groups.push({ name: "武器 · " + w.name, rows: rows });
+    });
+    DIFFS.forEach(function (d) {
+      groups.push({ name: "难度 · " + d.name, rows: [
+        v("敌人生命倍率", function () { return d.hp; }, function (x) { d.hp = x; }, 0.1, 10, 0.05),
+        v("敌人伤害倍率", function () { return d.dmg; }, function (x) { d.dmg = x; }, 0.1, 10, 0.05),
+        v("Boss 密度倍率", function () { return d.tempo; }, function (x) { d.tempo = x; }, 0.2, 3, 0.01)
+      ] });
+    });
+    return groups;
+  }
+  var DEV_ROWS = null;
+  function devRows() {
+    if (!DEV_ROWS) {
+      DEV_ROWS = [];
+      devGroups().forEach(function (g) { g.rows.forEach(function (r) { r.group = g.name; DEV_ROWS.push(r); }); });
+    }
+    return DEV_ROWS;
+  }
+  function devSnapshot() {
+    DEV.orig = devRows().map(function (r) { return r.get(); });
+  }
+  function devRestore() {
+    if (!DEV.orig) return;
+    var rows = devRows();
+    for (var i = 0; i < rows.length; i++) rows[i].set(DEV.orig[i]);
+    DEV.orig = null;
+  }
+  // 场内已有的敌人 / Boss 按新数值重算（按当前生命比例保留血量），玩家生命不超过新上限
+  function devApplyLive() {
+    var run = G.run;
+    if (!run || !run.room) return;
+    var df = run.diff || DIFFS[1];
+    run.room.enemies.forEach(function (e) {
+      if (e.dead) return;
+      var st = e.stageRef || 1;
+      var max;
+      if (e.type === "boss") {
+        var c = BOSS_CFG[e.variant];
+        if (!c) return;
+        max = Math.round(c.hp * (1 + Math.max(0, st - 1) * 0.025) * df.hp);
+        e.dmg = Math.max(1, Math.round(c.dmg * (1 + Math.max(0, st - 1) * 0.015) * df.dmg));
+        e.speed = c.speed;
+      } else {
+        var b = ENEMY_BASE[e.type];
+        if (!b) return;
+        max = Math.max(1, Math.round(b.hp * HP_SCALE * (1 + (st - 1) * TUNE.enemyHpGrowth) * (e.elite ? 1.55 : 1) * df.hp));
+        e.dmg = Math.max(1, Math.round(b.dmg * (1 + (st - 1) * TUNE.enemyDmgGrowth) * (e.elite ? 1.2 : 1) * df.dmg));
+        e.speed = b.speed + st * TUNE.enemySpdGrowth + (e.elite ? 5 : 0);
+      }
+      e.hp = Math.max(1, Math.min(max, Math.round((e.hp / Math.max(1, e.maxHp)) * max)));
+      e.maxHp = max;
+    });
+    var m = maxHp(run);
+    if (run.hp > m) run.hp = m;
+    updateHud(true);
+  }
+  function devSet(index, value) {
+    if (!G.cheat) return false;
+    var row = devRows()[index];
+    if (!row || !isFinite(value)) return false;
+    var v = clamp(value, row.min, row.max);
+    row.set(v);
+    devApplyLive();
+    return true;
+  }
+  function devResetAll() {
+    if (!G.cheat) return;
+    devRestore();
+    devSnapshot();
+    devApplyLive();
+    renderDevBody();
+    addToast("已恢复默认数值");
+  }
+  function devTool(name, arg) {
+    var run = G.run;
+    if (!G.cheat || !run || !player) return;
+    var room = run.room;
+    if (name === "goto") {
+      startRoom(arg.stage, arg.type);
+    } else if (name === "spawn-enemy") {
+      var e = makeEnemy(arg, clamp(player.x + player.facing * 110, 20, room.worldW - 40), Math.max(1, run.stage), false);
+      room.enemies.push(e);
+      addToast("生成 " + enemyName(arg));
+    } else if (name === "spawn-boss") {
+      var st = DUEL_BOSS_STAGE[arg] || 5;
+      room.enemies.push(makeBoss(clamp(player.x + player.facing * 150, 20, room.worldW - 60), st));
+      addToast("生成 " + ((STAGES[st - 1] || {}).bossName || arg));
+    } else if (name === "gold") { run.gold += 100; }
+    else if (name === "cells") { run.cells += 10; }
+    else if (name === "heal") { run.hp = maxHp(run); player.healFlash = 0.5; }
+    else if (name === "flasks") { run.flasks = maxFlasks(); }
+    else if (name === "scroll") { closePanel(); openScroll("play"); return; }
+    else if (name === "clear") { room.enemies.slice().forEach(function (en) { if (!en.dead) killEnemy(en); }); }
+    else if (name === "phase") {
+      room.enemies.forEach(function (en) {
+        if (en.type !== "boss" || en.dead) return;
+        en.phase = arg;
+        en.mode = "idle"; en.t = 0; en.cool = 0.2;
+        addToast(en.name + " → 阶段 " + arg);
+      });
+    }
+    updateHud(true);
+  }
+  function renderDevTools() {
+    var wrap = $("[data-cells-dev-tools]");
+    if (!wrap) return;
+    var opt = function (v, label, cur) { return '<option value="' + v + '"' + (v === cur ? " selected" : "") + ">" + label + "</option>"; };
+    var btn = function (label, action, extra) { return '<button type="button" class="cells-btn cells-btn--small" data-cells-action="' + action + '"' + (extra || "") + ">" + label + "</button>"; };
+    var flag = function (key, label) {
+      return '<label class="cells-dev-flag"><input type="checkbox" data-dev-flag="' + key + '"' + (DEV[key] ? " checked" : "") + "> " + label + "</label>";
+    };
+    var html = '<div class="cells-dev-row"><b>时间流速</b>' +
+      [0.25, 0.5, 1, 2, 4].map(function (s) {
+        return '<button type="button" class="cells-btn cells-btn--small' + (DEV.timeScale === s ? " is-active" : "") + '" data-dev-speed="' + s + '">×' + s + "</button>";
+      }).join("") + "</div>";
+    html += '<div class="cells-dev-row">' + flag("freezeAI", "冻结敌人 AI") + flag("showBoxes", "显示判定框") + flag("showStats", "显示帧率与实体数") + "</div>";
+    html += '<div class="cells-dev-row"><b>跳关</b><select data-dev-stage aria-label="目标层">' +
+      STAGES.map(function (s, i) { return opt(i + 1, "第 " + (i + 1) + " 层 " + s.name, 1); }).join("") + "</select>" +
+      '<select data-dev-type aria-label="房间类型">' + Object.keys(ROOM_INFO).map(function (t) { return opt(t, ROOM_INFO[t].label, "combat"); }).join("") + "</select>" +
+      btn("前往", "dev-goto") + "</div>";
+    html += '<div class="cells-dev-row"><b>召唤</b><select data-dev-enemy aria-label="敌人">' +
+      Object.keys(ENEMY_BASE).map(function (k) { return opt(k, enemyName(k), "husk"); }).join("") + "</select>" + btn("生成敌人", "dev-spawn-enemy") +
+      '<select data-dev-boss aria-label="Boss">' + Object.keys(DUEL_BOSS_STAGE).map(function (k) { return opt(k, STAGES[DUEL_BOSS_STAGE[k] - 1].bossName, "warden"); }).join("") + "</select>" +
+      btn("生成 Boss", "dev-spawn-boss") + "</div>";
+    html += '<div class="cells-dev-row"><b>给予</b>' + btn("金币 +100", "dev-gold") + btn("细胞 +10", "dev-cells") + btn("满血", "dev-heal") + btn("灌满修复液", "dev-flasks") + btn("三选一卷轴", "dev-scroll") + btn("清空房间", "dev-clear") + "</div>";
+    html += '<div class="cells-dev-row"><b>Boss 阶段</b>' + [1, 2, 3].map(function (n) { return btn("阶段 " + n, "dev-phase", ' data-dev-phase="' + n + '"'); }).join("") + "</div>";
+    wrap.innerHTML = html;
+  }
+  function renderDevBody() {
+    var wrap = $("[data-cells-dev-body]");
+    if (!wrap) return;
+    var idx = 0;
+    var html = "";
+    devGroups().forEach(function (g) {
+      html += '<h3 class="cells-dev-group">' + g.name + "</h3>";
+      g.rows.forEach(function (r) {
+        html += '<label class="cells-dev-item"><span>' + r.label + '</span><input type="number" data-dev-idx="' + idx + '" value="' + r.get() + '" min="' + r.min + '" max="' + r.max + '" step="' + r.step + '"></label>';
+        idx++;
+      });
+    });
+    wrap.innerHTML = html;
+  }
+  function openDevPanel() {
+    if (!G.cheat) { addToast("先开启开发者模式（HNYZ / DEEPSEEK）"); sfx("deny"); return false; }
+    if (!G.run || !player) { addToast("先开始一局再打开开发者面板"); sfx("deny"); return false; }
+    if (G.state !== "playing" && G.state !== "paused") return false;
+    if (G.state === "playing") {
+      if (G.pending || player.dead) return false;
+      G.state = "paused";
+      resetInput();
+      dom.prompt.hidden = true;
+    }
+    renderDevTools();
+    renderDevBody();
+    showOverlay("dev");
+    focusOverlay("cells-dev");
+    sfx("ui");
+    return true;
+  }
+  function devPick(sel, attr) {
+    var el = $(sel);
+    return el ? el.getAttribute(attr) : null;
+  }
   function toggleCheat(force) {
     var next = typeof force === "boolean" ? force : !G.cheat;
     if (next === G.cheat) return;
     G.cheat = next;
-    addToast(G.cheat ? "彩蛋已激活 · 回廊开发者模式" : "彩蛋已关闭 · 回到正常回廊");
+    if (next) {
+      devSnapshot();
+    } else {
+      devRestore();
+      DEV.timeScale = 1; DEV.freezeAI = false; DEV.showBoxes = false; DEV.showStats = false;
+      if (G.overlay === "dev") closePanel();
+    }
+    addToast(G.cheat ? "开发者模式已开启 · 按 F2 打开面板" : "开发者模式已关闭 · 数值已恢复");
     sfx(G.cheat ? "scroll" : "deny");
     if (G.run) updateHud(true);
     renderSettings();
@@ -1313,15 +1549,6 @@
     originherald: [{ k: "summon" }]
   };
 
-  // Boss 新增招式：近战类走 melee_wind → melee（atkSpec 在 BOSS_EXTRA_DEF），其余直接生成弹道
-  var BOSS_EXTRA = { warden: ["sweep", "bombs"], oracle: ["kick"], mother: ["thrust", "cloud"], artificer: ["jab"], origin: ["ball", "bombs"] };
-  var BOSS_EXTRA_DEF = {
-    sweep: { wind: [0.56, 0.42], dur: 0.32, reach: 86, h: 46, dmg: 2, knock: 200, vx: 150 },
-    kick: { wind: [0.4, 0.3], dur: 0.26, reach: 62, h: 40, dmg: -3, knock: 270, vx: 60 },
-    thrust: { wind: [0.38, 0.28], dur: 0.22, reach: 112, h: 22, dmg: 0, knock: 150, vx: 210 },
-    jab: { wind: [0.34, 0.26], dur: 0.22, reach: 72, h: 34, dmg: -1, knock: 130, vx: 120 }
-  };
-
   var BOSS_SPR = {
     warden: { set: "b_warden", idle: "idle", stun: "knee", act: { charge: ["runShieldLoad", "run"], slam: ["stompLoad", "atkD"], volley: ["throwLoad", "throw"], ring: ["atkLoadC", "atkC"], summon: ["summon", null], melee: ["atkLoadA", "atkA"], bombs: ["castBombLoad", "castBomb"] } },
     oracle: { set: "b_oracle", idle: "idle", move: "run", stun: "stun", act: { charge: ["dashLoad", "dash"], slam: ["atkLoadA", "atkA"], volley: ["throwShurikenLoad", "throwShuriken"], ring: ["atkLoadB", "atkB"], summon: ["cast", "cast"], teleport: ["dashLoad", null], melee: ["atkLoadA", "spartanKick"] } },
@@ -1334,8 +1561,6 @@
   var MORPH_WIND = { claw: 0.34, combo: 0.34, cone: 0.46, shieldBash: 0.34, spin: 0.36, lunge: 0.32, charge: 0.45, hook: 0.32, stomp: 0.52, quake: 0.64, shoot: 0.4, burst: 0.4, ring: 0.4, mortar: 0.4, summon: 0.4, rain: 0.5, beam: 0.5 };
   var MORPH_LEN = { claw: 0.66, combo: 0.86, cone: 0.82, shieldBash: 0.66, spin: 0.86, lunge: 1.22, charge: 1.35, hook: 1.22, stomp: 0.94, quake: 1.06, shoot: 0.82, burst: 0.82, ring: 0.82, mortar: 0.82, summon: 0.82, rain: 0.92, beam: 0.92 };
   // Boss 前摇 mode 的时长 [phase1, phase2+] 与 mode→招式映射（与 updateBoss 一致）
-  var BOSS_WIND = { melee_wind: [0.5, 0.38], bombs_wind: [0.66, 0.5], ball_wind: [0.56, 0.42], cloud_wind: [0.64, 0.5], charge_wind: [0.66, 0.5], slam_wind: [0.36, 0.27], volley_wind: [0.46, 0.36], ring_wind: [0.54, 0.42], beam_wind: [0.62, 0.46], summon: [0.45, 0.45], teleport_out: [0.28, 0.28], teleport_in: [0.3, 0.3] };
-  var BOSS_ACT = { melee_wind: "melee", melee: "melee", bombs_wind: "bombs", ball_wind: "ball", cloud_wind: "cloud", charge_wind: "charge", charge: "charge", slam_wind: "slam", slam_air: "slam", volley_wind: "volley", ring_wind: "ring", beam_wind: "beam", summon: "summon", teleport_out: "teleport", teleport_in: "teleport" };
   var BASE_WIND_RE = /^(windup|aim|charge|slam_wind)$/;
   var BASE_ATK_RE = /^(lunge|bash|dash|dive|slam|roll)$/;
 
@@ -1373,18 +1598,17 @@
       idx = clamp((0.15 - e.hitFlash) / 0.15, 0, 0.999) * n;
       loop = false;
     } else if (e.type === "boss") {
-      pair = cfg.act && cfg.act[BOSS_ACT[mode] || (mode === "recover" ? e.lastAction : "")];
-      wd = mode === "melee_wind" && e.extraKind ? BOSS_EXTRA_DEF[e.extraKind].wind[e.phase >= 2 ? 1 : 0] : (BOSS_WIND[mode] ? BOSS_WIND[mode][e.phase >= 2 ? 1 : 0] : 0);
-      if (pair && wd > 0 && pair[0] && sprCount(set, pair[0])) {
+      var mv = e.move;
+      pair = mv && cfg.act ? cfg.act[mv.anim] : null;
+      if (pair && mode === "mv_wind" && pair[0] && sprCount(set, pair[0])) {
         anim = pair[0];
-        idx = clamp(e.t / wd, 0, 0.999) * sprCount(set, anim);
+        idx = clamp(e.t / mvVal(mv.wind, e.phase - 1), 0, 0.999) * sprCount(set, anim);
         loop = false;
-      } else if (pair && pair[1] && sprCount(set, pair[1])) {
+      } else if (pair && pair[1] && sprCount(set, pair[1]) && !(mv.kind === "slam" && !e.onGround && mode === "mv_act")) {
         anim = pair[1];
         n = sprCount(set, anim);
-        if (mode === "charge") idx = (time + ph) * 16;
-        else if (mode === "slam_air" || mode === "recover" || mode === "melee") { idx = clamp(e.t / (mode === "recover" ? 0.3 : mode === "melee" ? 0.34 : 0.6), 0, 0.999) * n; loop = false; }
-        else anim = null;
+        if (mode === "mv_act" && mv.kind === "charge") idx = (time + ph) * 16;
+        else { idx = clamp(e.t / (mode === "mv_act" ? Math.max(0.25, mvVal(mv.dur, e.phase - 1)) : 0.3), 0, 0.999) * n; loop = false; }
       }
     } else if (kind) {
       wd = (e.atkDef && e.atkDef.t) || MORPH_WIND[kind] || 0.4;
@@ -1443,7 +1667,7 @@
     } else ok = drawSpr(set, anim, idx, ax, ay, fl);
     if (!ok) return false;
     // 预警 / 状态光晕与原有叠加层（盾、蓄力环、精英光环、灼烧/中毒/减速/眩晕）
-    var winding = e.type === "boss" ? (BOSS_WIND[mode] ? true : false) : kind ? e.actionT < (MORPH_WIND[kind] || 0.4) : BASE_WIND_RE.test(mode);
+    var winding = e.type === "boss" ? mode === "mv_wind" : kind ? e.actionT < (MORPH_WIND[kind] || 0.4) : BASE_WIND_RE.test(mode);
     var accent = e.accent || "#fff2c4";
     if (kind && e.actionT < 0.34) glow(cx, by - e.h * 0.5, e.w * 0.8, accent, 0.22 + 0.1 * Math.sin(time * 24));
     if (e.slowT > 0) glow(cx, by - e.h * 0.5, e.w * 0.8, "#8fd7ff", 0.16);
@@ -1474,7 +1698,7 @@
   /* ---------- 数值 ---------- */
 
   function maxHp(run) {
-    return 100 + G.save.upgrades.vital * 18 + run.body * 18 + run.bonusHp;
+    return TUNE.baseHp + G.save.upgrades.vital * 18 + run.body * 18 + run.bonusHp;
   }
   function maxFlasks() {
     return 1 + G.save.upgrades.flask;
@@ -1498,23 +1722,6 @@
   /* ---------- 菜单与研究 ---------- */
 
   function renderMenu() {
-    var wrap = dom.weapons;
-    if (wrap) {
-      var groups = [["light", "轻武器 · 迅捷连段"], ["heavy", "重武器 · 范围破防"], ["ranged", "远程 · 弹道与法术"]];
-      wrap.innerHTML = groups.map(function (grp) {
-        var keys = Object.keys(WEAPONS).filter(function (key) { return WEAPONS[key].kind === grp[0]; });
-        return '<div class="cells-weapon-group"><h3>' + grp[1] + '</h3><div class="cells-weapon-group__grid">' + keys.map(function (key) {
-          var w = WEAPONS[key];
-          var on = key === G.selected;
-          return '<button type="button" class="cells-weapon-card' + (on ? " is-active" : "") + '" data-cells-weapon="' + key + '" aria-pressed="' + on + '">' +
-            '<span class="cells-weapon-card__en">' + w.en + "</span>" +
-            "<b>" + w.name + "</b>" +
-            "<small>" + w.role + "</small>" +
-            '<span class="cells-weapon-card__desc">' + w.desc + "</span>" +
-            "</button>";
-        }).join("") + "</div></div>";
-      }).join("");
-    }
     if (dom.best) {
       var bestText = G.save.runs
         ? "最佳：第 " + G.save.bestDepth + "/" + STAGES.length + " 层 · 通关 " + G.save.wins + " 次" + (G.save.bestTime ? " · 最快 " + fmtTime(G.save.bestTime) : "")
@@ -1522,19 +1729,6 @@
       setText(dom.best, bestText);
     }
     if (dom.menuCells) setText(dom.menuCells, fmtNum(G.save.cells));
-  }
-
-  function selectWeapon(key) {
-    if (!WEAPONS[key]) return;
-    G.selected = key;
-    G.save.weapon = key;
-    writeSave();
-    $$("[data-cells-weapon]").forEach(function (btn) {
-      var on = btn.getAttribute("data-cells-weapon") === key;
-      btn.classList.toggle("is-active", on);
-      btn.setAttribute("aria-pressed", on ? "true" : "false");
-    });
-    sfx("ui");
   }
 
   function renderMeta() {
@@ -1622,6 +1816,8 @@
     G.run = {
       seed: seed,
       weapon: key,
+      diff: DIFFS[G.save.difficulty] || DIFFS[1],
+      training: false,
       stage: 1,
       roomType: "combat",
       roomIndex: 0,
@@ -1657,11 +1853,175 @@
     dom.boss.hidden = true;
     dom.prompt.hidden = true;
     resetInput();
-    startRoom(1, "combat");
+    startLobby();
     focusGame();
     updateHud(true);
   }
 
+  // 9 种基础敌人在数值表里没有名字，这里补上显示名（训练房、开发者面板、对战提示共用）
+  var BASE_ENEMY_NAMES = { husk: "枯壳卒", guard: "盾卫", spitter: "吐酸者", bat: "飞蝠", hound: "猎犬", totem: "骨图腾", wisp: "鬼火", brute: "巨躯" };
+  function enemyName(k) { return (ENEMY_BASE[k] && ENEMY_BASE[k].name) || BASE_ENEMY_NAMES[k] || k; }
+  function resetPlayerPose(x) {
+    var p = player;
+    p.x = x; p.y = GY - p.h; p.vx = 0; p.vy = 0; p.facing = 1;
+    p.onGround = true; p.onPlatform = false; p.coyote = 0; p.airJumps = 1; p.airRolls = 1;
+    p.dropT = 0; p.rollT = 0; p.rollCd = 0; p.parryT = 0; p.parryCd = 0; p.parryFlash = 0;
+    p.attack = null; p.comboStep = 0; p.comboTimer = 0; p.castLock = 0;
+    p.dead = false; p.deadT = 0; p.hurtFlash = 0; p.healFlash = 0; p.invuln = 0; p.hz = null; p.dashT = 0;
+    resetInput();
+  }
+  // 大厅与训练房共用：先生成一间无敌人的房间，再改成目标类型并摆上交互装置
+  function enterSpecialRoom(type, name, worldW, stations) {
+    var run = G.run;
+    startRoom(1, "rest");
+    var room = run.room;
+    room.type = type; room.name = name; room.worldW = worldW; room.fire = null; room.hazard = null;
+    room.nextChoices = null; room.portals = [];
+    room.stations = stations;
+    run.stage = 0; run.roomType = type; run.roomTime = 0;
+    run.roomsCleared = Math.max(0, run.roomsCleared - 1);
+    return room;
+  }
+  function startLobby() {
+    var run = G.run;
+    enterSpecialRoom("lobby", "回廊大厅", 920, [
+      { kind: "weapon", x: 170, label: "武器架" },
+      { kind: "difficulty", x: 330, label: "难度装置" },
+      { kind: "save", x: 490, label: "存档终端 · 导出 / 导入" },
+      { kind: "training", x: 650, label: "进入训练房" },
+      { kind: "start", x: 810, label: "出发 · 第 1 层" }
+    ]);
+    run.training = false;
+    addToast("回廊大厅 · 选好武器和难度再出发");
+    updateHud(true);
+  }
+  function enterTraining() {
+    var run = G.run;
+    enterSpecialRoom("training", "训练房", 760, [
+      { kind: "train", x: 210, label: "选择对战目标" },
+      { kind: "lobby", x: 690, label: "返回大厅" }
+    ]);
+    run.training = true;
+    run.hp = maxHp(run);
+    run.flasks = maxFlasks();
+    addToast("训练房 · 满血、无奖励");
+    updateHud(true);
+  }
+  function openPanel(id) {
+    if (G.state !== "playing" || !player || player.dead || G.pending) return false;
+    G.state = "paused";
+    resetInput();
+    dom.prompt.hidden = true;
+    showOverlay(id);
+    focusOverlay("cells-" + id);
+    sfx("ui");
+    return true;
+  }
+  function closePanel() {
+    if (G.state !== "paused") return;
+    G.state = "playing";
+    hideOverlays();
+    resetInput();
+    focusGame();
+    updateHud(true);
+  }
+  function renderDiffPanel() {
+    var wrap = $("[data-cells-diff-list]");
+    if (!wrap) return;
+    wrap.innerHTML = DIFFS.map(function (d, i) {
+      var on = i === G.save.difficulty;
+      return '<button type="button" class="cells-weapon-card' + (on ? " is-active" : "") + '" data-cells-diff-pick="' + i + '" aria-pressed="' + on + '">' +
+        "<b>" + d.name + "</b><small>敌人生命 ×" + d.hp + " · 伤害 ×" + d.dmg + " · Boss 密度 ×" + d.tempo + "</small>" +
+        '<span class="cells-weapon-card__desc">' + d.desc + "</span></button>";
+    }).join("");
+  }
+  function openDiffPanel() {
+    renderDiffPanel();
+    return openPanel("diff");
+  }
+  function chooseDifficulty(i) {
+    var d = DIFFS[i];
+    if (!d || !G.run || G.overlay !== "diff") return;
+    G.save.difficulty = i;
+    writeSave();
+    G.run.diff = d;
+    addToast("难度：" + d.name);
+    sfx("buy");
+    renderDiffPanel();
+    updateHud(true);
+  }
+  var DUEL_BOSS_STAGE = {};
+  STAGES.forEach(function (s, i) { if (s.bossVariant && !DUEL_BOSS_STAGE[s.bossVariant]) DUEL_BOSS_STAGE[s.bossVariant] = i + 1; });
+  function duelStage(type) {
+    for (var i = 0; i < STAGES.length; i++) {
+      if (STAGES[i].pool && STAGES[i].pool.indexOf(type) >= 0) return i + 1;
+    }
+    return 1;
+  }
+  function openTrainingPanel() {
+    var wrap = $("[data-cells-train-list]");
+    if (!wrap) return false;
+    var keys = Object.keys(ENEMY_BASE);
+    var btn = function (kind, id, name, sub) {
+      return '<button type="button" class="cells-weapon-card" data-cells-train-pick="' + kind + ":" + id + '"><b>' + name + "</b><small>" + sub + "</small></button>";
+    };
+    var html = '<div class="cells-weapon-group"><h3>Boss</h3><div class="cells-weapon-group__grid">' +
+      Object.keys(DUEL_BOSS_STAGE).map(function (v) {
+        return btn("boss", v, STAGES[DUEL_BOSS_STAGE[v] - 1].bossName, "第 " + DUEL_BOSS_STAGE[v] + " 层");
+      }).join("") + '</div></div>';
+    [["基础敌人", function (k) { return !ENEMY_BASE[k].ai; }], ["变异敌人", function (k) { return !!ENEMY_BASE[k].ai; }]].forEach(function (grp) {
+      html += '<div class="cells-weapon-group"><h3>' + grp[0] + '</h3><div class="cells-weapon-group__grid">' +
+        keys.filter(grp[1]).map(function (k) { return btn("enemy", k, enemyName(k), "第 " + duelStage(k) + " 层"); }).join("") + "</div></div>";
+    });
+    wrap.innerHTML = html;
+    return openPanel("training");
+  }
+  function startDuel(kind, id) {
+    var run = G.run;
+    var room = run.room;
+    if (!run.training || G.overlay !== "training") return;
+    var e = null;
+    if (kind === "boss" && DUEL_BOSS_STAGE[id]) e = makeBoss(room.worldW - 170, DUEL_BOSS_STAGE[id]);
+    else if (kind === "enemy" && ENEMY_BASE[id]) e = makeEnemy(id, room.worldW - 150, duelStage(id), false);
+    if (!e) { sfx("deny"); return; }
+    room.enemies.length = 0;
+    run.projectiles.length = 0;
+    room.marks.length = 0;
+    room.enemies.push(e);
+    run.hp = maxHp(run);
+    run.flasks = maxFlasks();
+    G.pending = null;
+    resetPlayerPose(60);
+    closePanel();
+    addToast("对战：" + (kind === "boss" ? e.name : enemyName(id)));
+    sfx("boss");
+  }
+  function duelReset() {
+    var run = G.run;
+    if (!run || !run.training) return;
+    var room = run.room;
+    room.enemies.length = 0;
+    run.projectiles.length = 0;
+    room.marks.length = 0;
+    room.beams.length = 0;
+    room.pickups.length = 0;
+    run.hp = maxHp(run);
+    run.flasks = maxFlasks();
+    G.pending = null;
+    resetPlayerPose(60);
+    openTrainingPanel();
+    updateHud(true);
+  }
+  function lobbyAction(kind) {
+    if (kind === "weapon") { openSwap(); return true; }
+    if (kind === "difficulty") return openDiffPanel();
+    if (kind === "save") return openPanel("save");
+    if (kind === "training") { sfx("portal"); enterTraining(); return true; }
+    if (kind === "start") { sfx("portal"); startRoom(1, "combat"); return true; }
+    if (kind === "train") return openTrainingPanel();
+    if (kind === "lobby") { sfx("portal"); startLobby(); return true; }
+    return false;
+  }
   function startRoom(stage, type) {
     var run = G.run;
     run.stage = stage;
@@ -1722,6 +2082,7 @@
   function finishRun(victory, reason) {
     var run = G.run;
     if (!run) return;
+    if (run.stage < 1) { quitToMenu(); return; }   // 大厅 / 训练房里没有可结算的本局
     var collected = run.cells;
     var banked;
     if (victory) banked = collected + 20;
@@ -1746,7 +2107,7 @@
       time: run.time,
       rooms: run.roomsCleared,
       weapon: run.weapon,
-      stageName: STAGES[run.stage - 1].name
+      stageName: STAGES[run.stage - 1] ? STAGES[run.stage - 1].name : "回廊大厅"
     };
     G.state = "result";
     G.pending = null;
@@ -1936,6 +2297,7 @@
       particles: [],
       floaters: [],
       bolts: [],
+      marks: [],
       portals: [],
       pedestal: null,
       chest: null,
@@ -2047,11 +2409,15 @@
 
   function makeEnemy(type, x, stage, elite) {
     var base = ENEMY_BASE[type];
-    var hp = Math.round(base.hp * HP_SCALE * (1 + (stage - 1) * 0.27) * (1 + (elite ? 0.55 : 0)));
-    var dmg = Math.round(base.dmg * (1 + (stage - 1) * 0.13) * (elite ? 1.2 : 1));
+    var hp = Math.round(base.hp * HP_SCALE * (1 + (stage - 1) * TUNE.enemyHpGrowth) * (1 + (elite ? 0.55 : 0)));
+    var dmg = Math.round(base.dmg * (1 + (stage - 1) * TUNE.enemyDmgGrowth) * (elite ? 1.2 : 1));
+    var df = (G.run && G.run.diff) || DIFFS[1];
+    hp = Math.max(1, Math.round(hp * df.hp));
+    dmg = Math.max(1, Math.round(dmg * df.dmg));
     var fly = !!base.fly || type === "bat" || type === "wisp";
     var e = {
       type: type,
+      stageRef: stage,
       x: Math.max(20, x),
       y: fly ? 96 + Math.random() * 42 : GY - base.h,
       w: base.w,
@@ -2062,7 +2428,7 @@
       hp: hp,
       maxHp: hp,
       dmg: dmg,
-      speed: base.speed + stage * 1.5 + (elite ? 5 : 0),
+      speed: base.speed + stage * TUNE.enemySpdGrowth + (elite ? 5 : 0),
       mode: type === "totem" ? "idle" : type === "wisp" ? "float" : fly ? "hover" : "walk",
       t: 0,
       cool: 0.7 + Math.random() * 1.1,
@@ -2121,22 +2487,26 @@
     return e;
   }
 
-  function makeBoss(x, stage) {
-    var info = STAGES[(stage || 5) - 1] || STAGES[4];
-    var variant = info.bossVariant || "warden";
-    var finalBoss = !!info.final;
-    var bossCfg = {
+  /* 血量取资料包对应 Boss 的 0 BSC 基础血量；origin（收藏家）原包未给出，取其余四个的中位 4950 */
+  var BOSS_CFG = {
       /* 血量取资料包对应 Boss 的 0 BSC 基础血量；origin（收藏家）原包未给出，取其余四个的中位 4950 */
       warden: { w: 32, h: 42, hp: 5900, dmg: 16, speed: 40, summon: 2 },
       oracle: { w: 32, h: 42, hp: 2500, dmg: 17, speed: 38, summon: 2 },
       mother: { w: 38, h: 48, hp: 12000, dmg: 20, speed: 44, summon: 3 },
       artificer: { w: 34, h: 44, hp: 4000, dmg: 21, speed: 36, summon: 3 },
       origin: { w: 40, h: 50, hp: 4950, dmg: 24, speed: 42, summon: 4 }
-    }[variant] || { w: 32, h: 42, hp: 540, dmg: 16, speed: 40, summon: 2 };
+    };
+  function makeBoss(x, stage) {
+    var info = STAGES[(stage || 5) - 1] || STAGES[4];
+    var variant = info.bossVariant || "warden";
+    var finalBoss = !!info.final;
+    var bossCfg = BOSS_CFG[variant] || BOSS_CFG.warden;
     var scale = 1 + Math.max(0, stage - 1) * 0.025;
+    var dfb = (G.run && G.run.diff) || DIFFS[1];
+    scale *= dfb.hp;
     return {
-      type: "boss", x: x, y: GY - bossCfg.h, w: bossCfg.w, h: bossCfg.h, vx: 0, vy: 0,
-      facing: -1, hp: Math.round(bossCfg.hp * scale), maxHp: Math.round(bossCfg.hp * scale), dmg: Math.round(bossCfg.dmg * (1 + Math.max(0, stage - 1) * 0.015)), speed: bossCfg.speed,
+      type: "boss", stageRef: stage, x: x, y: GY - bossCfg.h, w: bossCfg.w, h: bossCfg.h, vx: 0, vy: 0,
+      facing: -1, hp: Math.round(bossCfg.hp * scale), maxHp: Math.round(bossCfg.hp * scale), dmg: Math.max(1, Math.round(bossCfg.dmg * (1 + Math.max(0, stage - 1) * 0.015) * dfb.dmg)), speed: bossCfg.speed,
       mode: "intro", t: 0, phase: 1, invuln: 0, hitFlash: 0,
       dead: false, deadT: 0, elite: false, onGround: true,
       shieldUp: false, hitOnce: false, lastAction: "", summonLeft: bossCfg.summon,
@@ -2233,12 +2603,12 @@
 
   function doJump(isDouble) {
     if (isDouble) {
-      player.vy = -352;
+      player.vy = -TUNE.doubleJumpV;
       player.airJumps = 0;
       spawnParticles(player.x + player.w / 2, player.y + player.h, 6, { color: "#7ef0ff", speed: 85, life: 0.24, gravity: 0, size: 1 });
       sfx("dbljump");
     } else {
-      player.vy = -388;
+      player.vy = -TUNE.jumpV;
       player.onGround = false;
       player.onPlatform = false;
       player.coyote = 0;
@@ -2538,7 +2908,7 @@
     var max = maxHp(run);
     if (run.flasks <= 0 || run.hp >= max) return false;
     run.flasks--;
-    var heal = Math.round(max * 0.36) + 5;
+    var heal = Math.round(max * TUNE.flaskHeal) + 5;
     var before = run.hp;
     run.hp = Math.min(max, run.hp + heal);
     p.castLock = 0.12;
@@ -2645,7 +3015,7 @@
     run.hp = Math.max(0, run.hp - dmg);
     p.chainHits = 0;
     p.noHurtT = 0;
-    p.invuln = 0.85;
+    p.invuln = TUNE.hurtIframe;
     p.hurtFlash = 0.32;
     p.attack = null;
     p.comboStep = 0;
@@ -2671,6 +3041,13 @@
     var p = player;
     var run = G.run;
     if (p.dead || G.pending) return;
+    if (run.training) {   // 训练房：倒下不结算，回选择界面
+      p.dead = true; p.deadT = 0; p.attack = null; p.parryT = 0; p.parryFlash = 0; p.rollT = 0; p.vx = 0; p.vy = 0;
+      resetInput();
+      dom.prompt.hidden = true;
+      G.pending = { duel: true, delay: 1.0 };
+      return;
+    }
     p.dead = true;
     p.deadT = 0;
     p.hp = 0;
@@ -2799,7 +3176,7 @@
         p.facing = p.rollDir;
         p.rollCd = Math.max(0.2, 0.5 * (1 - 0.15 * run.swift));
         p.rollParryT = 0.8;
-        p.rollSpeed = airRoll ? 230 : 244;
+        p.rollSpeed = airRoll ? TUNE.rollAirSpeed : TUNE.rollSpeed;
         p.attack = null;
         p.comboStep = 0;
         p.comboTimer = 0;
@@ -2867,7 +3244,7 @@
         }
       }
 
-      var speed = 132 * (1 + 0.06 * run.swift);
+      var speed = TUNE.moveSpeed * (1 + 0.06 * run.swift);
       var accel = p.onGround ? 1500 : 1100;
       if (mx !== 0 && p.vx * mx < 0) accel *= 2.2;
       var targetVx = mx * speed * moveScale;
@@ -3067,13 +3444,8 @@
       spawnFloater(ecx, e.y - 16, ({ bleed: "流血", burn: "灼烧", poison: "中毒", chill: "冰缓", shock: "感电" })[opts.effect.type] || "", opts.effect.type === "burn" ? "#ffb05c" : opts.effect.type === "poison" ? "#b6ff7a" : opts.effect.type === "chill" ? "#8fd7ff" : "#ff8f8f", 7);
     }
     if (e.type === "boss" && e.hp > 0) {
-      if (e.phase === 1 && e.hp <= e.maxHp * 0.5) startBossPhase(e);
-      else if (e.variant === "origin" && e.phase < 3 && e.hp <= e.maxHp * 0.25) {
-        e.phase = 3;
-        e.specialT = 1.2;
-        G.shake = Math.max(G.shake, 4);
-        addToast(e.name + " · 核心过载");
-      }
+      if (e.phase === 1 && e.hp <= e.maxHp * 0.66) startBossPhase(e, 2);
+      else if (e.phase === 2 && e.hp <= e.maxHp * 0.33) startBossPhase(e, 3);
     }
   }
 
@@ -3106,6 +3478,12 @@
     e.actionT = 0;
     e.hidden = false;
     var run = G.run;
+    if (run && run.training) {   // 训练房：无掉落、无计数，打完回到选择界面
+      spawnParticles(e.x + e.w / 2, e.y + e.h / 2, 16, { color: e.color || "#c18cff", speed: 160, life: 0.5, gravity: 240 });
+      sfx("die");
+      G.pending = { duel: true, delay: 1.0 };
+      return;
+    }
     var room = run.room;
     var wpn = run && WEAPONS[run.weapon];
     if (wpn && player) {
@@ -3710,17 +4088,310 @@
     if (e.x + e.w > room.worldW - 8) { e.x = room.worldW - 8 - e.w; e.vx = 0; }
   }
 
-  function startBossPhase(e) {
+  /* ---------------- Boss 招式表 ----------------
+     每个 Boss 11 招：ph 是解锁阶段（1 起），wind / dur 与各项参数按 [阶段1, 阶段2, 阶段3] 给值。
+     anim 指向该 Boss 图集里已有的攻击动画；kind 是执行器里的招式类型。 */
+  var BOSS_ORB = { warden: "#ffb05c", oracle: "#c9a6ff", mother: "#b6ff7a", artificer: "#ff8a4c", origin: "#9e8cff" };
+  function mvVal(v, ph) { return Array.isArray(v) ? v[Math.min(ph, v.length - 1)] : v; }
+  function M(id, name, kind, anim, ph, wind, dur, extra) {
+    var m = { id: id, name: name, kind: kind, anim: anim, ph: ph, wind: wind, dur: dur || 0.3 };
+    for (var k in extra) m[k] = extra[k];
+    return m;
+  }
+  var BOSS_MOVES = {
+    warden: [
+      M("sweep", "横扫", "melee", "melee", 1, [0.56, 0.46, 0.38], [0.32, 0.32, 0.3], { reach: 86, h: 46, vx: 150, dmg: 2, knock: 200, hits: 1 }),
+      M("shieldCharge", "盾冲", "charge", "charge", 1, [0.66, 0.5, 0.4], [1.05, 1.05, 1.1], { speed: [255, 305, 340], dmg: 3, knock: 210 }),
+      M("stomp", "震地", "slam", "slam", 1, [0.36, 0.28, 0.24], 0.6, { jump: 385, shock: 150, dmg: 1, orbs: [0, 2, 4] }),
+      M("throw", "投枪", "fan", "volley", 1, [0.46, 0.38, 0.32], 0.3, { n: [3, 5, 7], spread: 0.25, speed: [118, 140, 160] }),
+      M("bombs", "炸弹连投", "bombs", "bombs", 1, [0.66, 0.5, 0.42], 0.3, { groups: [2, 3, 4] }),
+      M("ring", "环形震爆", "ring", "ring", 2, [0.54, 0.42, 0.36], 0.3, { n: [8, 10, 12], speed: [96, 113, 130] }),
+      M("summon", "号令", "summon", "summon", 2, [0.45, 0.45, 0.4], 0.3, { who: "guard", count: [2, 2, 3] }),
+      M("doubleSlash", "二连斩", "melee", "melee", 2, [0.44, 0.38, 0.32], [0.26, 0.24, 0.22], { reach: 70, h: 44, vx: 170, dmg: 0, knock: 170, hits: 2 }),
+      M("arrowRain", "箭雨", "rain", "bombs", 2, [0.6, 0.5, 0.44], 0.3, { count: [6, 9, 12], span: 150 }),
+      M("lanceWall", "枪墙", "wall", "ring", 3, [0.6, 0.5, 0.46], 0.3, { n: 7, speed: 120 }),
+      M("breakthrough", "破阵", "charge", "charge", 3, [0.5, 0.42, 0.36], [1.1, 1.1, 1.2], { speed: [300, 330, 360], dmg: 4, knock: 230, back: true })
+    ],
+    oracle: [
+      M("shuriken", "手里剑", "fan", "volley", 1, [0.42, 0.34, 0.28], 0.3, { n: [3, 5, 7], spread: 0.2, speed: [150, 175, 200] }),
+      M("blinkSlash", "瞬移斩", "teleport", "teleport", 1, [0.3, 0.26, 0.22], 0.3, { then: "kick" }),
+      M("kick", "踢击", "melee", "melee", 1, [0.4, 0.32, 0.26], [0.26, 0.24, 0.22], { reach: 62, h: 40, vx: 60, dmg: -3, knock: 270, hits: 1 }),
+      M("bladeDance", "剑舞", "slam", "slam", 1, [0.34, 0.28, 0.24], 0.6, { jump: 400, shock: 170, dmg: 0, orbs: [0, 0, 2] }),
+      M("rift", "时间裂隙", "mines", "volley", 1, [0.5, 0.42, 0.36], 0.3, { count: [3, 5, 7], span: 110, delay: 0.9 }),
+      M("starRing", "星环", "ring", "ring", 2, [0.5, 0.42, 0.34], 0.3, { n: [8, 10, 14], speed: [112, 130, 150] }),
+      M("blinkVolley", "瞬移连射", "teleport", "teleport", 2, [0.28, 0.24, 0.2], 0.3, { then: "shuriken" }),
+      M("spiral", "螺旋星流", "spiral", "ring", 2, [0.5, 0.42, 0.36], [1.2, 1.4, 1.6], { speed: 120, arms: [2, 3, 3] }),
+      M("summon", "召来星火", "summon", "summon", 2, [0.45, 0.45, 0.4], 0.3, { who: "wisp", count: [2, 3, 4] }),
+      M("meteor", "流星雨", "rain", "volley", 3, [0.55, 0.46, 0.4], 0.3, { count: [8, 11, 14], span: 170 }),
+      M("stasis", "时钟停摆", "zone", "ring", 3, [0.5, 0.44, 0.38], 0.3, { count: [10, 13, 16], life: [1.8, 2.0, 2.3] })
+    ],
+    mother: [
+      M("thrust", "突刺", "melee", "melee", 1, [0.38, 0.3, 0.26], [0.22, 0.22, 0.2], { reach: 112, h: 22, vx: 210, dmg: 0, knock: 150, hits: 1 }),
+      M("lunge", "扑击", "charge", "charge", 1, [0.6, 0.48, 0.4], [0.9, 0.95, 1.0], { speed: [300, 340, 380], dmg: 2, knock: 200 }),
+      M("stomp", "震地", "slam", "slam", 1, [0.36, 0.3, 0.26], 0.6, { jump: 370, shock: 150, dmg: 1, orbs: [0, 2, 2] }),
+      M("venom", "毒弹", "fan", "volley", 1, [0.46, 0.38, 0.32], 0.3, { n: [3, 5, 7], spread: 0.24, speed: [110, 130, 150] }),
+      M("cloud", "毒雾", "zone", "cloud", 1, [0.64, 0.52, 0.44], 0.3, { count: [8, 10, 12], life: [1.7, 2.0, 2.4] }),
+      M("allAround", "环身毒爆", "ring", "ring", 1, [0.54, 0.44, 0.38], 0.3, { n: [10, 12, 14], speed: [96, 110, 125] }),
+      M("firewave", "火焰波", "beam", "beam", 2, [0.62, 0.48, 0.4], 0.3, { rows: [1, 1, 2], len: 360 }),
+      M("summon", "召来鬼火", "summon", "summon", 2, [0.45, 0.45, 0.4], 0.3, { who: "wisp", count: [3, 3, 4] }),
+      M("venomRain", "毒雨", "rain", "cloud", 2, [0.6, 0.5, 0.42], 0.3, { count: [7, 10, 13], span: 160 }),
+      M("tentacle", "触手连击", "melee", "melee", 3, [0.4, 0.34, 0.3], [0.22, 0.2, 0.18], { reach: 96, h: 40, vx: 120, dmg: 1, knock: 160, hits: 3 }),
+      M("webWall", "蛛网墙", "wall", "ring", 3, [0.56, 0.48, 0.42], 0.3, { n: 8, speed: 105 })
+    ],
+    artificer: [
+      M("tentacle", "触须重击", "melee", "melee", 1, [0.4, 0.32, 0.28], [0.24, 0.22, 0.2], { reach: 72, h: 34, vx: 120, dmg: -1, knock: 130, hits: 1 }),
+      M("bull", "公牛冲撞", "charge", "charge", 1, [0.66, 0.52, 0.42], [1.05, 1.05, 1.1], { speed: [270, 320, 360], dmg: 3, knock: 220 }),
+      M("stomp", "震地", "slam", "slam", 1, [0.36, 0.3, 0.26], 0.6, { jump: 380, shock: 160, dmg: 1, orbs: [0, 0, 2] }),
+      M("fireline", "火焰线", "beam", "beam", 1, [0.62, 0.5, 0.42], 0.3, { rows: [1, 2, 2], len: 380 }),
+      M("roar", "咆哮冲击", "ring", "ring", 1, [0.54, 0.44, 0.38], 0.3, { n: [8, 10, 12], speed: [100, 118, 135] }),
+      M("spark", "火星弹", "fan", "volley", 1, [0.46, 0.38, 0.32], 0.3, { n: [3, 5, 6], spread: 0.22, speed: [125, 145, 165] }),
+      M("magmaRain", "熔火雨", "rain", "volley", 2, [0.6, 0.5, 0.44], 0.3, { count: [7, 10, 13], span: 150 }),
+      M("summon", "召来炉渣", "summon", "summon", 2, [0.45, 0.45, 0.4], 0.3, { who: "slagbeast", count: [1, 2, 2] }),
+      M("through", "贯穿冲撞", "charge", "charge", 2, [0.5, 0.44, 0.38], [1.1, 1.1, 1.2], { speed: [300, 330, 360], dmg: 3, knock: 220, back: true }),
+      M("lavaPool", "熔岩池", "zone", "beam", 3, [0.6, 0.5, 0.44], 0.3, { count: [9, 12, 15], life: [2.0, 2.3, 2.6] }),
+      M("collapse", "引力坍缩", "pull", "summon", 3, [0.5, 0.44, 0.38], [0.9, 0.9, 0.8], { strength: [420, 480, 540], then: "stomp" })
+    ],
+    origin: [
+      M("spin", "旋转射线", "ring", "ring", 1, [0.54, 0.44, 0.38], 0.3, { n: [8, 10, 12], speed: [100, 118, 135] }),
+      M("laser", "激光", "beam", "beam", 1, [0.62, 0.48, 0.42], 0.3, { rows: [1, 2, 3], len: 360 }),
+      M("ball", "弹跳球", "ball", "ball", 1, [0.56, 0.44, 0.38], 0.3, { count: [1, 2, 3] }),
+      M("bombs", "炸弹", "bombs", "bombs", 1, [0.66, 0.52, 0.44], 0.3, { groups: [2, 3, 4] }),
+      M("pillar", "能量柱", "rain", "summon", 1, [0.6, 0.5, 0.44], 0.3, { count: [5, 8, 11], span: 130 }),
+      M("dash", "冲撞", "charge", "charge", 1, [0.6, 0.5, 0.42], [0.9, 0.95, 1.0], { speed: [290, 330, 370], dmg: 2, knock: 200 }),
+      M("smash", "砸击", "slam", "slam", 1, [0.36, 0.3, 0.26], 0.6, { jump: 390, shock: 150, dmg: 1, orbs: [0, 2, 2] }),
+      M("summon", "召来跃迁者", "summon", "summon", 2, [0.45, 0.45, 0.4], 0.3, { who: "geneleaper", count: [2, 3, 4] }),
+      M("blinkLaser", "瞬移激光", "teleport", "charge", 2, [0.3, 0.26, 0.22], 0.3, { then: "laser" }),
+      M("spiral", "螺旋弹幕", "spiral", "ring", 3, [0.5, 0.44, 0.4], [1.4, 1.6, 1.8], { speed: 115, arms: [3, 3, 4] }),
+      M("rift", "裂隙", "mines", "bombs", 3, [0.5, 0.44, 0.4], 0.3, { count: [5, 7, 9], span: 140, delay: 0.85 })
+    ]
+  };
+  function bossOrb(e, x, y, vx, vy, dmg, extra) {
+    var pr = { friendly: false, kind: "orb", x: x, y: y, vx: vx, vy: vy, dmg: Math.max(4, Math.round(dmg)), life: 4.5, color: BOSS_ORB[e.variant] || "#ff7ad1", r: 3.5, spin: 0 };
+    if (extra) for (var k in extra) pr[k] = extra[k];
+    G.run.projectiles.push(pr);
+  }
+  function bossBeam(e, y, len, dmg, color) {
+    var mx = e.x + e.w / 2 + e.facing * 10;
+    G.run.room.beams.push({ x1: mx, y1: y, x2: mx + e.facing * len, y2: y, color: color, life: 0.42, maxLife: 0.42, width: 4, style: "boss", enemy: true, hit: false, dmg: Math.max(4, Math.round(dmg)) });
+  }
+  function bossMoveById(e, id) {
+    var list = BOSS_MOVES[e.variant] || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+  function startBossMove(e, mv) {
+    e.move = mv;
+    e.lastAction = mv.id;
+    e.mode = "mv_wind";
+    e.t = 0;
+    e.vx = 0;
+    e.mvStep = 0;
+    e.mvData = {};
+    sfx("telegraph");
+  }
+  function bossMoveStart(e, mv, ph, p, room) {
+    var pcx = p.x + p.w / 2, pcy = p.y + p.h / 2, ecx = e.x + e.w / 2, ecy = e.y + e.h / 2;
+    var run = G.run, col = BOSS_ORB[e.variant] || "#ff7ad1", dmg = e.dmg;
+    var i, a, n;
+    if (mv.kind === "melee") { sfx("boss"); }
+    else if (mv.kind === "charge") { e.vx = e.facing * mvVal(mv.speed, ph); sfx("boss"); }
+    else if (mv.kind === "slam") { e.onGround = false; e.vy = -mvVal(mv.jump, ph); e.vx = clamp((p.x - e.x) * 1.55, -185, 185); sfx("boss"); }
+    else if (mv.kind === "fan") {
+      n = mvVal(mv.n, ph);
+      var base = Math.atan2(pcy - (e.y + 14), pcx - ecx), sp = mvVal(mv.speed, ph);
+      for (i = 0; i < n; i++) { a = base + (i - (n - 1) / 2) * mv.spread; bossOrb(e, ecx, e.y + 14, Math.cos(a) * sp, Math.sin(a) * sp, dmg - 2); }
+      sfx("shoot");
+    } else if (mv.kind === "ring") {
+      n = mvVal(mv.n, ph);
+      var rs = mvVal(mv.speed, ph);
+      for (i = 0; i < n; i++) { a = 0.22 + i * (TAU / n); bossOrb(e, ecx, e.y + e.h * 0.4, Math.cos(a) * rs, Math.sin(a) * rs, dmg - 3); }
+      sfx("shoot");
+    } else if (mv.kind === "bombs") {
+      var groups = mvVal(mv.groups, ph);
+      for (i = 0; i < groups; i++) {
+        var tx = pcx + (i - (groups - 1) / 2) * 46 + (Math.random() * 16 - 8);
+        bossOrb(e, ecx, e.y + 10, (tx - ecx) / 1.1, -250 - i * 20, dmg - 2, { gravity: 430, life: 2.4, r: 4, color: "#ffb05c" });
+      }
+      sfx("shoot");
+    } else if (mv.kind === "beam") {
+      var rows = mvVal(mv.rows, ph), ys = [GY - 8, GY - 30, GY - 52];
+      for (i = 0; i < rows; i++) bossBeam(e, ys[i], mv.len || 360, dmg - 2 - i, i === 0 ? col : "#ffffff");
+      sfx("boss");
+    } else if (mv.kind === "summon") {
+      var cnt = mvVal(mv.count, ph);
+      for (i = 0; i < cnt; i++) {
+        var m = makeEnemy(mv.who, e.x + (i - 1) * 20 + e.w * 0.5, Math.max(1, run.stage), false);
+        if (m.fly) m.y = 82 + i * 20;
+        room.enemies.push(m);
+        spawnParticles(m.x + m.w / 2, m.y + m.h / 2, 6, { color: col, speed: 90, life: 0.35, gravity: 0 });
+      }
+      addToast((e.name || "世界首领") + " 召来了援军");
+      sfx("boss");
+    } else if (mv.kind === "teleport") {
+      spawnParticles(ecx, ecy, 14, { color: "#ffe8ff", speed: 150, life: 0.4, gravity: 0 });
+      e.x = clamp(pcx < room.worldW * 0.5 ? room.worldW - 128 : 62, 8, room.worldW - 8 - e.w);
+      e.facing = pcx >= e.x + e.w / 2 ? 1 : -1;
+      spawnParticles(e.x + e.w / 2, e.y + e.h / 2, 16, { color: "#ffe8ff", speed: 170, life: 0.45, gravity: 0 });
+      sfx("teleport");
+      var nx = bossMoveById(e, mv.then);
+      if (nx) startBossMove(e, nx);
+    } else if (mv.kind === "rain" || mv.kind === "mines") {
+      var c = mvVal(mv.count, ph), span = mv.span || 140;
+      for (i = 0; i < c; i++) {
+        var mx = clamp(pcx + (i - (c - 1) / 2) * (span / Math.max(1, c - 1)) + (Math.random() * 14 - 7), 14, room.worldW - 14);
+        room.marks.push({ kind: mv.kind, x: mx, t: (mv.delay || 0.7) + i * 0.07, r: 15, dmg: Math.max(4, dmg - 2), color: col });
+      }
+      sfx("telegraph");
+    } else if (mv.kind === "wall") {
+      var wn = mv.n || 7, gap = 1 + Math.floor(Math.random() * (wn - 2)), ws = mv.speed || 120;
+      for (i = 0; i < wn; i++) {
+        if (i === gap) continue;
+        bossOrb(e, e.facing > 0 ? e.x + e.w + 4 : e.x - 4, GY - 10 - i * 16, e.facing * ws, 0, dmg - 3, { r: 4, life: 6 });
+      }
+      sfx("shoot");
+    } else if (mv.kind === "zone") {
+      var zc = mvVal(mv.count, ph), zl = mvVal(mv.life, ph);
+      for (i = 0; i < zc; i++) {
+        a = i / zc * TAU + 0.2;
+        bossOrb(e, pcx + Math.cos(a) * 26, pcy - 6 + Math.sin(a) * 16, Math.cos(a) * 16, Math.sin(a) * 10, dmg - 4, { life: zl, r: 5 });
+      }
+      sfx("orb");
+    } else if (mv.kind === "ball") {
+      var bc = mvVal(mv.count, ph);
+      for (i = 0; i < bc; i++) bossOrb(e, ecx + e.facing * 16, e.y + 14, e.facing * (170 + i * 40), -170 - i * 30, dmg - 1, { gravity: 520, life: 3.2, r: 7, bounce: 3 });
+      sfx("shoot");
+    } else if (mv.kind === "spiral") { e.mvData.a = 0; e.mvData.acc = 0; sfx("boss"); }
+    else if (mv.kind === "pull") { sfx("telegraph"); }
+  }
+  function bossMoveTick(e, mv, ph, dt, p, room) {
+    var pcx = p.x + p.w / 2, ecx = e.x + e.w / 2, dmg = e.dmg, i;
+    if (mv.kind === "melee") {
+      e.vx = e.facing * mvVal(mv.vx, ph);
+      var x0 = e.facing > 0 ? e.x + e.w * 0.4 : e.x + e.w * 0.6 - mv.reach;
+      if (!e.hitOnce && overlap(x0, e.y + e.h * 0.5 - mv.h / 2, mv.reach, mv.h, p.x, p.y, p.w, p.h)) {
+        e.hitOnce = true;
+        hurtPlayer(Math.max(4, dmg + (mv.dmg || 0)), ecx, { knock: mv.knock });
+      }
+      if (e.t < mvVal(mv.dur, ph)) return false;
+      if (e.mvStep + 1 < (mv.hits || 1)) {
+        e.mvStep++; e.t = 0; e.hitOnce = false;
+        e.facing = pcx >= ecx ? 1 : -1;
+        sfx("boss");
+        return false;
+      }
+      return true;
+    }
+    if (mv.kind === "charge") {
+      e.vx = e.facing * mvVal(mv.speed, ph);
+      if (!e.hitOnce && overlap(e.x, e.y, e.w, e.h, p.x, p.y, p.w, p.h)) {
+        e.hitOnce = true;
+        hurtPlayer(dmg + (mv.dmg || 0), ecx, { knock: mv.knock || 200 });
+      }
+      if (e.x <= 8 || e.x + e.w >= room.worldW - 8) {
+        G.shake = Math.max(G.shake, 2.2);
+        spawnParticles(e.facing > 0 ? room.worldW - 14 : 14, GY - 22, 14, { color: "#ffcf7a", speed: 170, life: 0.4, gravity: 240 });
+        spawnShock(ecx, -1, 140, Math.round(dmg * 0.7));
+        spawnShock(ecx, 1, 140, Math.round(dmg * 0.7));
+        sfx("slam");
+        if (mv.back && !e.mvData.returned) { e.mvData.returned = true; e.facing = -e.facing; e.hitOnce = false; e.t = 0; return false; }
+        return true;
+      }
+      return e.t >= mvVal(mv.dur, ph);
+    }
+    if (mv.kind === "slam") {
+      if (!e.onGround) return false;
+      G.shake = Math.max(G.shake, 2.8);
+      sfx("slam");
+      spawnParticles(ecx, GY - 3, 24, { color: "#ffcf7a", speed: 230, life: 0.5, gravity: 420 });
+      spawnShock(ecx, -1, mv.shock || 150, Math.round(dmg * 0.72));
+      spawnShock(ecx, 1, mv.shock || 150, Math.round(dmg * 0.72));
+      if (overlap(ecx - 18, GY - 14, 36, 14, p.x, p.y, p.w, p.h)) hurtPlayer(dmg + (mv.dmg || 0), ecx, { knock: 190 });
+      var on = mvVal(mv.orbs, ph) || 0;
+      for (i = 0; i < on; i++) { var a = -Math.PI / 2 + (i - (on - 1) / 2) * 0.5; bossOrb(e, ecx, e.y + 8, Math.cos(a) * 110, Math.sin(a) * 110, dmg * 0.75); }
+      return true;
+    }
+    if (mv.kind === "spiral") {
+      var arms = mvVal(mv.arms, ph);
+      e.mvData.acc += dt;
+      while (e.mvData.acc >= 0.09) {
+        e.mvData.acc -= 0.09;
+        e.mvData.a += 0.33;
+        for (i = 0; i < arms; i++) { var sa = e.mvData.a + i * (TAU / arms); bossOrb(e, ecx, e.y + e.h * 0.4, Math.cos(sa) * mv.speed, Math.sin(sa) * mv.speed, dmg - 4, { life: 3.6 }); }
+      }
+      return e.t >= mvVal(mv.dur, ph);
+    }
+    if (mv.kind === "pull") {
+      // 牵引不是锁定：翻滚中不受力，时间到自动结束，随后接下一招
+      if (p.rollT <= 0 && !p.dead) p.vx += (pcx < ecx ? -1 : 1) * mvVal(mv.strength, ph) * dt;
+      if (e.t < mvVal(mv.dur, ph)) return false;
+      var nx = bossMoveById(e, mv.then);
+      if (nx) { startBossMove(e, nx); return false; }
+      return true;
+    }
+    return true;   // 一次性招式：出手即结束，随后进入收招
+  }
+  function runBossMove(e, dt, p, room) {
+    var mv = e.move;
+    var ph = e.phase - 1;
+    e.t += dt;
+    if (e.mode === "mv_wind") {
+      e.vx = 0;
+      if (mv.kind !== "teleport") e.facing = (p.x + p.w / 2) >= e.x + e.w / 2 ? 1 : -1;
+      if (e.t >= mvVal(mv.wind, ph)) {
+        e.mode = "mv_act";
+        e.t = 0;
+        e.hitOnce = false;
+        e.mvStep = 0;
+        e.mvData = {};
+        bossMoveStart(e, mv, ph, p, room);
+        if (e.mode !== "mv_act") return;   // 瞬移已切到后续招式
+      }
+      return;
+    }
+    if (bossMoveTick(e, mv, ph, dt, p, room)) { e.mode = "recover"; e.t = 0; e.vx = 0; }
+  }
+  // 地面标记：箭雨 / 毒雨等落点预警，到时落弹；裂隙到时原地爆炸
+  function updateBossMarks(room, dt) {
+    if (!room.marks || !room.marks.length) return;
+    var keep = [];
+    for (var i = 0; i < room.marks.length; i++) {
+      var mk = room.marks[i];
+      mk.t -= dt;
+      if (mk.t > 0) { keep.push(mk); continue; }
+      if (mk.kind === "rain") {
+        G.run.projectiles.push({ friendly: false, kind: "orb", x: mk.x, y: 30, vx: 0, vy: 300, dmg: mk.dmg, life: 1.0, color: mk.color, r: 4, spin: 0 });
+      } else {
+        spawnParticles(mk.x, GY - 4, 12, { color: mk.color, speed: 150, life: 0.4, gravity: 200 });
+        if (player && !player.dead && Math.abs(player.x + player.w / 2 - mk.x) <= mk.r + 6 && player.y + player.h > GY - 26) hurtPlayer(mk.dmg, mk.x, { knock: 160 });
+        sfx("slam");
+      }
+    }
+    room.marks = keep;
+  }
+  function drawBossMarks(room, time) {
+    if (!room.marks || !room.marks.length) return;
+    room.marks.forEach(function (mk) {
+      var a = clamp(1 - mk.t / 1.2, 0.25, 1);
+      ctx.save();
+      ctx.strokeStyle = rgba(mk.color, a);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.ellipse(mk.x, GY - 2, mk.r, 4, 0, 0, TAU); ctx.stroke();
+      ctx.fillStyle = rgba(mk.color, a * 0.18);
+      ctx.fill();
+      ctx.restore();
+    });
+  }
+  function startBossPhase(e, n) {
     e.mode = "phase";
     e.t = 0;
     e.invuln = 1.05;
     e.vx = 0;
-    e.phase = 2;
+    e.phase = n;
     G.shake = 2.6;
     spawnParticles(e.x + e.w / 2, e.y + e.h / 2, 26, { color: "#ff5d8a", speed: 210, life: 0.7, gravity: 100 });
     spawnParticles(e.x + e.w / 2, e.y + e.h / 2, 16, { color: "#c18cff", speed: 150, life: 0.8, gravity: 0 });
     sfx("boss");
-    addToast((e.name || "世界首领") + " 进入狂怒 · 注意弹幕与冲撞");
+    addToast((e.name || "世界首领") + (n >= 3 ? " 濒死暴走 · 新招式解禁" : " 进入狂怒 · 注意弹幕与冲撞"));
     updateHud(true);
   }
 
@@ -3740,54 +4411,19 @@
   }
 
   function chooseBossAction(e) {
-    var action;
-    var variant = e.variant || "warden";
-    if (e.phase === 2 && e.summonLeft > 0 && e.lastAction !== "summon" && (variant === "mother" || Math.random() < 0.32)) {
-      action = "summon";
-    } else {
-      var opts;
-      if (variant === "oracle") {
-        opts = ["volley", "slam", "teleport"];
-        if (e.phase >= 2) opts.push("ring");
-      } else if (variant === "mother") {
-        opts = ["slam", "volley", "ring"];
-        if (e.phase >= 2) opts.push("charge", "beam");
-      } else if (variant === "artificer") {
-        opts = ["volley", "ring", "slam", "beam"];
-        if (e.phase >= 2) opts.push("charge");
-      } else if (variant === "origin") {
-        opts = ["volley", "slam", "ring", "beam"];
-        if (e.phase >= 2) opts.push("charge");
-        if (e.phase >= 3) opts.push("ring", "beam");
-      } else {
-        opts = ["charge", "slam", "volley"];
-        if (e.phase >= 2) opts.push("ring");
-      }
-      var extra = BOSS_EXTRA[variant] || [];
-      for (var xi = 0; xi < extra.length; xi++) opts.push(extra[xi]);
-      action = pick(opts);
-      if (action === e.lastAction && Math.random() < 0.7) {
-        var idx = (opts.indexOf(action) + 1 + Math.floor(Math.random() * (opts.length - 1))) % opts.length;
-        action = opts[idx];
-      }
+    var list = BOSS_MOVES[e.variant] || BOSS_MOVES.warden;
+    var pool = list.filter(function (m) { return e.phase >= m.ph; });
+    var summons = list.filter(function (m) { return m.kind === "summon"; });
+    if (e.phase >= 2 && e.summonLeft > 0 && summons.length && e.lastAction !== "summon" && Math.random() < 0.3) {
+      pool = summons;
+      e.summonLeft--;
     }
-    e.lastAction = action;
-    e.t = 0;
-    e.vx = 0;
-    if (action === "charge") e.mode = "charge_wind";
-    else if (action === "slam") e.mode = "slam_wind";
-    else if (action === "volley") e.mode = "volley_wind";
-    else if (action === "ring") e.mode = "ring_wind";
-    else if (action === "teleport") e.mode = "teleport_out";
-    else if (action === "beam") e.mode = "beam_wind";
-    else if (BOSS_EXTRA_DEF[action]) { e.mode = "melee_wind"; e.extraKind = action; }
-    else if (action === "bombs") e.mode = "bombs_wind";
-    else if (action === "ball") e.mode = "ball_wind";
-    else if (action === "cloud") e.mode = "cloud_wind";
-    else { e.mode = "summon"; e.summonLeft--; }
-    sfx("telegraph");
+    var mv = pick(pool);
+    if (mv.id === e.lastAction && pool.length > 1 && Math.random() < 0.7) {
+      mv = pick(pool.filter(function (m) { return m.id !== e.lastAction; }));
+    }
+    startBossMove(e, mv);
   }
-
   /* ---------- 通用新敌人 AI ---------- */
 
   var BULLET_COLORS = {
@@ -4180,7 +4816,9 @@
       return;
     }
 
-    if (e.mode === "intro") {
+    if (e.mode === "mv_wind" || e.mode === "mv_act") {
+      runBossMove(e, dt, p, room);
+    } else if (e.mode === "intro") {
       e.t += dt;
       e.vx = 0;
       if (e.t >= 1.05) { e.mode = "idle"; e.t = 0; e.cool = 0.45; }
@@ -4193,230 +4831,13 @@
       e.facing = pcx >= e.x + e.w / 2 ? 1 : -1;
       e.vx = approach(e.vx, 0, 680 * dt);
       e.t += dt;
-      if (e.t >= (e.phase >= 2 ? 0.38 : 0.62)) chooseBossAction(e);
-    } else if (e.mode === "charge_wind") {
-      e.t += dt;
-      e.vx = 0;
-      e.facing = pcx >= e.x + e.w / 2 ? 1 : -1;
-      if (e.t >= (e.phase >= 2 ? 0.5 : 0.66)) {
-        e.mode = "charge";
-        e.t = 0;
-        e.hitOnce = false;
-        e.vx = e.facing * (e.phase >= 2 ? 305 : 255);
-        sfx("boss");
-      }
-    } else if (e.mode === "charge") {
-      e.t += dt;
-      e.vx = e.facing * (e.phase >= 2 ? 305 : 255);
-      if (!e.hitOnce && overlap(e.x, e.y, e.w, e.h, p.x, p.y, p.w, p.h)) {
-        e.hitOnce = true;
-        hurtPlayer(e.dmg + 3, e.x + e.w / 2, { knock: 210 });
-      }
-      if (e.x <= 8 || e.x + e.w >= room.worldW - 8) {
-        e.vx = 0;
-        e.mode = "recover";
-        e.t = 0;
-        G.shake = Math.max(G.shake, 2.2);
-        spawnParticles(e.facing > 0 ? room.worldW - 14 : 14, GY - 22, 14, { color: "#ffcf7a", speed: 170, life: 0.4, gravity: 240 });
-        sfx("slam");
-      } else if (e.t >= 1.05) {
-        e.mode = "recover";
-        e.t = 0;
-      }
-    } else if (e.mode === "slam_wind") {
-      e.t += dt;
-      e.vx = 0;
-      e.facing = pcx >= e.x + e.w / 2 ? 1 : -1;
-      if (e.t >= (e.phase >= 2 ? 0.27 : 0.36)) {
-        e.mode = "slam_air";
-        e.t = 0;
-        e.onGround = false;
-        e.vy = -385;
-        e.vx = clamp((p.x - e.x) * 1.55, -185, 185);
-        sfx("boss");
-      }
-    } else if (e.mode === "slam_air") {
-      e.t += dt;
-      if (e.onGround) {
-        e.mode = "recover";
-        e.t = 0;
-        e.vx = 0;
-        G.shake = Math.max(G.shake, 2.8);
-        sfx("slam");
-        var cxs = e.x + e.w / 2;
-        spawnParticles(cxs, GY - 3, 24, { color: "#ffcf7a", speed: 230, life: 0.5, gravity: 420 });
-        spawnShock(cxs, -1, 150, Math.round(e.dmg * 0.72));
-        spawnShock(cxs, 1, 150, Math.round(e.dmg * 0.72));
-        if (overlap(cxs - 18, GY - 14, 36, 14, p.x, p.y, p.w, p.h)) {
-          hurtPlayer(e.dmg + 1, cxs, { knock: 190 });
-        }
-        if (e.phase >= 2) {
-          spawnBossOrb(cxs - 24, e.y + 8, -68, 0, Math.round(e.dmg * 0.75));
-          spawnBossOrb(cxs + 24, e.y + 8, 68, 0, Math.round(e.dmg * 0.75));
-        }
-      }
-    } else if (e.mode === "volley_wind") {
-      e.t += dt;
-      e.vx = 0;
-      e.facing = pcx >= e.x + e.w / 2 ? 1 : -1;
-      if (e.t >= (e.phase >= 2 ? 0.36 : 0.46)) {
-        var n = e.phase >= 2 ? 5 : 3;
-        var base = Math.atan2((p.y + p.h / 2) - (e.y + 14), (p.x + p.w / 2) - (e.x + e.w / 2));
-        for (var i = 0; i < n; i++) {
-          var ang = base + (i - (n - 1) / 2) * 0.25;
-          var sp = 118 + e.phase * 22;
-          spawnBossOrb(e.x + e.w / 2, e.y + 14, Math.cos(ang) * sp, Math.sin(ang) * sp, e.dmg - 2);
-        }
-        e.mode = "recover";
-        e.t = 0;
-        sfx("shoot");
-      }
-    } else if (e.mode === "ring_wind") {
-      e.t += dt;
-      e.vx = 0;
-      if (e.t >= (e.phase >= 2 ? 0.42 : 0.54)) {
-        var rn = e.variant === "mother" ? 10 : 8;
-        var off = (e.phase >= 2 ? 0.22 : 0) + (e.variant === "oracle" ? 0.18 : 0);
-        for (var ri = 0; ri < rn; ri++) {
-          var ra = off + ri * (TAU / rn);
-          var rsp = (e.variant === "oracle" ? 112 : 96) + e.phase * 17;
-          spawnBossOrb(e.x + e.w / 2, e.y + e.h * 0.4, Math.cos(ra) * rsp, Math.sin(ra) * rsp, e.dmg - 3);
-        }
-        e.mode = "recover";
-        e.t = 0;
-        sfx("shoot");
-      }
-    } else if (e.mode === "teleport_out") {
-      e.t += dt;
-      e.vx = 0;
-      e.invuln = Math.max(e.invuln, 0.02);
-      if (e.t >= 0.28) {
-        spawnParticles(e.x + e.w / 2, e.y + e.h / 2, 14, { color: "#ffe8ff", speed: 150, life: 0.4, gravity: 0 });
-        var nextX = pcx < room.worldW * 0.5 ? room.worldW - 128 : 62;
-        e.x = clamp(nextX, 8, room.worldW - 8 - e.w);
-        e.facing = (p.x + p.w / 2) >= e.x + e.w / 2 ? 1 : -1;
-        e.mode = "teleport_in";
-        e.t = 0;
-        spawnParticles(e.x + e.w / 2, e.y + e.h / 2, 16, { color: "#ffe8ff", speed: 170, life: 0.45, gravity: 0 });
-        sfx("teleport");
-      }
-    } else if (e.mode === "teleport_in") {
-      e.t += dt;
-      e.vx = 0;
-      e.invuln = Math.max(e.invuln, 0.02);
-      if (e.t >= 0.3) {
-        e.invuln = 0.12;
-        e.mode = "volley_wind";
-        e.t = 0;
-        sfx("telegraph");
-      }
-    } else if (e.mode === "summon") {
-      e.t += dt;
-      e.vx = 0;
-      if (e.t >= 0.45) {
-        var minion = e.variant === "mother" ? "wisp" : e.variant === "oracle" ? "wisp" : e.variant === "origin" ? "geneleaper" : e.variant === "artificer" ? "sparkimp" : "bat";
-        var count = e.variant === "origin" ? 3 : (e.variant === "mother" ? 3 : 2);
-        if (e.variant === "origin" && e.phase >= 3) count = 4;
-        for (var bi = 0; bi < count; bi++) {
-          var m = makeEnemy(minion, e.x + (bi - 1) * 20 + e.w * 0.5, G.run.stage, false);
-          m.y = 82 + bi * 20;
-          room.enemies.push(m);
-          spawnParticles(m.x + m.w / 2, m.y + m.h / 2, 6, { color: e.variant === "mother" ? "#ff5d8a" : "#c18cff", speed: 90, life: 0.35, gravity: 0 });
-        }
-        e.mode = "recover";
-        e.t = 0;
-        sfx("boss");
-        addToast((e.name || "世界首领") + " 召来了援军");
-      }
-    } else if (e.mode === "beam_wind") {
-      e.t += dt;
-      e.vx = 0;
-      e.facing = pcx >= e.x + e.w / 2 ? 1 : -1;
-      if (e.t >= (e.phase >= 2 ? 0.46 : 0.62)) {
-        var mx = e.x + e.w / 2 + e.facing * 10;
-        var my = e.y + 15;
-        room.beams.push({ x1: mx, y1: my, x2: mx + e.facing * 360, y2: my, color: e.variant === "origin" ? "#ffe27a" : "#ff9c74", life: 0.42, maxLife: 0.42, width: 4, style: "boss", enemy: true, hit: false, dmg: e.dmg - 2 });
-        if (e.phase >= 3) room.beams.push({ x1: mx, y1: my + 14, x2: mx + e.facing * 360, y2: my + 14, color: "#9e8cff", life: 0.42, maxLife: 0.42, width: 3, style: "boss", enemy: true, hit: false, dmg: e.dmg - 5 });
-        if (e.variant === "artificer" && e.phase >= 2) {
-          spawnBossOrb(mx, my, e.facing * 125, -45, Math.round(e.dmg * 0.7));
-        }
-        e.mode = "recover";
-        e.t = 0;
-        sfx("boss");
-      }
-    } else if (e.mode === "melee_wind") {
-      var md = BOSS_EXTRA_DEF[e.extraKind] || BOSS_EXTRA_DEF.sweep;
-      e.t += dt;
-      e.vx = 0;
-      e.facing = pcx >= e.x + e.w / 2 ? 1 : -1;
-      if (e.t >= md.wind[e.phase >= 2 ? 1 : 0]) { e.mode = "melee"; e.t = 0; e.hitOnce = false; sfx("boss"); }
-    } else if (e.mode === "melee") {
-      var md2 = BOSS_EXTRA_DEF[e.extraKind] || BOSS_EXTRA_DEF.sweep;
-      e.t += dt;
-      e.vx = e.facing * md2.vx;
-      var mx0 = e.facing > 0 ? e.x + e.w * 0.4 : e.x + e.w * 0.6 - md2.reach;
-      if (!e.hitOnce && overlap(mx0, e.y + e.h * 0.5 - md2.h / 2, md2.reach, md2.h, p.x, p.y, p.w, p.h)) {
-        e.hitOnce = true;
-        hurtPlayer(Math.max(4, e.dmg + md2.dmg), e.x + e.w / 2, { knock: md2.knock });
-      }
-      if (e.t >= md2.dur) { e.mode = "recover"; e.t = 0; e.vx = 0; }
-    } else if (e.mode === "bombs_wind") {
-      e.t += dt;
-      e.vx = 0;
-      e.facing = pcx >= e.x + e.w / 2 ? 1 : -1;
-      if (e.t >= BOSS_WIND.bombs_wind[e.phase >= 2 ? 1 : 0]) {
-        var groups = e.phase >= 2 ? 3 : 2;
-        var bcx = e.x + e.w / 2;
-        for (var gi = 0; gi < groups; gi++) {
-          var btx = pcx + (gi - (groups - 1) / 2) * 46 + (Math.random() * 16 - 8);
-          G.run.projectiles.push({
-            friendly: false, kind: "orb", x: bcx, y: e.y + 10, vx: (btx - bcx) / 1.1, vy: -250 - gi * 20,
-            gravity: 430, dmg: Math.max(6, e.dmg - 2), life: 2.4, color: "#ffb05c", r: 4, spin: 0
-          });
-        }
-        e.mode = "recover";
-        e.t = 0;
-        sfx("shoot");
-      }
-    } else if (e.mode === "ball_wind") {
-      e.t += dt;
-      e.vx = 0;
-      e.facing = pcx >= e.x + e.w / 2 ? 1 : -1;
-      if (e.t >= BOSS_WIND.ball_wind[e.phase >= 2 ? 1 : 0]) {
-        G.run.projectiles.push({
-          friendly: false, kind: "orb", x: e.x + e.w / 2 + e.facing * 16, y: e.y + 14, vx: e.facing * 190, vy: -170,
-          gravity: 520, dmg: Math.max(6, e.dmg - 1), life: 3.2, color: "#9e8cff", r: 7, bounce: 3, spin: 0
-        });
-        e.mode = "recover";
-        e.t = 0;
-        sfx("shoot");
-      }
-    } else if (e.mode === "cloud_wind") {
-      e.t += dt;
-      e.vx = 0;
-      e.facing = pcx >= e.x + e.w / 2 ? 1 : -1;
-      if (e.t >= BOSS_WIND.cloud_wind[e.phase >= 2 ? 1 : 0]) {
-        var pcy2 = p.y + p.h / 2;
-        for (var ci = 0; ci < 8; ci++) {
-          var ca = ci / 8 * TAU + 0.2;
-          G.run.projectiles.push({
-            friendly: false, kind: "orb", x: pcx + Math.cos(ca) * 26, y: pcy2 - 6 + Math.sin(ca) * 16,
-            vx: Math.cos(ca) * 16, vy: Math.sin(ca) * 10, dmg: Math.max(5, e.dmg - 4), life: 1.7, color: "#b6ff7a", r: 5, spin: 0
-          });
-        }
-        e.mode = "recover";
-        e.t = 0;
-        sfx("orb");
-      }
+      if (e.t >= [0.62, 0.42, 0.3][e.phase - 1] * ((G.run.diff && G.run.diff.tempo) || 1)) chooseBossAction(e);
     } else if (e.mode === "recover") {
       e.t += dt;
       e.vx = approach(e.vx, 0, 700 * dt);
-      if (e.t >= (e.phase >= 2 ? 0.38 : 0.5)) { e.mode = "idle"; e.t = 0; }
+      if (e.t >= [0.5, 0.38, 0.28][e.phase - 1] * ((G.run.diff && G.run.diff.tempo) || 1)) { e.mode = "idle"; e.t = 0; }
     }
 
-    if (e.mode !== "charge_wind" && e.mode !== "charge") {
-      // 非蓄力时靠向中间，避免贴边
-    }
     e.x += e.vx * dt;
     if (e.x < 8) e.x = 8;
     if (e.x + e.w > room.worldW - 8) e.x = room.worldW - 8 - e.w;
@@ -4841,6 +5262,14 @@
     if (room.vendor) {
       consider(room.vendor.x, ik + " · 光顾流浪商人", 35, "shop");
     }
+    if (room.stations) {
+      room.stations.forEach(function (st) {
+        var lab = st.label;
+        if (st.kind === "weapon") lab += " · 当前：" + WEAPONS[G.run.weapon].name;
+        else if (st.kind === "difficulty") lab += " · 当前：" + G.run.diff.name;
+        consider(st.x, ik + " · " + lab, 30, "station", st.kind);
+      });
+    }
     return best;
   }
 
@@ -4890,6 +5319,7 @@
       openShop();
       return true;
     }
+    if (hit.action === "station") return lobbyAction(hit.data);
     return false;
   }
 
@@ -5573,6 +6003,7 @@
       if (G.pending.delay <= 0) {
         var info = G.pending;
         G.pending = null;
+        if (info.duel) { duelReset(); return; }
         if (info.bossClear && info.room) {
           clearRoom(info.room);
           updateHud(true);
@@ -5600,9 +6031,10 @@
     updatePlayer(dt);
     if (G.state !== "playing") return;
     if (G.pending) return;
-    updateEnemies(dt);
+    if (!DEV.freezeAI) updateEnemies(dt);
     if (G.state !== "playing" || G.pending) return;
     updateProjectiles(dt);
+    updateBossMarks(run.room, dt);
     if (G.state !== "playing" || G.pending) return;
     updatePickups(dt, false);
     if (G.state !== "playing" || G.pending) return;
@@ -6645,6 +7077,57 @@
     if (room.cleared) drawLabel(c.icon + " " + c.label, pt.x, GY - 47, col, 7);
   }
 
+  function drawStation(st, time) {
+    var x = st.x;
+    var near = player && Math.abs(player.x + player.w / 2 - x) < 30;
+    var bob = Math.sin(time * 2.4 + x * 0.05) * 1.5;
+    var ring = function (color) {
+      glow(x, GY - 20, 22, color, near ? 0.16 : 0.08);
+      ctx.strokeStyle = rgba(color, near ? 0.95 : 0.6);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(x, GY - 20, 11, 18, 0, 0, TAU);
+      ctx.stroke();
+      rect(x - 6, GY - 3, 12, 3, "#2a3a4a");
+    };
+    if (st.kind === "weapon") {
+      rect(x - 13, GY - 26, 3, 26, "#5a3f2a");
+      rect(x + 10, GY - 26, 3, 26, "#5a3f2a");
+      rect(x - 13, GY - 16, 26, 2, "#7a5a3a");
+      rect(x - 9, GY - 22 + bob * 0.4, 18, 3, "#c9d6e2");
+      rect(x + 5, GY - 24 + bob * 0.4, 4, 7, "#ffd166");
+      drawLabel("武器架", x, GY - 38, "#ffe9a8", 7);
+    } else if (st.kind === "difficulty") {
+      rect(x - 10, GY - 12, 20, 12, "#243447");
+      rect(x - 10, GY - 13, 20, 2, "#3d5a78");
+      for (var i = 0; i < 5; i++) {
+        var on = i <= G.save.difficulty;
+        rect(x - 8 + i * 3.4, GY - 21 - i * 2, 2.4, 8 + i * 2, on ? "#ff7a8a" : "#44586c");
+      }
+      drawLabel("难度 " + G.run.diff.name, x, GY - 40, "#ffb3bd", 7);
+    } else if (st.kind === "save") {
+      rect(x - 9, GY - 24, 18, 24, "#1d2f40");
+      rect(x - 7, GY - 22, 14, 10, near ? "#7ef0ff" : "#2f8ea8");
+      rect(x - 5, GY - 9, 10, 2, "#3d5a78");
+      rect(x - 3, GY - 20 + bob * 0.3, 6, 2, "#06202c");
+      rect(x - 3, GY - 17 + bob * 0.3, 6, 2, "#06202c");
+      drawLabel("存档", x, GY - 36, "#9beeff", 7);
+    } else if (st.kind === "training") {
+      ring("#5eead4");
+      drawLabel("训练房", x, GY - 48, "#8ff5e4", 7);
+    } else if (st.kind === "start") {
+      ring("#ffd166");
+      drawLabel("出发", x, GY - 48, "#ffe9a8", 7);
+    } else if (st.kind === "train") {
+      rect(x - 10, GY - 26, 20, 26, "#3a1f2a");
+      rect(x - 8, GY - 24, 16, 11, near ? "#ff9db0" : "#a8506a");
+      rect(x - 6, GY - 10, 12, 2, "#6b3a4c");
+      drawLabel("选择目标", x, GY - 38, "#ffc2cd", 7);
+    } else if (st.kind === "lobby") {
+      ring("#9e8cff");
+      drawLabel("返回大厅", x, GY - 48, "#c9bcff", 7);
+    }
+  }
   function drawProps(room, time) {
     var bio = BIOMES[room.biome];
     if (room.pedestal) {
@@ -9316,14 +9799,28 @@
     drawGroundDressing(room, time);
     drawHazard(room, time);
     drawProps(room, time);
+    if (room.stations) room.stations.forEach(function (st) { drawStation(st, time); });
     room.portals.forEach(function (pt, i) { drawPortal(pt, room, time, i); });
     drawPickups(room);
     room.enemies.forEach(function (e) { drawEnemy(e, time); });
+    if (G.cheat && DEV.showBoxes) {
+      ctx.save();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = "rgba(255,80,80,0.9)";
+      room.enemies.forEach(function (e) { if (!e.dead) ctx.strokeRect(e.x - cam + 0.5, e.y + 0.5, e.w, e.h); });
+      ctx.strokeStyle = "rgba(80,255,160,0.9)";
+      ctx.strokeRect(player.x - cam + 0.5, player.y + 0.5, player.w, player.h);
+      ctx.restore();
+    }
+    if (G.cheat && DEV.showStats) {
+      drawLabel("FPS " + Math.round(DEV.fps) + " · 敌人 " + room.enemies.length + " · 弹道 " + run.projectiles.length + " · 流速 ×" + DEV.timeScale, cam + 6, 12, "#9beeff", 7);
+    }
     if (SPR_READY) drawSpritePlayer(player, time);
     else drawHeroPlayer(player, time);
     drawSprFx(room);
     drawBeams(room, time);
     drawProjectiles(room, time);
+    drawBossMarks(room, time);
     drawBolts(room, time);
     drawSkillFx(room);
     drawFloaters(room);
@@ -9354,7 +9851,8 @@
     if (run.curse > 0) setText(dom.curse, "诅咒 " + run.curse);
     var worldIndex = Math.floor((run.stage - 1) / 5);
     var world = WORLDS[worldIndex] || WORLDS[0];
-    setText(dom.stageChip, world.short + " " + ((run.stage - 1) % 5 + 1) + "/5 · " + STAGES[run.stage - 1].name);
+    if (run.stage < 1) setText(dom.stageChip, run.roomType === "training" ? "训练房" : "回廊大厅");
+    else setText(dom.stageChip, world.short + " " + ((run.stage - 1) % 5 + 1) + "/5 · " + STAGES[run.stage - 1].name);
     setText(dom.timer, fmtTime(run.time));
     setText(dom.gold, "◆ " + run.gold);
     setText(dom.cells, "✦ " + run.cells);
@@ -9448,6 +9946,12 @@
       else openHelp();
       return;
     }
+    if (e.code === "F2") {
+      e.preventDefault();
+      if (G.overlay === "dev") closePanel();
+      else openDevPanel();
+      return;
+    }
     if (G.overlay === "swap") {
       if (e.code === "Escape" || e.code === "KeyP" || e.code === "KeyC") {
         e.preventDefault();
@@ -9506,8 +10010,6 @@
     document.addEventListener("click", function (ev) {
       var t = ev.target;
       if (!(t instanceof Element)) return;
-      var weapon = t.closest("[data-cells-weapon]");
-      if (weapon) { selectWeapon(weapon.getAttribute("data-cells-weapon")); return; }
       var action = t.closest("[data-cells-action]");
       if (action) {
         if (action.tagName === "A") ev.preventDefault();
@@ -9527,6 +10029,21 @@
         else if (act === "restart") { sfx("ui"); restartRun(); }
         else if (act === "quit") { sfx("ui"); finishRun(false, "abandon"); }
         else if (act === "close-shop") closeShop();
+        else if (act === "close-diff" || act === "close-save" || act === "close-training" || act === "close-dev") closePanel();
+        else if (act === "dev-panel") openDevPanel();
+        else if (act === "dev-reset") devResetAll();
+        else if (act === "dev-goto") devTool("goto", { stage: Number(devPick("[data-dev-stage]", "value")) || 1, type: devPick("[data-dev-type]", "value") || "combat" });
+        else if (act === "dev-spawn-enemy") devTool("spawn-enemy", devPick("[data-dev-enemy]", "value"));
+        else if (act === "dev-spawn-boss") devTool("spawn-boss", devPick("[data-dev-boss]", "value"));
+        else if (act === "dev-gold") devTool("gold");
+        else if (act === "dev-cells") devTool("cells");
+        else if (act === "dev-heal") devTool("heal");
+        else if (act === "dev-flasks") devTool("flasks");
+        else if (act === "dev-scroll") devTool("scroll");
+        else if (act === "dev-clear") devTool("clear");
+        else if (act === "dev-phase") devTool("phase", Number(action.getAttribute("data-dev-phase")) || 1);
+        else if (act === "save-export") { if (window.HNYZ_SAVE) setText($("[data-cells-save-status]"), "已导出 " + window.HNYZ_SAVE.download() + " 个游戏的存档"); }
+        else if (act === "save-import") { if (window.HNYZ_SAVE) window.HNYZ_SAVE.pickAndImport($("[data-cells-save-status]")); }
         else if (act === "again") { sfx("ui"); if (G.run) beginRun(G.run.weapon); }
         else if (act === "menu") { sfx("ui"); quitToMenu(); }
         return;
@@ -9538,6 +10055,12 @@
         sfx("ui");
         return;
       }
+      var devSpeed = t.closest("[data-dev-speed]");
+      if (devSpeed) { if (G.cheat) { DEV.timeScale = Number(devSpeed.getAttribute("data-dev-speed")) || 1; renderDevTools(); } return; }
+      var diffPick = t.closest("[data-cells-diff-pick]");
+      if (diffPick) { chooseDifficulty(Number(diffPick.getAttribute("data-cells-diff-pick"))); return; }
+      var trainPick = t.closest("[data-cells-train-pick]");
+      if (trainPick) { var tv = trainPick.getAttribute("data-cells-train-pick").split(":"); startDuel(tv[0], tv[1]); return; }
       var swapPick = t.closest("[data-cells-swap-pick]");
       if (swapPick) { chooseSwapWeapon(swapPick.getAttribute("data-cells-swap-pick")); return; }
       var scroll = t.closest("[data-cells-scroll]");
@@ -9548,6 +10071,19 @@
       if (up) { buyUpgrade(up.getAttribute("data-cells-upgrade")); return; }
     });
     document.addEventListener("change", function (ev) {
+      var t0 = ev.target;
+      if (t0 && t0.matches && t0.matches("[data-dev-idx]")) {
+        var ok = devSet(Number(t0.getAttribute("data-dev-idx")), parseFloat(t0.value));
+        if (!ok) { addToast("只有开发者模式开启时才能改数值"); sfx("deny"); }
+        else if (G.overlay === "dev") renderDevTools();
+        return;
+      }
+      if (t0 && t0.matches && t0.matches("[data-dev-flag]")) {
+        var fk = t0.getAttribute("data-dev-flag");
+        if (G.cheat && fk in DEV) DEV[fk] = !!t0.checked;
+        else t0.checked = false;
+        return;
+      }
       var sel = ev.target;
       if (!sel || !sel.matches || !sel.matches("[data-cells-touch-bind]")) return;
       setTouchSlot(sel.getAttribute("data-cells-touch-bind"), sel.value);
@@ -9706,9 +10242,11 @@
     G.lastTs = ts;
     if (dt > 0.1) dt = 0.1;
     if (G.state === "playing" && G.run && player) {
-      G.acc += dt;
+      G.acc += dt * DEV.timeScale;
+      if (dt > 0) DEV.fps += (1 / dt - DEV.fps) * 0.08;
       var steps = 0;
-      while (G.acc >= STEP && steps < 6) {
+      var stepCap = 6 * Math.max(1, Math.ceil(DEV.timeScale));
+      while (G.acc >= STEP && steps < stepCap) {
         G.acc -= STEP;
         steps++;
         if (G.hitstop > 0) {

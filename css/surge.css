@@ -310,6 +310,7 @@ button, input { font: inherit; }
 }
 
 .surge-menu-actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0 6px; }
+.surge-save-status { margin: 0 0 6px; font-size: 12px; color: var(--sg-dim); min-height: 1em; }
 .surge-panel--small .surge-menu-actions, .surge-panel--result .surge-menu-actions { justify-content: center; }
 .surge-btn {
   min-height: 44px;

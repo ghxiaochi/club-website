@@ -3335,6 +3335,14 @@
       startRun(G.daily);
     } else if (action === "menu") {
       openMenu();
+    } else if (action === "export-save") {
+      if (window.HNYZ_SAVE) {
+        var saveCount = window.HNYZ_SAVE.download();
+        var saveStatus = document.querySelector("[data-save-status]");
+        if (saveStatus) saveStatus.textContent = "已导出 " + saveCount + " 个游戏的存档";
+      }
+    } else if (action === "import-save") {
+      if (window.HNYZ_SAVE) window.HNYZ_SAVE.pickAndImport(document.querySelector("[data-save-status]"));
     } else if (action === "reset-save") {
       if (window.confirm("确定清空 Deepy 深海突围的本地存档吗？结晶、解锁和最高分都会重置。")) {
         try { window.localStorage.removeItem(SAVE_KEY); window.localStorage.removeItem(BROKEN_KEY); } catch (e) { /* 忽略 */ }

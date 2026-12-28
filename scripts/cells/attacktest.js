@@ -98,6 +98,7 @@ const key = (type, code) => doc.dispatchEvent(new KeyboardEventStub(type, { code
 let ts = 0;
 const step = (n) => { for (let i = 0; i < n; i++) { ts += 1000 / 60; rafCb(ts); } };
 const P = () => D.getPlayer();
+const run = () => D.G.run;
 let checked = 0;
 const problems = [];
 const animsSeen = new Set();
@@ -161,29 +162,68 @@ for (const type of Object.keys(D.ENEMY_BASE)) {
 }
 
 const bossStages = [5, 10, 15, 20, 25];
+const bossSets = {};
 for (const stage of bossStages) {
   const b = D.makeBoss(300, stage);
   const variant = b.variant;
-  (D.BOSS_EXTRA[variant] || []).forEach((act) => {
-    room.enemies.length = 0;
-    room.enemies.push(b);
-    b.hp = b.maxHp = 99999;
-    b.phase = 1;
-    b.stunT = 0;
-    b.t = 0;
-    b.vx = 0;
-    D.sprLogClear();
-    if (D.BOSS_EXTRA_DEF[act]) { b.mode = 'melee_wind'; b.extraKind = act; }
-    else b.mode = act + '_wind';
-    let frames = 0;
-    while (['melee_wind', 'melee', 'bombs_wind', 'ball_wind', 'cloud_wind'].indexOf(b.mode) >= 0 && frames < 260) { step(1); frames++; }
-    checked++;
-    if (['melee_wind', 'melee', 'bombs_wind', 'ball_wind', 'cloud_wind'].indexOf(b.mode) >= 0) problems.push(`boss ${variant} ${act} 260 帧内没结束（mode=${b.mode}）`);
-    const pair = (D.BOSS_SPR[variant].act || {})[D.BOSS_EXTRA_DEF[act] ? 'melee' : act] || [];
-    const got = new Set(D.sprLog().map((l) => l[1]));
-    if (!pair.some((a) => a && got.has(a))) problems.push(`boss ${variant} ${act} 没播到动画 ${pair.join('/')}（实际 ${[...got].join('/')}）`);
-  });
+  const list = D.BOSS_MOVES[variant];
+  bossSets[variant] = list.map((m) => m.id);
+  if (!list || list.length < 10) problems.push(`boss ${variant} 只有 ${list ? list.length : 0} 招`);
+  const pool = (ph) => list.filter((m) => m.ph <= ph).length;
+  if (!(pool(1) < pool(2) && pool(2) < pool(3))) problems.push(`boss ${variant} 各阶段招式数没有递增：${pool(1)}/${pool(2)}/${pool(3)}`);
+  for (const mv of list) {
+    const phases = [1, 2, 3].filter((ph) => ph >= mv.ph);
+    for (const ph of phases) {
+      room.enemies.length = 0;
+      room.enemies.push(b);
+      room.marks.length = 0;
+      b.hp = b.maxHp = 99999;
+      b.phase = ph;
+      b.stunT = 0; b.t = 0; b.vx = 0; b.onGround = true; b.y = D.GY - b.h; b.vy = 0;
+      b.x = 300;
+      D.sprLogClear();
+      D.startBossMove(b, mv);
+      let frames = 0;
+      while (['mv_wind', 'mv_act'].indexOf(b.mode) >= 0 && frames < 400) { step(1); frames++; }
+      checked++;
+      if (['mv_wind', 'mv_act'].indexOf(b.mode) >= 0) problems.push(`boss ${variant} ${mv.id} 阶段${ph} 400 帧内没结束（mode=${b.mode}）`);
+      const pair = (D.BOSS_SPR[variant].act || {})[mv.anim] || [];
+      const got = new Set(D.sprLog().map((l) => l[1]));
+      if (!pair.some((a) => a && got.has(a))) problems.push(`boss ${variant} ${mv.id} 没播到动画 ${pair.join('/')}（实际 ${[...got].join('/')}）`);
+    }
+  }
 }
+const names = Object.keys(bossSets);
+for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) {
+  const a = new Set(bossSets[names[i]]), bb = new Set(bossSets[names[j]]);
+  const same = [...a].filter((x) => bb.has(x)).length;
+  if (same >= Math.min(a.size, bb.size) * 0.8) problems.push(`boss ${names[i]} 与 ${names[j]} 招式过于雷同（${same} 个同名）`);
+}
+
+// Boss 整场对局：训练房里开无敌挂机 50 秒，定期压血逼出阶段切换，检查不异常、弹道与标记不堆积
+for (const stage of bossStages) {
+  D.beginRun('balanced');
+  D.G.cheat = true;
+  step(5);
+  D.lobbyAction('training');
+  D.lobbyAction('train');
+  D.startDuel('boss', D.makeBoss(300, stage).variant);
+  const b = run().room.enemies[0];
+  let maxProj = 0, maxMarks = 0, phases = new Set([b.phase]);
+  for (let f = 0; f < 3000; f++) {
+    // 开无敌时伤害 ×4 且必暴击，所以每次只压约 20% 血
+    if (f % 240 === 239 && b.hp > b.maxHp * 0.25 && !b.dead) D.hitEnemy(b, Math.round(b.maxHp * 0.03), {});
+    step(1);
+    if (b.phase) phases.add(b.phase);
+    maxProj = Math.max(maxProj, run().projectiles.length);
+    maxMarks = Math.max(maxMarks, run().room.marks.length);
+  }
+  checked++;
+  if (phases.size < 3) problems.push(`boss ${b.variant} 整场对局没有走完三个阶段（${[...phases].join('/')}）`);
+  if (maxProj > 500) problems.push(`boss ${b.variant} 弹道堆积 ${maxProj}`);
+  if (maxMarks > 80) problems.push(`boss ${b.variant} 地面标记堆积 ${maxMarks}`);
+}
+D.toggleCheat(false);
 
 console.log(`checked ${checked} problems ${problems.length}`);
 problems.slice(0, 20).forEach((x) => console.log('  ! ' + x));

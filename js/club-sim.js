@@ -2414,6 +2414,18 @@
     var target = event.target instanceof Element ? event.target : null;
     if (!target) return;
 
+    if (target.closest("[data-save-export]")) {
+      if (window.HNYZ_SAVE) {
+        var saveCount = window.HNYZ_SAVE.download();
+        var saveStatus = document.querySelector("[data-save-status]");
+        if (saveStatus) saveStatus.textContent = "已导出 " + saveCount + " 个游戏的存档";
+      }
+      return;
+    }
+    if (target.closest("[data-save-import]")) {
+      if (window.HNYZ_SAVE) window.HNYZ_SAVE.pickAndImport(document.querySelector("[data-save-status]"));
+      return;
+    }
     if (target.closest("#club-reload")) {
       window.location.reload();
       return;
