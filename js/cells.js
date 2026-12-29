@@ -521,7 +521,7 @@
     puffcap: { name: "毒雾喷菇", shape: "mushroom", w: 16, h: 18, hp: 30, dmg: 11, speed: 0, color: "#8ef0d2", accent: "#ff79d8", ai: "sentry", atk: "shoot", range: 185, cool: 1.7, bullet: "spore" },
     tendril: { name: "缠魂藤", shape: "tentacle", w: 12, h: 22, hp: 34, dmg: 13, speed: 34, color: "#6d57a8", accent: "#b6ffd0", ai: "stalker", atk: "hook", range: 95, cool: 1.9 },
     mycoshell: { name: "菌甲卫", shape: "shell", w: 19, h: 22, hp: 58, dmg: 15, speed: 24, color: "#4b3a82", accent: "#d7a8ff", ai: "wall", atk: "shieldBash", block: true },
-    capmatron: { name: "巨伞母株", shape: "matron", w: 28, h: 34, hp: 96, dmg: 17, speed: 12, color: "#b86bff", accent: "#ffe7ff", ai: "juggernaut", atk: "summon", summon: "sporeling", cool: 3.2, trait: "deathBurst" },
+    capmatron: { name: "巨伞母株", shape: "matron", w: 28, h: 34, hp: 96, dmg: 17, speed: 12, color: "#b86bff", accent: "#ffe7ff", ai: "juggernaut", atk: "summon", summon: "sporeling", cool: 3.2, trait: "deathBurst", enrage: true },
     waxguard: { name: "蜡甲兵", shape: "knight", w: 17, h: 23, hp: 54, dmg: 16, speed: 24, color: "#d9962d", accent: "#ffe9a8", ai: "wall", atk: "spin", block: true },
     dripper: { name: "滴蜡兽", shape: "blob", w: 18, h: 18, hp: 42, dmg: 14, speed: 34, color: "#ffc05a", accent: "#8d4b18", ai: "weaver", atk: "cone", range: 82, cool: 1.7, bullet: "wax" },
     stinger: { name: "蜜刺蜂", shape: "wasp", w: 13, h: 10, hp: 26, dmg: 12, speed: 74, color: "#ffd166", accent: "#2f1707", ai: "flyer", atk: "lunge", fly: true, range: 125 },
@@ -552,14 +552,14 @@
     singularity: { name: "奇点核", shape: "orb", w: 22, h: 22, hp: 78, dmg: 16, speed: 12, color: "#0e0a1f", accent: "#e0ccff", ai: "sentry", atk: "quake", range: 125, cool: 2.8, trait: "deathBurst", fly: true },
     blighttick: { name: "腐沼蜱", shape: "bug", w: 10, h: 8, hp: 20, dmg: 10, speed: 72, color: "#7c9a37", accent: "#eaffb0", ai: "swarm", atk: "claw", trait: "deathBurst", minion: true },
     biletoad: { name: "胆汁蟾", shape: "toad", w: 20, h: 14, hp: 46, dmg: 14, speed: 34, color: "#6f8a2e", accent: "#d7f564", ai: "hopper", atk: "mortar", range: 170, cool: 2.3, bullet: "bile" },
-    rotwarden: { name: "腐沼看守", shape: "warden", w: 21, h: 27, hp: 82, dmg: 18, speed: 20, color: "#404e16", accent: "#b8d957", ai: "wall", atk: "combo", block: true, range: 38 },
+    rotwarden: { name: "腐沼看守", shape: "warden", w: 21, h: 27, hp: 82, dmg: 18, speed: 20, color: "#404e16", accent: "#b8d957", ai: "wall", atk: "combo", block: true, range: 38, enrage: true },
     mireweaver: { name: "织沼蛛", shape: "spider", w: 20, h: 14, hp: 40, dmg: 13, speed: 52, color: "#54631d", accent: "#eaffb0", ai: "weaver", atk: "hook", range: 115 },
-    plaguebearer: { name: "疫病背负者", shape: "bearer", w: 24, h: 30, hp: 96, dmg: 18, speed: 26, color: "#2d3910", accent: "#c9ff4a", ai: "charger", atk: "summon", summon: "blighttick", cool: 3.0, trait: "deathBurst" },
+    plaguebearer: { name: "疫病背负者", shape: "bearer", w: 24, h: 30, hp: 96, dmg: 18, speed: 26, color: "#2d3910", accent: "#c9ff4a", ai: "charger", atk: "summon", summon: "blighttick", cool: 3.0, trait: "deathBurst", enrage: true },
     primordialsprout: { name: "原初芽体", shape: "sprout", w: 12, h: 14, hp: 26, dmg: 11, speed: 66, color: "#d3d6ff", accent: "#ffe27a", ai: "swarm", atk: "lunge", minion: true },
     starwhale: { name: "吞星灵鳐", shape: "whale", w: 30, h: 18, hp: 76, dmg: 17, speed: 28, color: "#343584", accent: "#ffe27a", ai: "flyer", atk: "beam", range: 210, cool: 2.5, bullet: "starBeam", fly: true },
     geneleaper: { name: "基因跃迁者", shape: "leaper", w: 15, h: 20, hp: 44, dmg: 15, speed: 66, color: "#8a8de0", accent: "#d3d6ff", ai: "flanker", atk: "ring", range: 120, cool: 2.2, bullet: "starOrb" },
     suncaller: { name: "日冕祭司", shape: "priest", w: 16, h: 24, hp: 52, dmg: 16, speed: 22, color: "#4646a8", accent: "#fff3c4", ai: "sentry", atk: "beam", range: 220, cool: 2.7, bullet: "sunBeam" },
-    titanmaw: { name: "巨口泰坦", shape: "titan", w: 34, h: 38, hp: 130, dmg: 22, speed: 18, color: "#23245f", accent: "#ffe27a", ai: "juggernaut", atk: "quake", range: 110, cool: 2.9, trait: "deathBurst" },
+    titanmaw: { name: "巨口泰坦", shape: "titan", w: 34, h: 38, hp: 130, dmg: 22, speed: 18, color: "#23245f", accent: "#ffe27a", ai: "juggernaut", atk: "quake", range: 110, cool: 2.9, trait: "deathBurst", enrage: true },
     originherald: { name: "原初先驱", shape: "herald", w: 18, h: 26, hp: 64, dmg: 17, speed: 42, color: "#6a6de0", accent: "#fff3c4", ai: "skirmisher", atk: "summon", summon: "primordialsprout", cool: 3.5, range: 145, bullet: "starOrb" }
   };
 
@@ -1518,19 +1518,19 @@
   };
   // 每种敌人的招式表：k=招式类型（复用 updateMorphAction 的逻辑），w/a=预警与出手动画，
   // r=出手距离，m=伤害倍率，t/l=前摇与总时长。第一条是原有招式；图集里有第二套攻击动画的追加，类型与第一条不同
-  var RANGED_KINDS = { shoot: 1, burst: 1, ring: 1, mortar: 1, rain: 1, beam: 1, summon: 1 };
+  var RANGED_KINDS = { shoot: 1, burst: 1, ring: 1, mortar: 1, rain: 1, beam: 1, summon: 1, mark: 1, zone: 1, blink: 1 };
   var ENEMY_ATK = {
     sporeling: [{ k: "claw" }, { k: "spin", w: "atkLoad", a: "volte", r: 40, m: 0.9 }],
-    puffcap: [{ k: "shoot" }],
+    puffcap: [{ k: "shoot" }, { k: "zone", r: 165, m: 0.9, t: 0.5, zr: 32, zt: 3.2 }],
     tendril: [{ k: "hook" }],
     mycoshell: [{ k: "shieldBash" }],
     capmatron: [{ k: "summon" }, { k: "shoot", w: "loadAtkA", a: "atkB", r: 150, m: 1.1, t: 0.5 }],
     waxguard: [{ k: "spin" }],
-    dripper: [{ k: "cone" }, { k: "burst", w: "loadAtkB", a: "atkB", r: 110, m: 0.9 }],
+    dripper: [{ k: "cone" }, { k: "burst", w: "loadAtkB", a: "atkB", r: 110, m: 0.9 }, { k: "zone", r: 150, m: 1.0, t: 0.5, zr: 34, zt: 3.0 }],
     stinger: [{ k: "lunge" }, { k: "claw", w: "atkLoadB", a: "atkB", r: 36, m: 1.1 }],
     honeykeeper: [{ k: "burst" }, { k: "stomp", w: "LoadAtkA", a: "AtkB", r: 80, m: 1.2, t: 0.6 }],
     snowflea: [{ k: "lunge" }],
-    icicle: [{ k: "rain" }, { k: "claw", w: "bonePillarAnticipLeft", a: "bonePillarAtkLeft", r: 44, m: 1.2, t: 0.5 }],
+    icicle: [{ k: "rain" }, { k: "claw", w: "bonePillarAnticipLeft", a: "bonePillarAtkLeft", r: 44, m: 1.2, t: 0.5 }, { k: "mark", r: 190, m: 1.1, t: 0.55, delay: 0.8 }],
     bellwraith: [{ k: "ring" }],
     rimeshield: [{ k: "stomp" }, { k: "charge", w: "jumpLoad", a: "jumpLoop", r: 130, m: 1.1, t: 0.5 }],
     galedancer: [{ k: "spin" }, { k: "shoot", w: "idleAtkLoad", a: "atkUp", r: 170, m: 0.9 }],
@@ -1538,30 +1538,30 @@
     kitehawk: [{ k: "charge" }, { k: "claw", w: "loadMeleeLoop", a: "atkMelee", r: 38, m: 1.1 }],
     stormmonk: [{ k: "beam" }],
     slagbeast: [{ k: "charge" }, { k: "claw", w: "atkA", a: "atkB", r: 40, m: 1.1 }, { k: "stomp", w: "atkA", a: "atkC", r: 70, m: 1.3, t: 0.6 }],
-    furnace: [{ k: "ring" }, { k: "charge", w: "jumpLoad", a: "jumpLoop", r: 120, m: 1.1, t: 0.5 }],
+    furnace: [{ k: "ring" }, { k: "charge", w: "jumpLoad", a: "jumpLoop", r: 120, m: 1.1, t: 0.5 }, { k: "zone", r: 155, m: 1.1, t: 0.52, zr: 38, zt: 3.4 }],
     sparkimp: [{ k: "burst" }],
-    magmacannon: [{ k: "mortar" }, { k: "claw", w: "loadAtkMelee", a: "atkMelee", r: 44, m: 1.2, t: 0.5 }],
+    magmacannon: [{ k: "mortar" }, { k: "claw", w: "loadAtkMelee", a: "atkMelee", r: 44, m: 1.2, t: 0.5 }, { k: "mark", r: 190, m: 1.2, t: 0.55, delay: 0.9 }],
     lotusleaper: [{ k: "spin" }, { k: "lunge", w: "idleJump", a: "AtkA", r: 100, m: 1.1 }],
     mireeel: [{ k: "lunge" }],
-    petalbomber: [{ k: "rain" }],
+    petalbomber: [{ k: "rain" }, { k: "mark", r: 175, m: 1.0, t: 0.52, delay: 0.75 }],
     pondshield: [{ k: "hook" }, { k: "claw", w: "atkLoad", a: "atk", r: 44, m: 1.1 }],
     boneknight: [{ k: "combo" }, { k: "shoot", w: "loadAtk", a: "atkThrowAxe", r: 150, m: 1.1, t: 0.5 }],
     ribarcher: [{ k: "burst" }],
     marrowhound: [{ k: "lunge" }, { k: "claw", w: "LoadAtkA", a: "AtkB", r: 40, m: 1.2, t: 0.42 }],
     skullmancer: [{ k: "summon" }, { k: "shoot", w: "atkLoadA", a: "atkA", r: 170, m: 1.1, t: 0.5 }],
-    voidlurker: [{ k: "claw" }, { k: "lunge", w: "atkLoadA", a: "atkB", r: 90, m: 1.1 }],
+    voidlurker: [{ k: "claw" }, { k: "lunge", w: "atkLoadA", a: "atkB", r: 90, m: 1.1 }, { k: "blink", r: 150, m: 1.1, t: 0.58 }],
     gazerspawn: [{ k: "beam" }],
-    riftstalker: [{ k: "charge" }, { k: "claw", w: "atkLoadD", a: "atkD", r: 42, m: 1.2, t: 0.46 }],
-    singularity: [{ k: "quake" }],
+    riftstalker: [{ k: "charge" }, { k: "claw", w: "atkLoadD", a: "atkD", r: 42, m: 1.2, t: 0.46 }, { k: "blink", r: 180, m: 1.15, t: 0.62 }],
+    singularity: [{ k: "quake" }, { k: "mark", r: 165, m: 1.15, t: 0.6, delay: 0.8 }],
     blighttick: [{ k: "claw" }, { k: "spin", w: "atkLoad", a: "volte", r: 40, m: 0.9 }],
     biletoad: [{ k: "mortar" }, { k: "claw", w: "spitLoad", a: "atk", r: 46, m: 1.2, t: 0.46 }],
     rotwarden: [{ k: "combo" }],
-    mireweaver: [{ k: "hook" }, { k: "claw", w: "loadAtk", a: "slash", r: 46, m: 1.2, t: 0.42 }],
-    plaguebearer: [{ k: "summon" }, { k: "stomp", w: "AtkA", a: "AtkB", r: 80, m: 1.2, t: 0.6 }],
+    mireweaver: [{ k: "hook" }, { k: "claw", w: "loadAtk", a: "slash", r: 46, m: 1.2, t: 0.42 }, { k: "zone", r: 150, m: 1.0, t: 0.45, zr: 30, zt: 3.0 }],
+    plaguebearer: [{ k: "summon" }, { k: "stomp", w: "AtkA", a: "AtkB", r: 80, m: 1.2, t: 0.6 }, { k: "mark", r: 165, m: 1.1, t: 0.55, delay: 0.85 }],
     primordialsprout: [{ k: "lunge" }],
     starwhale: [{ k: "beam" }, { k: "burst", w: "atkBLoad", a: "atkB", r: 190, m: 0.9 }, { k: "rain", w: "atkCLoad", a: "atkC", r: 200, m: 1.0 }],
     geneleaper: [{ k: "ring" }, { k: "claw", w: "atkA", a: "atkB", r: 42, m: 1.1 }],
-    suncaller: [{ k: "beam" }],
+    suncaller: [{ k: "beam" }, { k: "mark", r: 200, m: 1.15, t: 0.54, delay: 0.85 }],
     titanmaw: [{ k: "quake" }, { k: "charge", w: "jumpLoad", a: "jumpLoop", r: 120, m: 1.1, t: 0.55 }],
     originherald: [{ k: "summon" }]
   };
@@ -1575,8 +1575,8 @@
   };
 
   // 变体招式的前摇 / 总时长（与 updateMorphAction 一致；只决定动画节奏，不改判定）
-  var MORPH_WIND = { claw: 0.34, combo: 0.34, cone: 0.46, shieldBash: 0.34, spin: 0.36, lunge: 0.32, charge: 0.45, hook: 0.32, stomp: 0.52, quake: 0.64, shoot: 0.4, burst: 0.4, ring: 0.4, mortar: 0.4, summon: 0.4, rain: 0.5, beam: 0.5 };
-  var MORPH_LEN = { claw: 0.66, combo: 0.86, cone: 0.82, shieldBash: 0.66, spin: 0.86, lunge: 1.22, charge: 1.35, hook: 1.22, stomp: 0.94, quake: 1.06, shoot: 0.82, burst: 0.82, ring: 0.82, mortar: 0.82, summon: 0.82, rain: 0.92, beam: 0.92 };
+  var MORPH_WIND = { claw: 0.34, combo: 0.34, cone: 0.46, shieldBash: 0.34, spin: 0.36, lunge: 0.32, charge: 0.45, hook: 0.32, stomp: 0.52, quake: 0.64, shoot: 0.4, burst: 0.4, ring: 0.4, mortar: 0.4, summon: 0.4, rain: 0.5, beam: 0.5, mark: 0.52, zone: 0.5, blink: 0.6, rage: 0.75 };
+  var MORPH_LEN = { claw: 0.66, combo: 0.86, cone: 0.82, shieldBash: 0.66, spin: 0.86, lunge: 1.22, charge: 1.35, hook: 1.22, stomp: 0.94, quake: 1.06, shoot: 0.82, burst: 0.82, ring: 0.82, mortar: 0.82, summon: 0.82, rain: 0.92, beam: 0.92, mark: 0.95, zone: 0.95, blink: 1.15, rage: 1.0 };
   // Boss 前摇 mode 的时长 [phase1, phase2+] 与 mode→招式映射（与 updateBoss 一致）
   var BASE_WIND_RE = /^(windup|aim|charge|slam_wind)$/;
   var BASE_ATK_RE = /^(lunge|bash|dash|dive|slam|roll)$/;
@@ -2007,6 +2007,7 @@
     room.enemies.length = 0;
     run.projectiles.length = 0;
     room.marks.length = 0;
+    room.zones.length = 0;
     room.enemies.push(e);
     run.duelTarget = e;
     run.hp = maxHp(run);
@@ -2024,6 +2025,7 @@
     room.enemies.length = 0;
     run.projectiles.length = 0;
     room.marks.length = 0;
+    room.zones.length = 0;
     room.beams.length = 0;
     room.pickups.length = 0;
     run.duelTarget = null;
@@ -2077,6 +2079,7 @@
     player.parryFlash = 0;
     player.parryDir = 1;
     player.attack = null;
+    player.rootSync = false;
     player.comboStep = 0;
     player.comboTimer = 0;
     player.castLock = 0;
@@ -2324,6 +2327,7 @@
       floaters: [],
       bolts: [],
       marks: [],
+      zones: [],
       portals: [],
       pedestal: null,
       chest: null,
@@ -2482,6 +2486,8 @@
       atk: base.atk || "",
       block: !!base.block,
       trait: base.trait || "",
+      enrage: !!base.enrage,
+      enraged: false,
       summon: base.summon || "",
       bullet: base.bullet || "",
       fly: !!fly,
@@ -3147,6 +3153,18 @@
     }
 
     var mx = (isDown("right") ? 1 : 0) - (isDown("left") ? 1 : 0);
+    // 朝向在攻击/招架中同样实时跟随输入：招式起手与判定都以当前朝向为准，
+    // 攻击中换向时只切换朝向与判定，不重置连段进度和已发生的命中
+    if (mx !== 0 && p.castLock <= 0 && p.rollT <= 0) {
+      if (p.facing !== mx) {
+        p.facing = mx;
+        if (p.parryT > 0) p.parryDir = mx;
+        if (p.attack) {
+          p.rootSync = true;
+          if (p.dashT > 0 && p.dashVx) p.dashVx = mx * Math.abs(p.dashVx);
+        }
+      }
+    }
     var moveScale = 1;
     if (!keys.left && !keys.right && Math.abs(touch.stickX) > 0.28) {
       moveScale = Math.min(1, Math.max(0.35, Math.abs(touch.stickX)));
@@ -3285,7 +3303,10 @@
       if (p.castLock > 0) targetVx *= 0.65;
       if (p.parryT > 0) targetVx *= 0.5;
       p.vx = approach(p.vx, targetVx, accel * dt);
-      if (mx !== 0 && !p.attack && p.castLock <= 0 && p.parryT <= 0) p.facing = mx;
+      if (mx !== 0 && p.castLock <= 0) {
+        p.facing = mx;
+        if (p.parryT > 0) p.parryDir = mx;
+      }
       p.vy = Math.min(680, p.vy + GRAV * gravScale * dt);
     }
 
@@ -3343,6 +3364,10 @@
     // 截断会丢掉位移，动作结束回不到位（实测细剑朝右残差 -4.3px、朝左 +4.3px）
     var hst2 = heroAnimState(p);
     var hrx = p.attack ? sprRoot(hst2.anim, hst2.idx) : 0;
+    if (p.rootSync) { // 攻击中途换向：把根位移基准对齐到当前帧，避免朝切换时再次叠加位移
+      p.rootSync = false;
+      p.rootPrev = hrx;
+    }
     var rdx = (hrx - p.rootPrev) * p.facing;
     if (rdx) p.x = clamp(p.x + rdx, 4, room.worldW - 4 - p.w);
     p.rootPrev = hrx;
@@ -4388,13 +4413,36 @@
       if (mk.t > 0) { keep.push(mk); continue; }
       if (mk.kind === "rain") {
         G.run.projectiles.push({ friendly: false, kind: "orb", x: mk.x, y: 30, vx: 0, vy: 300, dmg: mk.dmg, life: 1.0, color: mk.color, r: 4, spin: 0 });
+      } else if (mk.kind === "warn") {
+        spawnParticles(mk.x, GY - 4, 8, { color: mk.color || "#ffffff", speed: 110, life: 0.3, gravity: 180 });
       } else {
         spawnParticles(mk.x, GY - 4, 12, { color: mk.color, speed: 150, life: 0.4, gravity: 200 });
-        if (player && !player.dead && Math.abs(player.x + player.w / 2 - mk.x) <= mk.r + 6 && player.y + player.h > GY - 26) hurtPlayer(mk.dmg, mk.x, { knock: 160 });
+        if (player && !player.dead && Math.abs(player.x + player.w / 2 - mk.x) <= mk.r + 6 && player.y + player.h > GY - 26) {
+          hurtPlayer(mk.dmg, mk.x, mk.hazard ? { knock: 160, hazard: true } : { knock: 160 });
+        }
         sfx("slam");
       }
     }
     room.marks = keep;
+  }
+  // 普通敌人的持续区域（蜡池/毒雾/蛛网等）：到时消失，站在区域内按节奏受伤；跳跃或离开区域可躲开
+  function updateEnemyZones(room, dt) {
+    if (!room.zones || !room.zones.length) return;
+    var keep = [];
+    for (var i = 0; i < room.zones.length; i++) {
+      var z = room.zones[i];
+      z.t -= dt;
+      if (z.t <= 0) continue;
+      z.tick -= dt;
+      if (z.tick <= 0) {
+        z.tick = 0.45;
+        if (player && !player.dead && player.onGround && Math.abs(player.x + player.w / 2 - z.x) <= z.r) {
+          hurtPlayer(z.dmg, z.x, { knock: 70, hazard: true });
+        }
+      }
+      keep.push(z);
+    }
+    room.zones = keep;
   }
   function drawBossMarks(room, time) {
     if (!room.marks || !room.marks.length) return;
@@ -4406,6 +4454,21 @@
       ctx.beginPath(); ctx.ellipse(mk.x, GY - 2, mk.r, 4, 0, 0, TAU); ctx.stroke();
       ctx.fillStyle = rgba(mk.color, a * 0.18);
       ctx.fill();
+      ctx.restore();
+    });
+  }
+  function drawEnemyZones(room, time) {
+    if (!room.zones || !room.zones.length) return;
+    room.zones.forEach(function (z) {
+      var p = clamp(z.t / (z.maxT || 3), 0, 1);
+      ctx.save();
+      ctx.strokeStyle = rgba(z.color, 0.34 + 0.2 * Math.sin(time * 6));
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.ellipse(z.x, GY - 2, z.r, z.r * 0.28, 0, 0, TAU); ctx.stroke();
+      ctx.fillStyle = rgba(z.color, 0.1 + 0.05 * Math.sin(time * 5));
+      ctx.fill();
+      ctx.strokeStyle = rgba(z.color, 0.72);
+      ctx.beginPath(); ctx.ellipse(z.x, GY - 2, z.r * 0.68, z.r * 0.19, 0, -Math.PI / 2, -Math.PI / 2 + TAU * p); ctx.stroke();
       ctx.restore();
     });
   }
@@ -4469,6 +4532,9 @@
     e.atkDef = def || null;
     e.actionT = 0;
     e.actionHit = 0;
+    e.blinkPlanned = false;
+    e.blinkDone = false;
+    e.rageDone = false;
     e.vx = 0;
     if (e.fly) e.vy = 0;
     sfx("telegraph");
@@ -4503,6 +4569,13 @@
         stepGroundEnemy(e, dt);
         applyEnemyX(e, room, dt);
       }
+      return;
+    }
+
+    // 阶段变化：半血以下尚未狂暴的敌人先蓄力吼叫，再进入狂暴（速度/伤害/出手频率提升）
+    if (e.enrage && !e.enraged && e.hp <= e.maxHp * 0.5 && !e.actionKind) {
+      morphStartAction(e, "rage", { t: 0.75, l: 1.0, m: 1 });
+      updateMorphAction(e, dt, p, room);
       return;
     }
 
@@ -4748,6 +4821,85 @@
         sfx("slam");
       }
       if (e.actionT >= wind3 + 0.42) done = true;
+    } else if (atk === "blink") {
+      var windB = def.t || MORPH_WIND.blink;
+      if (e.fly) { e.vx = approach(e.vx, 0, 300 * dt); e.vy = approach(e.vy, 0, 240 * dt); integrateBat(e, room, dt); }
+      else { e.vx = approach(e.vx, 0, 700 * dt); stepGroundEnemy(e, dt); applyEnemyX(e, room, dt); }
+      if (e.actionT < windB) {
+        if (!e.blinkPlanned) {
+          e.blinkPlanned = true;
+          var backSide = p.facing > 0 ? -1 : 1;
+          var btx = clamp(pcx + backSide * 44, 16, room.worldW - 16);
+          e.blinkX = clamp(btx - e.w / 2, 8, room.worldW - e.w - 8);
+          room.marks.push({ kind: "warn", x: e.blinkX + e.w / 2, t: windB, r: 20, dmg: 0, color: col, hazard: true });
+        }
+      } else if (!e.blinkDone) {
+        e.blinkDone = true;
+        e.x = e.blinkX;
+        e.facing = pcx >= e.x + e.w / 2 ? 1 : -1;
+        e.y = e.fly ? e.y : GY - e.h;
+        spawnParticles(ecx, ecy, 14, { color: col, speed: 150, life: 0.36, gravity: 0 });
+        spawnParticles(e.x + e.w / 2, e.y + e.h / 2, 16, { color: col, speed: 170, life: 0.4, gravity: 0 });
+        G.shake = Math.max(G.shake, 1.2);
+        sfx("teleport");
+      } else if (e.actionT >= windB + 0.16 && e.actionHit === 0) {
+        e.actionHit = 1;
+        var bHx = e.facing > 0 ? e.x : e.x - range;
+        if (overlap(bHx, e.y - 6, e.w + range, e.h + 12, p.x, p.y, p.w, p.h)) {
+          hurtPlayer(dmg, e.x + e.w / 2, { knock: 170 });
+          spawnParticles(pcx, pcy, 10, { color: col, speed: 150, life: 0.32, gravity: 120 });
+        } else {
+          spawnParticles(e.x + e.w / 2 + e.facing * 12, e.y + e.h * 0.5, 6, { color: col, speed: 100, life: 0.22, gravity: 80 });
+        }
+      }
+      if (e.actionT >= windB + 0.55) done = true;
+    } else if (atk === "mark") {
+      var windM = def.t || MORPH_WIND.mark;
+      if (e.fly) { e.vx = approach(e.vx, 0, 300 * dt); e.vy = approach(e.vy, 0, 240 * dt); integrateBat(e, room, dt); }
+      else { e.vx = approach(e.vx, 0, 700 * dt); stepGroundEnemy(e, dt); applyEnemyX(e, room, dt); }
+      if (e.actionT >= windM && e.actionHit === 0) {
+        e.actionHit = 1;
+        var mCount = def.n || (e.elite ? 3 : 1);
+        for (var mi = 0; mi < mCount; mi++) {
+          var mOff = (mi - (mCount - 1) / 2) * 42;
+          var mX = clamp(pcx + mOff, 16, room.worldW - 16);
+          room.marks.push({ kind: "mark", x: mX, t: def.delay || 0.8, r: 26, dmg: Math.max(4, Math.round(dmg * 0.9)), color: col, hazard: true });
+        }
+        spawnParticles(ecx, ecy, 10, { color: col, speed: 110, life: 0.35, gravity: 0 });
+        sfx("telegraph");
+      }
+      if (e.actionT >= windM + 0.36) done = true;
+    } else if (atk === "zone") {
+      var windZ = def.t || MORPH_WIND.zone;
+      if (e.fly) { e.vx = approach(e.vx, 0, 300 * dt); e.vy = approach(e.vy, 0, 240 * dt); integrateBat(e, room, dt); }
+      else { e.vx = approach(e.vx, 0, 700 * dt); stepGroundEnemy(e, dt); applyEnemyX(e, room, dt); }
+      if (e.actionT >= windZ && e.actionHit === 0) {
+        e.actionHit = 1;
+        room.zones = room.zones || [];
+        if (room.zones.length < 14) {
+          var zt = def.zt || 3.0;
+          room.zones.push({ x: clamp(pcx + (def.off || 0), 20, room.worldW - 20), r: def.zr || 32, t: zt, maxT: zt, tick: 0.25, dmg: Math.max(2, Math.round(dmg * 0.35)), color: col });
+        }
+        spawnParticles(ecx, ecy, 10, { color: col, speed: 120, life: 0.36, gravity: 60 });
+        sfx("telegraph");
+      }
+      if (e.actionT >= windZ + 0.36) done = true;
+    } else if (atk === "rage") {
+      var windR = def.t || MORPH_WIND.rage;
+      if (e.fly) { e.vx = approach(e.vx, 0, 400 * dt); e.vy = approach(e.vy, 0, 300 * dt); integrateBat(e, room, dt); }
+      else { e.vx = approach(e.vx, 0, 800 * dt); stepGroundEnemy(e, dt); applyEnemyX(e, room, dt); }
+      if (!e.rageDone && e.actionT >= windR) {
+        e.rageDone = true;
+        e.enraged = true;
+        e.dmg = Math.round(e.dmg * 1.15);
+        e.speed *= 1.22;
+        e.coolMax = Math.max(0.5, (e.coolMax || 1.8) * 0.8);
+        G.shake = Math.max(G.shake, 2);
+        spawnParticles(ecx, ecy, 20, { color: "#ff5d6c", speed: 180, life: 0.55, gravity: 30 });
+        spawnFloater(ecx, e.y - 16, "狂暴!", "#ff8b8b", 9);
+        sfx("heavy");
+      }
+      if (e.actionT >= windR + 0.25) done = true;
     } else if (atk === "shoot" || atk === "burst" || atk === "ring" || atk === "mortar" || atk === "rain" || atk === "beam" || atk === "summon") {
       var wind4 = def.t || (atk === "rain" || atk === "beam" ? 0.5 : 0.4);
       e.vx = approach(e.vx, 0, 500 * dt);
@@ -6064,6 +6216,7 @@
     if (G.state !== "playing" || G.pending) return;
     updateProjectiles(dt);
     updateBossMarks(run.room, dt);
+    updateEnemyZones(run.room, dt);
     if (G.state !== "playing" || G.pending) return;
     updatePickups(dt, false);
     if (G.state !== "playing" || G.pending) return;
@@ -8785,6 +8938,16 @@
     else if (e.type === "wisp") drawWisp(e, time);
     else if (e.type === "brute") drawBrute(e, time);
     else if (e.morph) drawMorphEnemyHero(e, time);
+    if (e.type !== "boss") {
+      drawMorphTelegraph(e, time);
+      if (e.enraged) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(255,92,112," + (0.55 + 0.2 * Math.sin(time * 9)).toFixed(2) + ")";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.ellipse(cx, GY - 2, Math.max(12, e.w * 0.8), 4, 0, 0, TAU); ctx.stroke();
+        ctx.restore();
+      }
+    }
     if (e.hitFlash > 0) {
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
@@ -9475,6 +9638,81 @@
     }
   }
 
+  var MORPH_TELL_COLORS = { blink: "#c18cff", mark: "#ffe27a", zone: "#8ef0d2", rage: "#ff6b7a", summon: "#9dff9d" };
+  function morphTellColor(e, kind) {
+    return e.accent || MORPH_TELL_COLORS[kind] || e.color || "#ffb454";
+  }
+  // 普通敌人招式预警：起手进度环 + 地面方向线/落点环 + 命中瞬间刀光，方便玩家提前判断
+  function drawMorphTelegraph(e, time) {
+    var kind = e.actionKind || "";
+    if (!kind) return;
+    var def = e.atkDef || {};
+    var wind = def.t || MORPH_WIND[kind] || 0.4;
+    var col = morphTellColor(e, kind);
+    var cx = Math.round(e.x + e.w / 2);
+    var cy = Math.round(e.y + e.h * 0.5);
+    var ecx = e.x + e.w / 2;
+    var ecy = e.y + e.h / 2;
+    ctx.save();
+    if (e.actionT < wind) {
+      var k = clamp(e.actionT / wind, 0, 1);
+      // 脚下蓄力椭圆：随时间收拢，越接近出手越亮
+      ctx.globalCompositeOperation = "lighter";
+      ctx.strokeStyle = rgba(col, 0.36 + 0.4 * k);
+      ctx.lineWidth = 1.5 + k * 1.2;
+      ctx.beginPath(); ctx.ellipse(cx, GY - 2, Math.max(14, e.w * 0.8), 4.5, 0, 0, TAU); ctx.stroke();
+      // 头顶进度环
+      ctx.strokeStyle = rgba(col, 0.9);
+      ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(cx, Math.round(e.y) - 10, 6.5, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.stroke();
+      ctx.globalCompositeOperation = "source-over";
+      if (kind === "claw" || kind === "combo" || kind === "shieldBash" || kind === "spin" || kind === "lunge" || kind === "charge" || kind === "hook") {
+        // 近战/突进方向线：起点敌人，终点按当前方向延伸，避免只看脚下不知道打哪边
+        var len = kind === "charge" || kind === "lunge" ? 46 : kind === "spin" ? 28 : 30;
+        var ex = clamp(ecx + e.facing * len * (0.45 + 0.55 * k), 8, G.run.room.worldW - 8);
+        ctx.strokeStyle = rgba(col, 0.5 + 0.35 * k);
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(ecx, GY - 2); ctx.lineTo(ex, GY - 2); ctx.stroke();
+        ctx.setLineDash([]);
+      } else if (kind === "mark" || kind === "zone") {
+        // 锁定类招式：给玩家当前位置一个明确的落点圈，提示开始移动
+        if (player && !player.dead) {
+          var px = player.x + player.w / 2;
+          ctx.strokeStyle = rgba(col, 0.55 + 0.3 * Math.sin(time * 14));
+          ctx.lineWidth = 1.8;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath(); ctx.ellipse(px, GY - 2, 24 + (kind === "zone" ? 10 : 0), 6, 0, 0, TAU); ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      } else if (kind === "blink") {
+        // 瞬移落点预警：提前把敌人将出现的地面位置显示出来
+        if (e.blinkPlanned) {
+          var bx = e.blinkX + e.w / 2;
+          ctx.strokeStyle = rgba(col, 0.65 + 0.25 * Math.sin(time * 16));
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath(); ctx.ellipse(bx, GY - 2, 19, 5, 0, 0, TAU); ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }
+      var label = kind === "blink" ? "瞬移" : kind === "mark" ? "锁定" : kind === "zone" ? "区域" : kind === "rage" ? "狂暴" : "";
+      if (label) drawLabel(label, cx, Math.round(e.y) - 20, col, 8);
+    } else if (e.actionT < wind + 0.2 && (kind === "claw" || kind === "combo" || kind === "shieldBash" || kind === "spin" || kind === "lunge" || kind === "charge" || kind === "hook" || kind === "blink" || kind === "stomp" || kind === "quake")) {
+      // 命中窗口的统一刀光/冲击弧，明确“这一下已经打出去了”
+      ctx.globalCompositeOperation = "lighter";
+      var rr = Math.max(12, e.w * (kind === "spin" || kind === "stomp" || kind === "quake" ? 1.25 : 0.95));
+      ctx.strokeStyle = rgba(col, 0.75 * (1 - (e.actionT - wind) / 0.2) + 0.15);
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      if (e.facing < 0) ctx.arc(ecx, cy, rr, Math.PI - 0.95, Math.PI + 0.95);
+      else ctx.arc(ecx, cy, rr, -0.95, 0.95);
+      ctx.stroke();
+      ctx.globalCompositeOperation = "source-over";
+    }
+    ctx.restore();
+  }
+
   function drawEnemyUi(e, time) {
     if (e.dead) return;
     if (e.type !== "boss" && (e.elite || e.hp < e.maxHp)) {
@@ -9484,7 +9722,8 @@
       rect(x - 1, y - 1, w + 2, 4, "rgba(5,9,14,.75)");
       rect(x, y, Math.round(w * clamp(e.hp / e.maxHp, 0, 1)), 2, e.elite ? "#ff6aa8" : "#e25b5b");
     }
-    var warning = e.mode === "windup" || e.mode === "aim" || e.mode === "charge" || e.mode === "charge_wind" || e.mode === "slam_wind" || e.mode === "volley_wind" || e.mode === "ring_wind" || e.mode === "teleport_in";
+    var kindWind = e.actionKind ? ((e.atkDef && e.atkDef.t) || MORPH_WIND[e.actionKind] || 0.4) : 0;
+    var warning = e.mode === "windup" || e.mode === "aim" || e.mode === "charge" || e.mode === "charge_wind" || e.mode === "slam_wind" || e.mode === "volley_wind" || e.mode === "ring_wind" || e.mode === "teleport_in" || (e.actionKind && e.actionT < kindWind);
     if (warning) {
       var tx = Math.round(e.x + e.w / 2);
       var ty = Math.round(e.y - (e.type === "boss" ? 15 : 12) + Math.sin(time * 18) * 1.5);
@@ -9849,6 +10088,7 @@
     drawBeams(room, time);
     drawProjectiles(room, time);
     drawBossMarks(room, time);
+    drawEnemyZones(room, time);
     drawBolts(room, time);
     drawSkillFx(room);
     drawFloaters(room);

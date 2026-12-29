@@ -188,4 +188,128 @@ const bR = bossTrial(1), bL = bossTrial(-1);
 const bMirror = bR.xs.every((x, i) => Math.abs((x - 300) + (bL.xs[i] - 300)) < 0.05);
 ok('Boss 冲撞左右位移对称', bMirror && bR.end > 400 && bL.end < 200, `R ${bR.end.toFixed(1)} L ${bL.end.toFixed(1)}`);
 ok('Boss 动作结束后回到待机动画', bR.mode !== 'mv_act' && bR.idlePlayed, `mode=${bR.mode} near=${JSON.stringify(bR.lastAnims)}`);
+
+// ---- 5. 招架方向：左右、同帧换向与招架窗口内换向 ----
+D.G.cheat = false;
+D.beginRun('balanced'); step(5);
+const pp = P(), rr5 = run();
+const pMax = D.maxHp(rr5);
+function resetParry(face) {
+  pp.dead = false; pp.x = 300; pp.y = D.GY - pp.h; pp.vx = 0; pp.vy = 0; pp.onGround = true;
+  pp.facing = face; pp.invuln = 0; pp.parryT = 0; pp.parryCd = 0; pp.parryFlash = 0; pp.attack = null;
+  pp.castLock = 0; pp.rollT = 0; pp.hurtFlash = 0; pp.comboStep = 0; pp.comboTimer = 0;
+  rr5.hp = pMax;
+  D.G.pending = null; D.G.state = 'playing'; D.G.overlay = null; D.G.hitstop = 0;
+}
+function pressParry(face, dirPress) {
+  resetParry(face);
+  if (dirPress) key('keydown', dirPress);
+  key('keydown', 'KeyL'); key('keyup', 'KeyL');
+  step(1);
+  if (dirPress) key('keyup', dirPress);
+}
+function parryCase(name, face, dirPress, sourceSide, extraPress) {
+  pressParry(face, dirPress);
+  if (extraPress) { key('keydown', extraPress); step(1); key('keyup', extraPress); }
+  const before = rr5.hp;
+  D.hurtPlayer(5, pp.x + pp.w / 2 + sourceSide * 30, {});
+  const blocked = rr5.hp >= before && pp.parryFlash > 0;
+  return blocked;
+}
+ok('招架方向：朝右可挡右方来袭', parryCase('right->right', 1, null, 1));
+ok('招架方向：朝右不能挡左方来袭', !parryCase('right<-left', 1, null, -1));
+ok('招架方向：朝左可挡左方来袭', parryCase('left->left', -1, null, -1));
+ok('招架方向：朝左不能挡右方来袭', !parryCase('left<-right', -1, null, 1));
+ok('招架起手同帧按左方向键立即转为左向招架', parryCase('same-frame-left', 1, 'ArrowLeft', -1));
+ok('招架起手同帧按右方向键立即转为右向招架', parryCase('same-frame-right', -1, 'ArrowRight', 1));
+// 招架窗口内换向：先朝右起手，再按左，左方来袭应成功
+resetParry(1); key('keydown', 'KeyL'); key('keyup', 'KeyL'); step(1);
+key('keydown', 'ArrowLeft'); step(1); key('keyup', 'ArrowLeft');
+let beforeWindow = rr5.hp; D.hurtPlayer(5, pp.x + pp.w / 2 - 30, {});
+ok('招架窗口内按左方向键可改挡左方来袭', rr5.hp >= beforeWindow && pp.parryFlash > 0);
+key('keyup', 'ArrowLeft'); key('keyup', 'ArrowRight'); key('keyup', 'KeyL');
+
+// ---- 6. 攻击动画中切换方向：动画朝向与命中方向同步切换 ----
+D.G.cheat = true; D.DEV.freezeAI = true;
+D.beginRun('balanced'); step(5);
+const pa = P(), ra = run();
+ra.hp = pMax;
+pa.x = 300; pa.y = D.GY - pa.h; pa.vx = 0; pa.vy = 0; pa.onGround = true; pa.facing = 1;
+pa.attack = null; pa.attackCd = 0; pa.comboStep = 0; pa.comboTimer = 0; pa.castLock = 0; pa.rollT = 0; pa.invuln = 0; pa.rootSync = false;
+ra.room.enemies.length = 0;
+const leftDummy = D.makeEnemy('husk', pa.x - 24, 5, false);
+const rightDummy = D.makeEnemy('husk', pa.x + pa.w + 10, 5, false);
+[leftDummy, rightDummy].forEach((en) => { en.y = D.GY - en.h; en.hp = en.maxHp = 500; en.actionCd = 999; en.ai = 'chaser'; });
+ra.room.enemies.push(leftDummy, rightDummy);
+key('keydown', 'KeyJ'); key('keyup', 'KeyJ'); step(1);
+const startedRight = pa.facing === 1 && pa.attack && !pa.attack.hitDone;
+key('keydown', 'ArrowLeft'); step(1); key('keyup', 'ArrowLeft');
+const flippedMid = pa.facing === -1 && pa.attack && !pa.attack.hitDone;
+let framesMid = 0;
+while (pa.attack && framesMid < 40) { step(1); framesMid++; }
+key('keyup', 'ArrowLeft');
+ok('攻击起手朝右且命中前可切换方向', startedRight && flippedMid, `started=${startedRight} flipped=${flippedMid}`);
+ok('攻击中途按左后动画/判定转左并只命中左侧目标', pa.facing === -1 && leftDummy.hp < 500 && rightDummy.hp === 500, `left=${leftDummy.hp} right=${rightDummy.hp} face=${pa.facing} attack=${pa.attack ? 'on' : 'off'}`);
+// 反向同样验证：朝左起手，中途按右
+D.DEV.freezeAI = true;
+D.beginRun('balanced'); step(5);
+const pb = P(), rb = run();
+pb.x = 300; pb.y = D.GY - pb.h; pb.vx = 0; pb.vy = 0; pb.onGround = true; pb.facing = -1;
+pb.attack = null; pb.attackCd = 0; pb.comboStep = 0; pb.comboTimer = 0; pb.castLock = 0; pb.rollT = 0; pb.invuln = 0; pb.rootSync = false;
+rb.room.enemies.length = 0;
+const leftDummy2 = D.makeEnemy('husk', pb.x - 24, 5, false);
+const rightDummy2 = D.makeEnemy('husk', pb.x + pb.w + 10, 5, false);
+[leftDummy2, rightDummy2].forEach((en) => { en.y = D.GY - en.h; en.hp = en.maxHp = 500; en.actionCd = 999; });
+rb.room.enemies.push(leftDummy2, rightDummy2);
+key('keydown', 'KeyJ'); key('keyup', 'KeyJ'); step(1);
+const startedLeft = pb.facing === -1 && pb.attack && !pb.attack.hitDone;
+key('keydown', 'ArrowRight'); step(1); key('keyup', 'ArrowRight');
+const flippedRight = pb.facing === 1 && pb.attack && !pb.attack.hitDone;
+let framesMid2 = 0;
+while (pb.attack && framesMid2 < 40) { step(1); framesMid2++; }
+ok('攻击起手朝左且中途按右同样同步切换', startedLeft && flippedRight && pb.facing === 1 && rightDummy2.hp < 500 && leftDummy2.hp === 500, `left=${leftDummy2.hp} right=${rightDummy2.hp} face=${pb.facing}`);
+D.DEV.freezeAI = false;
+
+// ---- 7. 普通敌人新招式：位移/锁定/区域/阶段变化可运行且确实产生机制 ----
+D.G.cheat = true; D.DEV.freezeAI = false;
+D.beginRun('balanced'); step(5);
+const pn = P(), rn = run();
+pn.x = 300; pn.y = D.GY - pn.h; rn.hp = pMax;
+// 瞬移：落点在玩家身后并生成预警，随后能结束
+rn.room.enemies.length = 0; rn.room.marks.length = 0; rn.room.zones.length = 0;
+const bl = D.makeEnemy('riftstalker', 520, 5, false); bl.y = D.GY - bl.h; bl.hp = bl.maxHp = 9999; bl.facing = -1;
+rn.room.enemies.push(bl);
+D.morphStartAction(bl, 'blink', { k: 'blink', r: 180, m: 1.1, t: 0.4 });
+let blinkStarted = 0, blinkWarn = false;
+for (let f = 0; f < 80 && bl.actionKind; f++) { step(1); if (rn.room.marks.some((m) => m.kind === 'warn')) blinkWarn = true; if (bl.blinkDone && bl.x < pn.x) blinkStarted = 1; }
+ok('新招式瞬移：先落点预警再位移到玩家身后', blinkStarted === 1 && blinkWarn && !bl.actionKind, `x=${bl.x} warn=${blinkWarn}`);
+// 锁定爆炸：生成带延迟的地面标记并造成伤害（作弊模式绕过伤害，只验证标记与结束）
+rn.room.enemies.length = 0; rn.room.marks.length = 0;
+const mk = D.makeEnemy('suncaller', 420, 5, false); mk.y = D.GY - mk.h; mk.hp = mk.maxHp = 9999;
+rn.room.enemies.push(mk);
+D.morphStartAction(mk, 'mark', { k: 'mark', r: 200, m: 1.1, t: 0.35, delay: 0.3 });
+let markSeen = 0;
+for (let f = 0; f < 80 && mk.actionKind; f++) { step(1); if (rn.room.marks.length) markSeen = rn.room.marks.length; }
+for (let f = 0; f < 60; f++) step(1);
+ok('新招式锁定：生成延迟落点标记并自动爆炸', markSeen >= 1 && rn.room.marks.length === 0, `seen=${markSeen} after=${rn.room.marks.length}`);
+// 持续区域：生成区域并到时消失
+rn.room.enemies.length = 0; rn.room.marks.length = 0; rn.room.zones.length = 0;
+const zn = D.makeEnemy('dripper', 420, 5, false); zn.y = D.GY - zn.h; zn.hp = zn.maxHp = 9999;
+rn.room.enemies.push(zn);
+D.morphStartAction(zn, 'zone', { k: 'zone', r: 150, m: 1.0, t: 0.3, zr: 34, zt: 0.6 });
+let zoneSeen = 0;
+for (let f = 0; f < 80 && zn.actionKind; f++) { step(1); if (rn.room.zones.length) zoneSeen = rn.room.zones.length; }
+for (let f = 0; f < 80; f++) step(1);
+ok('新招式区域：生成持续区域并到时消失', zoneSeen >= 1 && rn.room.zones.length === 0, `zoneSeen=${zoneSeen} after=${rn.room.zones.length}`);
+// 阶段变化：半血触发 rage 动作，结束后狂暴
+rn.room.enemies.length = 0; rn.room.marks.length = 0; rn.room.zones.length = 0;
+const rg = D.makeEnemy('rotwarden', 420, 5, false); rg.y = D.GY - rg.h; rg.hp = rg.maxHp = 200; rg.actionCd = 0;
+rg.hp = 80;
+rn.room.enemies.push(rg);
+const speedBefore = rg.speed;
+let rageSeen = false;
+for (let f = 0; f < 120; f++) { step(1); if (rg.actionKind === 'rage') rageSeen = true; if (rg.enraged) break; }
+ok('阶段变化：普通敌人半血狂暴并提升属性', rageSeen && rg.enraged === true && rg.speed > speedBefore && rg.dmg > 0, `enraged=${rg.enraged} speed=${speedBefore}->${rg.speed}`);
+D.DEV.freezeAI = false;
+
 console.log(out.join('\n'));
