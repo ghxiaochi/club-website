@@ -145,43 +145,45 @@ for (const type of enemyTypes) {
   else animsSeen.add(`${type}:sign:${D.ENEMY_SIGN[type].label}`);
 }
 const bossStages = [5, 10, 15, 20, 25];
-const bossSets = {};
+const bossVariants = [];
+const bossAttackFns = [], bossDrawFns = [], bossFrameFns = [];
 for (const stage of bossStages) {
   const b = D.makeBoss(300, stage);
   const variant = b.variant;
-  const list = D.BOSS_MOVES[variant];
-  bossSets[variant] = list.map((m) => m.id);
-  if (!list || list.length < 10) problems.push(`boss ${variant} 只有 ${list ? list.length : 0} 招`);
-  const pool = (ph) => list.filter((m) => m.ph <= ph).length;
-  if (!(pool(1) < pool(2) && pool(2) < pool(3))) problems.push(`boss ${variant} 各阶段招式数没有递增：${pool(1)}/${pool(2)}/${pool(3)}`);
-  for (const mv of list) {
-    const phases = [1, 2, 3].filter((ph) => ph >= mv.ph);
-    for (const ph of phases) {
-      room.enemies.length = 0;
-      room.enemies.push(b);
-      room.marks.length = 0;
+  bossVariants.push(variant);
+  const attacks = D.BOSS_ATTACKS[variant] || {};
+  const ids = Object.keys(attacks);
+  const fw = D.BOSS_FRAMEWORKS[variant];
+  const dr = D.BOSS_DRAW[variant];
+  if (typeof fw !== 'function') problems.push(`boss ${variant} 没有独立战斗框架函数`);
+  if (typeof dr !== 'function') problems.push(`boss ${variant} 没有独立绘制函数`);
+  if (ids.length < 2) problems.push(`boss ${variant} 招牌招式不足 2 个（${ids.length}）`);
+  if (fw) bossFrameFns.push(fw);
+  if (dr) bossDrawFns.push(dr);
+  for (const id of ids) {
+    const fn = attacks[id];
+    if (typeof fn !== 'function') { problems.push(`boss ${variant} ${id} 招式不是函数`); continue; }
+    bossAttackFns.push(fn);
+    for (const ph of [1, 2, 3]) {
+      room.enemies.length = 0; room.enemies.push(b); room.marks.length = 0;
       b.hp = b.maxHp = 99999;
       b.phase = ph;
       b.stunT = 0; b.t = 0; b.vx = 0; b.onGround = true; b.y = D.GY - b.h; b.vy = 0;
-      b.x = 300;
-      D.sprLogClear();
-      D.startBossMove(b, mv);
+      b.x = 300; b.mode = 'idle'; b.bossAtk = null; b.bossData = {};
+      D.bossSetAtk(b, id);
       let frames = 0;
-      while (['mv_wind', 'mv_act'].indexOf(b.mode) >= 0 && frames < 400) { step(1); frames++; }
+      while (b.bossAtk && frames < 420) { step(1); frames++; }
       checked++;
-      if (['mv_wind', 'mv_act'].indexOf(b.mode) >= 0) problems.push(`boss ${variant} ${mv.id} 阶段${ph} 400 帧内没结束（mode=${b.mode}）`);
-      const pair = (D.BOSS_SPR[variant].act || {})[mv.anim] || [];
-      const got = new Set(D.sprLog().map((l) => l[1]));
-      if (!pair.some((a) => a && got.has(a))) problems.push(`boss ${variant} ${mv.id} 没播到动画 ${pair.join('/')}（实际 ${[...got].join('/')}）`);
+      if (b.bossAtk) problems.push(`boss ${variant} ${id} 阶段${ph} 420 帧内没结束`);
     }
   }
 }
-const names = Object.keys(bossSets);
-for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) {
-  const a = new Set(bossSets[names[i]]), bb = new Set(bossSets[names[j]]);
-  const same = [...a].filter((x) => bb.has(x)).length;
-  if (same >= Math.min(a.size, bb.size) * 0.8) problems.push(`boss ${names[i]} 与 ${names[j]} 招式过于雷同（${same} 个同名）`);
-}
+if (new Set(bossVariants).size !== 5) problems.push(`Boss 种类不是 5：${bossVariants.join('/')}`);
+if (new Set(bossFrameFns).size !== 5) problems.push('存在共用战斗框架函数的 Boss');
+if (new Set(bossDrawFns).size !== 5) problems.push('存在共用绘制函数的 Boss');
+if (new Set(bossAttackFns).size !== bossAttackFns.length) problems.push('存在共用招式函数的 Boss');
+if (new Set(bossAttackFns.map((f) => f.toString())).size !== bossAttackFns.length) problems.push('存在源码相同的 Boss 招式函数');
+if (new Set(bossDrawFns.map((f) => f.toString())).size !== 5) problems.push('存在源码相同的 Boss 绘制函数');
 
 // Boss 整场对局：训练房里开无敌挂机 50 秒，定期压血逼出阶段切换，检查不异常、弹道与标记不堆积
 for (const stage of bossStages) {

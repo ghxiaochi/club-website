@@ -168,26 +168,28 @@ for (const w of ['balanced', 'rapier', 'katana']) {
 const skR = trial(1, 'skewer', 60), skL = trial(-1, 'skewer', 60);
 ok('肉串突进位移左右对称（保留复刻包位移）', skR.end > 330 && skL.end < 270 && Math.abs((skR.end - 300) + (skL.end - 300)) < 0.05, `R ${skR.end.toFixed(2)} L ${skL.end.toFixed(2)}`);
 
-// ---- 4. Boss 动作结束回到待机；左右冲撞对称 ----
+// ---- 4. Boss 独立框架/招式/绘制与冲撞方向 ----
 D.G.cheat = true;
 D.beginRun('balanced'); step(3);
 D.lobbyAction('training'); D.openTrainingPanel(); D.startDuel('boss', 'warden'); step(2);
 const b = run().room.enemies[0];
 function bossTrial(facing) {
   P().x = facing > 0 ? 620 : 60; P().y = D.GY - P().h;
-  b.x = 300; b.facing = facing; b.phase = 1; b.hp = b.maxHp; b.mode = 'idle'; b.t = 0; b.vx = 0; b.onGround = true; b.y = D.GY - b.h; b.move = null;
-  D.sprLogClear();
-  D.startBossMove(b, D.BOSS_MOVES.warden.find((m) => m.id === 'shieldCharge'));
-  const xs = [b.x];
-  for (let f = 0; f < 130; f++) { step(1); xs.push(b.x); }
-  const anims = D.sprLog().map((l) => l[1]);
-  const afterAct = anims.slice(-12);
-  return { xs, end: b.x, mode: b.mode, idlePlayed: afterAct.indexOf('idle') >= 0, lastAnims: afterAct };
+  b.x = 300; b.facing = facing; b.phase = 1; b.hp = b.maxHp; b.mode = 'idle'; b.t = 0; b.vx = 0; b.onGround = true; b.y = D.GY - b.h; b.bossAtk = null; b.bossData = {};
+  D.bossSetAtk(b, 'bulwark');
+  let frames = 0;
+  while (b.bossAtk && frames < 300) { step(1); frames++; }
+  return { end: b.x, frames };
 }
 const bR = bossTrial(1), bL = bossTrial(-1);
-const bMirror = bR.xs.every((x, i) => Math.abs((x - 300) + (bL.xs[i] - 300)) < 0.05);
-ok('Boss 冲撞左右位移对称', bMirror && bR.end > 400 && bL.end < 200, `R ${bR.end.toFixed(1)} L ${bL.end.toFixed(1)}`);
-ok('Boss 动作结束后回到待机动画', bR.mode !== 'mv_act' && bR.idlePlayed, `mode=${bR.mode} near=${JSON.stringify(bR.lastAnims)}`);
+ok('看守者盾墙冲撞左右方向对称且能结束', Math.abs((bR.end - 300) + (bL.end - 300)) < 1 && bR.end > 360 && bL.end < 240 && bR.frames > 10, `R ${bR.end.toFixed(1)} L ${bL.end.toFixed(1)} frames=${bR.frames}`);
+const variants = ['warden', 'oracle', 'mother', 'artificer', 'origin'];
+const fws = variants.map((v) => D.BOSS_FRAMEWORKS[v]);
+const draws = variants.map((v) => D.BOSS_DRAW[v]);
+const atks = [];
+variants.forEach((v) => Object.values(D.BOSS_ATTACKS[v] || {}).forEach((f) => atks.push(f)));
+ok('五个 Boss 各有独立框架、绘制与招式函数', new Set(fws).size === 5 && new Set(draws).size === 5 && new Set(atks).size === atks.length && atks.length >= 10, `frameworks=${new Set(fws).size} draws=${new Set(draws).size} attacks=${new Set(atks).size}/${atks.length}`);
+ok('旧 Boss 共享招式引擎已从运行代码移除', D.BOSS_MOVES === undefined && D.startBossMove === undefined && D.BOSS_ATTACKS.warden.bulwark !== D.BOSS_ATTACKS.oracle.comet);
 
 // ---- 5. 招架方向：左右、同帧换向与招架窗口内换向 ----
 D.G.cheat = false;
@@ -312,6 +314,24 @@ D.tryStartEnemySign(bt, pn, rn.room); let btFrames = 0; while (bt.sign && btFram
 ok('寄生叮咬命中后附加持续伤害状态', (pn.parasiteT || 0) > 0, `parasiteT=${(pn.parasiteT || 0).toFixed(2)}`);
 D.G.cheat = true; D.DEV.freezeAI = false;
 
+// ---- 7b. 招架状态统一：即使 parryDir 与 facing 暂时不一致，光弧/命中仍以当前朝向为准 ----
+D.G.cheat = false; D.beginRun('balanced'); step(5);
+const pp2 = P(), rr2 = run(), max2 = D.maxHp(rr2);
+function setParryState(face, oldDir, active) {
+  pp2.dead = false; pp2.x = 300; pp2.y = D.GY - pp2.h; pp2.vx = 0; pp2.vy = 0; pp2.onGround = true;
+  pp2.facing = face; pp2.parryDir = oldDir; pp2.invuln = 0; pp2.parryCd = 0; pp2.parryFlash = active ? 0 : 0.36; pp2.parryT = active ? 0.18 : 0;
+  pp2.attack = null; pp2.castLock = 0; pp2.rollT = 0; rr2.hp = max2; D.G.pending = null; D.G.state = 'playing'; D.G.overlay = null; D.G.hitstop = 0;
+}
+setParryState(-1, 1, true);
+let hpBefore = rr2.hp;
+D.hurtPlayer(5, pp2.x + pp2.w / 2 - 30, {});
+const leftHitOk = rr2.hp >= hpBefore && pp2.parryFlash > 0 && pp2.parryDir === -1;
+setParryState(1, -1, true);
+hpBefore = rr2.hp;
+D.hurtPlayer(5, pp2.x + pp2.w / 2 + 30, {});
+const rightHitOk = rr2.hp >= hpBefore && pp2.parryFlash > 0 && pp2.parryDir === 1;
+ok('招架主判定只认可当前 facing（陈旧 parryDir 不再左右相反）', leftHitOk && rightHitOk, `left=${leftHitOk} right=${rightHitOk}`);
+
 // ---- 8. 招架光弧绘制方向：朝左/朝右镜像（跟踪实际 canvas 变换与 arc 调用） ----
 const go = D.getCtx();
 const origSave = go.save, origRestore = go.restore, origScale = go.scale, origArc = go.arc;
@@ -319,16 +339,65 @@ let scaleStack = [1], scaleX = 1, parryArcs = [];
 go.save = function () { scaleStack.push(scaleX); return origSave.apply(go, arguments); };
 go.restore = function () { scaleX = scaleStack.length > 1 ? scaleStack.pop() : 1; return origRestore.apply(go, arguments); };
 go.scale = function (x, y) { scaleX *= x; return origScale.apply(go, arguments); };
-go.arc = function (x, y, r, a0, a1) { if (Math.abs(r - 15) < 0.01 && Math.abs(a0 + 1.05) < 1e-6 && Math.abs(a1 - 1.05) < 1e-6) parryArcs.push(scaleX); return origArc.apply(go, arguments); };
-function arcSide(face) {
+go.arc = function (x, y, r, a0, a1) { if (r >= 13 && r <= 32 && ((Math.abs(a0 + 1.05) < 1e-6 && Math.abs(a1 - 1.05) < 1e-6) || (Math.abs(a0 + 1.13) < 1e-6 && Math.abs(a1 - 1.13) < 1e-6))) parryArcs.push(scaleX); return origArc.apply(go, arguments); };
+function arcSide(face, active, staleDir, fn) {
   const p = P();
-  p.x = 300; p.y = D.GY - p.h; p.facing = face; p.parryDir = face; p.parryT = 0; p.parryFlash = 0.36; p.parryCd = 0; p.attack = null;
+  p.x = 300; p.y = D.GY - p.h; p.facing = face; p.parryDir = staleDir == null ? face : staleDir;
+  p.parryT = active ? 0.18 : 0; p.parryFlash = active ? 0 : 0.36; p.parryCd = 0; p.attack = null;
   parryArcs = []; scaleStack = [1]; scaleX = 1;
-  D.drawSpritePlayer(p, 0);
+  (fn || D.drawSpritePlayer)(p, 0);
   return parryArcs[parryArcs.length - 1];
 }
 D.G.cheat = true; D.beginRun('balanced'); step(5);
-const arcR = arcSide(1), arcL = arcSide(-1);
+const arcR = arcSide(1, false), arcL = arcSide(-1, false);
+const arcR2 = arcSide(1, true), arcL2 = arcSide(-1, true);
+// 模拟陈旧 parryDir：招架中仍应按当前 facing 绘制
+const arcLStale = arcSide(-1, true, 1), arcRStale = arcSide(1, true, -1);
+// 备用像素绘制路径同样验证
+const fbL = arcSide(-1, true, 1, D.drawHeroPlayer), fbR = arcSide(1, true, -1, D.drawHeroPlayer);
 go.save = origSave; go.restore = origRestore; go.scale = origScale; go.arc = origArc;
-ok('招架光弧：朝右绘制在右侧、朝左绘制在左侧', arcR === 1 && arcL === -1, `rightScale=${arcR} leftScale=${arcL}`);
+ok('招架光弧：招架中/闪光均按朝向绘制，朝右右、朝左左', arcR === 1 && arcL === -1 && arcR2 === 1 && arcL2 === -1, `flashR=${arcR} flashL=${arcL} actR=${arcR2} actL=${arcL2}`);
+ok('陈旧 parryDir 不会让光弧反向（图集与备用像素路径）', arcLStale === -1 && arcRStale === 1 && fbL === -1 && fbR === 1, `spriteL=${arcLStale} spriteR=${arcRStale} fallbackL=${fbL} fallbackR=${fbR}`);
+
+// ---- 9. 地形：15 种专属地形、5 张大地图每图 3 种且互不重复，且机制实际生效 ----
+D.G.cheat = false; D.DEV.freezeAI = true; D.beginRun('balanced'); step(3);
+const worldStages = [1, 6, 11, 16, 21];
+const worldTypes = [];
+worldStages.forEach((stage) => {
+  D.startRoom(stage, 'combat'); step(2);
+  const ts = Array.from(new Set((run().room.terrain || []).map((x) => x.type)));
+  worldTypes.push(ts);
+  ok(`第 ${Math.floor((stage - 1) / 5) + 1} 张大地图地形种类不少于 3`, ts.length >= 3, ts.join('/'));
+});
+ok('全地形种类总数不少于 15', new Set(worldTypes.flat()).size >= 15, `count=${new Set(worldTypes.flat()).size}`);
+let overlapWorld = '';
+for (let i = 0; i < worldTypes.length; i++) for (let j = i + 1; j < worldTypes.length; j++) {
+  const inter = worldTypes[i].filter((t) => worldTypes[j].includes(t));
+  if (inter.length) overlapWorld += `${i + 1}-${j + 1}:${inter.join(',')} `;
+}
+ok('任意两张大地图没有重复地形类型/配置', overlapWorld === '', overlapWorld || 'none');
+
+// 机制取证：传送带推动、回春苔治疗、虚空符文传送
+D.G.cheat = true; D.DEV.freezeAI = true;
+D.startRoom(1, 'combat'); step(2);
+let patch = (run().room.terrain || []).find((x) => x.type === 'rivet');
+ok('零号回廊包含铆钉传送带', !!patch);
+const pT = P(); pT.onGround = true; pT.onPlatform = false; pT.vx = 0; pT.x = patch.x + patch.w / 2 - pT.w / 2; pT.y = D.GY - pT.h; pT.terrainCd = 0;
+const xBefore = pT.x; step(15);
+ok('铆钉传送带实际推动玩家', Math.abs(pT.x - xBefore) > 5, `${xBefore.toFixed(1)}->${pT.x.toFixed(1)}`);
+
+D.startRoom(16, 'combat'); step(2);
+patch = (run().room.terrain || []).find((x) => x.type === 'moss');
+ok('千相庭院包含回春苔', !!patch);
+const pM = P(); const maxH = D.maxHp(run()); run().hp = maxH - 20; pM.x = patch.x + patch.w / 2 - pM.w / 2; pM.y = D.GY - pM.h; pM.onGround = true; pM.onPlatform = false; pM.terrainCd = 0;
+const hpBeforeM = run().hp; step(3);
+ok('回春苔实际恢复生命', run().hp > hpBeforeM, `${hpBeforeM}->${run().hp}`);
+
+D.startRoom(21, 'combat'); step(2);
+const runes = (run().room.terrain || []).filter((x) => x.type === 'rune');
+ok('原初天穹包含两处虚空符文', runes.length >= 2, `runes=${runes.length}`);
+const pR = P(); pR.x = runes[0].x + runes[0].w / 2 - pR.w / 2; pR.y = D.GY - pR.h; pR.onGround = true; pR.onPlatform = false; pR.terrainCd = 0; pR.vx = 0;
+const rBefore = pR.x; step(2);
+ok('虚空符文实际传送玩家', Math.abs(pR.x - rBefore) > 40, `${rBefore.toFixed(1)}->${pR.x.toFixed(1)}`);
+D.G.cheat = true; D.DEV.freezeAI = false;
 console.log(out.join('\n'));
