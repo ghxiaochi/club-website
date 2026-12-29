@@ -270,48 +270,47 @@ while (pb.attack && framesMid2 < 40) { step(1); framesMid2++; }
 ok('攻击起手朝左且中途按右同样同步切换', startedLeft && flippedRight && pb.facing === 1 && rightDummy2.hp < 500 && leftDummy2.hp === 500, `left=${leftDummy2.hp} right=${rightDummy2.hp} face=${pb.facing}`);
 D.DEV.freezeAI = false;
 
-// ---- 7. 普通敌人新招式：位移/锁定/区域/阶段变化可运行且确实产生机制 ----
+// ---- 7. 52 个普通敌人各自拥有独立签名攻击与绘制函数，且攻击能触发并结束 ----
 D.G.cheat = true; D.DEV.freezeAI = false;
 D.beginRun('balanced'); step(5);
 const pn = P(), rn = run();
-pn.x = 300; pn.y = D.GY - pn.h; rn.hp = pMax;
-// 瞬移：落点在玩家身后并生成预警，随后能结束
-rn.room.enemies.length = 0; rn.room.marks.length = 0; rn.room.zones.length = 0;
-const bl = D.makeEnemy('riftstalker', 520, 5, false); bl.y = D.GY - bl.h; bl.hp = bl.maxHp = 9999; bl.facing = -1;
-rn.room.enemies.push(bl);
-D.morphStartAction(bl, 'blink', { k: 'blink', r: 180, m: 1.1, t: 0.4 });
-let blinkStarted = 0, blinkWarn = false;
-for (let f = 0; f < 80 && bl.actionKind; f++) { step(1); if (rn.room.marks.some((m) => m.kind === 'warn')) blinkWarn = true; if (bl.blinkDone && bl.x < pn.x) blinkStarted = 1; }
-ok('新招式瞬移：先落点预警再位移到玩家身后', blinkStarted === 1 && blinkWarn && !bl.actionKind, `x=${bl.x} warn=${blinkWarn}`);
-// 锁定爆炸：生成带延迟的地面标记并造成伤害（作弊模式绕过伤害，只验证标记与结束）
-rn.room.enemies.length = 0; rn.room.marks.length = 0;
-const mk = D.makeEnemy('suncaller', 420, 5, false); mk.y = D.GY - mk.h; mk.hp = mk.maxHp = 9999;
-rn.room.enemies.push(mk);
-D.morphStartAction(mk, 'mark', { k: 'mark', r: 200, m: 1.1, t: 0.35, delay: 0.3 });
-let markSeen = 0;
-for (let f = 0; f < 80 && mk.actionKind; f++) { step(1); if (rn.room.marks.length) markSeen = rn.room.marks.length; }
-for (let f = 0; f < 60; f++) step(1);
-ok('新招式锁定：生成延迟落点标记并自动爆炸', markSeen >= 1 && rn.room.marks.length === 0, `seen=${markSeen} after=${rn.room.marks.length}`);
-// 持续区域：生成区域并到时消失
-rn.room.enemies.length = 0; rn.room.marks.length = 0; rn.room.zones.length = 0;
-const zn = D.makeEnemy('dripper', 420, 5, false); zn.y = D.GY - zn.h; zn.hp = zn.maxHp = 9999;
-rn.room.enemies.push(zn);
-D.morphStartAction(zn, 'zone', { k: 'zone', r: 150, m: 1.0, t: 0.3, zr: 34, zt: 0.6 });
-let zoneSeen = 0;
-for (let f = 0; f < 80 && zn.actionKind; f++) { step(1); if (rn.room.zones.length) zoneSeen = rn.room.zones.length; }
-for (let f = 0; f < 80; f++) step(1);
-ok('新招式区域：生成持续区域并到时消失', zoneSeen >= 1 && rn.room.zones.length === 0, `zoneSeen=${zoneSeen} after=${rn.room.zones.length}`);
-// 阶段变化：半血触发 rage 动作，结束后狂暴
-rn.room.enemies.length = 0; rn.room.marks.length = 0; rn.room.zones.length = 0;
-const rg = D.makeEnemy('rotwarden', 420, 5, false); rg.y = D.GY - rg.h; rg.hp = rg.maxHp = 200; rg.actionCd = 0;
-rg.hp = 80;
-rn.room.enemies.push(rg);
-const speedBefore = rg.speed;
-let rageSeen = false;
-for (let f = 0; f < 120; f++) { step(1); if (rg.actionKind === 'rage') rageSeen = true; if (rg.enraged) break; }
-ok('阶段变化：普通敌人半血狂暴并提升属性', rageSeen && rg.enraged === true && rg.speed > speedBefore && rg.dmg > 0, `enraged=${rg.enraged} speed=${speedBefore}->${rg.speed}`);
-D.DEV.freezeAI = false;
-
+pn.x = 300; pn.y = D.GY - pn.h; pn.hp = 100;
+const allTypes = Object.keys(D.ENEMY_BASE);
+const labels = allTypes.map((t) => D.ENEMY_SIGN[t] && D.ENEMY_SIGN[t].label);
+const atkFns = allTypes.map((t) => D.ENEMY_SIGN_ATK[t]);
+const drawFns = allTypes.map((t) => D.ENEMY_SIGN_DRAW[t]);
+ok('52 个普通敌人均有签名元数据、攻击函数与绘制函数', allTypes.length === 52 && labels.every(Boolean) && atkFns.every((f) => typeof f === 'function') && drawFns.every((f) => typeof f === 'function'), `types=${allTypes.length}`);
+ok('52 个敌人的签名预警文案与攻击/绘制函数互不共用', new Set(labels).size === 52 && new Set(atkFns).size === 52 && new Set(drawFns).size === 52 && new Set(atkFns.map((f) => f.toString())).size === 52 && new Set(drawFns.map((f) => f.toString())).size === 52, `labels=${new Set(labels).size} atk=${new Set(atkFns).size} draw=${new Set(drawFns).size}`);
+ok('旧共享模板 ENEMY_ATK / claw / lunge 已从运行代码移除', D.ENEMY_ATK === undefined && D.morphStartAction === undefined && !('MORPH_WIND' in D));
+const sigFail = [];
+for (const type of allTypes) {
+  rn.room.enemies.length = 0; rn.room.marks.length = 0; rn.room.zones.length = 0;
+  pn.x = 300; pn.y = D.GY - pn.h; rn.hp = pMax; pn.invuln = 0; pn.stickyT = 0; pn.parasiteT = 0;
+  const e = D.makeEnemy(type, 360, 5, false);
+  e.y = e.fly ? 90 : D.GY - e.h; e.hp = e.maxHp = 9999; e.signCd = 0; e.stunT = 0; e.actionCd = 999;
+  rn.room.enemies.push(e);
+  let started = false, frames = 0;
+  for (; frames < 420; frames++) {
+    step(1);
+    if (e.sign) started = true;
+    if (started && !e.sign) break;
+  }
+  if (!started || e.sign || frames >= 419) sigFail.push(`${type}:${started ? 'stuck' : 'no-start'}`);
+}
+ok('全部 52 个签名攻击都能由 AI 自动触发并正常结束', sigFail.length === 0, sigFail.slice(0, 6).join(' '));
+// 取证：孢子虫滚撞（位移）、原初先驱（召唤）、腐沼蜱（寄生）机制确实发生
+rn.room.enemies.length = 0; pn.x = 300;
+const sp = D.makeEnemy('sporeling', 330, 5, false); sp.y = D.GY - sp.h; sp.hp = sp.maxHp = 9999; sp.signCd = 0; rn.room.enemies.push(sp);
+D.tryStartEnemySign(sp, pn, rn.room); const spX = sp.x; let spFrames = 0; while (sp.sign && spFrames < 240) { step(1); spFrames++; }
+ok('滚孢签名攻击确实产生位移', Math.abs(sp.x - spX) > 10, `${spX.toFixed(1)}->${sp.x.toFixed(1)}`);
+rn.room.enemies.length = 0; const oh = D.makeEnemy('originherald', 360, 5, false); oh.y = D.GY - oh.h; oh.hp = oh.maxHp = 9999; oh.signCd = 0; rn.room.enemies.push(oh);
+D.tryStartEnemySign(oh, pn, rn.room); let ohFrames = 0; while (oh.sign && ohFrames < 300) { step(1); ohFrames++; }
+ok('原初之门的召唤机制生效', rn.room.enemies.length >= 2, `enemies=${rn.room.enemies.length}`);
+rn.room.enemies.length = 0; D.G.cheat = false; pn.x = 300; pn.invuln = 0; pn.parasiteT = 0; rn.hp = pMax;
+const bt = D.makeEnemy('blighttick', 320, 5, false); bt.y = D.GY - bt.h; bt.hp = bt.maxHp = 9999; bt.signCd = 0; rn.room.enemies.push(bt);
+D.tryStartEnemySign(bt, pn, rn.room); let btFrames = 0; while (bt.sign && btFrames < 240) { step(1); btFrames++; }
+ok('寄生叮咬命中后附加持续伤害状态', (pn.parasiteT || 0) > 0, `parasiteT=${(pn.parasiteT || 0).toFixed(2)}`);
+D.G.cheat = true; D.DEV.freezeAI = false;
 
 // ---- 8. 招架光弧绘制方向：朝左/朝右镜像（跟踪实际 canvas 变换与 arc 调用） ----
 const go = D.getCtx();

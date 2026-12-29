@@ -1516,54 +1516,61 @@
     titanmaw: { set: "e_stomperb_52", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", stun: "stunIdle" },
     originherald: { set: "e_deathMagea_54", idle: "idle", move: "walk", wind: "atkLoad", atk: "atk", hit: "hit", stun: "stunIdle" }
   };
-  // 每种敌人的招式表：k=招式类型（复用 updateMorphAction 的逻辑），w/a=预警与出手动画，
-  // r=出手距离，m=伤害倍率，t/l=前摇与总时长。第一条是原有招式；图集里有第二套攻击动画的追加，类型与第一条不同
-  var RANGED_KINDS = { shoot: 1, burst: 1, ring: 1, mortar: 1, rain: 1, beam: 1, summon: 1, mark: 1, zone: 1, blink: 1 };
-  var ENEMY_ATK = {
-    sporeling: [{ k: "claw" }, { k: "spin", w: "atkLoad", a: "volte", r: 40, m: 0.9 }],
-    puffcap: [{ k: "shoot" }, { k: "zone", r: 165, m: 0.9, t: 0.5, zr: 32, zt: 3.2 }],
-    tendril: [{ k: "hook" }],
-    mycoshell: [{ k: "shieldBash" }],
-    capmatron: [{ k: "summon" }, { k: "shoot", w: "loadAtkA", a: "atkB", r: 150, m: 1.1, t: 0.5 }],
-    waxguard: [{ k: "spin" }],
-    dripper: [{ k: "cone" }, { k: "burst", w: "loadAtkB", a: "atkB", r: 110, m: 0.9 }, { k: "zone", r: 150, m: 1.0, t: 0.5, zr: 34, zt: 3.0 }],
-    stinger: [{ k: "lunge" }, { k: "claw", w: "atkLoadB", a: "atkB", r: 36, m: 1.1 }],
-    honeykeeper: [{ k: "burst" }, { k: "stomp", w: "LoadAtkA", a: "AtkB", r: 80, m: 1.2, t: 0.6 }],
-    snowflea: [{ k: "lunge" }],
-    icicle: [{ k: "rain" }, { k: "claw", w: "bonePillarAnticipLeft", a: "bonePillarAtkLeft", r: 44, m: 1.2, t: 0.5 }, { k: "mark", r: 190, m: 1.1, t: 0.55, delay: 0.8 }],
-    bellwraith: [{ k: "ring" }],
-    rimeshield: [{ k: "stomp" }, { k: "charge", w: "jumpLoad", a: "jumpLoop", r: 130, m: 1.1, t: 0.5 }],
-    galedancer: [{ k: "spin" }, { k: "shoot", w: "idleAtkLoad", a: "atkUp", r: 170, m: 0.9 }],
-    duster: [{ k: "cone" }],
-    kitehawk: [{ k: "charge" }, { k: "claw", w: "loadMeleeLoop", a: "atkMelee", r: 38, m: 1.1 }],
-    stormmonk: [{ k: "beam" }],
-    slagbeast: [{ k: "charge" }, { k: "claw", w: "atkA", a: "atkB", r: 40, m: 1.1 }, { k: "stomp", w: "atkA", a: "atkC", r: 70, m: 1.3, t: 0.6 }],
-    furnace: [{ k: "ring" }, { k: "charge", w: "jumpLoad", a: "jumpLoop", r: 120, m: 1.1, t: 0.5 }, { k: "zone", r: 155, m: 1.1, t: 0.52, zr: 38, zt: 3.4 }],
-    sparkimp: [{ k: "burst" }],
-    magmacannon: [{ k: "mortar" }, { k: "claw", w: "loadAtkMelee", a: "atkMelee", r: 44, m: 1.2, t: 0.5 }, { k: "mark", r: 190, m: 1.2, t: 0.55, delay: 0.9 }],
-    lotusleaper: [{ k: "spin" }, { k: "lunge", w: "idleJump", a: "AtkA", r: 100, m: 1.1 }],
-    mireeel: [{ k: "lunge" }],
-    petalbomber: [{ k: "rain" }, { k: "mark", r: 175, m: 1.0, t: 0.52, delay: 0.75 }],
-    pondshield: [{ k: "hook" }, { k: "claw", w: "atkLoad", a: "atk", r: 44, m: 1.1 }],
-    boneknight: [{ k: "combo" }, { k: "shoot", w: "loadAtk", a: "atkThrowAxe", r: 150, m: 1.1, t: 0.5 }],
-    ribarcher: [{ k: "burst" }],
-    marrowhound: [{ k: "lunge" }, { k: "claw", w: "LoadAtkA", a: "AtkB", r: 40, m: 1.2, t: 0.42 }],
-    skullmancer: [{ k: "summon" }, { k: "shoot", w: "atkLoadA", a: "atkA", r: 170, m: 1.1, t: 0.5 }],
-    voidlurker: [{ k: "claw" }, { k: "lunge", w: "atkLoadA", a: "atkB", r: 90, m: 1.1 }, { k: "blink", r: 150, m: 1.1, t: 0.58 }],
-    gazerspawn: [{ k: "beam" }],
-    riftstalker: [{ k: "charge" }, { k: "claw", w: "atkLoadD", a: "atkD", r: 42, m: 1.2, t: 0.46 }, { k: "blink", r: 180, m: 1.15, t: 0.62 }],
-    singularity: [{ k: "quake" }, { k: "mark", r: 165, m: 1.15, t: 0.6, delay: 0.8 }],
-    blighttick: [{ k: "claw" }, { k: "spin", w: "atkLoad", a: "volte", r: 40, m: 0.9 }],
-    biletoad: [{ k: "mortar" }, { k: "claw", w: "spitLoad", a: "atk", r: 46, m: 1.2, t: 0.46 }],
-    rotwarden: [{ k: "combo" }],
-    mireweaver: [{ k: "hook" }, { k: "claw", w: "loadAtk", a: "slash", r: 46, m: 1.2, t: 0.42 }, { k: "zone", r: 150, m: 1.0, t: 0.45, zr: 30, zt: 3.0 }],
-    plaguebearer: [{ k: "summon" }, { k: "stomp", w: "AtkA", a: "AtkB", r: 80, m: 1.2, t: 0.6 }, { k: "mark", r: 165, m: 1.1, t: 0.55, delay: 0.85 }],
-    primordialsprout: [{ k: "lunge" }],
-    starwhale: [{ k: "beam" }, { k: "burst", w: "atkBLoad", a: "atkB", r: 190, m: 0.9 }, { k: "rain", w: "atkCLoad", a: "atkC", r: 200, m: 1.0 }],
-    geneleaper: [{ k: "ring" }, { k: "claw", w: "atkA", a: "atkB", r: 42, m: 1.1 }],
-    suncaller: [{ k: "beam" }, { k: "mark", r: 200, m: 1.15, t: 0.54, delay: 0.85 }],
-    titanmaw: [{ k: "quake" }, { k: "charge", w: "jumpLoad", a: "jumpLoop", r: 120, m: 1.1, t: 0.55 }],
-    originherald: [{ k: "summon" }]
+  // 普通敌人签名招式元数据：每个敌人一把独立攻击函数 + 独立绘制函数（见下方 ENEMY_SIGN_ATK / ENEMY_SIGN_DRAW）
+  // 旧 ENEMY_ATK / claw / lunge / shoot / ring 等共享模板已全部移除
+  var ENEMY_SIGN = {
+    husk: { wd: 0.55, dur: 1.05, range: 105, cd: 2.8, label: "锈牙！", color: "#d08b4a" },
+    guard: { wd: 0.7, dur: 1.15, range: 95, cd: 3.4, label: "盾旋！", color: "#9fd0e0" },
+    spitter: { wd: 0.6, dur: 1.25, range: 190, cd: 3.2, label: "酸囊连吐", color: "#c58bff" },
+    bat: { wd: 0.45, dur: 1.1, range: 150, cd: 3.0, label: "声波！", color: "#8fe6ff" },
+    hound: { wd: 0.42, dur: 1.0, range: 120, cd: 2.8, label: "咬住！", color: "#ffb454" },
+    totem: { wd: 0.65, dur: 1.2, range: 170, cd: 3.6, label: "符文禁锢", color: "#ffd166" },
+    wisp: { wd: 0.55, dur: 1.1, range: 150, cd: 3.2, label: "穿魂！", color: "#b6a8ff" },
+    brute: { wd: 0.85, dur: 1.55, range: 110, cd: 4.0, label: "碎地！", color: "#ffb454" },
+    sporeling: { wd: 0.5, dur: 1.45, range: 130, cd: 3.0, label: "滚孢！", color: "#b86bff" },
+    puffcap: { wd: 0.55, dur: 1.2, range: 185, cd: 3.4, label: "毒泡浮雷", color: "#8ef0d2" },
+    tendril: { wd: 0.6, dur: 1.35, range: 125, cd: 3.3, label: "地脉缠根", color: "#b6ffd0" },
+    mycoshell: { wd: 0.65, dur: 1.2, range: 85, cd: 3.6, label: "菌丝地雷", color: "#d7a8ff" },
+    capmatron: { wd: 0.8, dur: 1.5, range: 130, cd: 4.2, label: "伞盖闭合", color: "#b86bff" },
+    waxguard: { wd: 0.7, dur: 1.15, range: 90, cd: 3.5, label: "熔蜡爆甲", color: "#ffc05a" },
+    dripper: { wd: 0.6, dur: 1.2, range: 150, cd: 3.4, label: "蜡泪粘连", color: "#ffc05a" },
+    stinger: { wd: 0.5, dur: 1.25, range: 140, cd: 3.2, label: "三连俯冲", color: "#ffe46b" },
+    honeykeeper: { wd: 0.75, dur: 1.35, range: 125, cd: 3.8, label: "蜂巢震荡", color: "#ffc05a" },
+    snowflea: { wd: 0.45, dur: 1.25, range: 115, cd: 3.0, label: "冰晶连跳", color: "#c9f5ff" },
+    icicle: { wd: 0.65, dur: 1.3, range: 150, cd: 3.7, label: "冰棱风车", color: "#bfeaff" },
+    bellwraith: { wd: 0.7, dur: 1.45, range: 150, cd: 3.8, label: "丧钟三响", color: "#e8f5ff" },
+    rimeshield: { wd: 0.75, dur: 1.3, range: 115, cd: 3.8, label: "冰墙推进", color: "#9de6f7" },
+    galedancer: { wd: 0.5, dur: 1.3, range: 140, cd: 3.4, label: "风步四连", color: "#a9e7c2" },
+    duster: { wd: 0.65, dur: 1.75, range: 150, cd: 4.2, label: "沙暴追踪", color: "#69b995" },
+    kitehawk: { wd: 0.55, dur: 1.15, range: 145, cd: 3.2, label: "折翼俯冲", color: "#35735b" },
+    stormmonk: { wd: 0.75, dur: 1.25, range: 180, cd: 3.7, label: "雷鞭横扫", color: "#ffe46b" },
+    slagbeast: { wd: 0.65, dur: 1.35, range: 140, cd: 3.6, label: "熔壳滚冲", color: "#ffb454" },
+    furnace: { wd: 0.8, dur: 1.4, range: 140, cd: 4.0, label: "炉门喷流", color: "#ff9c74" },
+    sparkimp: { wd: 0.45, dur: 1.05, range: 130, cd: 3.0, label: "火花链爆", color: "#ff7a3a" },
+    magmacannon: { wd: 0.85, dur: 1.45, range: 190, cd: 4.2, label: "熔岩喷泉", color: "#ff9c74" },
+    lotusleaper: { wd: 0.55, dur: 1.35, range: 125, cd: 3.4, label: "莲叶弹射", color: "#ffd8f4" },
+    mireeel: { wd: 0.6, dur: 1.3, range: 140, cd: 3.5, label: "电鳗潜游", color: "#9de6d6" },
+    petalbomber: { wd: 0.55, dur: 1.45, range: 160, cd: 3.8, label: "花瓣卫星", color: "#ff9dd8" },
+    pondshield: { wd: 0.6, dur: 1.35, range: 150, cd: 3.6, label: "龟甲弹射", color: "#9de6d6" },
+    boneknight: { wd: 0.65, dur: 1.25, range: 110, cd: 3.4, label: "骨墙突刺", color: "#d9d0b4" },
+    ribarcher: { wd: 0.6, dur: 1.2, range: 190, cd: 3.4, label: "骨弓回旋", color: "#f6efd9" },
+    marrowhound: { wd: 0.5, dur: 1.15, range: 130, cd: 3.2, label: "噬髓扑咬", color: "#c9ff8a" },
+    skullmancer: { wd: 0.7, dur: 1.35, range: 165, cd: 4.0, label: "骨牢", color: "#ffdca0" },
+    voidlurker: { wd: 0.55, dur: 1.2, range: 140, cd: 3.4, label: "暗影替身", color: "#9e8cff" },
+    gazerspawn: { wd: 0.65, dur: 1.35, range: 185, cd: 3.8, label: "石化凝视", color: "#d8c8ff" },
+    riftstalker: { wd: 0.6, dur: 1.25, range: 150, cd: 3.6, label: "裂隙夹击", color: "#b69cff" },
+    singularity: { wd: 0.7, dur: 1.3, range: 160, cd: 4.2, label: "重力脉冲", color: "#e0ccff" },
+    blighttick: { wd: 0.45, dur: 1.1, range: 100, cd: 3.0, label: "寄生叮咬", color: "#d7f564" },
+    biletoad: { wd: 0.6, dur: 1.3, range: 160, cd: 3.6, label: "胆汁喷射", color: "#b8d957" },
+    rotwarden: { wd: 0.7, dur: 1.35, range: 120, cd: 3.9, label: "回旋腐斧", color: "#8fe06a" },
+    mireweaver: { wd: 0.65, dur: 1.3, range: 145, cd: 3.7, label: "天罗地网", color: "#dff08a" },
+    plaguebearer: { wd: 0.75, dur: 1.5, range: 150, cd: 4.2, label: "疫云追踪", color: "#c9ff4a" },
+    primordialsprout: { wd: 0.5, dur: 1.2, range: 100, cd: 3.1, label: "原初荆棘", color: "#ffe27a" },
+    starwhale: { wd: 0.85, dur: 1.6, range: 200, cd: 4.4, label: "星落", color: "#ffe27a" },
+    geneleaper: { wd: 0.55, dur: 1.25, range: 140, cd: 3.5, label: "基因重组", color: "#d3d6ff" },
+    suncaller: { wd: 0.8, dur: 1.5, range: 195, cd: 4.2, label: "日珥扫射", color: "#fff3c4" },
+    titanmaw: { wd: 0.75, dur: 1.45, range: 125, cd: 4.2, label: "吞地巨口", color: "#ffe27a" },
+    originherald: { wd: 0.75, dur: 1.45, range: 160, cd: 4.2, label: "原初之门", color: "#8fe6ff" }
   };
 
   var BOSS_SPR = {
@@ -1574,9 +1581,6 @@
     origin: { set: "b_origin", idle: "idle", stun: "stun", act: { charge: ["dashLoad", "dash"], slam: ["atkLoad", "atk"], volley: ["atkLoad", "atk"], ring: ["spinLoad", "spin"], beam: ["laserLoad", "laserBeam"], summon: ["pillarLoad", "pillar"], ball: ["atkLoad", "ball"], bombs: ["atkLoad", "throwBomb"] } }
   };
 
-  // 变体招式的前摇 / 总时长（与 updateMorphAction 一致；只决定动画节奏，不改判定）
-  var MORPH_WIND = { claw: 0.34, combo: 0.34, cone: 0.46, shieldBash: 0.34, spin: 0.36, lunge: 0.32, charge: 0.45, hook: 0.32, stomp: 0.52, quake: 0.64, shoot: 0.4, burst: 0.4, ring: 0.4, mortar: 0.4, summon: 0.4, rain: 0.5, beam: 0.5, mark: 0.52, zone: 0.5, blink: 0.6, rage: 0.75 };
-  var MORPH_LEN = { claw: 0.66, combo: 0.86, cone: 0.82, shieldBash: 0.66, spin: 0.86, lunge: 1.22, charge: 1.35, hook: 1.22, stomp: 0.94, quake: 1.06, shoot: 0.82, burst: 0.82, ring: 0.82, mortar: 0.82, summon: 0.82, rain: 0.92, beam: 0.92, mark: 0.95, zone: 0.95, blink: 1.15, rage: 1.0 };
   // Boss 前摇 mode 的时长 [phase1, phase2+] 与 mode→招式映射（与 updateBoss 一致）
   var BASE_WIND_RE = /^(windup|aim|charge|slam_wind)$/;
   var BASE_ATK_RE = /^(lunge|bash|dash|dive|slam|roll)$/;
@@ -1604,7 +1608,7 @@
     if (!sprCount(set, cfg.idle)) return false;
     var fl = e.facing < 0 ? -1 : 1;
     var ph = (e.homeX != null ? e.homeX : e.w * 7 + e.h * 13) * 0.013;
-    var mode = e.mode || "", kind = e.actionKind || "";
+    var mode = e.mode || "";
     var anim = null, idx = 0, loop = true, n, pair, wd;
     if (e.stunT > 0 && cfg.stun && sprCount(set, cfg.stun)) {
       anim = cfg.stun;
@@ -1628,18 +1632,6 @@
           if (mode === "mv_act" && mv.kind === "charge") idx = (time + ph) * 16;
           else { idx = clamp(e.t / (mode === "mv_act" ? Math.max(0.25, mvVal(mv.dur, e.phase - 1)) : 0.3), 0, 0.999) * n; loop = false; }
         }
-      }
-    } else if (kind) {
-      wd = (e.atkDef && e.atkDef.t) || MORPH_WIND[kind] || 0.4;
-      var wA = (e.atkDef && e.atkDef.w) || cfg.wind;
-      var aA = (e.atkDef && e.atkDef.a) || cfg.atk;
-      if (e.actionT < wd) {
-        if (wA && sprCount(set, wA)) { anim = wA; idx = clamp(e.actionT / wd, 0, 0.999) * sprCount(set, anim); loop = false; }
-        else if (aA && sprCount(set, aA)) { anim = aA; idx = 0; loop = false; }
-      } else if (aA && sprCount(set, aA)) {
-        anim = aA;
-        idx = clamp((e.actionT - wd) / Math.max(0.05, ((e.atkDef && e.atkDef.l) || MORPH_LEN[kind] || 0.8) - wd), 0, 0.999) * sprCount(set, anim);
-        loop = false;
       }
     } else if (cfg.windDur != null) {
       var tau = -1;
@@ -1686,9 +1678,8 @@
     } else ok = drawSpr(set, anim, idx, ax, ay, fl);
     if (!ok) return false;
     // 预警 / 状态光晕与原有叠加层（盾、蓄力环、精英光环、灼烧/中毒/减速/眩晕）
-    var winding = e.type === "boss" ? mode === "mv_wind" : kind ? e.actionT < (MORPH_WIND[kind] || 0.4) : BASE_WIND_RE.test(mode);
+    var winding = e.type === "boss" ? mode === "mv_wind" : BASE_WIND_RE.test(mode);
     var accent = e.accent || "#fff2c4";
-    if (kind && e.actionT < 0.34) glow(cx, by - e.h * 0.5, e.w * 0.8, accent, 0.22 + 0.1 * Math.sin(time * 24));
     if (e.slowT > 0) glow(cx, by - e.h * 0.5, e.w * 0.8, "#8fd7ff", 0.16);
     if (e.burnT > 0) glow(cx, by - e.h * 0.4, e.w * 0.65, "#ff8a4d", 0.18 + 0.08 * Math.sin(time * 17));
     var deep = (e.elite ? 1.08 : 1) * (Math.max(e.w, e.h) <= 14 ? 1.26 : 1);
@@ -1816,7 +1807,7 @@
       x: 34, y: GY - 20, w: 12, h: 20, vx: 0, vy: 0,
       facing: 1, onGround: true, onPlatform: false, coyote: 0, airJumps: 1,
       airRolls: 1, dropT: 0, rollT: 0, rollDir: 1, rollCd: 0, rollTrailT: 0, rollSpeed: 238,
-      parryT: 0, parryCd: 0, parryFlash: 0, parryDir: 1,
+      parryT: 0, parryCd: 0, parryFlash: 0, parryDir: 1, stickyT: 0, parasiteT: 0, parasiteDps: 0, parasiteTick: 0,
       attack: null, comboStep: 0, comboTimer: 0, castLock: 0,
       skillCd: 0, invuln: 0, hurtFlash: 0, healFlash: 0,
       animT: 0, dead: false, deadT: 0,
@@ -1885,6 +1876,7 @@
     p.x = x; p.y = GY - p.h; p.vx = 0; p.vy = 0; p.facing = 1;
     p.onGround = true; p.onPlatform = false; p.coyote = 0; p.airJumps = 1; p.airRolls = 1;
     p.dropT = 0; p.rollT = 0; p.rollCd = 0; p.parryT = 0; p.parryCd = 0; p.parryFlash = 0;
+    p.stickyT = 0; p.parasiteT = 0; p.parasiteDps = 0; p.parasiteTick = 0;
     p.attack = null; p.comboStep = 0; p.comboTimer = 0; p.castLock = 0;
     p.dead = false; p.deadT = 0; p.hurtFlash = 0; p.healFlash = 0; p.invuln = 0; p.hz = null; p.dashT = 0;
     resetInput();
@@ -2498,6 +2490,8 @@
       aiT: Math.random() * 2,
       stateT: 0,
       actionCd: 0.4 + Math.random() * 0.8,
+      sign: null,
+      signCd: 0.8 + Math.random() * 1.1,
       actionT: 0,
       actionKind: "",
       actionHit: false,
@@ -3113,6 +3107,16 @@
     p.parryCd = Math.max(0, p.parryCd - dt);
     p.parryT = Math.max(0, p.parryT - dt);
     p.parryFlash = Math.max(0, p.parryFlash - dt);
+    p.stickyT = Math.max(0, p.stickyT - dt);
+    if (p.parasiteT > 0) {
+      p.parasiteT = Math.max(0, p.parasiteT - dt);
+      p.parasiteTick = Math.max(0, p.parasiteTick - dt);
+      if (p.parasiteTick <= 0 && !p.dead) {
+        p.parasiteTick = 0.5;
+        hurtPlayer(Math.max(1, Math.round(p.parasiteDps || 2)), p.x + p.w / 2 + p.facing * 8, { knock: 20 });
+        if (p.dead) return;
+      }
+    }
     p.comboTimer = Math.max(0, p.comboTimer - dt);
     p.attackCd = Math.max(0, (p.attackCd || 0) - dt);
     p.hzImmune = Math.max(0, (p.hzImmune || 0) - dt);
@@ -3225,6 +3229,7 @@
         p.comboStep = 0;
         p.comboTimer = 0;
         p.parryT = 0;
+        p.parasiteT = 0; p.parasiteDps = 0; p.stickyT = 0;
         p.castLock = 0;
         p.vx = p.rollDir * p.rollSpeed;
         p.vy = airRoll ? p.vy * 0.18 : 0;
@@ -3288,7 +3293,7 @@
         }
       }
 
-      var speed = TUNE.moveSpeed * (1 + 0.06 * run.swift);
+      var speed = TUNE.moveSpeed * (1 + 0.06 * run.swift) * (p.stickyT > 0 ? 0.55 : 1);
       var accel = p.onGround ? 1500 : 1100;
       if (mx !== 0 && p.vx * mx < 0) accel *= 2.2;
       var targetVx = mx * speed * moveScale;
@@ -3686,6 +3691,12 @@
             if (e.hp <= 0) { killEnemy(e); continue; }
           }
         }
+      }
+      if (e.type !== "boss" && ENEMY_SIGN[e.type]) {
+        if (e.sign && e.stunT > 0) e.sign = null;
+        if (e.sign) { stepEnemySign(e, dt, p, room); continue; }
+        e.signCd = Math.max(0, e.signCd - dt);
+        if (e.signCd <= 0 && tryStartEnemySign(e, p, room)) { stepEnemySign(e, dt, p, room); continue; }
       }
       if (e.type === "husk") updateHusk(e, dt, p, room);
       else if (e.type === "guard") updateGuard(e, dt, p, room);
@@ -4527,25 +4538,62 @@
     return BULLET_COLORS[e.bullet] || e.accent || e.color || "#ffb454";
   }
 
-  function morphStartAction(e, atk, def) {
-    e.actionKind = atk;
-    e.atkDef = def || null;
-    e.actionT = 0;
-    e.actionHit = 0;
-    e.blinkPlanned = false;
-    e.blinkDone = false;
-    e.rageDone = false;
+  var ENEMY_SIGN_ATK = {};
+  var ENEMY_SIGN_DRAW = {};
+  function esHurt(e, dmg, opts, srcX) {
+    var before = G.run.hp;
+    hurtPlayer(dmg, srcX == null ? e.x + e.w / 2 : srcX, opts || {});
+    return G.run.hp < before;
+  }
+  function esGround(e, room, dt, vx) {
+    e.vx = vx;
+    stepGroundEnemy(e, dt);
+    applyEnemyX(e, room, dt);
+  }
+  function esFly(e, room, dt, vx, vy) {
+    e.vx = approach(e.vx, vx, 620 * dt);
+    e.vy = approach(e.vy, vy, 620 * dt);
+    integrateBat(e, room, dt);
+  }
+  function esFace(e, p) {
+    e.facing = (p.x + p.w / 2) >= (e.x + e.w / 2) ? 1 : -1;
+    return e.facing;
+  }
+  function tryStartEnemySign(e, p, room) {
+    var meta = ENEMY_SIGN[e.type];
+    if (!meta || e.signCd > 0 || e.stunT > 0 || e.dead) return false;
+    // 首批 8 个敌人仍走各自原有的基础战斗状态机；正在出基础招时不插入签名招
+    if (!e.morph && /windup|charge|slam_wind|lunge|bash|dash|dive|slam|roll|aim|attack|shoot|spit|volley|teleport_in|charge_wind/.test(e.mode || "")) return false;
+    var pcx = p.x + p.w / 2;
+    var dx = pcx - (e.x + e.w / 2);
+    if (Math.abs(dx) > meta.range) return false;
+    if (meta.min && Math.abs(dx) < meta.min) return false;
+    e.sign = {
+      t: 0, wd: meta.wd, dur: meta.dur, hit: 0, s1: 0, s2: 0, s3: 0,
+      x: e.x, y: e.y, face: dx >= 0 ? 1 : -1, px: pcx, py: p.y + p.h / 2,
+      tx: pcx, ty: p.y + p.h / 2
+    };
+    e.facing = e.sign.face;
     e.vx = 0;
     if (e.fly) e.vy = 0;
     sfx("telegraph");
+    return true;
   }
-
-  function morphEndAction(e) {
-    e.actionKind = "";
-    e.actionT = 0;
-    e.actionHit = 0;
-    e.actionCd = Math.max(0.35, (e.coolMax || 1.8) * (e.elite ? 0.78 : 1));
-    if (e.block) e.shieldUp = (e.shieldBreakT || 0) <= 0;
+  function stepEnemySign(e, dt, p, room) {
+    if (!e.sign) return false;
+    e.sign.t += dt;
+    var fn = ENEMY_SIGN_ATK[e.type];
+    var done = fn ? fn(e, dt, p, room) : true;
+    if (done || e.sign.t >= e.sign.dur + 0.5) {
+      e.sign = null;
+      var meta = ENEMY_SIGN[e.type] || {};
+      e.signCd = (meta.cd || 3) + Math.random() * 0.5;
+    }
+    return true;
+  }
+  function drawEnemySign(e, time) {
+    var dr = ENEMY_SIGN_DRAW[e.type];
+    if (e.sign && dr) dr(e, time);
   }
 
   function updateMorphEnemy(e, dt, p, room) {
@@ -4554,100 +4602,57 @@
     var ecx = e.x + e.w / 2;
     var ecy = e.y + e.h / 2;
     var dx = pcx - ecx;
-    var dy = pcy - ecy;
     var adx = Math.abs(dx);
     var dirx = dx >= 0 ? 1 : -1;
     var slowFactor = e.slowT > 0 ? (e.slowMul || 0.6) : 1;
     var spd = e.speed * slowFactor;
-
     if (enemyStunned(e, dt)) {
       e.vx = approach(e.vx, 0, 500 * dt);
-      if (e.fly) {
-        e.vy = approach(e.vy, 0, 400 * dt);
-        integrateBat(e, room, dt);
-      } else {
-        stepGroundEnemy(e, dt);
-        applyEnemyX(e, room, dt);
-      }
+      if (e.fly) { e.vy = approach(e.vy, 0, 400 * dt); integrateBat(e, room, dt); }
+      else { stepGroundEnemy(e, dt); applyEnemyX(e, room, dt); }
       return;
     }
-
-    // 阶段变化：半血以下尚未狂暴的敌人先蓄力吼叫，再进入狂暴（速度/伤害/出手频率提升）
-    if (e.enrage && !e.enraged && e.hp <= e.maxHp * 0.5 && !e.actionKind) {
-      morphStartAction(e, "rage", { t: 0.75, l: 1.0, m: 1 });
-      updateMorphAction(e, dt, p, room);
-      return;
-    }
-
-    if (e.actionKind) {
-      updateMorphAction(e, dt, p, room);
-      return;
-    }
-
     if (e.block) e.shieldUp = (e.shieldBreakT || 0) <= 0;
-    e.actionCd = Math.max(0, e.actionCd - dt * (e.slowT > 0 ? slowFactor : 1));
     e.facing = dirx;
     var range = e.range || (e.atk === "summon" ? 160 : 34);
-    var targetVx = 0;
-    var targetVy = 0;
-    var wantAttack = false;
+    var targetVx = 0, targetVy = 0;
     var ai = e.ai || "chaser";
-
     if (e.fly) {
       if (ai === "orbit") {
-        var orbA = e.aiT + dt * 1.5;
-        e.aiT = orbA;
-        var ox = pcx + Math.cos(orbA) * 88 - ecx;
-        var oy = p.y - 46 + Math.sin(orbA * 1.3) * 36 - ecy;
-        targetVx = clamp(ox * 2.4, -spd * 1.6, spd * 1.6);
-        targetVy = clamp(oy * 2.4, -spd * 1.6, spd * 1.6);
+        var orbA = e.aiT + dt * 1.5; e.aiT = orbA;
+        targetVx = clamp((pcx + Math.cos(orbA) * 88 - ecx) * 2.4, -spd * 1.6, spd * 1.6);
+        targetVy = clamp((p.y - 46 + Math.sin(orbA * 1.3) * 36 - ecy) * 2.4, -spd * 1.6, spd * 1.6);
       } else if (ai === "swooper") {
-        var hoverX = pcx - dirx * 50;
-        targetVx = clamp((hoverX - ecx) * 2.5, -spd * 2, spd * 2);
+        targetVx = clamp(((pcx - dirx * 50) - ecx) * 2.5, -spd * 2, spd * 2);
         targetVy = clamp(((p.y - 65) - ecy) * 2.4, -spd * 1.8, spd * 1.8);
       } else if (ai === "drifter") {
         e.aiT += dt;
         targetVx = clamp((dx + Math.cos(e.aiT * 1.1) * 58) * 0.9, -spd, spd);
-        targetVy = clamp((dy - 24 + Math.sin(e.aiT * 1.5) * 24) * 1.4, -spd, spd);
+        targetVy = clamp((pcy - ecy - 24 + Math.sin(e.aiT * 1.5) * 24) * 1.4, -spd, spd);
       } else if (ai === "swarm") {
-        e.aiT += dt;
-        targetVx = dirx * spd;
+        e.aiT += dt; targetVx = dirx * spd;
         targetVy = clamp((p.y - 16 + Math.sin(e.aiT * 7) * 22 - ecy) * 2.1, -spd * 1.5, spd * 1.5);
       } else {
         targetVx = dirx * spd * (adx > range ? 1 : 0.25);
-        targetVy = clamp((dy - 8) * 1.8, -spd * 1.3, spd * 1.3);
+        targetVy = clamp((dyConst(p, ecy) - 8) * 1.8, -spd * 1.3, spd * 1.3);
       }
       e.vx = approach(e.vx, targetVx, 310 * dt);
       e.vy = approach(e.vy, targetVy, 310 * dt);
     } else {
       if (ai === "hopper") {
-        e.aiT += dt;
-        targetVx = dirx * spd;
-        if (e.onGround && e.aiT >= 0.72) {
-          e.aiT = 0;
-          e.vy = -330;
-          e.onGround = false;
-          e.vx = dirx * (spd + 70);
-        }
+        e.aiT += dt; targetVx = dirx * spd;
+        if (e.onGround && e.aiT >= 0.72) { e.aiT = 0; e.vy = -330; e.onGround = false; e.vx = dirx * (spd + 70); }
       } else if (ai === "swarm") {
-        e.aiT += dt;
-        targetVx = dirx * spd;
-        if (e.onGround && e.aiT >= 0.85) {
-          e.aiT = 0;
-          e.vy = -255;
-          e.onGround = false;
-        }
+        e.aiT += dt; targetVx = dirx * spd;
+        if (e.onGround && e.aiT >= 0.85) { e.aiT = 0; e.vy = -255; e.onGround = false; }
       } else if (ai === "orbit" || ai === "flanker") {
         e.aiT += dt;
         var side = p.facing >= 0 ? 1 : -1;
-        var wantX = pcx + side * (ai === "orbit" ? 66 : 52) + Math.sin(e.aiT * 2.2) * 12;
-        targetVx = clamp((wantX - ecx) * 2.6, -spd * 1.25, spd * 1.25);
+        targetVx = clamp((pcx + side * (ai === "orbit" ? 66 : 52) + Math.sin(e.aiT * 2.2) * 12 - ecx) * 2.6, -spd * 1.25, spd * 1.25);
       } else if (ai === "sentry" || ai === "wall") {
-        targetVx = 0;
         if (e.homeX != null) {
           var hx = clamp(e.homeX, 12, room.worldW - e.w - 12);
-          if (ecx < hx - 14) targetVx = spd * 0.75;
-          else if (ecx > hx + 14) targetVx = -spd * 0.75;
+          if (ecx < hx - 14) targetVx = spd * 0.75; else if (ecx > hx + 14) targetVx = -spd * 0.75;
         }
       } else if (ai === "skirmisher" || ai === "weaver") {
         targetVx = adx > range ? dirx * spd : (adx < range * 0.55 ? -dirx * spd * 0.85 : Math.sin(e.aiT * 3) * spd * 0.7);
@@ -4661,318 +4666,1630 @@
       }
       e.vx = approach(e.vx, targetVx, (ai === "juggernaut" || ai === "wall" ? 130 : 260) * dt);
     }
-
-    var defs = ENEMY_ATK[e.type];
-    var chosen = null;
-    if (defs) {
-      var ok = [];
-      for (var di = 0; di < defs.length; di++) {
-        var d = defs[di];
-        var rr = d.r || range;
-        var reachOk = RANGED_KINDS[d.k] ? adx <= rr + 20 : (adx <= rr + 12 && (e.fly || Math.abs(dy) <= 46));
-        if ((d.k === "lunge" || d.k === "charge") && adx >= 25 && adx <= rr + 35) reachOk = true;
-        if ((d.k === "stomp" || d.k === "quake") && adx <= rr + 20) reachOk = true;
-        if (reachOk) ok.push(d);
-      }
-      if (ok.length) {
-        var pool = ok.length > 1 ? ok.filter(function (x) { return x !== e.lastAtkDef; }) : ok;
-        chosen = pick(pool.length ? pool : ok);
-      }
-      if (chosen && e.actionCd <= 0) wantAttack = true;
-    } else {
-      var rangedAtk = e.atk === "shoot" || e.atk === "burst" || e.atk === "ring" || e.atk === "mortar" || e.atk === "rain" || e.atk === "beam" || e.atk === "summon";
-      var inRange = rangedAtk ? (adx <= range + 20) : (adx <= range + 12 && (e.fly || Math.abs(dy) <= 46));
-      if (e.ai === "charger" && adx <= range + 35 && adx >= 25) inRange = true;
-      if (e.ai === "juggernaut" && adx <= range + 20) inRange = true;
-      if (inRange && e.actionCd <= 0) wantAttack = true;
-    }
-
-    if (wantAttack) {
-      if (chosen) { e.lastAtkDef = chosen; morphStartAction(e, chosen.k, chosen); }
-      else morphStartAction(e, e.atk || "claw");
-    } else {
-      if (e.fly) {
-        e.aiT += dt * 0.7;
-        integrateBat(e, room, dt);
-      } else {
-        stepGroundEnemy(e, dt);
-        applyEnemyX(e, room, dt);
-      }
-    }
+    if (e.fly) { e.aiT += dt * 0.7; integrateBat(e, room, dt); }
+    else { stepGroundEnemy(e, dt); applyEnemyX(e, room, dt); }
   }
-
-  function updateMorphAction(e, dt, p, room) {
-    e.actionT += dt;
-    var atk = e.actionKind;
-    var pcx = p.x + p.w / 2;
-    var pcy = p.y + p.h / 2;
-    var ecx = e.x + e.w / 2;
-    var ecy = e.y + e.h / 2;
-    var def = e.atkDef || {};
-    var range = def.r || e.range || 34;
-    var dmg = Math.round(dmg * (def.m || 1));
-    var col = morphBulletColor(e);
-    var stage = G.run.stage;
-    var speed = e.speed * (e.slowT > 0 ? (e.slowMul || 0.6) : 1);
-    var done = false;
-
-    if (atk === "claw" || atk === "combo" || atk === "cone" || atk === "shieldBash") {
-      var wind = def.t || (atk === "cone" ? 0.46 : 0.34);
-      var lungeHit = false;
-      if (e.actionT >= wind) {
-        if (atk === "shieldBash" && !lungeHit && e.actionHit === 0) {
-          e.vx = e.facing * 150;
-          lungeHit = true;
-        }
-        if (e.actionHit === 0) {
-          var hx = atk === "cone" ? (e.facing > 0 ? ecx : ecx - range - 24) : (e.facing > 0 ? e.x : e.x - range);
-          var hw = atk === "cone" ? range + 24 : e.w + range;
-          var hy = e.y - (atk === "cone" ? 18 : 6);
-          var hh = e.h + (atk === "cone" ? 36 : 12);
-          if (atk === "shieldBash") {
-            if (overlap(hx, hy, hw, hh, p.x, p.y, p.w, p.h)) {
-              hurtPlayer(dmg, ecx, { knock: 190 });
-              e.actionHit = 1;
-            }
-          } else if (overlap(hx, hy, hw, hh, p.x, p.y, p.w, p.h)) {
-            hurtPlayer(dmg, ecx, { knock: 120 });
-            e.actionHit = atk === "combo" ? 1 : 99;
-          } else {
-            e.actionHit = atk === "combo" ? 1 : 99;
-          }
-          if (atk === "cone") {
-            spawnParticles(ecx + e.facing * 26, ecy, 10, { color: col, speed: 130, life: 0.34, gravity: 90 });
-          }
-          if (atk === "combo") {
-            e.spinStep = 1;
-          }
-        } else if (atk === "combo" && e.actionT >= wind + 0.17 && e.actionHit === 1) {
-          var bx = e.facing > 0 ? e.x : e.x - range;
-          if (overlap(bx, e.y - 4, e.w + range, e.h + 8, p.x, p.y, p.w, p.h)) {
-            hurtPlayer(Math.round(dmg * 0.85), ecx, { knock: 140 });
-          }
-          e.actionHit = 99;
-        }
-        if (atk === "combo" && e.actionT < wind) e.actionHit = 0;
-      }
-      if (atk === "combo" && e.actionT < wind + 0.17 && e.actionHit > 0 && e.actionT < wind) { e.actionHit = 0; }
-      if (atk === "combo" && e.spinStep === 1 && e.actionT >= wind) { /* keep 1 until second hit */ }
-      if (e.actionT >= (def.l || (atk === "combo" ? 0.86 : atk === "cone" ? 0.82 : 0.66))) done = true;
-      if (e.fly) { e.vx = approach(e.vx, 0, 260 * dt); e.vy = approach(e.vy, 0, 220 * dt); integrateBat(e, room, dt); }
-      else { e.vx = approach(e.vx, 0, (atk === "shieldBash" && e.actionT < wind ? 600 : 380) * dt); stepGroundEnemy(e, dt); applyEnemyX(e, room, dt); }
-    } else if (atk === "spin") {
-      if (e.actionT >= 0.36 && e.actionHit === 0) {
-        e.actionHit = 1;
-        if (dist(ecx, ecy, pcx, pcy) <= range + 28) hurtPlayer(dmg, ecx, { knock: 150 });
-        spawnParticles(ecx, ecy, 12, { color: col, speed: 150, life: 0.35, gravity: 60 });
-      }
-      if (e.actionT >= (def.l || 0.86)) done = true;
-      if (e.fly) { e.vx = approach(e.vx, 0, 300 * dt); e.vy = approach(e.vy, 0, 240 * dt); integrateBat(e, room, dt); }
-      else { stepGroundEnemy(e, dt); applyEnemyX(e, room, dt); }
-    } else if (atk === "lunge" || atk === "charge" || atk === "hook") {
-      var wind2 = def.t || (atk === "charge" ? 0.45 : 0.32);
-      if (e.actionT < wind2) {
-        e.vx = approach(e.vx, 0, 500 * dt);
-        if (e.fly) { e.vy = approach(e.vy, clamp((pcy - ecy) * 2.4, -140, 140), 360 * dt); integrateBat(e, room, dt); }
-        else { stepGroundEnemy(e, dt); applyEnemyX(e, room, dt); }
-      } else if (e.actionT < wind2 + 0.55 && e.actionHit === 0) {
-        var sp2 = atk === "charge" ? Math.max(190, speed * 3.5) : Math.max(160, speed * 2.9);
-        e.vx = e.facing * sp2;
-        if (e.fly) {
-          e.vy = approach(e.vy, clamp((pcy - ecy) * 5, -260, 260), 620 * dt);
-          integrateBat(e, room, dt);
-        } else {
-          stepGroundEnemy(e, dt);
-          applyEnemyX(e, room, dt);
-        }
-        if (overlap(e.x, e.y, e.w, e.h, p.x, p.y, p.w, p.h)) {
-          e.actionHit = 1;
-          hurtPlayer(atk === "charge" ? dmg + 2 : dmg, ecx, { knock: atk === "charge" ? 200 : 150 });
-          e.vx = 0;
-        }
-        if (e.x <= 9 || e.x + e.w >= room.worldW - 9) {
-          e.actionHit = 1;
-          e.vx = 0;
-          G.shake = Math.max(G.shake, 1.2);
-        }
-      } else {
-        e.vx = approach(e.vx, 0, 600 * dt);
-        if (e.fly) { e.vy = approach(e.vy, 0, 300 * dt); integrateBat(e, room, dt); }
-        else { stepGroundEnemy(e, dt); applyEnemyX(e, room, dt); }
-        if (e.actionT >= wind2 + 0.9) done = true;
-      }
-    } else if (atk === "stomp" || atk === "quake") {
-      var wind3 = def.t || (atk === "quake" ? 0.64 : 0.52);
-      e.vx = approach(e.vx, 0, 600 * dt);
-      if (!e.fly) { stepGroundEnemy(e, dt); applyEnemyX(e, room, dt); }
-      else { e.vy = approach(e.vy, 0, 300 * dt); integrateBat(e, room, dt); }
-      if (e.actionT >= wind3 && e.actionHit === 0) {
-        e.actionHit = 1;
-        var rr = atk === "quake" ? 112 : 72;
-        if (dist(ecx, ecy, pcx, pcy) <= rr + Math.max(p.w, p.h) / 2) hurtPlayer(dmg, ecx, { knock: 190 });
-        if (atk === "quake") {
-          spawnShock(ecx, -1, 155, Math.round(dmg * 0.6));
-          spawnShock(ecx, 1, 155, Math.round(dmg * 0.6));
-          G.shake = Math.max(G.shake, 3.2);
-        } else {
-          G.shake = Math.max(G.shake, 2.2);
-        }
-        spawnParticles(ecx, e.y + e.h, 16, { color: col, speed: 175, life: 0.42, gravity: 280 });
-        sfx("slam");
-      }
-      if (e.actionT >= wind3 + 0.42) done = true;
-    } else if (atk === "blink") {
-      var windB = def.t || MORPH_WIND.blink;
-      if (e.fly) { e.vx = approach(e.vx, 0, 300 * dt); e.vy = approach(e.vy, 0, 240 * dt); integrateBat(e, room, dt); }
-      else { e.vx = approach(e.vx, 0, 700 * dt); stepGroundEnemy(e, dt); applyEnemyX(e, room, dt); }
-      if (e.actionT < windB) {
-        if (!e.blinkPlanned) {
-          e.blinkPlanned = true;
-          var backSide = p.facing > 0 ? -1 : 1;
-          var btx = clamp(pcx + backSide * 44, 16, room.worldW - 16);
-          e.blinkX = clamp(btx - e.w / 2, 8, room.worldW - e.w - 8);
-          room.marks.push({ kind: "warn", x: e.blinkX + e.w / 2, t: windB, r: 20, dmg: 0, color: col, hazard: true });
-        }
-      } else if (!e.blinkDone) {
-        e.blinkDone = true;
-        e.x = e.blinkX;
-        e.facing = pcx >= e.x + e.w / 2 ? 1 : -1;
-        e.y = e.fly ? e.y : GY - e.h;
-        spawnParticles(ecx, ecy, 14, { color: col, speed: 150, life: 0.36, gravity: 0 });
-        spawnParticles(e.x + e.w / 2, e.y + e.h / 2, 16, { color: col, speed: 170, life: 0.4, gravity: 0 });
-        G.shake = Math.max(G.shake, 1.2);
-        sfx("teleport");
-      } else if (e.actionT >= windB + 0.16 && e.actionHit === 0) {
-        e.actionHit = 1;
-        var bHx = e.facing > 0 ? e.x : e.x - range;
-        if (overlap(bHx, e.y - 6, e.w + range, e.h + 12, p.x, p.y, p.w, p.h)) {
-          hurtPlayer(dmg, e.x + e.w / 2, { knock: 170 });
-          spawnParticles(pcx, pcy, 10, { color: col, speed: 150, life: 0.32, gravity: 120 });
-        } else {
-          spawnParticles(e.x + e.w / 2 + e.facing * 12, e.y + e.h * 0.5, 6, { color: col, speed: 100, life: 0.22, gravity: 80 });
-        }
-      }
-      if (e.actionT >= windB + 0.55) done = true;
-    } else if (atk === "mark") {
-      var windM = def.t || MORPH_WIND.mark;
-      if (e.fly) { e.vx = approach(e.vx, 0, 300 * dt); e.vy = approach(e.vy, 0, 240 * dt); integrateBat(e, room, dt); }
-      else { e.vx = approach(e.vx, 0, 700 * dt); stepGroundEnemy(e, dt); applyEnemyX(e, room, dt); }
-      if (e.actionT >= windM && e.actionHit === 0) {
-        e.actionHit = 1;
-        var mCount = def.n || (e.elite ? 3 : 1);
-        for (var mi = 0; mi < mCount; mi++) {
-          var mOff = (mi - (mCount - 1) / 2) * 42;
-          var mX = clamp(pcx + mOff, 16, room.worldW - 16);
-          room.marks.push({ kind: "mark", x: mX, t: def.delay || 0.8, r: 26, dmg: Math.max(4, Math.round(dmg * 0.9)), color: col, hazard: true });
-        }
-        spawnParticles(ecx, ecy, 10, { color: col, speed: 110, life: 0.35, gravity: 0 });
-        sfx("telegraph");
-      }
-      if (e.actionT >= windM + 0.36) done = true;
-    } else if (atk === "zone") {
-      var windZ = def.t || MORPH_WIND.zone;
-      if (e.fly) { e.vx = approach(e.vx, 0, 300 * dt); e.vy = approach(e.vy, 0, 240 * dt); integrateBat(e, room, dt); }
-      else { e.vx = approach(e.vx, 0, 700 * dt); stepGroundEnemy(e, dt); applyEnemyX(e, room, dt); }
-      if (e.actionT >= windZ && e.actionHit === 0) {
-        e.actionHit = 1;
-        room.zones = room.zones || [];
-        if (room.zones.length < 14) {
-          var zt = def.zt || 3.0;
-          room.zones.push({ x: clamp(pcx + (def.off || 0), 20, room.worldW - 20), r: def.zr || 32, t: zt, maxT: zt, tick: 0.25, dmg: Math.max(2, Math.round(dmg * 0.35)), color: col });
-        }
-        spawnParticles(ecx, ecy, 10, { color: col, speed: 120, life: 0.36, gravity: 60 });
-        sfx("telegraph");
-      }
-      if (e.actionT >= windZ + 0.36) done = true;
-    } else if (atk === "rage") {
-      var windR = def.t || MORPH_WIND.rage;
-      if (e.fly) { e.vx = approach(e.vx, 0, 400 * dt); e.vy = approach(e.vy, 0, 300 * dt); integrateBat(e, room, dt); }
-      else { e.vx = approach(e.vx, 0, 800 * dt); stepGroundEnemy(e, dt); applyEnemyX(e, room, dt); }
-      if (!e.rageDone && e.actionT >= windR) {
-        e.rageDone = true;
-        e.enraged = true;
-        e.dmg = Math.round(e.dmg * 1.15);
-        e.speed *= 1.22;
-        e.coolMax = Math.max(0.5, (e.coolMax || 1.8) * 0.8);
-        G.shake = Math.max(G.shake, 2);
-        spawnParticles(ecx, ecy, 20, { color: "#ff5d6c", speed: 180, life: 0.55, gravity: 30 });
-        spawnFloater(ecx, e.y - 16, "狂暴!", "#ff8b8b", 9);
-        sfx("heavy");
-      }
-      if (e.actionT >= windR + 0.25) done = true;
-    } else if (atk === "shoot" || atk === "burst" || atk === "ring" || atk === "mortar" || atk === "rain" || atk === "beam" || atk === "summon") {
-      var wind4 = def.t || (atk === "rain" || atk === "beam" ? 0.5 : 0.4);
-      e.vx = approach(e.vx, 0, 500 * dt);
-      if (e.fly) { e.vy = approach(e.vy, 0, 300 * dt); integrateBat(e, room, dt); }
-      else { stepGroundEnemy(e, dt); applyEnemyX(e, room, dt); }
-      if (e.actionT >= wind4 && e.actionHit === 0) {
-        e.actionHit = 1;
-        var aim = Math.atan2(pcy - ecy, pcx - ecx);
-        var fire = function (angle, sp, dmg, kind, opts) {
-          opts = opts || {};
-          G.run.projectiles.push({
-            friendly: false, kind: opts.kind || "orb",
-            x: opts.x != null ? opts.x : ecx, y: opts.y != null ? opts.y : ecy,
-            vx: opts.vx != null ? opts.vx : Math.cos(angle) * sp,
-            vy: opts.vy != null ? opts.vy : Math.sin(angle) * sp,
-            dmg: dmg, life: opts.life || 3.2, color: opts.color || col, r: opts.r || 3,
-            gravity: opts.gravity || 0, weapon: e.bullet || "", spin: 0
-          });
-        };
-        if (atk === "shoot") {
-          fire(aim, 135 + stage * 3, Math.max(5, Math.round(dmg * 0.75)), "orb", { life: 3.6, r: 3.5 });
-          sfx("orb");
-        } else if (atk === "burst") {
-          for (var b = -1; b <= 1; b++) fire(aim + b * 0.2, 150 + stage * 3, Math.max(4, Math.round(dmg * 0.6)), "orb", { life: 3.2 });
-          sfx("shoot");
-        } else if (atk === "ring") {
-          var n = e.elite ? 10 : 8;
-          for (var rI = 0; rI < n; rI++) fire(rI / n * TAU + 0.22, 112 + stage * 2, Math.max(4, Math.round(dmg * 0.55)), "orb", { life: 3.5, r: 3 });
-          sfx("orb");
-        } else if (atk === "mortar") {
-          for (var m = -1; m <= 1; m++) {
-            var tx = pcx + m * 34 + (Math.random() * 14 - 7);
-            var ang = Math.atan2(-170, tx - ecx);
-            fire(ang, 180 + m * 12, Math.max(6, Math.round(dmg * 0.75)), "orb", {
-              vx: (tx - ecx) / 1.15, vy: -255, gravity: 430, life: 2.2, r: 4, color: col
-            });
-          }
-          sfx("telegraph");
-        } else if (atk === "rain") {
-          for (var r2 = 0; r2 < 5; r2++) {
-            var rx = pcx + (r2 - 2) * 42 + (Math.random() * 18 - 9);
-            fire(-Math.PI / 2, 0, Math.max(5, Math.round(dmg * 0.64)), "orb", {
-              x: rx, y: 22 + r2 * 8, vx: (Math.random() * 30 - 15), vy: 230 + stage * 4, gravity: 100, life: 2.6, r: 3.5
-            });
-          }
-          sfx("orb");
-        } else if (atk === "beam") {
-          var rng = range || 220;
-          room.beams.push({
-            x1: ecx, y1: ecy, x2: ecx + e.facing * rng, y2: ecy,
-            color: col, life: 0.42, maxLife: 0.42, width: 3, style: "enemy",
-            enemy: true, hit: false, dmg: dmg
-          });
-          sfx("heavy");
-        } else if (atk === "summon") {
-          if (e.summon && room.enemies.length < 14) {
-            var count = e.elite ? 2 : 1;
-            for (var sm = 0; sm < count; sm++) {
-              var minion = makeEnemy(e.summon, clamp(ecx + (sm === 0 ? -26 : 26) + (Math.random() * 12 - 6), 20, room.worldW - 30), stage, false);
-              room.enemies.push(minion);
-            }
-            spawnParticles(ecx, ecy, 12, { color: col, speed: 110, life: 0.38, gravity: 0 });
-            sfx("summon");
-          }
-        }
-      }
-      if (e.actionT >= wind4 + 0.42) done = true;
-    } else {
-      done = true;
-    }
-
-    if (done) morphEndAction(e);
+  function dyConst(p, ecy) { return (p.y + p.h / 2) - ecy; }
+  function esBox(e, p, x, y, w, h, dmg, opts, srcX) {
+    if (!overlap(x, y, w, h, p.x, p.y, p.w, p.h)) return false;
+    return esHurt(e, dmg, opts, srcX == null ? (x + w / 2) : srcX);
   }
+  function esCircle(e, p, x, y, r, dmg, opts, srcX) {
+    var dx = (p.x + p.w / 2) - x, dy = (p.y + p.h / 2) - y;
+    if (Math.sqrt(dx * dx + dy * dy) > r + Math.max(p.w, p.h) * 0.35) return false;
+    return esHurt(e, dmg, opts, srcX == null ? x : srcX);
+  }
+  ENEMY_SIGN_ATK.sporeling = function (e, dt, p, room) {
+    var a = e.sign, t = a.t;
+    if (t < a.wd) { esGround(e, room, dt, 0); return false; }
+    if (!a.hit) { a.hit = 1; a.vx = a.face * 235; a.lastHit = -1; }
+    esGround(e, room, dt, a.vx);
+    if ((e.x <= 8 || e.x + e.w >= room.worldW - 8) && !a.s1) {
+      a.s1 = 1; a.vx = -a.vx; e.facing = -e.facing; a.face = -a.face; G.shake = Math.max(G.shake, 1.2);
+      spawnParticles(e.x + e.w / 2, e.y + e.h / 2, 8, { color: "#b86bff", speed: 120, life: 0.3, gravity: 100 });
+    }
+    if (t - a.lastHit > 0.32 && esBox(e, p, e.x - 3, e.y - 3, e.w + 6, e.h + 6, Math.round(e.dmg * 0.85), { knock: 130 }, e.x + e.w / 2)) a.lastHit = t;
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.sporeling = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#b86bff";
+    if (a.t < a.wd) {
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.45 + 0.35 * k); ctx.lineWidth = 1.5;
+      for (var j = 0; j < 5; j++) { ctx.beginPath(); ctx.arc(cx, cy, 5 + j * 2.2 + k * 3, j * 1.3 + time * 4, j * 1.3 + time * 4 + 2); ctx.stroke(); }
+      ctx.restore(); drawLabel("滚孢!", cx, e.y - 8, col, 8);
+    } else {
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate((a.t - a.wd) * 14 * a.face);
+      for (var i = 0; i < 4; i++) { ctx.strokeStyle = rgba("#e4c4ff", 0.6); ctx.beginPath(); ctx.arc(0, 0, 8, i * 1.57, i * 1.57 + 1.1); ctx.stroke(); }
+      ctx.fillStyle = rgba(col, 0.22); ctx.beginPath(); ctx.arc(0, 0, 12, 0, TAU); ctx.fill();
+      ctx.restore();
+    }
+  };
+  ENEMY_SIGN_ATK.puffcap = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esGround(e, room, dt, 0);
+    if (t >= a.wd && !a.hit) {
+      a.hit = 1; a.bx = e.x + e.w / 2; a.by = e.y + 4; a.bt = 0.85;
+    }
+    if (a.hit && !a.s1) {
+      a.bt -= dt;
+      a.bx += ((p.x + p.w / 2) - a.bx) * dt * 2.2;
+      a.by += ((p.y + p.h * 0.45) - a.by) * dt * 1.6;
+      if (a.bt <= 0) {
+        a.s1 = 1; a.ex = a.bx; a.ey = a.by;
+        esCircle(e, p, a.ex, a.ey, 48, e.dmg + 1, { knock: 120 }, a.ex);
+        spawnParticles(a.ex, a.ey, 16, { color: "#8ef0d2", speed: 140, life: 0.42, gravity: 60 });
+      }
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.puffcap = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#8ef0d2";
+    if (a.t < a.wd) {
+      drawLabel("毒泡浮雷", cx, e.y - 10, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.4 + 0.35 * k); ctx.lineWidth = 1.5;
+      for (var j = 0; j < 3; j++) { ctx.beginPath(); ctx.arc(cx, e.y + 2, 4 + j * 2 + k * 4, 0, TAU); ctx.stroke(); }
+      ctx.restore();
+    }
+    if (a.hit && !a.s1) {
+      ctx.save(); glow(a.bx, a.by, 20, col, 0.25);
+      ctx.strokeStyle = rgba("#e8fff8", 0.85 - (0.85 - a.bt) * 0.5); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(a.bx, a.by, 11 + Math.sin(time * 14) * 1.5, 0, TAU); ctx.stroke();
+      ctx.fillStyle = rgba(col, 0.22); ctx.beginPath(); ctx.arc(a.bx, a.by, 8, 0, TAU); ctx.fill();
+      ctx.strokeStyle = rgba(col, 0.7); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(a.bx, a.by, 15, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(1 - a.bt / 0.85, 0, 1)); ctx.stroke();
+      ctx.restore();
+    }
+    if (a.s1 && a.ex != null) {
+      var q = clamp((a.t - a.wd - 0.85) / 0.4, 0, 1);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.8 * (1 - q)); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(a.ex, a.ey, 12 + q * 48, 6 + q * 28, 0, 0, TAU); ctx.stroke(); ctx.restore();
+    }
+  };
+  ENEMY_SIGN_ATK.tendril = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esGround(e, room, dt, 0);
+    if (t >= a.wd && !a.hit) { a.hit = 1; a.rx = a.tx; a.rt = 0.5; }
+    if (a.hit) {
+      a.rt -= dt;
+      if (a.rt <= 0 && !a.s1) {
+        a.s1 = 1;
+        if (Math.abs((p.x + p.w / 2) - a.rx) < 30 && p.y + p.h > GY - 32) {
+          esHurt(e, e.dmg + 1, { knock: 70 }, a.rx); p.castLock = Math.max(p.castLock || 0, 0.35); p.vx = 0;
+        }
+        spawnParticles(a.rx, GY - 4, 12, { color: "#b6ffd0", speed: 130, life: 0.42, gravity: 180 });
+      }
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.tendril = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, k = clamp(a.t / a.wd, 0, 1), col = "#b6ffd0";
+    if (a.t < a.wd) {
+      drawLabel("地脉缠根", cx, e.y - 12, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.5 + 0.3 * k); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(cx, GY - 2); ctx.quadraticCurveTo(cx + (a.tx - cx) * 0.5, GY - 8 - Math.sin(time * 12) * 3, cx + (a.tx - cx) * k, GY - 2); ctx.stroke();
+      ctx.restore();
+    }
+    if (a.hit) {
+      var q = clamp(1 - a.rt / 0.5, 0, 1), tx = a.rx;
+      ctx.save(); ctx.strokeStyle = rgba("#dfffe8", 0.5 + 0.3 * q); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(cx, GY - 2); ctx.lineTo(cx + (tx - cx) * q, GY - 2); ctx.stroke();
+      ctx.restore();
+      for (var j = 0; j < 5; j++) {
+        var h = 8 + q * 22 + j * 3;
+        line(tx - 12 + j * 6, GY - 2, tx - 12 + j * 6 + Math.sin(time * 7 + j) * 4, GY - h, rgba(col, 0.65 * q), 2);
+      }
+    }
+  };
+  ENEMY_SIGN_ATK.mycoshell = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esGround(e, room, dt, 0);
+    if (t >= a.wd && !a.hit) { a.hit = 1; a.m1 = e.x - 18; a.m2 = e.x + e.w + 18; a.mt = 0.48; }
+    if (a.hit && !a.s1) {
+      a.mt -= dt;
+      if (a.mt <= 0) {
+        a.s1 = 1;
+        esCircle(e, p, a.m1 + 4, GY - 6, 26, Math.round(e.dmg * 0.8), { knock: 110 }, a.m1 + 4);
+        esCircle(e, p, a.m2 - 4, GY - 6, 26, Math.round(e.dmg * 0.8), { knock: 110 }, a.m2 - 4);
+        spawnParticles(a.m1 + 4, GY - 5, 10, { color: "#d7a8ff", speed: 130, life: 0.35, gravity: 160 });
+        spawnParticles(a.m2 - 4, GY - 5, 10, { color: "#d7a8ff", speed: 130, life: 0.35, gravity: 160 });
+      }
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.mycoshell = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, col = "#d7a8ff";
+    if (a.t < a.wd) {
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.55 + 0.25 * Math.sin(time * 16)); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(cx, e.y + e.h / 2, 22, 10, 0, 0, TAU); ctx.stroke(); ctx.restore();
+      drawLabel("菌丝地雷", cx, e.y - 12, col, 8);
+    }
+    if (a.hit) {
+      [a.m1 + 4, a.m2 - 4].forEach(function (x, i) {
+        if (x == null) return;
+        ctx.save(); glow(x, GY - 3, 18, col, 0.25);
+        ctx.strokeStyle = rgba(col, 0.7); ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(x, GY - 2, 12 + Math.sin(time * 12 + i) * 2, 4, 0, 0, TAU); ctx.stroke();
+        ctx.restore();
+      });
+      if (a.s1) {
+        ctx.save(); ctx.strokeStyle = rgba("#f0e0ff", 0.7); ctx.lineWidth = 1.5;
+        for (var j = 0; j < 7; j++) { var x = a.m1 + 4 + (a.m2 - a.m1 - 8) * j / 6; ctx.beginPath(); ctx.moveTo(x, GY - 2); ctx.lineTo(x + Math.sin(time * 9 + j) * 2, GY - 16 - (j % 2) * 8); ctx.stroke(); }
+        ctx.restore();
+      }
+    }
+  };
+  ENEMY_SIGN_ATK.capmatron = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esGround(e, room, dt, 0);
+    if (t >= a.wd && !a.hit) { a.hit = 1; e.shieldUp = true; e.invuln = Math.max(e.invuln || 0, 0.45); }
+    if (t >= a.wd + 0.5 && !a.s1) {
+      a.s1 = 1; e.shieldUp = false;
+      esCircle(e, p, e.x + e.w / 2, e.y + e.h / 2, 62, e.dmg + 2, { knock: 150 }, e.x + e.w / 2);
+      spawnParticles(e.x + e.w / 2, e.y + e.h / 2, 24, { color: "#b86bff", speed: 190, life: 0.5, gravity: 30 });
+      G.shake = Math.max(G.shake, 1.8); sfx("heavy");
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.capmatron = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#b86bff";
+    if (a.t < a.wd) {
+      drawLabel("伞盖闭合", cx, e.y - 16, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.45 + 0.35 * k); ctx.lineWidth = 2;
+      for (var j = 0; j < 3; j++) { ctx.beginPath(); ctx.arc(cx, e.y - 2, 16 + j * 6 + k * 5, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
+      ctx.restore();
+    } else if (!a.s1) {
+      ctx.save(); ctx.strokeStyle = rgba("#e4c4ff", 0.7); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(cx, e.y + e.h * 0.45, 24, 14 - k * 4, 0, 0, TAU); ctx.stroke();
+      for (var q = 0; q < 8; q++) { var an = q * TAU / 8; ctx.fillStyle = rgba(col, 0.55); ctx.fillRect(cx + Math.cos(an) * 18 - 1, e.y + e.h * 0.45 + Math.sin(an) * 8 - 1, 2, 2); }
+      ctx.restore();
+    } else {
+      var p = clamp((a.t - a.wd - 0.5) / 0.3, 0, 1);
+      ctx.save(); ctx.strokeStyle = rgba("#d9b6ff", 0.75 * (1 - p)); ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(cx, cy, 16 + p * 62, 0, TAU); ctx.stroke(); ctx.restore();
+    }
+  };
+  ENEMY_SIGN_ATK.waxguard = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esGround(e, room, dt, 0);
+    if (t >= a.wd + 0.28 && !a.s1) {
+      a.s1 = 1;
+      esCircle(e, p, e.x + e.w / 2, e.y + e.h / 2, 50, e.dmg + 2, { knock: 150 }, e.x + e.w / 2);
+      for (var i = 0; i < 9; i++) { var an = i / 9 * TAU; spawnParticles(e.x + e.w / 2 + Math.cos(an) * 18, e.y + e.h * 0.5 + Math.sin(an) * 12, 3, { color: "#ffc05a", speed: 150, life: 0.38, gravity: 160 }); }
+      G.shake = Math.max(G.shake, 1.6); sfx("heavy");
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.waxguard = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#ffc05a";
+    if (a.t < a.wd) {
+      drawLabel("熔蜡爆甲", cx, e.y - 12, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.45 + 0.4 * k); ctx.lineWidth = 2;
+      for (var j = 0; j < 4; j++) { var an = j * 1.57 + 0.4; ctx.beginPath(); ctx.moveTo(cx + Math.cos(an) * (8 + k * 10), cy + Math.sin(an) * (8 + k * 10)); ctx.lineTo(cx + Math.cos(an) * (16 + k * 12), cy + Math.sin(an) * (16 + k * 12)); ctx.stroke(); }
+      ctx.restore();
+    } else if (!a.s1) {
+      ctx.save(); ctx.fillStyle = rgba("#ffe9a8", 0.35); ctx.beginPath(); ctx.ellipse(cx, cy, 16 + k * 10, 14 + k * 8, 0, 0, TAU); ctx.fill(); ctx.restore();
+    } else {
+      var q = clamp((a.t - a.wd - 0.28) / 0.35, 0, 1);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.8 * (1 - q)); ctx.lineWidth = 2;
+      for (var i = 0; i < 9; i++) { var an2 = i / 9 * TAU; ctx.beginPath(); ctx.moveTo(cx + Math.cos(an2) * (20 + q * 40), cy + Math.sin(an2) * (20 + q * 32)); ctx.lineTo(cx + Math.cos(an2) * (28 + q * 48), cy + Math.sin(an2) * (28 + q * 40)); ctx.stroke(); }
+      ctx.restore();
+    }
+  };
+  ENEMY_SIGN_ATK.dripper = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esGround(e, room, dt, 0);
+    if (t >= a.wd && !a.hit) { a.hit = 1; a.sx = e.x + e.w / 2; a.sy = e.y + 4; a.t2 = 0; }
+    if (a.hit && !a.s1) {
+      a.t2 += dt;
+      var q = clamp(a.t2 / 0.42, 0, 1);
+      a.bx = a.sx + (a.tx - a.sx) * q; a.by = a.sy + (GY - 4 - a.sy) * q - Math.sin(q * Math.PI) * 24;
+      if (q >= 1) {
+        a.s1 = 1; a.lx = a.tx;
+        if (Math.abs((p.x + p.w / 2) - a.lx) < 34 && p.y + p.h > GY - 30) {
+          esHurt(e, e.dmg, { knock: 60 }, a.lx);
+          p.stickyT = Math.max(p.stickyT || 0, 2.2);
+          spawnFloater(p.x + p.w / 2, p.y - 8, "黏住", "#ffc05a", 8);
+        }
+        spawnParticles(a.lx, GY - 4, 14, { color: "#ffc05a", speed: 100, life: 0.5, gravity: 220 });
+      }
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.dripper = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#ffc05a";
+    if (a.t < a.wd) {
+      drawLabel("蜡泪粘连", cx, e.y - 10, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.5 + 0.35 * k); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(cx, cy - 6); ctx.quadraticCurveTo(cx + 6, cy + 4 + k * 8, cx, cy + 10 + k * 10); ctx.stroke(); ctx.restore();
+    } else if (!a.s1 && a.bx != null) {
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.45); ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(a.bx, a.by); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = rgba("#ffe7b0", 0.85); ctx.beginPath(); ctx.arc(a.bx, a.by, 6, 0, TAU); ctx.fill(); ctx.restore();
+    }
+    if (a.s1) {
+      var q = clamp((a.t - a.wd - 0.42) / 0.5, 0, 1);
+      ctx.save(); ctx.fillStyle = rgba(col, 0.24 * (1 - q * 0.5));
+      ctx.beginPath(); ctx.ellipse(a.lx, GY - 2, 30, 8, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = rgba("#ffe9a8", 0.7 * (1 - q)); ctx.lineWidth = 1.5;
+      for (var j = 0; j < 5; j++) { var x = a.lx - 18 + j * 9; ctx.beginPath(); ctx.moveTo(x, GY - 2); ctx.lineTo(x + Math.sin(time * 6 + j) * 3, GY - 8 - q * 10); ctx.stroke(); }
+      ctx.restore();
+    }
+  };
+  ENEMY_SIGN_ATK.stinger = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esFly(e, room, dt, 0, 0);
+    if (t < a.wd) return false;
+    var step = Math.floor((t - a.wd) / 0.22);
+    if (step !== a.s1) {
+      a.s1 = step;
+      if (step < 3) {
+        a.dx = clamp(((p.x + p.w / 2) - (e.x + e.w / 2)) * 0.35, -46, 46);
+        a.dy = clamp(((p.y + p.h / 2) - (e.y + e.h / 2)) * 0.35, -30, 30);
+        a.hit = 0;
+      }
+    }
+    if (step < 3) {
+      var q = ((t - a.wd) % 0.22) / 0.22;
+      if (q < 0.55) {
+        e.x = clamp(e.x + (a.dx || 0) * dt * 6, 10, room.worldW - e.w - 10);
+        e.y = clamp(e.y + (a.dy || 0) * dt * 6, 12, GY - e.h - 4);
+        if (!a.hit && esBox(e, p, e.x - 3, e.y - 4, e.w + 6, e.h + 8, Math.round(e.dmg * 0.8), { knock: 90 }, e.x + e.w / 2)) a.hit = 1;
+      }
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.stinger = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#ffe46b";
+    if (a.t < a.wd) {
+      drawLabel("三连俯冲", cx, e.y - 9, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.45 + 0.3 * k); ctx.lineWidth = 1.5;
+      for (var j = 0; j < 3; j++) { ctx.beginPath(); ctx.ellipse(cx, cy, 8 + j * 4, 12 + j * 3, 0, 0, TAU); ctx.stroke(); }
+      ctx.restore();
+    } else {
+      var st = Math.floor((a.t - a.wd) / 0.22);
+      for (var i = 0; i < Math.min(st + 1, 3); i++) {
+        ctx.save(); ctx.strokeStyle = rgba(col, 0.35); ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.moveTo(cx - (a.face || 1) * (10 + i * 6), cy - 4); ctx.lineTo(cx - (a.face || 1) * (52 + i * 8), cy + 12); ctx.stroke(); ctx.restore();
+      }
+      glow(cx, cy, 12, col, 0.20);
+    }
+  };
+
+  ENEMY_SIGN_ATK.honeykeeper = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esGround(e, room, dt, 0);
+    if (t < a.wd) return false;
+    var idx = Math.floor((t - a.wd) / 0.26);
+    if (idx !== a.s1 && idx < 3) {
+      a.s1 = idx; a.pulse = idx; a.pulseT = 0;
+      a.pr = 10;
+    }
+    if (a.pulse != null) {
+      a.pulseT += dt; a.pr += 190 * dt;
+      var d = Math.abs(Math.hypot((p.x + p.w / 2) - (e.x + e.w / 2), (p.y + p.h / 2) - (e.y + e.h / 2)) - a.pr);
+      if (!a["hp" + a.pulse] && d < 10) { a["hp" + a.pulse] = 1; esHurt(e, Math.round(e.dmg * 0.8), { knock: 105 }, e.x + e.w / 2); }
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.honeykeeper = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#ffc05a";
+    if (a.t < a.wd) {
+      drawLabel("蜂巢震荡", cx, e.y - 13, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.45 + 0.35 * k); ctx.lineWidth = 2;
+      for (var j = 0; j < 4; j++) { var an = j * 1.57; ctx.beginPath(); ctx.moveTo(cx + Math.cos(an) * 10, cy + Math.sin(an) * 8); ctx.lineTo(cx + Math.cos(an) * 16, cy + Math.sin(an) * 12); ctx.stroke(); }
+      ctx.restore();
+    }
+    if (a.pulse != null) {
+      ctx.save(); ctx.strokeStyle = rgba("#ffe8a8", 0.7); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, cy, a.pr, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = rgba(col, 0.35); ctx.lineWidth = 1;
+      for (var q = 0; q < 10; q++) { var an2 = q * TAU / 10 + time * 2; ctx.beginPath(); ctx.moveTo(cx + Math.cos(an2) * (a.pr - 5), cy + Math.sin(an2) * (a.pr - 5)); ctx.lineTo(cx + Math.cos(an2) * (a.pr + 5), cy + Math.sin(an2) * (a.pr + 5)); ctx.stroke(); }
+      ctx.restore();
+    }
+  };
+  ENEMY_SIGN_ATK.snowflea = function (e, dt, p, room) {
+    var a = e.sign, t = a.t;
+    if (t < a.wd) { esGround(e, room, dt, 0); return false; }
+    if (!a.hit) { a.hit = 1; a.hops = 0; a.hopT = 0; a.lastX = e.x; }
+    a.hopT -= dt;
+    if (a.hops < 3 && a.hopT <= 0) {
+      a.hops++; a.hopT = 0.28; a.dx = clamp(((p.x + p.w / 2) - (e.x + e.w / 2)) * 0.5, -54, 54);
+      e.vy = -250; e.onGround = false; e.vx = a.face * 70;
+    }
+    esGround(e, room, dt, e.vx);
+    if (e.onGround && a.hops > 0 && !a["land" + a.hops]) {
+      a["land" + a.hops] = 1; a["lx" + a.hops] = e.x + e.w / 2; a["lt" + a.hops] = 0.35;
+      if (esCircle(e, p, e.x + e.w / 2, GY - 4, 28, Math.round(e.dmg * 0.8), { knock: 90 }, e.x + e.w / 2)) a.s1 = 1;
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.snowflea = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#c9f5ff";
+    if (a.t < a.wd) {
+      drawLabel("冰晶连跳", cx, e.y - 9, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.5 + 0.3 * k); ctx.lineWidth = 1.5;
+      for (var j = 0; j < 3; j++) { ctx.beginPath(); ctx.ellipse(cx, GY - 2, 10 + j * 6 + k * 4, 3.5, 0, 0, TAU); ctx.stroke(); }
+      ctx.restore();
+    }
+    for (var i = 1; i <= 3; i++) {
+      var lx = a["lx" + i];
+      if (lx != null) {
+        ctx.save(); ctx.strokeStyle = rgba("#eaffff", 0.6); ctx.lineWidth = 1.5;
+        for (var q = 0; q < 6; q++) { var an = q * TAU / 6 + i; ctx.beginPath(); ctx.moveTo(lx, GY - 3); ctx.lineTo(lx + Math.cos(an) * 12, GY - 3 + Math.sin(an) * 4); ctx.stroke(); }
+        ctx.restore();
+      }
+    }
+    if (a.hops > 0) {
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.5); ctx.lineWidth = 1; ctx.setLineDash([3, 4]);
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx - a.face * 40, GY - 6); ctx.stroke(); ctx.restore();
+    }
+  };
+  ENEMY_SIGN_ATK.icicle = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esGround(e, room, dt, 0);
+    if (t < a.wd) return false;
+    if (!a.hit) { a.hit = 1; a.ang = 0; a.rad = 38; a.lastHit = -1; }
+    a.ang += dt * 4.2;
+    if (t - a.lastHit > 0.28) {
+      for (var i = 0; i < 4; i++) {
+        var an = a.ang + i * TAU / 4, bx = e.x + e.w / 2 + Math.cos(an) * a.rad, by = e.y + e.h / 2 + Math.sin(an) * a.rad * 0.65;
+        if (Math.abs((p.x + p.w / 2) - bx) < 12 && Math.abs((p.y + p.h / 2) - by) < 16) {
+          a.lastHit = t; esHurt(e, e.dmg, { knock: 120 }, bx); break;
+        }
+      }
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.icicle = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#bfeaff";
+    if (a.t < a.wd) {
+      drawLabel("冰棱风车", cx, e.y - 12, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.55 + 0.3 * k); ctx.lineWidth = 2;
+      for (var j = 0; j < 4; j++) { var an = j * 1.57 + time * 2; ctx.beginPath(); ctx.moveTo(cx + Math.cos(an) * 10, cy + Math.sin(an) * 7); ctx.lineTo(cx + Math.cos(an) * (26 + k * 8), cy + Math.sin(an) * (18 + k * 5)); ctx.stroke(); }
+      ctx.restore();
+    } else {
+      ctx.save();
+      for (var i = 0; i < 4; i++) {
+        var an2 = a.ang + i * TAU / 4, x = cx + Math.cos(an2) * a.rad, y = cy + Math.sin(an2) * a.rad * 0.65;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(an2);
+        ctx.fillStyle = rgba("#eaffff", 0.8); ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-6, -4); ctx.lineTo(-3, 0); ctx.lineTo(-6, 4); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+  };
+  ENEMY_SIGN_ATK.bellwraith = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esFly(e, room, dt, 0, 0);
+    if (t < a.wd) return false;
+    if (!a.hit) { a.hit = 1; a.rings = 0; a.next = 0; }
+    if (a.rings < 3 && t >= a.wd + a.rings * 0.2) {
+      a.rings++; a["rt" + a.rings] = 0; a["rr" + a.rings] = 8; a["rh" + a.rings] = 0;
+    }
+    for (var i = 1; i <= a.rings; i++) {
+      a["rt" + i] += dt; a["rr" + i] += 170 * dt;
+      if (!a["rh" + i]) {
+        var d = Math.abs(Math.hypot((p.x + p.w / 2) - (e.x + e.w / 2), (p.y + p.h / 2) - (e.y + e.h / 2)) - a["rr" + i]);
+        if (d < 10) { a["rh" + i] = 1; esHurt(e, Math.round(e.dmg * 0.75), { knock: 80 }, e.x + e.w / 2); }
+      }
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.bellwraith = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#e8f5ff";
+    if (a.t < a.wd) {
+      drawLabel("丧钟三响", cx, e.y - 12, col, 8);
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(Math.sin(time * 18) * (0.15 + 0.25 * k));
+      ctx.fillStyle = rgba(col, 0.55); ctx.beginPath(); ctx.moveTo(-7, -10); ctx.lineTo(7, -10); ctx.lineTo(9, 6); ctx.lineTo(-9, 6); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = rgba("#ffffff", 0.7); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-4, 7); ctx.lineTo(4, 7); ctx.stroke(); ctx.restore();
+    }
+    for (var i = 1; i <= (a.rings || 0); i++) {
+      var rr = a["rr" + i]; if (rr == null) continue;
+      ctx.save(); ctx.strokeStyle = rgba(i % 2 ? "#ffffff" : col, 0.6); ctx.lineWidth = i === 1 ? 2 : 1.3;
+      ctx.beginPath(); ctx.arc(cx, cy, rr, 0, TAU); ctx.stroke();
+      for (var q = 0; q < 12; q++) { var an = q * TAU / 12; ctx.fillStyle = rgba(col, 0.35); ctx.fillRect(cx + Math.cos(an) * rr - 1, cy + Math.sin(an) * rr - 1, 2, 2); }
+      ctx.restore();
+    }
+  };
+  ENEMY_SIGN_ATK.rimeshield = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esGround(e, room, dt, 0);
+    if (t >= a.wd && !a.hit) { a.hit = 1; a.wx = e.x + a.face * (e.w + 10); a.wt = 0; }
+    if (a.hit) {
+      a.wt += dt;
+      if (a.wt < 1.0) {
+        a.wx += a.face * 42 * dt;
+        if (!a.s1 && Math.abs((p.x + p.w / 2) - a.wx) < 24 && p.y + p.h > GY - 38) {
+          a.s1 = 1; esHurt(e, e.dmg + 1, { knock: 170 }, a.wx);
+        }
+      }
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.rimeshield = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#9de6f7";
+    if (a.t < a.wd) {
+      drawLabel("冰墙推进", cx, e.y - 13, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.5 + 0.35 * k); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(cx + a.face * 10, cy - 8); ctx.lineTo(cx + a.face * (34 + k * 18), cy - 8); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx + a.face * 10, cy + 8); ctx.lineTo(cx + a.face * (34 + k * 18), cy + 8); ctx.stroke(); ctx.restore();
+    }
+    if (a.hit) {
+      for (var j = 0; j < 4; j++) {
+        var x = a.wx + (j - 1.5) * 11, h = 18 + (j % 2) * 12 + Math.sin(time * 8 + j) * 3;
+        ctx.save(); ctx.fillStyle = rgba("#eaffff", 0.55); ctx.beginPath(); ctx.moveTo(x - 5, GY); ctx.lineTo(x + 5, GY); ctx.lineTo(x + 2, GY - h); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = rgba(col, 0.8); ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+      }
+    }
+  };
+  ENEMY_SIGN_ATK.galedancer = function (e, dt, p, room) {
+    var a = e.sign, t = a.t;
+    if (t < a.wd) { esGround(e, room, dt, 0); return false; }
+    var idx = Math.floor((t - a.wd) / 0.22);
+    if (idx !== a.s1 && idx < 4) {
+      a.s1 = idx; a["sx" + idx] = e.x; a["sy" + idx] = e.y; a["sl" + idx] = 0;
+      var pcx = p.x + p.w / 2, side = idx % 2 ? 1 : -1;
+      var nx = clamp(pcx + side * (idx < 2 ? 46 : 60), 12, room.worldW - e.w - 12);
+      var ny = clamp(GY - e.h - (idx < 2 ? 0 : 26), 12, GY - e.h);
+      e.x = nx; e.y = ny; e.facing = pcx >= nx + e.w / 2 ? 1 : -1;
+      e.shieldUp = false;
+      a["lx" + idx] = nx; a["ly" + idx] = ny;
+    }
+    for (var i = 0; i < (a.s1 || 0) + 1; i++) {
+      if (a["sl" + i] != null) {
+        a["sl" + i] += dt;
+        if (a["sl" + i] >= 0.18 && a["sl" + i] < 0.32) {
+          if (Math.abs((p.x + p.w / 2) - (a["lx" + i] + e.w / 2)) < 28 && Math.abs((p.y + p.h / 2) - (a["ly" + i] + e.h / 2)) < 34) {
+            if (!a["sh" + i]) { a["sh" + i] = 1; esHurt(e, Math.round(e.dmg * 0.7), { knock: 90 }, a["lx" + i]); }
+          }
+        }
+      }
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.galedancer = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#a9e7c2";
+    if (a.t < a.wd) {
+      drawLabel("风步四连", cx, e.y - 12, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.5 + 0.35 * k); ctx.lineWidth = 2;
+      for (var j = 0; j < 4; j++) { var an = j * 1.57 + time; ctx.beginPath(); ctx.moveTo(cx + Math.cos(an) * 12, cy + Math.sin(an) * 8); ctx.lineTo(cx + Math.cos(an) * (24 + k * 8), cy + Math.sin(an) * (16 + k * 5)); ctx.stroke(); }
+      ctx.restore();
+    }
+    for (var i = 0; i < (a.s1 || 0) + 1; i++) {
+      var sx = a["sx" + i], sy = a["sy" + i], lx = a["lx" + i], ly = a["ly" + i];
+      if (sx == null || lx == null) continue;
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.55); ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(sx + e.w / 2, sy + e.h / 2); ctx.lineTo(lx + e.w / 2, ly + e.h / 2); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = rgba("#e8fff4", 0.65); ctx.beginPath(); ctx.arc(lx + e.w / 2, ly + e.h / 2, 20, -0.8, 0.8); ctx.stroke(); ctx.restore();
+    }
+  };
+  ENEMY_SIGN_ATK.duster = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esGround(e, room, dt, 0);
+    if (t < a.wd) return false;
+    if (!a.hit) { a.hit = 1; a.cx = e.x + e.w / 2; a.ct = 1.6; a.last = -1; }
+    if (a.hit) {
+      a.ct -= dt;
+      a.cx += clamp(((p.x + p.w / 2) - a.cx) * 1.6, -62, 62) * dt;
+      e.x = clamp(a.cx - e.w / 2, 10, room.worldW - e.w - 10);
+      if (t - a.last > 0.3 && Math.abs((p.x + p.w / 2) - a.cx) < 26) { a.last = t; esHurt(e, Math.round(e.dmg * 0.8), { knock: 85 }, a.cx); }
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.duster = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#69b995";
+    if (a.t < a.wd) {
+      drawLabel("沙暴追踪", cx, e.y - 12, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.5 + 0.3 * k); ctx.lineWidth = 2;
+      for (var j = 0; j < 3; j++) { ctx.beginPath(); ctx.ellipse(cx, cy - j * 4, 8 + j * 3 + k * 4, 12, time * (1 + j * 0.4), 0, TAU); ctx.stroke(); }
+      ctx.restore();
+    } else {
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.5); ctx.lineWidth = 1.5;
+      for (var q = 0; q < 7; q++) { var yy = GY - 4 - q * 7; var xx = cx + Math.sin(time * 6 + q * 0.7) * (8 + q * 1.5); ctx.beginPath(); ctx.ellipse(xx, yy, 12 - q, 4, 0, 0, TAU); ctx.stroke(); }
+      ctx.fillStyle = rgba(col, 0.18); ctx.beginPath(); ctx.ellipse(cx, GY - 2, 26, 8, 0, 0, TAU); ctx.fill(); ctx.restore();
+    }
+  };
+  ENEMY_SIGN_ATK.kitehawk = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esFly(e, room, dt, 0, -20);
+    if (t < a.wd) return false;
+    if (!a.hit) { a.hit = 1; a.sx = e.x + e.w / 2; a.sy = e.y + e.h / 2; a.tx2 = p.x + p.w / 2; a.ty2 = p.y + p.h / 2; a.dived = 0; e.vy = 0; }
+    var q = clamp((t - a.wd) / 0.42, 0, 1);
+    e.x = clamp(a.sx - e.w / 2 + (a.tx2 - a.sx) * q, 8, room.worldW - e.w - 8);
+    e.y = clamp(a.sy - e.h / 2 + (GY - e.h - (a.sy - e.h / 2)) * q, 8, GY - e.h);
+    if (!a.s1 && q > 0.7 && esBox(e, p, e.x, e.y, e.w, e.h, e.dmg + 1, { knock: 140 }, e.x + e.w / 2)) { a.s1 = 1; a.dived = 1; }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.kitehawk = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#35735b";
+    if (a.t < a.wd) {
+      drawLabel("折翼俯冲", cx, e.y - 10, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.55 + 0.35 * k); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(cx - 12, cy); ctx.lineTo(cx + 12, cy - 3); ctx.lineTo(cx, cy + 6); ctx.closePath(); ctx.stroke(); ctx.restore();
+    } else if (a.sx != null) {
+      ctx.save(); ctx.strokeStyle = rgba("#1e4f3b", 0.55); ctx.lineWidth = 2; ctx.setLineDash([5, 5]);
+      ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(a.tx2, GY - 4); ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = rgba("#e8fff4", 0.6); ctx.beginPath(); ctx.ellipse(a.tx2, GY - 2, 24, 6, 0, 0, TAU); ctx.stroke(); ctx.restore();
+    }
+  };
+
+  ENEMY_SIGN_ATK.stormmonk = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esGround(e, room, dt, 0);
+    if (t < a.wd) return false;
+    if (!a.hit) { a.hit = 1; a.whip = 0; a.whipT = 0; a.hitDone = 0; }
+    a.whipT += dt;
+    if (a.whipT < 0.55) {
+      a.whip = a.whipT / 0.55;
+      var wx = e.x + e.w / 2 + a.face * (18 + a.whip * 180);
+      if (!a.hitDone && Math.abs((p.x + p.w / 2) - wx) < 20 && Math.abs((p.y + p.h / 2) - (e.y + e.h * 0.5)) < 46) {
+        a.hitDone = 1; esHurt(e, e.dmg + 2, { knock: 160 }, wx);
+      }
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.stormmonk = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#ffe46b";
+    if (a.t < a.wd) {
+      drawLabel("雷鞭横扫", cx, e.y - 13, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.5 + 0.35 * k); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx + a.face * 8, cy, 10 + k * 8, -1, 1); ctx.stroke();
+      ctx.restore();
+    } else if (a.whip != null) {
+      var wx = cx + a.face * (18 + a.whip * 180);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.8); ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(cx, cy);
+      for (var j = 1; j <= 6; j++) { var xx = cx + (wx - cx) * j / 6, yy = cy + Math.sin(time * 50 + j * 2.1) * 8; ctx.lineTo(xx, yy); }
+      ctx.stroke(); ctx.strokeStyle = rgba("#fffbe0", 0.65); ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+    }
+  };
+  ENEMY_SIGN_ATK.slagbeast = function (e, dt, p, room) {
+    var a = e.sign, t = a.t;
+    if (t < a.wd) { esGround(e, room, dt, 0); return false; }
+    if (!a.hit) { a.hit = 1; a.vx = a.face * 250; a.trail = []; a.last = -1; }
+    if (t < a.wd + 0.65) {
+      esGround(e, room, dt, a.vx);
+      if (t - a.last > 0.15) { a.last = t; a.trail.push({ x: e.x + e.w / 2, y: GY - 2, t: 0.55 }); }
+      if (esBox(e, p, e.x - 3, e.y - 3, e.w + 6, e.h + 6, e.dmg + 2, { knock: 170 }, e.x + e.w / 2)) a.s1 = 1;
+    } else {
+      esGround(e, room, dt, approach(e.vx, 0, 500 * dt));
+      if (!a.s2) { a.s2 = 1; spawnParticles(e.x + e.w / 2, e.y + e.h / 2, 18, { color: "#ff9c74", speed: 160, life: 0.45, gravity: 120 }); G.shake = Math.max(G.shake, 1.8); }
+    }
+    for (var i = 0; i < (a.trail || []).length; i++) {
+      var tr = a.trail[i]; tr.t -= dt;
+      if (tr.t > 0 && !tr.hit && Math.abs((p.x + p.w / 2) - tr.x) < 14 && p.onGround) { tr.hit = 1; esHurt(e, Math.round(e.dmg * 0.6), { knock: 70 }, tr.x); }
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.slagbeast = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#ffb454";
+    if (a.t < a.wd) {
+      drawLabel("熔壳滚冲", cx, e.y - 12, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.5 + 0.4 * k); ctx.lineWidth = 2;
+      for (var j = 0; j < 4; j++) { ctx.beginPath(); ctx.arc(cx, cy, 10 + j * 4 + k * 4, j * 1.4 + time * 3, j * 1.4 + time * 3 + 1.6); ctx.stroke(); }
+      ctx.restore();
+    } else {
+      (a.trail || []).forEach(function (tr, i) {
+        ctx.save(); ctx.fillStyle = rgba("#ff9c74", 0.32 * tr.t / 0.55);
+        ctx.beginPath(); ctx.ellipse(tr.x, GY - 3, 13, 4, 0, 0, TAU); ctx.fill();
+        ctx.strokeStyle = rgba("#ffd0a0", 0.6); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(tr.x - 6, GY - 3); ctx.lineTo(tr.x + 6, GY - 3); ctx.stroke(); ctx.restore();
+      });
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate((a.t - a.wd) * 12);
+      ctx.strokeStyle = rgba("#ffd0a0", 0.8); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, 12, 0, 4.5); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, 7, 2, 6.2); ctx.stroke(); ctx.restore();
+    }
+  };
+  ENEMY_SIGN_ATK.furnace = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esGround(e, room, dt, 0);
+    if (t >= a.wd && !a.hit) { a.hit = 1; a.p1 = a.tx; a.p2 = clamp(a.tx - a.face * 56, 24, room.worldW - 24); a.f1 = 0.55; a.f2 = 0.32; }
+    if (a.hit) {
+      a.f1 -= dt;
+      if (a.f1 <= 0 && !a.s1) { a.s1 = 1; esCircle(e, p, a.p1, GY - 8, 30, Math.round(e.dmg * 0.9), { knock: 130 }, a.p1); }
+      if (a.s1) { a.f2 -= dt; if (a.f2 <= 0 && !a.s2) { a.s2 = 1; esCircle(e, p, a.p2, GY - 8, 30, Math.round(e.dmg * 0.9), { knock: 130 }, a.p2); } }
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.furnace = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#ff9c74";
+    if (a.t < a.wd) {
+      drawLabel("炉门喷流", cx, e.y - 13, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.45 + 0.4 * k); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(cx - 10, cy - 6); ctx.lineTo(cx + 10, cy - 6); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx - 8, cy + 6); ctx.lineTo(cx + 8, cy + 6); ctx.stroke(); ctx.restore();
+    }
+    [a.p1, a.p2].forEach(function (x, i) {
+      if (x == null) return;
+      var active = i === 0 ? (a.s1 || 1) : a.s2;
+      var q = active ? 1 : 0;
+      ctx.save(); ctx.fillStyle = rgba("#ffb05c", 0.16 + 0.14 * q);
+      ctx.fillRect(x - 12, GY - 4 - (34 + i * 14) * (q ? 1 : 0.3), 24, (34 + i * 14) * (q ? 1 : 0.3));
+      ctx.strokeStyle = rgba("#ffe0a0", 0.7 * (q ? 1 : 0.4)); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(x, GY - 2, 18, 5, 0, 0, TAU); ctx.stroke(); ctx.restore();
+    });
+  };
+  ENEMY_SIGN_ATK.sparkimp = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esGround(e, room, dt, 0);
+    if (t < a.wd) return false;
+    if (!a.hit) { a.hit = 1; a.nodes = []; a.nx = e.x + e.w / 2; a.ny = e.y + e.h * 0.5; a.goalX = p.x + p.w / 2; }
+    if (a.hit && !a.s1) {
+      var elapsed = t - a.wd, idx = Math.floor(elapsed / 0.14);
+      while (a.nodes.length <= idx && a.nodes.length < 6) {
+        var i = a.nodes.length, q = (i + 1) / 6;
+        a.nodes.push({ x: a.nx + (a.goalX - a.nx) * q + (i % 2 ? 18 : -18), y: GY - 6, at: i * 0.14 });
+      }
+      for (var j = 0; j < a.nodes.length; j++) {
+        var n = a.nodes[j];
+        if (!n.hit && elapsed >= n.at + 0.14) {
+          n.hit = 1;
+          if (Math.abs((p.x + p.w / 2) - n.x) < 25 && p.onGround) esHurt(e, Math.round(e.dmg * 0.65), { knock: 70 }, n.x);
+        }
+      }
+      if (elapsed > 0.95) a.s1 = 1;
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.sparkimp = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#ff7a3a";
+    if (a.t < a.wd) {
+      drawLabel("火花链爆", cx, e.y - 9, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.5 + 0.35 * k); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(cx, cy, 6 + k * 5, 0, TAU); ctx.stroke(); ctx.restore();
+    }
+    if (a.nodes) {
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.65); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(cx, cy);
+      a.nodes.forEach(function (n) { ctx.lineTo(n.x, n.y + Math.sin(time * 25 + n.x) * 2); });
+      ctx.stroke();
+      a.nodes.forEach(function (n) {
+        glow(n.x, n.y, 10, col, 0.22); ctx.fillStyle = rgba("#fff3b0", 0.8); ctx.beginPath(); ctx.arc(n.x, n.y, 3, 0, TAU); ctx.fill();
+      });
+      ctx.restore();
+    }
+  };
+  ENEMY_SIGN_ATK.magmacannon = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esGround(e, room, dt, 0);
+    if (t < a.wd) return false;
+    if (!a.hit) { a.hit = 1; a.gx1 = clamp(p.x + p.w / 2, 30, room.worldW - 30); a.gx2 = clamp(a.gx1 - a.face * 62, 30, room.worldW - 30); a.gt = 0; }
+    if (a.hit) {
+      a.gt += dt;
+      if (!a.s1 && a.gt >= 0.38) { a.s1 = 1; esCircle(e, p, a.gx1, GY - 8, 34, e.dmg + 2, { knock: 150 }, a.gx1); }
+      if (!a.s2 && a.gt >= 0.8) { a.s2 = 1; esCircle(e, p, a.gx2, GY - 8, 34, e.dmg + 2, { knock: 150 }, a.gx2); }
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.magmacannon = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#ff9c74";
+    if (a.t < a.wd) {
+      drawLabel("熔岩喷泉", cx, e.y - 12, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.45 + 0.4 * k); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, cy, 8 + 8 * k, 0, TAU); ctx.stroke();
+      ctx.fillStyle = rgba("#ffe0a0", 0.6); ctx.beginPath(); ctx.arc(cx, cy, 3 + 2 * k, 0, TAU); ctx.fill(); ctx.restore();
+    }
+    [[a.gx1, a.s1], [a.gx2, a.s2]].forEach(function (pair, i) {
+      var x = pair[0], hit = pair[1]; if (x == null) return;
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.6); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(x, GY - 2, 30, 8, 0, 0, TAU); ctx.stroke();
+      if (hit) {
+        var h = 44 + i * 8;
+        ctx.fillStyle = rgba("#ffb05c", 0.34);
+        ctx.beginPath(); ctx.moveTo(x - 12, GY - 2); ctx.lineTo(x, GY - h); ctx.lineTo(x + 12, GY - 2); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = rgba("#ffe8b0", 0.8); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, GY - 2); ctx.lineTo(x, GY - h); ctx.stroke();
+      }
+      ctx.restore();
+    });
+  };
+  ENEMY_SIGN_ATK.lotusleaper = function (e, dt, p, room) {
+    var a = e.sign, t = a.t;
+    if (t < a.wd) { esGround(e, room, dt, 0); return false; }
+    if (!a.hit) { a.hit = 1; a.padX = e.x + e.w / 2; e.vy = -300; e.onGround = false; e.vx = clamp(((p.x + p.w / 2) - (e.x + e.w / 2)) * 0.9, -90, 90); }
+    esGround(e, room, dt, e.vx);
+    if (e.onGround && !a.s1) {
+      a.s1 = 1; a.lx = e.x + e.w / 2;
+      esCircle(e, p, a.lx, GY - 6, 36, e.dmg + 1, { knock: 130 }, a.lx);
+      spawnParticles(a.lx, GY - 3, 16, { color: "#ffd8f4", speed: 140, life: 0.45, gravity: 120 });
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.lotusleaper = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#ffd8f4";
+    if (a.t < a.wd) {
+      drawLabel("莲叶弹射", cx, e.y - 10, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.5 + 0.35 * k); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(cx, GY - 2, 16 + 8 * k, 5, 0, 0, TAU); ctx.stroke(); ctx.restore();
+    }
+    if (a.hit && !a.s1) {
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.55); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.ellipse(a.padX, GY - 2, 22, 6, 0, 0, TAU); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(a.padX, GY - 2, 13, 4, 0, 0, TAU); ctx.stroke(); ctx.restore();
+    }
+    if (a.s1) {
+      var q = clamp((a.t - a.wd - 0.4) / 0.5, 0, 1);
+      ctx.save(); ctx.strokeStyle = rgba("#e8fff4", 0.7 * (1 - q)); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(a.lx, GY - 2, 26 + q * 40, 7 + q * 5, 0, 0, TAU); ctx.stroke(); ctx.restore();
+    }
+  };
+  ENEMY_SIGN_ATK.mireeel = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esGround(e, room, dt, 0);
+    if (t < a.wd) return false;
+    if (!a.hit) { a.hit = 1; a.sx = e.x; a.invulnStart = true; e.invuln = Math.max(e.invuln || 0, a.dur); a.emergeT = 0.42; a.ex = clamp(p.x + p.w / 2, 14, room.worldW - 14); }
+    if (a.hit) {
+      a.emergeT -= dt;
+      if (a.emergeT <= 0 && !a.s1) {
+        a.s1 = 1; e.x = clamp(a.ex - e.w / 2, 8, room.worldW - e.w - 8); e.y = GY - e.h;
+        esCircle(e, p, e.x + e.w / 2, e.y + e.h / 2, 40, e.dmg + 2, { knock: 160 }, e.x + e.w / 2);
+        spawnParticles(e.x + e.w / 2, GY - 4, 18, { color: "#9de6d6", speed: 160, life: 0.42, gravity: 100 });
+        G.shake = Math.max(G.shake, 1.4); sfx("heavy");
+      }
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.mireeel = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, k = clamp(a.t / a.wd, 0, 1), col = "#9de6d6";
+    if (a.t < a.wd) {
+      drawLabel("电鳗潜游", cx, e.y - 10, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.55 + 0.35 * k); ctx.lineWidth = 1.5;
+      for (var j = 0; j < 3; j++) { ctx.beginPath(); ctx.ellipse(cx, GY - 2, 10 + j * 6 + k * 5, 3.5, 0, 0, TAU); ctx.stroke(); }
+      ctx.restore();
+    } else if (!a.s1 && a.ex != null) {
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.6); ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(a.sx + e.w / 2, GY - 2); ctx.quadraticCurveTo((a.sx + a.ex) / 2, GY - 18, a.ex, GY - 2); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = rgba("#eaffff", 0.6); ctx.beginPath(); ctx.ellipse(a.ex, GY - 2, 18, 5, 0, 0, TAU); ctx.fill(); ctx.restore();
+    } else if (a.s1 && a.ex != null) {
+      ctx.save(); ctx.strokeStyle = rgba("#eaffff", 0.75); ctx.lineWidth = 2;
+      for (var q = 0; q < 6; q++) { var an = q * TAU / 6 + time * 5; ctx.beginPath(); ctx.moveTo(a.ex + Math.cos(an) * 16, GY - 8 + Math.sin(an) * 8); ctx.lineTo(a.ex + Math.cos(an) * 30, GY - 12 + Math.sin(an) * 16); ctx.stroke(); }
+      ctx.restore();
+    }
+  };
+  ENEMY_SIGN_ATK.petalbomber = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esFly(e, room, dt, 0, 0);
+    if (t < a.wd) return false;
+    if (!a.hit) { a.hit = 1; a.rad = 54; a.ang = 0; }
+    a.ang += dt * 4.6; a.rad = Math.max(10, a.rad - 42 * dt);
+    if (a.rad <= 12 && !a.s1) {
+      a.s1 = 1;
+      esCircle(e, p, e.x + e.w / 2, e.y + e.h / 2, 48, e.dmg + 1, { knock: 140 }, e.x + e.w / 2);
+      G.shake = Math.max(G.shake, 1.5);
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.petalbomber = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#ff9dd8";
+    if (a.t < a.wd) {
+      drawLabel("花瓣卫星", cx, e.y - 12, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.55 + 0.3 * k); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, cy, 18 + 8 * k, 0, TAU); ctx.stroke(); ctx.restore();
+    }
+    if (a.hit) {
+      ctx.save();
+      for (var i = 0; i < 6; i++) {
+        var an = a.ang + i * TAU / 6, x = cx + Math.cos(an) * a.rad, y = cy + Math.sin(an) * a.rad * 0.7;
+        ctx.fillStyle = rgba(col, 0.65); ctx.beginPath(); ctx.ellipse(x, y, 7, 3.5, an + time, 0, TAU); ctx.fill();
+      }
+      if (a.s1) { var q = clamp((a.t - a.wd - 1.0) / 0.35, 0, 1); ctx.strokeStyle = rgba("#ffe8ff", 0.7 * (1 - q)); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, 14 + q * 44, 0, TAU); ctx.stroke(); }
+      ctx.restore();
+    }
+  };
+
+  ENEMY_SIGN_ATK.pondshield = function (e, dt, p, room) {
+    var a = e.sign, t = a.t;
+    if (t < a.wd) { esGround(e, room, dt, 0); return false; }
+    if (!a.hit) { a.hit = 1; a.vx = a.face * 210; a.bounces = 0; }
+    esGround(e, room, dt, a.vx);
+    if ((e.x <= 8 || e.x + e.w >= room.worldW - 8) && a.bounces < 2) { a.bounces++; a.vx = -a.vx; e.facing = -e.facing; e.shieldUp = false; }
+    if (esBox(e, p, e.x - 2, e.y - 2, e.w + 4, e.h + 4, e.dmg + 1, { knock: 150 }, e.x + e.w / 2)) a.s1 = 1;
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.pondshield = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#9de6d6";
+    if (a.t < a.wd) {
+      drawLabel("龟甲弹射", cx, e.y - 12, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.5 + 0.35 * k); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(cx, cy, 16, 10, 0, 0, TAU); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(cx, cy, 10, 6, 0, 0, TAU); ctx.stroke(); ctx.restore();
+    } else {
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate((a.t - a.wd) * 16 * a.face);
+      ctx.fillStyle = rgba("#d7f8e8", 0.55); ctx.beginPath(); ctx.ellipse(0, 0, 14, 10, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = rgba("#2f6f68", 0.8); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(9, 0); ctx.moveTo(0, -7); ctx.lineTo(0, 7); ctx.stroke();
+      ctx.restore();
+    }
+  };
+  ENEMY_SIGN_ATK.boneknight = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esGround(e, room, dt, 0);
+    if (t < a.wd) return false;
+    if (!a.hit) { a.hit = 1; a.n = 0; a.dir = a.face; a.startX = e.x + e.w / 2; a.dist = Math.abs(a.tx - a.startX); }
+    var idx = Math.floor((t - a.wd) / 0.12);
+    if (idx >= a.n && a.n < 6) {
+      a.n++; a.sx = a.startX + a.dir * (a.n * Math.min(24, Math.max(14, a.dist / 6)));
+    }
+    if (a.sx != null && !a["h" + a.n]) {
+      a["h" + a.n] = 1;
+      if (Math.abs((p.x + p.w / 2) - a.sx) < 18 && p.onGround) esHurt(e, Math.round(e.dmg * (a.n === 6 ? 1.15 : 0.8)), { knock: 130 }, a.sx);
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.boneknight = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#d9d0b4";
+    if (a.t < a.wd) {
+      drawLabel("骨墙突刺", cx, e.y - 13, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.5 + 0.35 * k); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + a.face * (24 + k * 12), cy); ctx.stroke(); ctx.restore();
+    }
+    if (a.sx != null) {
+      for (var i = 1; i <= (a.n || 0); i++) {
+        var x = a.startX + a.dir * (i * Math.min(24, Math.max(14, a.dist / 6)));
+        var h = 14 + i * 4 + Math.sin(time * 8 + i) * 2;
+        ctx.save(); ctx.fillStyle = rgba("#f6efd9", 0.75); ctx.beginPath(); ctx.moveTo(x - 5, GY); ctx.lineTo(x + 5, GY); ctx.lineTo(x + 2, GY - h); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = rgba("#8f856b", 0.8); ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+      }
+    }
+  };
+  ENEMY_SIGN_ATK.ribarcher = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esGround(e, room, dt, 0);
+    if (t < a.wd) return false;
+    if (!a.hit) { a.hit = 1; a.phase = 0; a.px = e.x + e.w / 2; a.py = e.y + e.h * 0.45; a.tx2 = p.x + p.w / 2; a.ty2 = p.y + p.h * 0.45; a.u = 0; }
+    if (a.phase < 2) {
+      a.u += dt * (a.phase ? 2.4 : 1.6);
+      if (a.u >= 1) { a.u = 0; a.phase++; if (a.phase < 2) { a.px2 = a.px; a.py2 = a.py; a.px = a.tx2; a.py = a.ty2; } }
+      var q = clamp(a.u, 0, 1);
+      var bx = a.phase === 0 ? a.px + (a.tx2 - a.px) * q : a.tx2 + (a.px2 - a.tx2) * q;
+      var by = a.phase === 0 ? a.py + (a.ty2 - a.py) * q - Math.sin(q * Math.PI) * 18 : a.ty2 + (a.py2 - a.ty2) * q - Math.sin(q * Math.PI) * 10;
+      a.bx = bx; a.by = by;
+      if (Math.abs((p.x + p.w / 2) - bx) < 16 && Math.abs((p.y + p.h / 2) - by) < 16) {
+        if (!a["h" + a.phase]) { a["h" + a.phase] = 1; esHurt(e, Math.round(e.dmg * 0.85), { knock: 110 }, bx); }
+      }
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.ribarcher = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#f6efd9";
+    if (a.t < a.wd) {
+      drawLabel("骨弓回旋", cx, e.y - 12, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.55 + 0.3 * k); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx + a.face * 10, cy, 12 + k * 6, -1.2, 1.2); ctx.stroke(); ctx.restore();
+    } else if (a.bx != null) {
+      ctx.save(); ctx.translate(a.bx, a.by); ctx.rotate(a.u * 12 * a.face);
+      ctx.strokeStyle = rgba("#e9e2c8", 0.85); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-10, 0); ctx.quadraticCurveTo(0, -7, 10, 0); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(7, 0); ctx.stroke();
+      ctx.restore();
+    }
+  };
+  ENEMY_SIGN_ATK.marrowhound = function (e, dt, p, room) {
+    var a = e.sign, t = a.t;
+    if (t < a.wd) { esGround(e, room, dt, 0); return false; }
+    if (!a.hit) { a.hit = 1; e.vy = -270; e.onGround = false; e.vx = clamp(((p.x + p.w / 2) - (e.x + e.w / 2)) * 1.2, -150, 150); }
+    esGround(e, room, dt, e.vx);
+    if (!e.onGround) return false;
+    if (!a.s1) {
+      a.s1 = 1;
+      if (esBox(e, p, e.x - 2, e.y - 2, e.w + 4, e.h + 4, e.dmg + 2, { knock: 140 }, e.x + e.w / 2)) {
+        a.heal = 1; e.hp = Math.min(e.maxHp, e.hp + Math.round(e.dmg * 0.8)); spawnFloater(e.x + e.w / 2, e.y - 12, "+" + Math.round(e.dmg * 0.8), "#c9ff8a", 8);
+      }
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.marrowhound = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, by = e.y + e.h, k = clamp(a.t / a.wd, 0, 1), col = "#c9ff8a";
+    if (a.t < a.wd) {
+      drawLabel("噬髓扑咬", cx, e.y - 10, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.45 + 0.35 * k); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, by - 6, 10 + k * 8, 0.2, 2.9); ctx.stroke(); ctx.restore();
+    } else if (a.s1) {
+      ctx.save(); ctx.strokeStyle = rgba("#b6ff7a", 0.7); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, by - 10, 18, 0, TAU); ctx.stroke();
+      ctx.fillStyle = rgba("#eaffb0", 0.5); for (var j = 0; j < 4; j++) ctx.fillRect(cx + Math.sin(time * 8 + j) * 12 - 1, by - 22 + Math.cos(time * 6 + j) * 8, 2, 2);
+      ctx.restore();
+    }
+  };
+  ENEMY_SIGN_ATK.skullmancer = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esGround(e, room, dt, 0);
+    if (t >= a.wd && !a.hit) { a.hit = 1; a.cx = a.tx; a.ct = 0.5; }
+    if (a.hit) {
+      a.ct -= dt;
+      if (a.ct <= 0 && !a.s1) {
+        a.s1 = 1;
+        if (Math.abs((p.x + p.w / 2) - a.cx) < 36 && p.onGround) {
+          esHurt(e, e.dmg + 1, { knock: 40 }, a.cx); p.castLock = Math.max(p.castLock || 0, 0.8); p.vx = 0;
+          spawnFloater(p.x + p.w / 2, p.y - 10, "骨牢", "#ffdca0", 8);
+        }
+      }
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.skullmancer = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, col = "#ffdca0", k = clamp(a.t / a.wd, 0, 1);
+    if (a.t < a.wd) {
+      drawLabel("骨牢", cx, e.y - 12, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.5 + 0.35 * k); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(a.tx, GY - 2, 22 + 12 * k, 6, 0, 0, TAU); ctx.stroke(); ctx.restore();
+    }
+    if (a.cx != null) {
+      var q = a.s1 ? 1 : clamp(1 - a.ct / 0.5, 0, 1);
+      for (var j = 0; j < 7; j++) {
+        var x = a.cx - 30 + j * 10, h = 12 + q * (j % 2 ? 26 : 18);
+        line(x, GY, x + (j % 2 ? 2 : -2), GY - h, rgba("#e9e2c8", 0.7), 2.2);
+        if (j % 2 === 0) rect(x - 3, GY - h - 4, 6, 4, rgba("#fff3c4", 0.55));
+      }
+      if (a.s1) drawLabel("骨牢!", a.cx, GY - 34, col, 7);
+    }
+  };
+  ENEMY_SIGN_ATK.voidlurker = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esGround(e, room, dt, 0);
+    if (t >= a.wd && !a.hit) {
+      a.hit = 1; a.cloneX = e.x; a.cloneY = e.y; e.invuln = Math.max(e.invuln || 0, a.dur); a.away = true;
+    }
+    if (a.hit && t >= a.wd + 0.18 && !a.s1) {
+      a.s1 = 1;
+      var side = p.facing >= 0 ? -1 : 1;
+      e.x = clamp((p.x + p.w / 2) + side * 42 - e.w / 2, 8, room.worldW - e.w - 8);
+      e.y = p.y + p.h - e.h; e.facing = side > 0 ? -1 : 1;
+    }
+    if (a.hit && t >= a.wd + 0.42 && !a.s2) {
+      a.s2 = 1;
+      esBox(e, p, a.cloneX - 20, a.cloneY - 8, e.w + 40, e.h + 16, e.dmg + 1, { knock: 150 }, a.cloneX + e.w / 2);
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.voidlurker = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#9e8cff";
+    if (a.t < a.wd) {
+      drawLabel("暗影替身", cx, e.y - 11, col, 8);
+      ctx.save(); ctx.fillStyle = rgba(col, 0.25 + 0.2 * k); ctx.beginPath(); ctx.ellipse(cx, cy, 12 + k * 6, 16 + k * 5, 0, 0, TAU); ctx.fill(); ctx.restore();
+    }
+    if (a.hit) {
+      var q = clamp((a.t - a.wd) / 0.4, 0, 1);
+      ctx.save(); ctx.fillStyle = rgba("#2a2358", 0.55); ctx.beginPath(); ctx.ellipse(a.cloneX + e.w / 2, a.cloneY + e.h / 2, 14, 18, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = rgba("#d8c8ff", 0.7); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(a.cloneX + e.w / 2, a.cloneY + e.h / 2, 16 + q * 24, Math.PI * 0.6, Math.PI * 1.4); ctx.stroke(); ctx.restore();
+    }
+  };
+  ENEMY_SIGN_ATK.gazerspawn = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esFly(e, room, dt, 0, 0);
+    if (t < a.wd) return false;
+    if (!a.hit) { a.hit = 1; a.ang = Math.atan2((p.y + p.h / 2) - (e.y + e.h / 2), (p.x + p.w / 2) - (e.x + e.w / 2)); a.cone = 0; }
+    a.cone = Math.min(0.55, a.cone + dt * 0.8);
+    if (!a.s1) {
+      var dx = (p.x + p.w / 2) - (e.x + e.w / 2), dy = (p.y + p.h / 2) - (e.y + e.h / 2);
+      var an = Math.atan2(dy, dx), da = Math.abs(Math.atan2(Math.sin(an - a.ang), Math.cos(an - a.ang)));
+      if (Math.hypot(dx, dy) < 190 && da < a.cone) { a.s1 = 1; esHurt(e, e.dmg + 1, { knock: 80 }, e.x + e.w / 2); p.castLock = Math.max(p.castLock || 0, 0.45); }
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.gazerspawn = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#d8c8ff";
+    if (a.t < a.wd) {
+      drawLabel("石化凝视", cx, e.y - 11, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.5 + 0.35 * k); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(cx, cy, 10 + k * 5, 6 + k * 3, 0, 0, TAU); ctx.stroke(); ctx.restore();
+    } else {
+      var ang = a.ang || 0, r = 190;
+      ctx.save(); ctx.fillStyle = rgba(col, 0.14); ctx.beginPath(); ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, r, ang - a.cone, ang + a.cone); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = rgba("#ffffff", 0.45); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r); ctx.stroke(); ctx.restore();
+    }
+  };
+  ENEMY_SIGN_ATK.riftstalker = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esGround(e, room, dt, 0);
+    if (t >= a.wd && !a.hit) { a.hit = 1; a.lx = clamp((p.x + p.w / 2) - 62, 16, room.worldW - 16); a.rx = clamp((p.x + p.w / 2) + 62, 16, room.worldW - 16); a.rt = 0.42; }
+    if (a.hit) {
+      a.rt -= dt;
+      if (a.rt <= 0 && !a.s1) {
+        a.s1 = 1;
+        esBox(e, p, a.lx - 12, p.y - 4, 24, p.h + 14, Math.round(e.dmg * 0.85), { knock: 120 }, a.lx);
+        esBox(e, p, a.rx - 12, p.y - 4, 24, p.h + 14, Math.round(e.dmg * 0.85), { knock: 120 }, a.rx);
+        G.shake = Math.max(G.shake, 1.5);
+      }
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.riftstalker = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#b69cff";
+    if (a.t < a.wd) {
+      drawLabel("裂隙夹击", cx, e.y - 12, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.5 + 0.35 * k); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, cy, 10 + k * 7, 0, TAU); ctx.stroke(); ctx.restore();
+    }
+    if (a.lx != null) {
+      [a.lx, a.rx].forEach(function (x, i) {
+        ctx.save(); ctx.strokeStyle = rgba(col, 0.65); ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(x, cy, 8, 26, 0, 0, TAU); ctx.stroke();
+        if (a.s1) { ctx.strokeStyle = rgba("#f0e8ff", 0.75); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 12, cy + 20 * (i ? -1 : 1)); ctx.lineTo(x + 12, cy - 20 * (i ? -1 : 1)); ctx.stroke(); }
+        ctx.restore();
+      });
+    }
+  };
+  ENEMY_SIGN_ATK.singularity = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esFly(e, room, dt, 0, 0);
+    if (t < a.wd) return false;
+    if (!a.hit) { a.hit = 1; a.rad = 6; a.s1 = 0; }
+    if (!a.s1) {
+      a.rad += 78 * dt;
+      if (a.rad >= 46) { a.s1 = 1; a.rad = 46; a.out = 0; }
+      if (esCircle(e, p, e.x + e.w / 2, e.y + e.h / 2, a.rad, Math.round(e.dmg * 0.7), { knock: 90 }, e.x + e.w / 2)) a.burstHit = 1;
+    } else {
+      a.out += 260 * dt;
+      var dx = (p.x + p.w / 2) - (e.x + e.w / 2);
+      p.vx += clamp(dx, -180, 180) * dt * 3;
+      if (esCircle(e, p, e.x + e.w / 2, e.y + e.h / 2, a.out, e.dmg + 2, { knock: 190 }, e.x + e.w / 2)) a.s2 = 1;
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.singularity = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#e0ccff";
+    if (a.t < a.wd) {
+      drawLabel("重力脉冲", cx, e.y - 13, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.5 + 0.4 * k); ctx.lineWidth = 2;
+      for (var j = 0; j < 4; j++) { var an = j * 1.57 + time * 3; ctx.beginPath(); ctx.moveTo(cx + Math.cos(an) * 20, cy + Math.sin(an) * 14); ctx.lineTo(cx + Math.cos(an) * (8 + k * 4), cy + Math.sin(an) * (5 + k * 3)); ctx.stroke(); }
+      ctx.restore();
+    } else if (!a.s1 && a.rad != null) {
+      ctx.save(); ctx.strokeStyle = rgba("#ffffff", 0.65); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, cy, a.rad, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = rgba(col, 0.45); ctx.beginPath(); ctx.arc(cx, cy, a.rad * 0.6, 0, TAU); ctx.stroke(); ctx.restore();
+    } else if (a.out != null) {
+      ctx.save(); ctx.strokeStyle = rgba("#f4e8ff", 0.75); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, cy, a.out, 0, TAU); ctx.stroke();
+      for (var q = 0; q < 10; q++) { var an2 = q * TAU / 10 + time; ctx.fillStyle = rgba(col, 0.5); ctx.fillRect(cx + Math.cos(an2) * a.out - 1, cy + Math.sin(an2) * a.out - 1, 2, 2); }
+      ctx.restore();
+    }
+  };
+
+  ENEMY_SIGN_ATK.blighttick = function (e, dt, p, room) {
+    var a = e.sign, t = a.t;
+    if (t < a.wd) { esGround(e, room, dt, 0); return false; }
+    if (!a.hit) { a.hit = 1; e.vy = -230; e.onGround = false; e.vx = clamp(((p.x + p.w / 2) - (e.x + e.w / 2)) * 1.2, -145, 145); }
+    esGround(e, room, dt, e.vx);
+    if (e.onGround && !a.s1) {
+      a.s1 = 1;
+      if (esBox(e, p, e.x - 2, e.y - 2, e.w + 4, e.h + 4, e.dmg + 1, { knock: 60 }, e.x + e.w / 2)) {
+        p.parasiteT = Math.max(p.parasiteT || 0, 3.2);
+        p.parasiteDps = Math.max(e.dmg * 0.35, 2);
+        a.attached = 1; spawnFloater(p.x + p.w / 2, p.y - 10, "寄生!", "#d7f564", 8);
+      }
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.blighttick = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#d7f564";
+    if (a.t < a.wd) {
+      drawLabel("寄生叮咬", cx, e.y - 8, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.5 + 0.35 * k); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.ellipse(cx, cy, 7 + k * 4, 5 + k * 3, time * 4, 0, TAU); ctx.stroke(); ctx.restore();
+    } else if (a.attached) {
+      ctx.save(); ctx.strokeStyle = rgba("#eaffb0", 0.7); ctx.lineWidth = 1.5;
+      for (var j = 0; j < 4; j++) { ctx.beginPath(); ctx.arc(player.x + player.w / 2, player.y + player.h / 2, 10 + j * 4 + Math.sin(time * 10 + j) * 2, 0, Math.PI * 1.2); ctx.stroke(); }
+      ctx.restore();
+    } else if (!a.s1) {
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.5); ctx.lineWidth = 1; ctx.setLineDash([2, 3]);
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(player.x + player.w / 2, player.y + player.h / 2); ctx.stroke(); ctx.restore();
+    }
+  };
+  ENEMY_SIGN_ATK.biletoad = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esGround(e, room, dt, 0);
+    if (t < a.wd) return false;
+    if (!a.hit) { a.hit = 1; }
+    if (!a.s1 && t >= a.wd + 0.28) {
+      a.s1 = 1;
+      var sx = e.x + e.w / 2, sy = e.y + e.h * 0.45;
+      var hit = esBox(e, p, a.face > 0 ? sx : sx - 125, sy - 30, 125, 60, e.dmg + 1, { knock: 120 }, sx);
+      if (hit) { p.stickyT = Math.max(p.stickyT || 0, 2.4); spawnFloater(p.x + p.w / 2, p.y - 8, "腐蚀黏着", "#b8d957", 8); }
+      spawnParticles(sx + a.face * 34, sy, 18, { color: "#b8d957", speed: 150, life: 0.48, gravity: 180 });
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.biletoad = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#b8d957";
+    if (a.t < a.wd) {
+      drawLabel("胆汁喷射", cx, e.y - 11, col, 8);
+      ctx.save(); ctx.fillStyle = rgba(col, 0.22 + 0.2 * k); ctx.beginPath(); ctx.ellipse(cx, cy, 12 + k * 5, 10 + k * 4, 0, 0, TAU); ctx.fill();
+      for (var j = 0; j < 4; j++) { ctx.strokeStyle = rgba("#eaffb0", 0.6); ctx.beginPath(); ctx.arc(cx - 10 + j * 7, cy - 4 - (j % 2) * 5, 3 + k * 2, 0, TAU); ctx.stroke(); }
+      ctx.restore();
+    } else {
+      var q = clamp((a.t - a.wd) / 0.28, 0, 1), sx = cx, sy = e.y + e.h * 0.45;
+      ctx.save(); ctx.fillStyle = rgba(col, q < 1 ? 0.3 * q : 0.22);
+      ctx.beginPath(); ctx.moveTo(sx, sy);
+      var x1 = sx + (a.face > 0 ? 125 : -125);
+      ctx.lineTo(x1, sy - 34); ctx.lineTo(x1, sy + 34); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = rgba("#eaffb0", 0.55); ctx.lineWidth = 1.5;
+      for (var i = 0; i < 7; i++) { var px = sx + (a.face > 0 ? 1 : -1) * (20 + i * 16), py = sy - 18 + (i % 3) * 14 + Math.sin(time * 6 + i) * 3; ctx.beginPath(); ctx.arc(px, py, 4 + (i % 2) * 2, 0, TAU); ctx.stroke(); }
+      ctx.restore();
+    }
+  };
+  ENEMY_SIGN_ATK.rotwarden = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esGround(e, room, dt, 0);
+    if (t < a.wd) return false;
+    if (!a.hit) { a.hit = 1; a.ang = 0; a.rad = 42; a.last = -1; }
+    a.ang += dt * 5.4;
+    if (t - a.last > 0.25) {
+      var ax = e.x + e.w / 2 + Math.cos(a.ang) * a.rad, ay = e.y + e.h / 2 + Math.sin(a.ang) * a.rad * 0.55;
+      if (Math.abs((p.x + p.w / 2) - ax) < 16 && Math.abs((p.y + p.h / 2) - ay) < 20) {
+        a.last = t; esHurt(e, Math.round(e.dmg * 0.9), { knock: 120 }, ax);
+      }
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.rotwarden = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#8fe06a";
+    if (a.t < a.wd) {
+      drawLabel("回旋腐斧", cx, e.y - 13, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.5 + 0.35 * k); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(cx, cy, 26 + 14 * k, 16 + 9 * k, 0, 0, TAU); ctx.stroke(); ctx.restore();
+    } else if (a.ang != null) {
+      var ax = cx + Math.cos(a.ang) * a.rad, ay = cy + Math.sin(a.ang) * a.rad * 0.55;
+      ctx.save(); ctx.translate(ax, ay); ctx.rotate(a.ang + Math.PI / 2);
+      ctx.strokeStyle = rgba("#b8d957", 0.8); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(0, 12); ctx.stroke();
+      ctx.fillStyle = rgba("#d7f564", 0.65); ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(-9, -20); ctx.lineTo(4, -25); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.25); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.ellipse(cx, cy, a.rad, a.rad * 0.55, 0, 0, 6.1); ctx.stroke(); ctx.restore();
+    }
+  };
+  ENEMY_SIGN_ATK.mireweaver = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esGround(e, room, dt, 0);
+    if (t >= a.wd && !a.hit) { a.hit = 1; a.wx = a.tx; a.wt = 0.55; }
+    if (a.hit) {
+      a.wt -= dt;
+      if (a.wt <= 0 && !a.s1) {
+        a.s1 = 1;
+        if (Math.abs((p.x + p.w / 2) - a.wx) < 36 && p.onGround) {
+          esHurt(e, e.dmg + 1, { knock: 50 }, a.wx); p.castLock = Math.max(p.castLock || 0, 0.65); p.vx = 0;
+          spawnFloater(p.x + p.w / 2, p.y - 10, "缠网", "#dff08a", 8);
+        }
+      }
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.mireweaver = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, col = "#dff08a", k = clamp(a.t / a.wd, 0, 1);
+    if (a.t < a.wd) {
+      drawLabel("天罗地网", cx, e.y - 12, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.5 + 0.35 * k); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(a.tx, 0); ctx.lineTo(a.tx - 20, 28 + k * 12); ctx.lineTo(a.tx + 20, 28 + k * 12); ctx.stroke(); ctx.restore();
+    }
+    if (a.wx != null) {
+      var q = a.s1 ? 1 : clamp(1 - a.wt / 0.55, 0, 1), top = 8 + (1 - q) * 60;
+      ctx.save(); ctx.strokeStyle = rgba("#eaffb0", 0.65); ctx.lineWidth = 1.5;
+      for (var j = -2; j <= 2; j++) { ctx.beginPath(); ctx.moveTo(a.wx + j * 14, top); ctx.lineTo(a.wx, GY - 2); ctx.stroke(); }
+      for (var yy = top + 8; yy < GY - 4; yy += 12) { ctx.beginPath(); ctx.ellipse(a.wx, yy, 24 * (1 - (yy - top) / GY), 4, 0, 0, Math.PI); ctx.stroke(); }
+      ctx.restore();
+    }
+  };
+  ENEMY_SIGN_ATK.plaguebearer = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esGround(e, room, dt, 0);
+    if (t < a.wd) return false;
+    if (!a.hit) { a.hit = 1; a.cx = e.x + e.w / 2; a.cy = e.y + 8; a.last = -1; a.ct = 1.5; }
+    if (a.hit) {
+      a.ct -= dt;
+      a.cx += clamp(((p.x + p.w / 2) - a.cx) * 1.1, -34, 34) * dt;
+      a.cy += clamp(((p.y + p.h / 2) - a.cy) * 1.0, -12, 12) * dt;
+      if (t - a.last > 0.35 && Math.hypot((p.x + p.w / 2) - a.cx, (p.y + p.h / 2) - a.cy) < 30) {
+        a.last = t; esHurt(e, Math.round(e.dmg * 0.65), { knock: 65 }, a.cx);
+        p.stickyT = Math.max(p.stickyT || 0, 0.9);
+      }
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.plaguebearer = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#c9ff4a";
+    if (a.t < a.wd) {
+      drawLabel("疫云追踪", cx, e.y - 13, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.5 + 0.35 * k); ctx.lineWidth = 2;
+      for (var j = 0; j < 3; j++) { ctx.beginPath(); ctx.arc(cx, cy - 4, 12 + j * 5 + k * 4, j * 0.7, j * 0.7 + 4.2); ctx.stroke(); }
+      ctx.restore();
+    } else if (a.hit && a.cx != null) {
+      ctx.save(); ctx.fillStyle = rgba(col, 0.18 + 0.06 * Math.sin(time * 4));
+      for (var q = 0; q < 5; q++) { ctx.beginPath(); ctx.arc(a.cx + Math.sin(time * 2 + q * 1.7) * 12, a.cy + Math.cos(time * 1.7 + q) * 8, 14 - q * 2, 0, TAU); ctx.fill(); }
+      ctx.strokeStyle = rgba("#eaffb0", 0.5); ctx.lineWidth = 1;
+      for (var i = 0; i < 6; i++) { ctx.beginPath(); ctx.moveTo(a.cx + Math.sin(time * 3 + i) * 16, a.cy + Math.cos(time * 2 + i) * 10); ctx.lineTo(a.cx + Math.sin(time * 3 + i) * 20, a.cy + Math.cos(time * 2 + i) * 12); ctx.stroke(); }
+      ctx.restore();
+    }
+  };
+  ENEMY_SIGN_ATK.primordialsprout = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esGround(e, room, dt, 0);
+    if (t < a.wd) return false;
+    if (!a.hit) { a.hit = 1; a.r1 = 10; a.r2 = 10; a.s1 = 0; a.s2 = 0; }
+    if (!a.s1) {
+      a.r1 += 120 * dt;
+      if (esCircle(e, p, e.x + e.w / 2, e.y + e.h / 2, a.r1, Math.round(e.dmg * 0.7), { knock: 90 }, e.x + e.w / 2)) a.h1 = 1;
+      if (a.r1 >= 38) a.s1 = 1;
+    } else if (!a.s2) {
+      a.r2 += 120 * dt;
+      if (esCircle(e, p, e.x + e.w / 2, e.y + e.h / 2, a.r2, Math.round(e.dmg * 0.8), { knock: 120 }, e.x + e.w / 2)) a.h2 = 1;
+      if (a.r2 >= 72) a.s2 = 1;
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.primordialsprout = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#ffe27a";
+    if (a.t < a.wd) {
+      drawLabel("原初荆棘", cx, e.y - 9, col, 8);
+      ctx.save(); ctx.fillStyle = rgba(col, 0.35 + 0.25 * k); ctx.beginPath(); ctx.ellipse(cx, GY - 2, 10 + k * 6, 4, 0, 0, TAU); ctx.fill(); ctx.restore();
+    }
+    [a.r1, a.r2].forEach(function (r, idx) {
+      if (r == null) return;
+      var active = idx === 0 ? !a.s2 : true;
+      if (!active) return;
+      ctx.save(); ctx.strokeStyle = rgba(idx ? "#d8ffb0" : col, 0.65); ctx.lineWidth = 2;
+      for (var j = 0; j < 8; j++) {
+        var an = j * TAU / 8 + idx * 0.4, x = cx + Math.cos(an) * r, y = GY - 2 + Math.sin(an) * r * 0.3;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(an) * 6, y - 8 - (j % 2) * 4); ctx.stroke();
+      }
+      ctx.restore();
+    });
+  };
+  ENEMY_SIGN_ATK.starwhale = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esFly(e, room, dt, 0, -30);
+    if (t >= a.wd && !a.hit) { a.hit = 1; a.starX = clamp(a.tx, 30, room.worldW - 30); a.starY = 40; a.st = 0; }
+    if (a.hit) {
+      a.st += dt;
+      a.starY += (GY - 48 - a.starY) * Math.min(1, dt * 4);
+      if (a.st < 0.55) return false;
+      if (!a.s1) {
+        a.s1 = 1;
+        esCircle(e, p, a.starX, GY - 8, 44, e.dmg + 3, { knock: 190 }, a.starX);
+        spawnParticles(a.starX, GY - 4, 26, { color: "#ffe27a", speed: 210, life: 0.55, gravity: 160 });
+        G.shake = Math.max(G.shake, 2.5); sfx("heavy");
+      }
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.starwhale = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#ffe27a";
+    if (a.t < a.wd) {
+      drawLabel("星落", cx, e.y - 12, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.5 + 0.35 * k); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(cx, cy, 24 + k * 14, 8 + k * 4, 0, 0, TAU); ctx.stroke(); ctx.restore();
+    } else if (!a.s1 && a.starX != null) {
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.45); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.ellipse(a.starX, GY - 3, 38, 10, 0, 0, TAU); ctx.stroke();
+      glow(a.starX, a.starY || 80, 26, col, 0.25);
+      ctx.fillStyle = rgba("#fff3c4", 0.85); ctx.beginPath(); ctx.arc(a.starX, a.starY || 80, 8, 0, TAU); ctx.fill();
+      for (var q = 0; q < 5; q++) { ctx.fillStyle = rgba(col, 0.6); ctx.fillRect(a.starX - 18 + q * 9, (a.starY || 80) + Math.sin(time * 8 + q) * 6, 2, 2); }
+      ctx.restore();
+    } else if (a.s1 && a.starX != null) {
+      ctx.save(); ctx.strokeStyle = rgba("#fff6c8", 0.75); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(a.starX, GY - 3, 46, 12, 0, 0, TAU); ctx.stroke(); ctx.restore();
+    }
+  };
+  ENEMY_SIGN_ATK.geneleaper = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esGround(e, room, dt, 0);
+    if (t < a.wd) return false;
+    if (!a.hit) { a.hit = 1; a.hx = e.x; a.hy = e.y; a.lx = clamp((p.x + p.w / 2) - 56, 10, room.worldW - 30); a.rx = clamp((p.x + p.w / 2) + 56, 10, room.worldW - 30); a.s1 = 0; }
+    var q = clamp((t - a.wd) / 0.36, 0, 1);
+    if (q > 0.25 && q < 0.8) {
+      a.alx = a.hx + (a.lx - a.hx) * q; a.arx = a.hx + (a.rx - a.hx) * q;
+      if (!a[("hl" + Math.floor(q * 4))] && esBox(e, p, a.alx, e.y, e.w, e.h, Math.round(e.dmg * 0.75), { knock: 100 }, a.alx)) a.s1 = 1;
+      if (!a[("hr" + Math.floor(q * 4))] && esBox(e, p, a.arx, e.y, e.w, e.h, Math.round(e.dmg * 0.75), { knock: 100 }, a.arx)) a.s1 = 1;
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.geneleaper = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#d3d6ff";
+    if (a.t < a.wd) {
+      drawLabel("基因重组", cx, e.y - 12, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.5 + 0.35 * k); ctx.lineWidth = 2;
+      for (var j = 0; j < 3; j++) { ctx.beginPath(); ctx.moveTo(cx - 12, cy - 12 + j * 8); ctx.quadraticCurveTo(cx, cy - 22 + j * 8 + k * 5, cx + 12, cy - 12 + j * 8); ctx.stroke(); }
+      ctx.restore();
+    } else if (a.hx != null) {
+      var q = clamp((a.t - a.wd) / 0.36, 0, 1);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.45); ctx.lineWidth = 1.5;
+      for (var i = 0; i < 2; i++) {
+        var x = a.hx + (i ? a.rx : a.lx) * 0 + (i ? a.rx - a.hx : a.lx - a.hx) * q + a.hx;
+        ctx.strokeStyle = rgba(i ? "#b0b8ff" : "#d3d6ff", 0.55); ctx.beginPath(); ctx.ellipse(x + e.w / 2, e.y + e.h / 2, 10, 15, 0, 0, TAU); ctx.stroke();
+        ctx.fillStyle = rgba("#fff", 0.2); ctx.beginPath(); ctx.ellipse(x + e.w / 2, e.y + e.h / 2, 7, 11, 0, 0, TAU); ctx.fill();
+      }
+      ctx.restore();
+    }
+  };
+  ENEMY_SIGN_ATK.suncaller = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esGround(e, room, dt, 0);
+    if (t < a.wd) return false;
+    if (!a.hit) { a.hit = 1; a.rays = [0, 2.09, 4.19]; a.ang = 0; a.last = -1; }
+    a.ang += dt * 1.7;
+    if (t - a.last > 0.3) {
+      var cx = e.x + e.w / 2, cy = e.y + e.h / 2, dx = (p.x + p.w / 2) - cx, dy = (p.y + p.h / 2) - cy;
+      var dist = Math.hypot(dx, dy), pan = Math.atan2(dy, dx);
+      for (var i = 0; i < 3; i++) {
+        var an = a.ang + i * 2.0944, da = Math.abs(Math.atan2(Math.sin(pan - an), Math.cos(pan - an)));
+        if (dist < 190 && da < 0.16) { a.last = t; esHurt(e, Math.round(e.dmg * 0.8), { knock: 100 }, cx); break; }
+      }
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.suncaller = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#fff3c4";
+    if (a.t < a.wd) {
+      drawLabel("日珥扫射", cx, e.y - 13, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.5 + 0.35 * k); ctx.lineWidth = 2;
+      for (var j = 0; j < 3; j++) { ctx.beginPath(); ctx.arc(cx + Math.cos(j * 2.09) * 14, cy + Math.sin(j * 2.09) * 8, 4 + k * 3, 0, TAU); ctx.stroke(); }
+      ctx.restore();
+    } else if (a.ang != null) {
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(a.ang);
+      ctx.fillStyle = rgba(col, 0.22); ctx.beginPath(); ctx.arc(0, 0, 16, 0, TAU); ctx.fill();
+      ctx.strokeStyle = rgba("#ffe9a8", 0.65); ctx.lineWidth = 2;
+      for (var i = 0; i < 3; i++) { var an = i * 2.0944; ctx.beginPath(); ctx.moveTo(Math.cos(an) * 12, Math.sin(an) * 12); ctx.lineTo(Math.cos(an) * 190, Math.sin(an) * 190); ctx.stroke(); }
+      ctx.restore();
+    }
+  };
+  ENEMY_SIGN_ATK.titanmaw = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esGround(e, room, dt, 0);
+    if (t >= a.wd && !a.hit) { a.hit = 1; a.jx = clamp(a.tx, 50, room.worldW - 50); a.jt = 0.55; }
+    if (a.hit) {
+      a.jt -= dt;
+      if (a.jt <= 0 && !a.s1) {
+        a.s1 = 1;
+        if (Math.abs((p.x + p.w / 2) - a.jx) < 46 && p.onGround) {
+          esHurt(e, e.dmg + 4, { knock: 50 }, a.jx); p.castLock = Math.max(p.castLock || 0, 0.85); p.vx = 0;
+          spawnFloater(p.x + p.w / 2, p.y - 12, "咬住!", "#ffe27a", 9);
+        }
+        G.shake = Math.max(G.shake, 2.2); sfx("slam");
+      }
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.titanmaw = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#ffe27a";
+    if (a.t < a.wd) {
+      drawLabel("吞地巨口", cx, e.y - 13, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.5 + 0.35 * k); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(a.tx, GY - 2, 26 + 12 * k, 7, 0, 0, TAU); ctx.stroke(); ctx.restore();
+    }
+    if (a.jx != null) {
+      var q = a.s1 ? 1 : clamp(1 - a.jt / 0.55, 0, 1), open = a.s1 ? 0.2 : 1 - q * 0.4;
+      ctx.save(); ctx.strokeStyle = rgba("#fff6b0", 0.7); ctx.lineWidth = 2;
+      for (var j = 0; j < 7; j++) {
+        var x = a.jx - 42 + j * 14, h = 14 + (j % 3) * 6;
+        ctx.beginPath(); ctx.moveTo(x, GY - 2); ctx.lineTo(x + (j < 3.5 ? 4 : -4), GY - 2 - h * (1 - (1 - open) * 0.6)); ctx.stroke();
+      }
+      ctx.beginPath(); ctx.moveTo(a.jx - 46, GY - 2); ctx.quadraticCurveTo(a.jx, GY - 10 - q * 18, a.jx + 46, GY - 2); ctx.stroke();
+      ctx.restore();
+    }
+  };
+  ENEMY_SIGN_ATK.originherald = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esGround(e, room, dt, 0);
+    if (t < a.wd) return false;
+    if (!a.hit) { a.hit = 1; a.px2 = clamp(a.tx, 36, room.worldW - 36); a.count = 0; a.next = 0.15; }
+    if (a.hit && a.count < 3 && t >= a.wd + a.next) {
+      a.count++; a.next += 0.28;
+      if (room.enemies.length < 14) {
+        var m = makeEnemy("primordialsprout", clamp(a.px2 + (a.count - 2) * 22, 20, room.worldW - 30), Math.max(1, (G.run && G.run.stage) || 1), false);
+        m.y = GY - m.h; m.invuln = 0.7; room.enemies.push(m);
+        spawnParticles(m.x + m.w / 2, m.y + m.h / 2, 8, { color: "#8fe6ff", speed: 90, life: 0.4, gravity: 0 });
+      }
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.originherald = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#8fe6ff";
+    if (a.t < a.wd) {
+      drawLabel("原初之门", cx, e.y - 13, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.5 + 0.35 * k); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(cx, cy, 14 + k * 6, 22 + k * 6, 0, 0, TAU); ctx.stroke(); ctx.restore();
+    }
+    if (a.px2 != null) {
+      ctx.save(); ctx.strokeStyle = rgba("#d3fff2", 0.7); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(a.px2, GY - 24, 18, 28, 0, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = rgba(col, 0.45); ctx.lineWidth = 1;
+      for (var j = 0; j < 3; j++) { ctx.beginPath(); ctx.ellipse(a.px2, GY - 24, 7 + j * 4, 12 + j * 5, 0, 0, TAU); ctx.stroke(); }
+      var q = clamp((a.t - a.wd) / a.dur, 0, 1);
+      ctx.fillStyle = rgba("#e8fff8", 0.4); ctx.beginPath(); ctx.ellipse(a.px2, GY - 24, 15, 24, 0, 0, TAU); ctx.fill();
+      ctx.restore();
+    }
+  };
+
+  /*__ENEMY_SIGN_IMPL__*/
+  ENEMY_SIGN_ATK.husk = function (e, dt, p, room) {
+    var a = e.sign, t = a.t;
+    if (t < a.wd) { esGround(e, room, dt, 0); return false; }
+    if (!a.hit) { a.hit = 1; a.x = e.x; a.y = e.y; e.vx = a.face * 190; }
+    if (t < a.wd + 0.3) {
+      esGround(e, room, dt, e.vx);
+      if (esBox(e, p, e.x, e.y - 5, e.w + 8, e.h + 10, e.dmg + 2, { knock: 150 }, e.x + e.w / 2)) a.s1 = 1;
+    } else {
+      esGround(e, room, dt, approach(e.vx, 0, 600 * dt));
+      if (!a.s1 && !a.s2) { a.s2 = 1; e.stunT = Math.max(e.stunT || 0, 0.5); spawnFloater(e.x + e.w / 2, e.y - 12, "扑空!", "#d08b4a", 8); }
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.husk = function (e, time) {
+    var a = e.sign, k = clamp(a.t / a.wd, 0, 1), cx = e.x + e.w / 2, by = e.y + e.h, col = "#d08b4a";
+    if (a.t < a.wd) {
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.45 + 0.4 * k); ctx.lineWidth = 2;
+      for (var i = 0; i < 5; i++) {
+        var an = -1.1 + i * 0.55, r0 = 7 + 9 * k;
+        ctx.beginPath(); ctx.moveTo(cx + Math.cos(an) * r0, by - 7 + Math.sin(an) * r0);
+        ctx.lineTo(cx + Math.cos(an) * (r0 + 9), by - 7 + Math.sin(an) * (r0 + 9)); ctx.stroke();
+      }
+      ctx.restore(); drawLabel("锈牙!", cx, e.y - 9, col, 8);
+    } else {
+      ctx.save(); ctx.strokeStyle = rgba("#ffe1ad", 0.85); ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(cx + a.face * 6, by - 8, 12 + (a.t - a.wd) * 34, a.face > 0 ? -0.95 : Math.PI - 0.95, a.face > 0 ? 0.95 : Math.PI + 0.95); ctx.stroke(); ctx.restore();
+    }
+  };
+  ENEMY_SIGN_ATK.guard = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esGround(e, room, dt, 0);
+    if (t >= a.wd && !a.hit) { a.hit = 1; e.shieldUp = true; }
+    if (t >= a.wd + 0.16 && !a.s1) {
+      a.s1 = 1;
+      esCircle(e, p, e.x + e.w / 2, e.y + e.h / 2, 38, e.dmg + 1, { knock: 190 }, e.x + e.w / 2);
+      G.shake = Math.max(G.shake, 1.2); sfx("heavy");
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.guard = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#9fd0e0";
+    if (a.t < a.wd) {
+      drawLabel("盾旋!", cx, e.y - 12, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.55 + 0.3 * k); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, cy, 20 + 8 * k, 0, TAU); ctx.stroke(); ctx.restore();
+    } else {
+      var ang = (a.t - a.wd) * 12 * a.face;
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(ang);
+      for (var j = 0; j < 4; j++) {
+        ctx.rotate(TAU / 4); ctx.fillStyle = rgba("#d7edf2", 0.75);
+        ctx.beginPath(); ctx.ellipse(24, 0, 10, 5, 0, 0, TAU); ctx.fill();
+        ctx.strokeStyle = rgba(col, 0.7); ctx.stroke();
+      }
+      ctx.restore();
+    }
+  };
+  ENEMY_SIGN_ATK.spitter = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esGround(e, room, dt, 0);
+    if (t < a.wd) return false;
+    if (a.n < 3 && t >= a.wd + a.n * 0.16) {
+      var idx = a.n++; a["gx" + idx] = e.x + e.w / 2 + a.face * 8; a["gy" + idx] = e.y + e.h * 0.45;
+      a["vx" + idx] = a.face * (170 + idx * 26); a["vy" + idx] = -80 + idx * 55;
+    }
+    for (var i = 0; i < a.n; i++) {
+      var gx = a["gx" + i], gy = a["gy" + i];
+      if (gx == null) continue;
+      gx += a["vx" + i] * dt; gy += a["vy" + i] * dt; a["vy" + i] += 150 * dt;
+      a["gx" + i] = gx; a["gy" + i] = gy;
+      if (!a["h" + i] && Math.abs(gx - (p.x + p.w / 2)) < 10 && Math.abs(gy - (p.y + p.h / 2)) < 12) {
+        a["h" + i] = 1; esHurt(e, Math.round(e.dmg * 0.75), { knock: 95 }, gx);
+      }
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.spitter = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#c58bff";
+    if (a.t < a.wd) {
+      drawLabel("酸囊连吐", cx, e.y - 9, col, 8);
+      ctx.save(); ctx.fillStyle = rgba(col, 0.28 + 0.25 * k);
+      for (var j = 0; j < 3; j++) { ctx.beginPath(); ctx.arc(cx, cy - 3, 8 + j * 3 + k * 5, 0, TAU); ctx.stroke(); }
+      ctx.restore(); return;
+    }
+    for (var i = 0; i < (a.n || 0); i++) {
+      var gx = a["gx" + i], gy = a["gy" + i]; if (gx == null) continue;
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.35); ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(gx, gy); ctx.stroke();
+      glow(gx, gy, 9, col, 0.25);
+      ctx.fillStyle = rgba("#e9d5ff", 0.85); ctx.beginPath(); ctx.arc(gx, gy, 4, 0, TAU); ctx.fill();
+      ctx.restore();
+    }
+  };
+  ENEMY_SIGN_ATK.bat = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esFly(e, room, dt, 0, -10);
+    if (t >= a.wd && !a.s1) { a.s1 = 1; a.r = 8; sfx("telegraph"); }
+    if (a.s1 && t < a.wd + 0.45) {
+      var oldR = a.r; a.r += 210 * dt;
+      var d = Math.abs(Math.hypot((p.x + p.w / 2) - (e.x + e.w / 2), (p.y + p.h / 2) - (e.y + e.h / 2)) - a.r);
+      if (!a.s2 && d < 12) { a.s2 = 1; esHurt(e, e.dmg, { knock: 105 }, e.x + e.w / 2); }
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.bat = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#8fe6ff";
+    if (a.t < a.wd) {
+      drawLabel("声波!", cx, e.y - 10, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.5 + 0.3 * Math.sin(time * 30)); ctx.lineWidth = 1.5;
+      for (var j = 0; j < 2; j++) { ctx.beginPath(); ctx.ellipse(cx, cy, 8 + j * 5 + k * 8, 12 + j * 5 + k * 5, 0, 0, TAU); ctx.stroke(); }
+      ctx.restore(); return;
+    }
+    if (a.r) {
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.8); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, cy, a.r, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = rgba("#ffffff", 0.35); ctx.lineWidth = 1;
+      for (var q = 0; q < 8; q++) { var an = q * TAU / 8 + time; ctx.beginPath(); ctx.moveTo(cx + Math.cos(an) * (a.r - 6), cy + Math.sin(an) * (a.r - 6)); ctx.lineTo(cx + Math.cos(an) * (a.r + 6), cy + Math.sin(an) * (a.r + 6)); ctx.stroke(); }
+      ctx.restore();
+    }
+  };
+  ENEMY_SIGN_ATK.hound = function (e, dt, p, room) {
+    var a = e.sign, t = a.t;
+    if (t < a.wd) { esGround(e, room, dt, 0); return false; }
+    if (!a.hit) { a.hit = 1; e.vx = a.face * 240; }
+    if (t < a.wd + 0.34) {
+      esGround(e, room, dt, e.vx);
+      if (!a.s1 && esBox(e, p, e.x, e.y - 2, e.w + 5, e.h + 6, e.dmg + 1, { knock: 80 }, e.x + e.w / 2)) {
+        a.s1 = 1; a.biteX = p.x + p.w / 2; a.biteY = p.y + p.h / 2;
+      }
+    } else if (a.s1 && t < a.wd + 0.62) {
+      var d = a.biteX - (p.x + p.w / 2); p.x = clamp(p.x + d * Math.min(1, dt * 7), 4, room.worldW - 4 - p.w);
+      esGround(e, room, dt, -a.face * 45);
+    } else esGround(e, room, dt, approach(e.vx, 0, 600 * dt));
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.hound = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, by = e.y + e.h, k = clamp(a.t / a.wd, 0, 1), col = "#ffb454";
+    if (a.t < a.wd) {
+      drawLabel("咬住!", cx, e.y - 9, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.35 + 0.3 * k); ctx.lineWidth = 2;
+      for (var j = 0; j < 3; j++) { ctx.beginPath(); ctx.ellipse(cx - a.face * (6 + j * 5), by - 2, 6 + j * 3, 2.5, 0, 0, TAU); ctx.stroke(); }
+      ctx.restore();
+    } else if (a.s1) {
+      ctx.save(); ctx.strokeStyle = rgba("#ffe1ad", 0.85); ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.moveTo(cx, e.y + e.h * 0.5); ctx.lineTo(a.biteX, a.biteY); ctx.stroke(); ctx.restore();
+    }
+  };
+  ENEMY_SIGN_ATK.totem = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esGround(e, room, dt, 0);
+    if (t >= a.wd && !a.hit) { a.hit = 1; a.rx = a.tx; a.rt = 0.55; }
+    if (a.hit) {
+      a.rt -= dt;
+      if (a.rt <= 0 && !a.s1) {
+        a.s1 = 1;
+        if (Math.abs((p.x + p.w / 2) - a.rx) < 34 && p.onGround) {
+          esHurt(e, e.dmg + 2, { knock: 40 }, a.rx); p.castLock = Math.max(p.castLock || 0, 0.8); p.vx = 0;
+          spawnFloater(p.x + p.w / 2, p.y - 10, "禁锢", "#ffd166", 8);
+        }
+      }
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.totem = function (e, time) {
+    var a = e.sign, k = clamp(a.t / a.wd, 0, 1), col = "#ffd166";
+    if (a.t < a.wd) {
+      drawLabel("符文禁锢", e.x + e.w / 2, e.y - 12, col, 8);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.45 + 0.35 * k); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(a.tx, GY - 2, 28, 7, 0, 0, TAU); ctx.stroke();
+      ctx.restore(); return;
+    }
+    if (a.rx != null) {
+      ctx.save(); ctx.translate(a.rx, GY - 3); ctx.rotate(time * 1.8);
+      ctx.strokeStyle = rgba(col, 0.75); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(0, 0, 30, 8, 0, 0, TAU); ctx.stroke();
+      for (var j = 0; j < 6; j++) { ctx.rotate(TAU / 6); ctx.fillStyle = rgba("#fff3b0", 0.7); ctx.fillRect(24, -1, 6, 2); }
+      ctx.restore(); drawLabel("禁锢", a.rx, GY - 28, col, 7);
+    }
+  };
+  ENEMY_SIGN_ATK.wisp = function (e, dt, p, room) {
+    var a = e.sign, t = a.t; esFly(e, room, dt, 0, 0);
+    if (t < a.wd) return false;
+    if (!a.hit) { a.hit = 1; a.y0 = e.y; a.sx = e.x; e.invuln = Math.max(e.invuln || 0, a.dur); }
+    var prog = clamp((t - a.wd) / 0.55, 0, 1);
+    e.x = a.sx + (a.tx - a.sx) * prog * 1.2;
+    e.y = a.y0 - Math.sin(prog * Math.PI) * 18;
+    if (!a.s1 && Math.abs((p.x + p.w / 2) - (e.x + e.w / 2)) < 16 && Math.abs((p.y + p.h / 2) - (e.y + e.h / 2)) < 26) {
+      a.s1 = 1; esHurt(e, e.dmg, { knock: 90 }, e.x + e.w / 2);
+    }
+    return t >= a.dur;
+  };
+  ENEMY_SIGN_DRAW.wisp = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, cy = e.y + e.h / 2, k = clamp(a.t / a.wd, 0, 1), col = "#b6a8ff";
+    ctx.save();
+    if (a.t < a.wd) {
+      ctx.strokeStyle = rgba(col, 0.4 + 0.4 * k); ctx.lineWidth = 2;
+      for (var j = 0; j < 3; j++) { ctx.beginPath(); ctx.arc(cx, cy, 10 + j * 4 + Math.sin(time * 10 + j) * 2, 0, TAU); ctx.stroke(); }
+      drawLabel("穿魂!", cx, e.y - 10, col, 8);
+    } else {
+      for (var q = 0; q < 4; q++) { var ox = -a.face * (q * 8 + 4); ctx.fillStyle = rgba(col, 0.35 - q * 0.06); ctx.beginPath(); ctx.ellipse(cx + ox, cy + Math.sin(time * 16 + q) * 2, 9 - q, 5, 0, 0, TAU); ctx.fill(); }
+      glow(cx, cy, 16, col, 0.3);
+    }
+    ctx.restore();
+  };
+  ENEMY_SIGN_ATK.brute = function (e, dt, p, room) {
+    var a = e.sign, t = a.t;
+    if (t < a.wd) { esGround(e, room, dt, 0); return false; }
+    if (!a.hit) { a.hit = 1; e.vy = -390; e.onGround = false; e.vx = clamp((p.x - e.x) * 1.25, -130, 130); }
+    if (!e.onGround) { esGround(e, room, dt, e.vx); return false; }
+    if (!a.s1) {
+      a.s1 = 1; e.vx = 0;
+      esCircle(e, p, e.x + e.w / 2, e.y + e.h / 2, 56, e.dmg + 3, { knock: 210 }, e.x + e.w / 2);
+      spawnParticles(e.x + e.w / 2, GY - 4, 28, { color: "#ffb454", speed: 210, life: 0.5, gravity: 280 });
+      G.shake = Math.max(G.shake, 2.8); sfx("slam");
+    }
+    return t >= a.dur || (a.s1 && t > a.wd + 0.7);
+  };
+  ENEMY_SIGN_DRAW.brute = function (e, time) {
+    var a = e.sign, cx = e.x + e.w / 2, by = e.y + e.h, col = "#ffb454";
+    if (a.t < a.wd) {
+      var k = clamp(a.t / a.wd, 0, 1);
+      ctx.save(); ctx.strokeStyle = rgba(col, 0.35 + 0.4 * k); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(cx, GY - 2, 22 + 18 * k, 6 + 3 * k, 0, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = rgba("#ffd9a0", 0.65); ctx.lineWidth = 1;
+      for (var j = 0; j < 4; j++) { var an = j * TAU / 4 + 0.4; ctx.beginPath(); ctx.moveTo(cx, GY - 2); ctx.lineTo(cx + Math.cos(an) * (16 + 20 * k), GY - 2 + Math.sin(an) * 5); ctx.stroke(); }
+      ctx.restore(); drawLabel("碎地!", cx, e.y - 14, col, 9);
+    } else if (!e.onGround) {
+      ctx.save(); ctx.fillStyle = rgba(col, 0.22); ctx.beginPath(); ctx.ellipse(cx, GY - 2, 44, 12, 0, 0, TAU); ctx.fill(); ctx.restore();
+    } else if (a.s1 && a.t < a.wd + 0.6) {
+      ctx.save(); ctx.strokeStyle = rgba("#ffe8c0", 0.8); ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(cx, GY - 3, 60 + (a.t - a.wd) * 80, 14, 0, 0, TAU); ctx.stroke(); ctx.restore();
+    }
+  };
 
   function updateBoss(e, dt, p, room) {
     if (e.invuln > 0) e.invuln = Math.max(0, e.invuln - dt);
@@ -7764,6 +9081,17 @@
       ctx.stroke();
       ctx.restore();
     }
+    if (p.stickyT > 0 && !p.dead) {
+      ctx.save(); ctx.fillStyle = "rgba(255,192,90,.45)";
+      for (var sk = 0; sk < 3; sk++) { ctx.beginPath(); ctx.ellipse(p.x + p.w * (0.2 + sk * 0.3), p.y + p.h - 2 + Math.sin(time * 5 + sk) * 1.5, 3, 1.4, 0, 0, TAU); ctx.fill(); }
+      ctx.restore();
+    }
+    if (p.parasiteT > 0 && !p.dead) {
+      ctx.save(); ctx.strokeStyle = "rgba(215,245,100,.8)"; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.ellipse(p.x + p.w * 0.5, p.y + p.h * 0.55, 5 + Math.sin(time * 9) * 1.2, 4, 0.4, 0, TAU); ctx.stroke();
+      ctx.fillStyle = "rgba(215,245,100,.5)"; ctx.beginPath(); ctx.arc(p.x + p.w * 0.5, p.y + p.h * 0.55, 2, 0, TAU); ctx.fill();
+      ctx.restore();
+    }
     ctx.restore();
   }
 
@@ -8946,16 +10274,7 @@
     else if (e.type === "wisp") drawWisp(e, time);
     else if (e.type === "brute") drawBrute(e, time);
     else if (e.morph) drawMorphEnemyHero(e, time);
-    if (e.type !== "boss") {
-      drawMorphTelegraph(e, time);
-      if (e.enraged) {
-        ctx.save();
-        ctx.strokeStyle = "rgba(255,92,112," + (0.55 + 0.2 * Math.sin(time * 9)).toFixed(2) + ")";
-        ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.ellipse(cx, GY - 2, Math.max(12, e.w * 0.8), 4, 0, 0, TAU); ctx.stroke();
-        ctx.restore();
-      }
-    }
+    if (e.type !== "boss" && e.sign) drawEnemySign(e, time);
     if (e.hitFlash > 0) {
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
@@ -9646,81 +10965,6 @@
     }
   }
 
-  var MORPH_TELL_COLORS = { blink: "#c18cff", mark: "#ffe27a", zone: "#8ef0d2", rage: "#ff6b7a", summon: "#9dff9d" };
-  function morphTellColor(e, kind) {
-    return e.accent || MORPH_TELL_COLORS[kind] || e.color || "#ffb454";
-  }
-  // 普通敌人招式预警：起手进度环 + 地面方向线/落点环 + 命中瞬间刀光，方便玩家提前判断
-  function drawMorphTelegraph(e, time) {
-    var kind = e.actionKind || "";
-    if (!kind) return;
-    var def = e.atkDef || {};
-    var wind = def.t || MORPH_WIND[kind] || 0.4;
-    var col = morphTellColor(e, kind);
-    var cx = Math.round(e.x + e.w / 2);
-    var cy = Math.round(e.y + e.h * 0.5);
-    var ecx = e.x + e.w / 2;
-    var ecy = e.y + e.h / 2;
-    ctx.save();
-    if (e.actionT < wind) {
-      var k = clamp(e.actionT / wind, 0, 1);
-      // 脚下蓄力椭圆：随时间收拢，越接近出手越亮
-      ctx.globalCompositeOperation = "lighter";
-      ctx.strokeStyle = rgba(col, 0.36 + 0.4 * k);
-      ctx.lineWidth = 1.5 + k * 1.2;
-      ctx.beginPath(); ctx.ellipse(cx, GY - 2, Math.max(14, e.w * 0.8), 4.5, 0, 0, TAU); ctx.stroke();
-      // 头顶进度环
-      ctx.strokeStyle = rgba(col, 0.9);
-      ctx.lineWidth = 1.8;
-      ctx.beginPath(); ctx.arc(cx, Math.round(e.y) - 10, 6.5, -Math.PI / 2, -Math.PI / 2 + TAU * k); ctx.stroke();
-      ctx.globalCompositeOperation = "source-over";
-      if (kind === "claw" || kind === "combo" || kind === "shieldBash" || kind === "spin" || kind === "lunge" || kind === "charge" || kind === "hook") {
-        // 近战/突进方向线：起点敌人，终点按当前方向延伸，避免只看脚下不知道打哪边
-        var len = kind === "charge" || kind === "lunge" ? 46 : kind === "spin" ? 28 : 30;
-        var ex = clamp(ecx + e.facing * len * (0.45 + 0.55 * k), 8, G.run.room.worldW - 8);
-        ctx.strokeStyle = rgba(col, 0.5 + 0.35 * k);
-        ctx.lineWidth = 2;
-        ctx.setLineDash([4, 3]);
-        ctx.beginPath(); ctx.moveTo(ecx, GY - 2); ctx.lineTo(ex, GY - 2); ctx.stroke();
-        ctx.setLineDash([]);
-      } else if (kind === "mark" || kind === "zone") {
-        // 锁定类招式：给玩家当前位置一个明确的落点圈，提示开始移动
-        if (player && !player.dead) {
-          var px = player.x + player.w / 2;
-          ctx.strokeStyle = rgba(col, 0.55 + 0.3 * Math.sin(time * 14));
-          ctx.lineWidth = 1.8;
-          ctx.setLineDash([5, 4]);
-          ctx.beginPath(); ctx.ellipse(px, GY - 2, 24 + (kind === "zone" ? 10 : 0), 6, 0, 0, TAU); ctx.stroke();
-          ctx.setLineDash([]);
-        }
-      } else if (kind === "blink") {
-        // 瞬移落点预警：提前把敌人将出现的地面位置显示出来
-        if (e.blinkPlanned) {
-          var bx = e.blinkX + e.w / 2;
-          ctx.strokeStyle = rgba(col, 0.65 + 0.25 * Math.sin(time * 16));
-          ctx.lineWidth = 2;
-          ctx.setLineDash([5, 4]);
-          ctx.beginPath(); ctx.ellipse(bx, GY - 2, 19, 5, 0, 0, TAU); ctx.stroke();
-          ctx.setLineDash([]);
-        }
-      }
-      var label = kind === "blink" ? "瞬移" : kind === "mark" ? "锁定" : kind === "zone" ? "区域" : kind === "rage" ? "狂暴" : "";
-      if (label) drawLabel(label, cx, Math.round(e.y) - 20, col, 8);
-    } else if (e.actionT < wind + 0.2 && (kind === "claw" || kind === "combo" || kind === "shieldBash" || kind === "spin" || kind === "lunge" || kind === "charge" || kind === "hook" || kind === "blink" || kind === "stomp" || kind === "quake")) {
-      // 命中窗口的统一刀光/冲击弧，明确“这一下已经打出去了”
-      ctx.globalCompositeOperation = "lighter";
-      var rr = Math.max(12, e.w * (kind === "spin" || kind === "stomp" || kind === "quake" ? 1.25 : 0.95));
-      ctx.strokeStyle = rgba(col, 0.75 * (1 - (e.actionT - wind) / 0.2) + 0.15);
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      if (e.facing < 0) ctx.arc(ecx, cy, rr, Math.PI - 0.95, Math.PI + 0.95);
-      else ctx.arc(ecx, cy, rr, -0.95, 0.95);
-      ctx.stroke();
-      ctx.globalCompositeOperation = "source-over";
-    }
-    ctx.restore();
-  }
-
   function drawEnemyUi(e, time) {
     if (e.dead) return;
     if (e.type !== "boss" && (e.elite || e.hp < e.maxHp)) {
@@ -9730,8 +10974,7 @@
       rect(x - 1, y - 1, w + 2, 4, "rgba(5,9,14,.75)");
       rect(x, y, Math.round(w * clamp(e.hp / e.maxHp, 0, 1)), 2, e.elite ? "#ff6aa8" : "#e25b5b");
     }
-    var kindWind = e.actionKind ? ((e.atkDef && e.atkDef.t) || MORPH_WIND[e.actionKind] || 0.4) : 0;
-    var warning = e.mode === "windup" || e.mode === "aim" || e.mode === "charge" || e.mode === "charge_wind" || e.mode === "slam_wind" || e.mode === "volley_wind" || e.mode === "ring_wind" || e.mode === "teleport_in" || (e.actionKind && e.actionT < kindWind);
+    var warning = e.mode === "windup" || e.mode === "aim" || e.mode === "charge" || e.mode === "charge_wind" || e.mode === "slam_wind" || e.mode === "volley_wind" || e.mode === "ring_wind" || e.mode === "teleport_in";
     if (warning) {
       var tx = Math.round(e.x + e.w / 2);
       var ty = Math.round(e.y - (e.type === "boss" ? 15 : 12) + Math.sin(time * 18) * 1.5);

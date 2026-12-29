@@ -119,48 +119,31 @@ D.G.cheat = true;
 step(30);
 const room = D.G.run.room;
 
-for (const type of Object.keys(D.ENEMY_BASE)) {
-  const defs = D.ENEMY_ATK[type];
-  if (defs) {
-    defs.forEach((def, di) => {
-      room.enemies.length = 0;
-      const e = D.makeEnemy(type, 200, 3, false);
-      room.enemies.push(e);
-      place(e, 30);
-      D.sprLogClear();
-      D.morphStartAction(e, def.k, def);
-      let frames = 0;
-      while (e.actionKind && frames < 260) { place(e, 30); step(1); frames++; }
-      checked++;
-      if (e.actionKind) problems.push(`${type} 第${di + 1}招 ${def.k} 260 帧内没结束`);
-      const want = [def.w, def.a].filter(Boolean);
-      const got = new Set(D.sprLog().map((l) => l[1]));
-      animsSeen.add(`${type}:${def.k}:${[...got].join('/')}`);
-      if (want.length && !want.some((a) => got.has(a))) problems.push(`${type} 第${di + 1}招没播到动画 ${want.join('/')}（实际 ${[...got].join('/')}）`);
-    });
-  } else {
-    [false, true].forEach((alt) => {
-      room.enemies.length = 0;
-      const e = D.makeEnemy(type, 200, 3, false);
-      room.enemies.push(e);
-      place(e, 24);
-      D.sprLogClear();
-      e.mode = type === 'totem' ? 'charge' : type === 'brute' ? 'slam_wind' : type === 'bat' ? 'aim' : 'windup';
-      e.t = 0;
-      e.sprAlt = alt;
-      let frames = 0;
-      const busy = () => ['windup', 'charge', 'slam_wind', 'lunge', 'bash', 'dash', 'dive', 'slam', 'roll', 'aim'].indexOf(e.mode) >= 0;
-      while (busy() && frames < 260) { place(e, 24); step(1); frames++; }
-      checked++;
-      if (busy()) problems.push(`${type} ${alt ? '第二招' : '第一招'} 260 帧内没结束（mode=${e.mode}）`);
-      const cfg = D.ENEMY_SPR[type];
-      const want = alt && cfg.alt ? cfg.alt : [cfg.wind, cfg.atk];
-      const got = new Set(D.sprLog().map((l) => l[1]));
-      if (!want.some((a) => a && got.has(a))) problems.push(`${type} ${alt ? '第二招' : '第一招'} 没播到动画 ${want.join('/')}（实际 ${[...got].join('/')}）`);
-    });
-  }
+// 普通敌人：每个敌人都拥有独立签名攻击与独立 Canvas 动画，逐个强制触发并验证能结束
+const enemyTypes = Object.keys(D.ENEMY_BASE);
+if (enemyTypes.length !== 52) problems.push(`普通敌人数量不是 52：${enemyTypes.length}`);
+if (Object.keys(D.ENEMY_SIGN).length !== 52) problems.push(`ENEMY_SIGN 数量不是 52：${Object.keys(D.ENEMY_SIGN).length}`);
+if (new Set(Object.values(D.ENEMY_SIGN).map((x) => x.label)).size !== 52) problems.push('存在重复的敌人预警文案');
+if (new Set(Object.values(D.ENEMY_SIGN_ATK)).size !== 52) problems.push('存在共用攻击函数的敌人');
+if (new Set(Object.values(D.ENEMY_SIGN_DRAW)).size !== 52) problems.push('存在共用动画函数的敌人');
+for (const type of enemyTypes) {
+  room.enemies.length = 0; room.marks.length = 0; room.zones.length = 0;
+  const e = D.makeEnemy(type, 200, 3, false);
+  room.enemies.push(e);
+  place(e, 20);
+  e.signCd = 0;
+  e.y = e.fly ? 90 : D.GY - e.h;
+  const started = D.tryStartEnemySign(e, P(), room);
+  let frames = 0;
+  const beforeX = e.x;
+  D.sprLogClear();
+  while (e.sign && frames < 420) { step(1); frames++; }
+  checked++;
+  if (!started) problems.push(`${type} 签名招没能触发（range=${D.ENEMY_SIGN[type].range}）`);
+  else if (e.sign) problems.push(`${type} 签名招 420 帧内没结束`);
+  else if (frames <= 1) problems.push(`${type} 签名招瞬间结束`);
+  else animsSeen.add(`${type}:sign:${D.ENEMY_SIGN[type].label}`);
 }
-
 const bossStages = [5, 10, 15, 20, 25];
 const bossSets = {};
 for (const stage of bossStages) {
