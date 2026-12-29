@@ -190,6 +190,13 @@ const atks = [];
 variants.forEach((v) => Object.values(D.BOSS_ATTACKS[v] || {}).forEach((f) => atks.push(f)));
 ok('五个 Boss 各有独立框架、绘制与招式函数', new Set(fws).size === 5 && new Set(draws).size === 5 && new Set(atks).size === atks.length && atks.length >= 10, `frameworks=${new Set(fws).size} draws=${new Set(draws).size} attacks=${new Set(atks).size}/${atks.length}`);
 ok('旧 Boss 共享招式引擎已从运行代码移除', D.BOSS_MOVES === undefined && D.startBossMove === undefined && D.BOSS_ATTACKS.warden.bulwark !== D.BOSS_ATTACKS.oracle.comet);
+ok('五个 Boss 体型已明显放大', variants.every((v) => D.BOSS_CFG[v].w >= 50 && D.BOSS_CFG[v].h >= 66), variants.map((v) => v + ':' + D.BOSS_CFG[v].w + 'x' + D.BOSS_CFG[v].h).join(' '));
+ok('warden 具备四套以上独立节奏招式', Object.keys(D.BOSS_ATTACKS.warden).length >= 4, Object.keys(D.BOSS_ATTACKS.warden).join('/'));
+b.dead = false; b.stunT = 0; b.mode = 'idle'; b.bossAtk = null; b.bossData = {}; b.y = D.GY - b.h;
+D.sprLogClear();
+D.draw(ts / 1000);
+const bossSpr = D.sprLog().filter((l) => l[0] === 'b_warden');
+ok('Boss 建模回退到图集精灵（绘制记录）', bossSpr.length > 0, bossSpr.length ? bossSpr[0][0] + ':' + bossSpr[0][1] : 'none');
 
 // ---- 5. 招架方向：左右、同帧换向与招架窗口内换向 ----
 D.G.cheat = false;
@@ -376,6 +383,16 @@ for (let i = 0; i < worldTypes.length; i++) for (let j = i + 1; j < worldTypes.l
   if (inter.length) overlapWorld += `${i + 1}-${j + 1}:${inter.join(',')} `;
 }
 ok('任意两张大地图没有重复地形类型/配置', overlapWorld === '', overlapWorld || 'none');
+
+// 地图加长 + 起伏层次（山脊阶梯与峡谷平台）+ 背景浮雕种子
+D.startRoom(6, 'combat'); step(2);
+const longRoom = run().room;
+const ridgePlats = longRoom.platforms.filter((p) => p.ridge);
+const yLevels = Array.from(new Set(longRoom.platforms.map((p) => p.y))).sort((a, b) => a - b);
+ok('地图长度明显增加', longRoom.worldW >= 1100, `worldW=${longRoom.worldW}`);
+ok('平台有山脊/峡谷的高度层次', ridgePlats.length >= 6 && yLevels.length >= 4, `ridges=${ridgePlats.length} ys=${yLevels.join('/')}`);
+ok('房间具备确定性浮雕种子与牢房绘制入口', typeof longRoom.seed === 'number' && longRoom.seed > 0 && typeof D.draw === 'function');
+D.draw(ts / 1000);
 
 // 机制取证：传送带推动、回春苔治疗、虚空符文传送
 D.G.cheat = true; D.DEV.freezeAI = true;

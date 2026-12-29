@@ -157,9 +157,11 @@ for (const stage of bossStages) {
   const dr = D.BOSS_DRAW[variant];
   if (typeof fw !== 'function') problems.push(`boss ${variant} 没有独立战斗框架函数`);
   if (typeof dr !== 'function') problems.push(`boss ${variant} 没有独立绘制函数`);
-  if (ids.length < 2) problems.push(`boss ${variant} 招牌招式不足 2 个（${ids.length}）`);
+  if (ids.length < 3) problems.push(`boss ${variant} 招式不足 3 个（${ids.length}）`);
+  if (variant === 'warden' && ids.length < 4) problems.push(`warden 招式不足 4 个（${ids.length}）`);
   if (fw) bossFrameFns.push(fw);
   if (dr) bossDrawFns.push(dr);
+  let minY = Infinity;
   for (const id of ids) {
     const fn = attacks[id];
     if (typeof fn !== 'function') { problems.push(`boss ${variant} ${id} 招式不是函数`); continue; }
@@ -172,11 +174,13 @@ for (const stage of bossStages) {
       b.x = 300; b.mode = 'idle'; b.bossAtk = null; b.bossData = {};
       D.bossSetAtk(b, id);
       let frames = 0;
-      while (b.bossAtk && frames < 420) { step(1); frames++; }
+      while (b.bossAtk && frames < 420) { step(1); frames++; minY = Math.min(minY, b.y); }
       checked++;
       if (b.bossAtk) problems.push(`boss ${variant} ${id} 阶段${ph} 420 帧内没结束`);
     }
   }
+  if (minY > D.GY - b.h - 30) problems.push(`boss ${variant} 缺少跳起/腾空动作（minY=${minY}）`);
+  else animsSeen.add(`${variant}:air`);
 }
 if (new Set(bossVariants).size !== 5) problems.push(`Boss 种类不是 5：${bossVariants.join('/')}`);
 if (new Set(bossFrameFns).size !== 5) problems.push('存在共用战斗框架函数的 Boss');
