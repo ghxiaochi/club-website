@@ -312,4 +312,24 @@ for (let f = 0; f < 120; f++) { step(1); if (rg.actionKind === 'rage') rageSeen 
 ok('阶段变化：普通敌人半血狂暴并提升属性', rageSeen && rg.enraged === true && rg.speed > speedBefore && rg.dmg > 0, `enraged=${rg.enraged} speed=${speedBefore}->${rg.speed}`);
 D.DEV.freezeAI = false;
 
+
+// ---- 8. 招架光弧绘制方向：朝左/朝右镜像（跟踪实际 canvas 变换与 arc 调用） ----
+const go = D.getCtx();
+const origSave = go.save, origRestore = go.restore, origScale = go.scale, origArc = go.arc;
+let scaleStack = [1], scaleX = 1, parryArcs = [];
+go.save = function () { scaleStack.push(scaleX); return origSave.apply(go, arguments); };
+go.restore = function () { scaleX = scaleStack.length > 1 ? scaleStack.pop() : 1; return origRestore.apply(go, arguments); };
+go.scale = function (x, y) { scaleX *= x; return origScale.apply(go, arguments); };
+go.arc = function (x, y, r, a0, a1) { if (Math.abs(r - 15) < 0.01 && Math.abs(a0 + 1.05) < 1e-6 && Math.abs(a1 - 1.05) < 1e-6) parryArcs.push(scaleX); return origArc.apply(go, arguments); };
+function arcSide(face) {
+  const p = P();
+  p.x = 300; p.y = D.GY - p.h; p.facing = face; p.parryDir = face; p.parryT = 0; p.parryFlash = 0.36; p.parryCd = 0; p.attack = null;
+  parryArcs = []; scaleStack = [1]; scaleX = 1;
+  D.drawSpritePlayer(p, 0);
+  return parryArcs[parryArcs.length - 1];
+}
+D.G.cheat = true; D.beginRun('balanced'); step(5);
+const arcR = arcSide(1), arcL = arcSide(-1);
+go.save = origSave; go.restore = origRestore; go.scale = origScale; go.arc = origArc;
+ok('招架光弧：朝右绘制在右侧、朝左绘制在左侧', arcR === 1 && arcL === -1, `rightScale=${arcR} leftScale=${arcL}`);
 console.log(out.join('\n'));

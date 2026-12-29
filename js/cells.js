@@ -7633,14 +7633,16 @@
       ctx.strokeStyle = parryActive ? "#b9ffe6" : "#ffd166";
       ctx.lineWidth = parryActive ? 2.2 : 3;
       var parryRadius = parryActive ? 14 : 15 + (0.36 - p.parryFlash) * 26;
+      ctx.translate(0, -10);
+      if ((p.parryDir || p.facing) !== p.facing) ctx.scale(-1, 1);
       ctx.beginPath();
-      ctx.arc(0, -10, parryRadius, -1.05, 1.05);
+      ctx.arc(0, 0, parryRadius, -1.05, 1.05);
       ctx.stroke();
       if (parryActive) {
         ctx.globalAlpha *= 0.45;
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.arc(0, -10, 9, -0.9, 0.9);
+        ctx.arc(0, 0, 9, -0.9, 0.9);
         ctx.stroke();
       }
       ctx.restore();
@@ -7750,12 +7752,17 @@
     }
     if (p.parryT > 0 || p.parryFlash > 0) {
       var active = p.parryT > 0;
+      var parrySide = (p.parryDir || p.facing) < 0 ? -1 : 1;
       ctx.globalAlpha = alpha * (active ? 0.72 + 0.24 * Math.sin(time * 38) : Math.min(1, p.parryFlash / 0.36));
       ctx.strokeStyle = active ? "#b9ffe6" : "#ffd166";
       ctx.lineWidth = active ? 2.2 : 3;
+      ctx.save();
+      ctx.translate(cx, by - 10);
+      if (parrySide < 0) ctx.scale(-1, 1);
       ctx.beginPath();
-      ctx.arc(cx, by - 10, active ? 14 : 15 + (0.36 - p.parryFlash) * 26, -1.05, 1.05);
+      ctx.arc(0, 0, active ? 14 : 15 + (0.36 - p.parryFlash) * 26, -1.05, 1.05);
       ctx.stroke();
+      ctx.restore();
     }
     ctx.restore();
   }
@@ -7933,6 +7940,7 @@
       ctx.save();
       ctx.globalAlpha = alpha * (parryActive ? 0.82 + 0.18 * Math.sin(time * 38) : Math.min(1, p.parryFlash / 0.36));
       ctx.translate(3, -13);
+      if ((p.parryDir || p.facing) !== p.facing) ctx.scale(-1, 1);
       ctx.strokeStyle = parryActive ? "#ffe6a8" : "#ffd166";
       ctx.lineWidth = parryActive ? 2.8 : 3.4;
       var pr = parryActive ? 17 : 18 + (0.36 - p.parryFlash) * 30;
