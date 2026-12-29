@@ -197,6 +197,8 @@ D.sprLogClear();
 D.draw(ts / 1000);
 const bossSpr = D.sprLog().filter((l) => l[0] === 'b_warden');
 ok('Boss 建模回退到图集精灵（绘制记录）', bossSpr.length > 0, bossSpr.length ? bossSpr[0][0] + ':' + bossSpr[0][1] : 'none');
+const oldImgsOk = ['b_warden', 'b_oracle', 'b_mother', 'b_artificer', 'b_origin'].every((k) => D.SPR[k] && D.SPR[k].imgs.length === 1 && /^images\/cells\/b_[a-z]+\.webp$/.test(D.SPR[k].imgs[0]));
+ok('Boss 图集资源回到旧美术包（5 张单页 b_*.webp）', oldImgsOk && !!D.SPR.b_warden.anims.walk && !!D.SPR.b_warden.anims.atkA && !!D.SPR.b_oracle.anims.atkProjectile, Object.keys(D.SPR.b_warden.anims).join(','));
 
 // ---- 5. 招架方向：左右、同帧换向与招架窗口内换向 ----
 D.G.cheat = false;
@@ -384,13 +386,16 @@ for (let i = 0; i < worldTypes.length; i++) for (let j = i + 1; j < worldTypes.l
 }
 ok('任意两张大地图没有重复地形类型/配置', overlapWorld === '', overlapWorld || 'none');
 
-// 地图加长 + 起伏层次（山脊阶梯与峡谷平台）+ 背景浮雕种子
+// 地图加长 + 分块实体地面（山脊台阶、可掉落峡谷）+ 背景浮雕种子
 D.startRoom(6, 'combat'); step(2);
 const longRoom = run().room;
-const ridgePlats = longRoom.platforms.filter((p) => p.ridge);
-const yLevels = Array.from(new Set(longRoom.platforms.map((p) => p.y))).sort((a, b) => a - b);
+const longBlocks = longRoom.blocks || [];
+const longTops = Array.from(new Set(longBlocks.map((b) => b.y))).sort((a, b) => a - b);
+const pitTotal = (longRoom.pits || []).reduce((a, p) => a + p.w, 0);
 ok('地图长度明显增加', longRoom.worldW >= 1100, `worldW=${longRoom.worldW}`);
-ok('平台有山脊/峡谷的高度层次', ridgePlats.length >= 6 && yLevels.length >= 4, `ridges=${ridgePlats.length} ys=${yLevels.join('/')}`);
+ok('地面由分块实体地块组成并出现抬升的山脊台阶', longBlocks.length >= 5 && longTops.length >= 2 && longTops[0] < D.GY, `blocks=${longBlocks.length} tops=${longTops.join('/')}`);
+ok('战斗房间存在可掉落的峡谷', (longRoom.pits || []).length >= 1 && pitTotal >= 40, `pits=${(longRoom.pits || []).map((p) => p.w).join('/')}`);
+ok('地形贴片落在地块顶面上', longRoom.terrain.length >= 6 && longRoom.terrain.every((t) => longBlocks.some((b) => t.x >= b.x && t.x + t.w <= b.x + b.w && t.y === b.y)), `terrain=${longRoom.terrain.length}`);
 ok('房间具备确定性浮雕种子与牢房绘制入口', typeof longRoom.seed === 'number' && longRoom.seed > 0 && typeof D.draw === 'function');
 D.draw(ts / 1000);
 
@@ -399,22 +404,85 @@ D.G.cheat = true; D.DEV.freezeAI = true;
 D.startRoom(1, 'combat'); step(2);
 let patch = (run().room.terrain || []).find((x) => x.type === 'rivet');
 ok('零号回廊包含铆钉传送带', !!patch);
-const pT = P(); pT.onGround = true; pT.onPlatform = false; pT.vx = 0; pT.x = patch.x + patch.w / 2 - pT.w / 2; pT.y = D.GY - pT.h; pT.terrainCd = 0;
+const pT = P(); pT.onGround = true; pT.onPlatform = false; pT.vx = 0; pT.x = patch.x + patch.w / 2 - pT.w / 2; pT.y = (patch.y == null ? D.GY : patch.y) - pT.h; pT.terrainCd = 0;
 const xBefore = pT.x; step(15);
 ok('铆钉传送带实际推动玩家', Math.abs(pT.x - xBefore) > 5, `${xBefore.toFixed(1)}->${pT.x.toFixed(1)}`);
 
 D.startRoom(16, 'combat'); step(2);
 patch = (run().room.terrain || []).find((x) => x.type === 'moss');
 ok('千相庭院包含回春苔', !!patch);
-const pM = P(); const maxH = D.maxHp(run()); run().hp = maxH - 20; pM.x = patch.x + patch.w / 2 - pM.w / 2; pM.y = D.GY - pM.h; pM.onGround = true; pM.onPlatform = false; pM.terrainCd = 0;
+const pM = P(); const maxH = D.maxHp(run()); run().hp = maxH - 20; pM.x = patch.x + patch.w / 2 - pM.w / 2; pM.y = (patch.y == null ? D.GY : patch.y) - pM.h; pM.onGround = true; pM.onPlatform = false; pM.terrainCd = 0;
 const hpBeforeM = run().hp; step(3);
 ok('回春苔实际恢复生命', run().hp > hpBeforeM, `${hpBeforeM}->${run().hp}`);
 
 D.startRoom(21, 'combat'); step(2);
 const runes = (run().room.terrain || []).filter((x) => x.type === 'rune');
 ok('原初天穹包含两处虚空符文', runes.length >= 2, `runes=${runes.length}`);
-const pR = P(); pR.x = runes[0].x + runes[0].w / 2 - pR.w / 2; pR.y = D.GY - pR.h; pR.onGround = true; pR.onPlatform = false; pR.terrainCd = 0; pR.vx = 0;
+const pR = P(); pR.x = runes[0].x + runes[0].w / 2 - pR.w / 2; pR.y = (runes[0].y == null ? D.GY : runes[0].y) - pR.h; pR.onGround = true; pR.onPlatform = false; pR.terrainCd = 0; pR.vx = 0;
 const rBefore = pR.x; step(2);
 ok('虚空符文实际传送玩家', Math.abs(pR.x - rBefore) > 40, `${rBefore.toFixed(1)}->${pR.x.toFixed(1)}`);
+
+// ---- 1x. 分块实体地面：高度站立、台阶、跳跃/翻滚、坠谷、Boss 落点与小怪掉坑 ----
+D.G.cheat = false; D.DEV.freezeAI = true;
+D.startRoom(1, 'combat'); step(2);
+const tRoom = run().room;
+tRoom.blocks = [{ x: 0, y: 232, w: 120 }, { x: 120, y: 224, w: 80 }, { x: 200, y: 204, w: 80 }, { x: 360, y: 232, w: 400 }];
+tRoom.pits = [{ x: 280, w: 80 }]; tRoom.platforms = []; tRoom.terrain = []; tRoom.enemies.length = 0;
+const tp = P(); run().hp = D.maxHp(run());
+tp.dead = false; tp.x = 150; tp.y = 224 - tp.h; tp.vx = 0; tp.vy = 0; tp.onGround = true; tp.onPlatform = false; tp.invuln = 0; tp.rollT = 0;
+step(3);
+ok('玩家能站在不同高度的实体地块顶面', tp.onGround && Math.abs(tp.y + tp.h - 224) < 0.6, `foot=${(tp.y + tp.h).toFixed(1)}`);
+tp.x = 100; tp.y = 232 - tp.h; tp.vx = 0; tp.vy = 0; tp.onGround = true; step(1);
+key('keydown', 'KeyD'); step(28); key('keyup', 'KeyD'); step(2);
+ok('玩家可迈上 8px 台阶并停在 224 高度', tp.x + tp.w > 122 && tp.onGround && Math.abs(tp.y + tp.h - 224) < 2, `x=${tp.x.toFixed(1)} foot=${(tp.y + tp.h).toFixed(1)}`);
+tp.x = 186; tp.y = 224 - tp.h; tp.vx = 0; tp.vy = 0; tp.onGround = true; step(1);
+key('keydown', 'KeyD'); step(40); key('keyup', 'KeyD'); step(2);
+ok('高于 STEP_UP 的台阶侧面阻挡玩家', tp.x + tp.w <= 200.6 && tp.onGround && Math.abs(tp.y + tp.h - 224) < 2, `right=${(tp.x + tp.w).toFixed(1)}`);
+const jy0 = tp.y;
+key('keydown', 'Space'); step(2); key('keyup', 'Space'); step(8);
+const lifted = tp.y < jy0 - 6; step(80);
+ok('玩家在抬高地面上跳跃并落回原地块', lifted && tp.onGround && Math.abs(tp.y + tp.h - 224) < 2, `lifted=${lifted} foot=${(tp.y + tp.h).toFixed(1)}`);
+key('keydown', 'KeyK'); step(1); key('keyup', 'KeyK');
+ok('玩家在实体地面上可以翻滚', tp.rollT > 0 || tp.rollCd > 0, `rollT=${(tp.rollT || 0).toFixed(2)}`);
+step(40);
+tp.x = 220; tp.y = 204 - tp.h; tp.vx = 0; tp.vy = 0; tp.onGround = true; tp.invuln = 0; tp.rollT = 0; tp.dead = false;
+const hpBeforePit = run().hp, pitDmg = Math.max(4, Math.round(D.maxHp(run()) * 0.06));
+key('keydown', 'KeyD');
+let pitFrames = 0;
+for (; pitFrames < 120; pitFrames++) { step(1); if (run().hp < hpBeforePit) break; }
+key('keyup', 'KeyD'); step(2);
+ok('掉进峡谷扣血并回到安全地面', run().hp === hpBeforePit - pitDmg && !tp.dead && tp.onGround && tp.x < 280 && tp.x + tp.w > 200 && Math.abs(tp.y + tp.h - 204) < 4, `hp=${run().hp}/${hpBeforePit} dmg=${pitDmg} x=${tp.x.toFixed(1)} foot=${(tp.y + tp.h).toFixed(1)} frames=${pitFrames}`);
+
+// 小怪会掉进峡谷并被淘汰
+D.G.cheat = true; D.DEV.freezeAI = false;
+tRoom.blocks = [{ x: 0, y: 232, w: 300 }, { x: 380, y: 232, w: 300 }];
+tRoom.pits = [{ x: 300, w: 80 }]; tRoom.platforms = []; tRoom.enemies.length = 0;
+tp.x = 560; tp.y = 232 - tp.h; tp.vx = 0; tp.vy = 0; tp.onGround = true; tp.dead = false;
+const pitEnemy = D.makeEnemy('sporeling', 320, 2, false);
+pitEnemy.y = 232 - pitEnemy.h; pitEnemy.onGround = true; tRoom.enemies.push(pitEnemy);
+step(60);
+ok('普通小怪会掉进峡谷并被淘汰', !tRoom.enemies.includes(pitEnemy) || pitEnemy.dead, `dead=${pitEnemy.dead} left=${tRoom.enemies.length}`);
+
+// Boss：腾空落点跟随目标地块高度 + 不会踏入峡谷
+D.DEV.freezeAI = false; D.G.cheat = true;
+D.beginRun('balanced'); D.G.cheat = true; step(5);
+D.lobbyAction('training'); D.lobbyAction('train'); step(2);
+D.startDuel('boss', 'warden'); step(2);
+const br = run().room, bw = br.enemies.find((e) => e.type === 'boss'), bp = P();
+br.blocks = [{ x: 0, y: 232, w: 300 }, { x: 300, y: 204, w: 200 }, { x: 560, y: 232, w: 300 }, { x: 860, y: 232, w: 100 }];
+br.pits = [{ x: 500, w: 60 }]; br.platforms = []; br.terrain = [];
+bw.x = 620; bw.y = 232 - bw.h; bw.onGround = true; bw.bossAtk = null; bw.mode = 'idle'; bw.bossData = {};
+bp.x = 360; bp.y = 204 - bp.h; bp.vx = 0; bp.vy = 0; bp.onGround = true;
+D.bossSetAtk(bw, 'leap');
+let lf = 0;
+while (bw.bossAtk && lf < 420) { step(1); lf++; }
+ok('Boss 腾空落点跟随目标地块高度', !bw.bossAtk && Math.abs(bw.y + bw.h - 204) < 0.7, `foot=${(bw.y + bw.h).toFixed(1)}`);
+bw.x = 600; bw.y = 232 - bw.h; bw.onGround = true; bw.bossAtk = null; bw.bossData = {}; bw.mode = 'idle'; bw.facing = -1;
+bp.x = 360; bp.y = 204 - bp.h; bp.vx = 0; bp.vy = 0; bp.onGround = true;
+D.bossSetAtk(bw, 'bulwark');
+let bf = 0;
+while (bw.bossAtk && bf < 420) { step(1); bf++; }
+ok('Boss 不会踏入峡谷或翻越悬崖', D.groundAt(br, bw.x + bw.w / 2) !== null && bw.x + bw.w / 2 >= 500, `cx=${(bw.x + bw.w / 2).toFixed(1)} ground=${D.groundAt(br, bw.x + bw.w / 2)}`);
+
 D.G.cheat = true; D.DEV.freezeAI = false;
 console.log(out.join('\n'));

@@ -189,6 +189,31 @@ if (new Set(bossAttackFns).size !== bossAttackFns.length) problems.push('存在�
 if (new Set(bossAttackFns.map((f) => f.toString())).size !== bossAttackFns.length) problems.push('存在源码相同的 Boss 招式函数');
 if (new Set(bossDrawFns.map((f) => f.toString())).size !== 5) problems.push('存在源码相同的 Boss 绘制函数');
 
+// Boss 房腾空招式：落点跟随目标地块高度（Boss 不踏空、不落坑）
+D.G.cheat = true;
+const airAtk = { warden: 'leap', oracle: 'eclipse', mother: 'crush', artificer: 'jetdive', origin: 'ascend' };
+for (const stage of bossStages) {
+  D.startRoom(stage, 'boss'); step(2);
+  const room = run().room;
+  const b = room.enemies.find((e) => e.type === 'boss');
+  const p = P();
+  b.hp = b.maxHp = 99999; b.stunT = 0; b.invuln = 0;
+  const blocks = room.blocks || [];
+  const target = blocks.find((bl) => bl.y < D.GY && bl.w >= 40) || null;
+  p.x = target ? target.x + target.w / 2 - p.w / 2 : p.x;
+  p.y = target ? target.y - p.h : D.GY - p.h;
+  p.vx = 0; p.vy = 0; p.onGround = true;
+  b.mode = 'idle'; b.bossAtk = null; b.bossData = {};
+  D.bossSetAtk(b, airAtk[b.variant]);
+  let frames = 0;
+  while (b.bossAtk && frames < 420) { step(1); frames++; }
+  checked++;
+  const gy = D.groundAt(room, b.x + b.w / 2);
+  if (b.bossAtk) problems.push(`boss ${b.variant} 真实 Boss 房腾空招式未结束`);
+  else if (gy == null || Math.abs(b.y + b.h - gy) > 0.7) problems.push(`boss ${b.variant} 腾空落点没跟随地形（foot=${(b.y + b.h).toFixed(1)} ground=${gy}）`);
+  else if (!target) problems.push(`boss ${b.variant} 的 Boss 房缺少可落脚的抬升地块`);
+}
+
 // Boss 整场对局：训练房里开无敌挂机 50 秒，定期压血逼出阶段切换，检查不异常、弹道与标记不堆积
 for (const stage of bossStages) {
   D.beginRun('balanced');
