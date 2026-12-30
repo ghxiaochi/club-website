@@ -157,8 +157,7 @@ for (const stage of bossStages) {
   const dr = D.BOSS_DRAW[variant];
   if (typeof fw !== 'function') problems.push(`boss ${variant} 没有独立战斗框架函数`);
   if (typeof dr !== 'function') problems.push(`boss ${variant} 没有独立绘制函数`);
-  if (ids.length < 3) problems.push(`boss ${variant} 招式不足 3 个（${ids.length}）`);
-  if (variant === 'warden' && ids.length < 4) problems.push(`warden 招式不足 4 个（${ids.length}）`);
+  if (ids.length < 7) problems.push(`boss ${variant} 招式不足 7 个（${ids.length}）`);
   if (fw) bossFrameFns.push(fw);
   if (dr) bossDrawFns.push(dr);
   let minY = Infinity;
@@ -188,6 +187,21 @@ if (new Set(bossDrawFns).size !== 5) problems.push('存在共用绘制函数的 
 if (new Set(bossAttackFns).size !== bossAttackFns.length) problems.push('存在共用招式函数的 Boss');
 if (new Set(bossAttackFns.map((f) => f.toString())).size !== bossAttackFns.length) problems.push('存在源码相同的 Boss 招式函数');
 if (new Set(bossDrawFns.map((f) => f.toString())).size !== 5) problems.push('存在源码相同的 Boss 绘制函数');
+// 每个 Boss 至少保留能识别的专属机制形状（非仅改数值/配色）
+const mech = [
+  ['warden.shieldwall 防御架势', D.BOSS_ATTACKS.warden.shieldwall.toString().includes('e.block = true')],
+  ['warden.javelin 往返飞盾', D.BOSS_ATTACKS.warden.javelin.toString().includes('kind: "shield"')],
+  ['oracle.starcage 矩形星笼', D.BOSS_ATTACKS.oracle.starcage.toString().includes('overlap(')],
+  ['oracle.timeslow 减速领域', D.BOSS_ATTACKS.oracle.timeslow.toString().includes('p.stickyT')],
+  ['mother.poisoncloud 毒雾区域', D.BOSS_ATTACKS.mother.poisoncloud.toString().includes('zones.push')],
+  ['mother.crosswave 双向夹潮', D.BOSS_ATTACKS.mother.crosswave.toString().includes('a.wl')],
+  ['artificer.overload 原地自爆', D.BOSS_ATTACKS.artificer.overload.toString().includes('esCircle')],
+  ['artificer.roller 滚轮齿轮', D.BOSS_ATTACKS.artificer.roller.toString().includes('kind: "gear"')],
+  ['origin.orbitguard 环绕星卫', D.BOSS_ATTACKS.origin.orbitguard.toString().includes('a.ang')],
+  ['origin.sweepbeam 全宽光束', D.BOSS_ATTACKS.origin.sweepbeam.toString().includes('room.worldW')],
+  ['origin.mirrorcollapse 镜位坍缩', D.BOSS_ATTACKS.origin.mirrorcollapse.toString().includes('a.cx')]
+];
+for (const [name, okk] of mech) { checked++; if (!okk) problems.push(`缺少专属机制：${name}`); }
 
 // Boss 房腾空招式：落点跟随目标地块高度（Boss 不踏空、不落坑）
 D.G.cheat = true;

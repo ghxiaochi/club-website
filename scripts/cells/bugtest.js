@@ -192,7 +192,7 @@ variants.forEach((v) => Object.values(D.BOSS_ATTACKS[v] || {}).forEach((f) => at
 ok('五个 Boss 各有独立框架、绘制与招式函数', new Set(fws).size === 5 && new Set(draws).size === 5 && new Set(atks).size === atks.length && atks.length >= 10, `frameworks=${new Set(fws).size} draws=${new Set(draws).size} attacks=${new Set(atks).size}/${atks.length}`);
 ok('旧 Boss 共享招式引擎已从运行代码移除', D.BOSS_MOVES === undefined && D.startBossMove === undefined && D.BOSS_ATTACKS.warden.bulwark !== D.BOSS_ATTACKS.oracle.comet);
 ok('五个 Boss 体型已明显放大', variants.every((v) => D.BOSS_CFG[v].w >= 50 && D.BOSS_CFG[v].h >= 66), variants.map((v) => v + ':' + D.BOSS_CFG[v].w + 'x' + D.BOSS_CFG[v].h).join(' '));
-ok('warden 具备四套以上独立节奏招式', Object.keys(D.BOSS_ATTACKS.warden).length >= 4, Object.keys(D.BOSS_ATTACKS.warden).join('/'));
+ok('五个 Boss 各具备至少 7 种独立招式', variants.every((v) => Object.keys(D.BOSS_ATTACKS[v] || {}).length >= 7), variants.map((v) => v + ':' + Object.keys(D.BOSS_ATTACKS[v] || {}).length).join(' '));
 b.dead = false; b.stunT = 0; b.mode = 'idle'; b.bossAtk = null; b.bossData = {}; b.y = D.GY - b.h;
 D.sprLogClear();
 D.draw(ts / 1000);
@@ -207,7 +207,7 @@ const oldImgsOk = ['b_warden', 'b_oracle', 'b_mother', 'b_artificer', 'b_origin'
   if (!fs.existsSync(file)) return false;
   return crypto.createHash('sha1').update(fs.readFileSync(file)).digest('hex').slice(0, 8) === m[2];
 });
-ok('Boss 图集资源回到旧美术包且文件名带内容哈希（避免旧缓存贴图错帧）', oldImgsOk && !!D.SPR.b_warden.anims.walk && !!D.SPR.b_warden.anims.atkA && !!D.SPR.b_oracle.anims.atkProjectile, ['b_warden', 'b_oracle', 'b_mother', 'b_artificer', 'b_origin'].map((k) => k + '=' + (D.SPR[k] && D.SPR[k].imgs[0])).join(' '));
+ok('Boss 图集使用各自专属图集且文件名带内容哈希（避免旧缓存错帧）', oldImgsOk && !!D.SPR.b_warden.anims.atkA && !!D.SPR.b_oracle.anims.spartanKick && !!D.SPR.b_mother.anims.groundStomp && !!D.SPR.b_artificer.anims.behemothShout && !!D.SPR.b_origin.anims.laserBeam, ['b_warden', 'b_oracle', 'b_mother', 'b_artificer', 'b_origin'].map((k) => k + '=' + (D.SPR[k] && D.SPR[k].imgs[0])).join(' '));
 
 // ---- 5. 招架方向：左右、同帧换向与招架窗口内换向 ----
 D.G.cheat = false;
