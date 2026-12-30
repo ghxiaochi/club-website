@@ -4046,8 +4046,12 @@
       else if (e.type === "boss") updateBossVariant(e, dt, p, room);
       else if (e.morph) updateMorphEnemy(e, dt, p, room);
     }
-    list = list.filter(function (en) { return !(en.dead && (!isFinite(en.deadT) || en.deadT >= 0.34)); });
-    room.enemies = list;
+    var keepN = 0;
+    for (var li = 0; li < list.length; li++) {
+      var en = list[li];
+      if (!(en.dead && (!isFinite(en.deadT) || en.deadT >= 0.34))) list[keepN++] = en;
+    }
+    list.length = keepN;
   }
 
   function enemyStunned(e, dt) {
@@ -9656,21 +9660,30 @@
     }
   }
 
+  var SKY_GRADS = {};
   function drawSky(bio, time, camX) {
     var skyArt = cellArt("grad:" + bio.kind);
     if (skyArt) {
       ctx.drawImage(skyArt, 0, 0, W, GY + 16);
-      var shadeGrad = ctx.createLinearGradient(0, 0, 0, GY + 16);
-      shadeGrad.addColorStop(0, "rgba(0,0,0,.16)");
-      shadeGrad.addColorStop(0.55, "rgba(0,0,0,0)");
-      shadeGrad.addColorStop(1, "rgba(0,0,0,.10)");
+      var shadeGrad = SKY_GRADS["shade:" + bio.kind];
+      if (!shadeGrad) {
+        shadeGrad = ctx.createLinearGradient(0, 0, 0, GY + 16);
+        shadeGrad.addColorStop(0, "rgba(0,0,0,.16)");
+        shadeGrad.addColorStop(0.55, "rgba(0,0,0,0)");
+        shadeGrad.addColorStop(1, "rgba(0,0,0,.10)");
+        SKY_GRADS["shade:" + bio.kind] = shadeGrad;
+      }
       ctx.fillStyle = shadeGrad;
       ctx.fillRect(0, 0, W, GY + 16);
     } else {
-      var grad = ctx.createLinearGradient(0, 0, 0, GY + 8);
-      grad.addColorStop(0, bio.sky);
-      grad.addColorStop(0.55, bio.sky2);
-      grad.addColorStop(1, bio.mid);
+      var grad = SKY_GRADS["sky:" + bio.kind];
+      if (!grad) {
+        grad = ctx.createLinearGradient(0, 0, 0, GY + 8);
+        grad.addColorStop(0, bio.sky);
+        grad.addColorStop(0.55, bio.sky2);
+        grad.addColorStop(1, bio.mid);
+        SKY_GRADS["sky:" + bio.kind] = grad;
+      }
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, W, GY + 16);
     }
@@ -9700,9 +9713,13 @@
       rect(x, y, unit(i, 36) > 0.82 ? 2 : 1, unit(i, 36) > 0.82 ? 2 : 1, rgba(bio.accent, Math.max(0.05, a)));
     }
     drawSkyFx(bio, time, camX);
-    var fog = ctx.createLinearGradient(0, GY - 30, 0, GY + 2);
-    fog.addColorStop(0, "rgba(0,0,0,0)");
-    fog.addColorStop(1, bio.fog);
+    var fog = SKY_GRADS["fog:" + bio.kind];
+    if (!fog) {
+      fog = ctx.createLinearGradient(0, GY - 30, 0, GY + 2);
+      fog.addColorStop(0, "rgba(0,0,0,0)");
+      fog.addColorStop(1, bio.fog);
+      SKY_GRADS["fog:" + bio.kind] = fog;
+    }
     ctx.fillStyle = fog;
     ctx.fillRect(0, GY - 30, W, 32);
   }
@@ -10131,10 +10148,10 @@
     ctx.restore();
   }
 
-  function drawGround(room, time) {
+  var GROUND_CACHE = { sig: "", canvas: null };
+  function drawGroundStatic(room) {
     var bio = BIOMES[room.biome];
     var w = room.worldW;
-    drawRoomRelief(room, time);
     // 背景侧壁
     rect(0, 0, 5, GY, bio.tileDark);
     rect(w - 5, 0, 5, GY, bio.tileDark);
@@ -10195,6 +10212,31 @@
       ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(pt.x + 1, GY); ctx.lineTo(pt.x + 1, H); ctx.moveTo(pt.x + pt.w - 1, GY); ctx.lineTo(pt.x + pt.w - 1, H); ctx.stroke();
     });
+    // 地面最下方暗角
+    rect(0, H - 8, w, 8, "rgba(0,0,0,.22)");
+  }
+  function drawGround(room, time) {
+    var bio = BIOMES[room.biome];
+    var w = room.worldW;
+    drawRoomRelief(room, time);
+    var blocks = room.blocks && room.blocks.length ? room.blocks : null;
+    var blen = blocks ? blocks.length : 0;
+    var fresh = GROUND_CACHE.owner === room && GROUND_CACHE.blocksRef === blocks && GROUND_CACHE.blocksLen === blen
+      && GROUND_CACHE.pitsRef === room.pits && GROUND_CACHE.kind === bio.kind && GROUND_CACHE.w === w && GROUND_CACHE.canvas;
+    if (!fresh) {
+      var cv = null, octx = null;
+      try { cv = document.createElement("canvas"); cv.width = Math.max(1, Math.ceil(w)); cv.height = H; octx = cv.getContext("2d"); } catch (err) { octx = null; }
+      if (octx) {
+        var oldCtx = ctx, oldX0 = VIEW_X0, oldX1 = VIEW_X1;
+        ctx = octx; VIEW_X0 = -1e9; VIEW_X1 = 1e9;
+        try { drawGroundStatic(room); } finally { ctx = oldCtx; VIEW_X0 = oldX0; VIEW_X1 = oldX1; }
+        GROUND_CACHE = { owner: room, blocksRef: blocks, blocksLen: blen, pitsRef: room.pits, kind: bio.kind, w: w, canvas: cv };
+      } else {
+        GROUND_CACHE = { owner: room, blocksRef: blocks, blocksLen: blen, pitsRef: room.pits, kind: bio.kind, w: w, canvas: null };
+      }
+    }
+    if (GROUND_CACHE.canvas) ctx.drawImage(GROUND_CACHE.canvas, 0, 0);
+    else drawGroundStatic(room);
     var tx = [150, Math.round(w * 0.56), Math.round(w - 150)];
     for (var i = 0; i < tx.length; i++) {
       if (tx[i] > 40 && tx[i] < w - 40) {
@@ -10202,10 +10244,7 @@
         if (ty != null) drawTorch(tx[i], time, i, bio, ty);
       }
     }
-    // 地面最下方暗角
-    rect(0, H - 8, w, 8, "rgba(0,0,0,.22)");
   }
-
   function drawPlatforms(room) {
     var bio = BIOMES[room.biome];
     room.platforms.forEach(function (pl) {
@@ -14695,6 +14734,7 @@
 
   function drawProjectiles(room, time) {
     G.run.projectiles.forEach(function (pr) {
+      if (pr.x < VIEW_X0 - 70 || pr.x > VIEW_X1 + 70) return;
       if (pr.kind === "spr") {
         var f = sprFrame("proj", pr.spr, pr.spin ? pr.spin * 2 : 0);
         if (f) {
@@ -14884,6 +14924,7 @@
     ctx.save();
     for (var i = 0; i < ps.length; i++) {
       var p = ps[i];
+      if (p.x < VIEW_X0 - 8 || p.x > VIEW_X1 + 8) continue;
       var a = clamp(p.life / p.maxLife, 0, 1);
       ctx.globalAlpha = a;
       ctx.fillStyle = p.color;
@@ -14899,6 +14940,7 @@
     ctx.save();
     for (var i = 0; i < fs.length; i++) {
       var f = fs[i];
+      if (f.x < VIEW_X0 - 60 || f.x > VIEW_X1 + 60) continue;
       var a = clamp(f.life / 0.22, 0, 1);
       ctx.globalAlpha = a;
       drawLabel(f.text, f.x, f.y, f.color, f.size);
@@ -15028,7 +15070,7 @@
     if (room.stations) room.stations.forEach(function (st) { drawStation(st, time); });
     room.portals.forEach(function (pt, i) { drawPortal(pt, room, time, i); });
     drawPickups(room);
-    room.enemies.forEach(function (e) { drawEnemy(e, time); });
+    room.enemies.forEach(function (e) { if (e.type !== 'boss' && (e.x + e.w < VIEW_X0 - 60 || e.x > VIEW_X1 + 60)) return; drawEnemy(e, time); });
     if (G.cheat && DEV.showBoxes) {
       ctx.save();
       ctx.lineWidth = 1;
