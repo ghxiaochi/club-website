@@ -192,7 +192,7 @@ variants.forEach((v) => Object.values(D.BOSS_ATTACKS[v] || {}).forEach((f) => at
 ok('五个 Boss 各有独立框架、绘制与招式函数', new Set(fws).size === 5 && new Set(draws).size === 5 && new Set(atks).size === atks.length && atks.length >= 10, `frameworks=${new Set(fws).size} draws=${new Set(draws).size} attacks=${new Set(atks).size}/${atks.length}`);
 ok('旧 Boss 共享招式引擎已从运行代码移除', D.BOSS_MOVES === undefined && D.startBossMove === undefined && D.BOSS_ATTACKS.warden.bulwark !== D.BOSS_ATTACKS.oracle.comet);
 ok('五个 Boss 体型已明显放大', variants.every((v) => D.BOSS_CFG[v].w >= 50 && D.BOSS_CFG[v].h >= 66), variants.map((v) => v + ':' + D.BOSS_CFG[v].w + 'x' + D.BOSS_CFG[v].h).join(' '));
-ok('五个 Boss 各具备至少 8 种独立招式', variants.every((v) => Object.keys(D.BOSS_ATTACKS[v] || {}).length >= 8), variants.map((v) => v + ':' + Object.keys(D.BOSS_ATTACKS[v] || {}).length).join(' '));
+ok('五个 Boss 各具备至少 14 种独立招式', variants.every((v) => Object.keys(D.BOSS_ATTACKS[v] || {}).length >= 14), variants.map((v) => v + ':' + Object.keys(D.BOSS_ATTACKS[v] || {}).length).join(' '));
 // Boss 动画名必须存在于各自图集帧表，否则 drawEnemySpr 会回退到像素绘制（贴图“消失”）
 const bossAnimNamesOk = ['warden', 'oracle', 'mother', 'artificer', 'origin'].every((v) => {
   const cfg = D.BOSS_SPR[v], set = D.SPR[cfg && cfg.set];
@@ -735,6 +735,68 @@ function runMove(v, id, playerDx) {
   ok('Boss 受击/出招特效与敌人特效函数已导出', typeof D.drawBossFx === 'function' && typeof D.drawEnemyFx === 'function', 'fx helpers');
   const optOk = D.BOSS_ATTACKS.warden.javelin.toString().includes('e.phase >= 2') && D.BOSS_ATTACKS.artificer.roller.toString().includes('e.phase >= 2') && D.BOSS_ATTACKS.origin.orbital.toString().includes('an + Math.PI');
   ok('既有招式优化（飞盾/滚轮/螺旋星弹的相位追加）', optOk, 'javelin/roller/orbital');
+  // 本轮增量：每个 Boss 新增 6 招，共 14 招
+  const batch = {
+    warden: ['bombflurry', 'spearjab', 'bannerblast', 'royalsummon', 'spearrain', 'royalslam'],
+    oracle: ['hookslash', 'shurikenfan', 'shurikenshield', 'swordrain', 'multislash', 'mirrorlance'],
+    mother: ['firewave', 'fireaura', 'grabthrow', 'realityslash', 'acidspray', 'gluepuddle'],
+    artificer: ['punchline', 'energysalvo', 'slamfist', 'crystalrain', 'multislam', 'roar'],
+    origin: ['syringelunge', 'syringespin', 'groundsmash', 'orbshot', 'doubleray', 'starfield']
+  };
+  ok('第二批新增技能均已注册（每 Boss 14 招）', Object.keys(batch).every((v) => batch[v].every((id) => typeof D.BOSS_ATTACKS[v][id] === 'function') && Object.keys(D.BOSS_ATTACKS[v]).length >= 14), Object.keys(batch).map((v) => v + ':' + Object.keys(D.BOSS_ATTACKS[v]).length).join(' '));
+  const newAnimOk = Object.keys(batch).every((v) => batch[v].every((id) => {
+    const na = D.BOSS_NEW_ANIM[v] && D.BOSS_NEW_ANIM[v][id];
+    if (!na) return false;
+    const act = D.BOSS_SPR[v].act[na[0]], set = D.SPR[D.BOSS_SPR[v].set];
+    return !!(act && set && set.anims[act[0]] && set.anims[act[1]]);
+  }));
+  ok('第二批新招只引用各自图集已有动画帧', newAnimOk, 'BOSS_NEW_ANIM');
+  const fxNewOk = ['warden', 'oracle', 'mother', 'artificer', 'origin'].every((v) => {
+    const src = D.BOSS_DRAW[v].toString();
+    const i = src.indexOf('drawBossNew');
+    const j = src.indexOf('drawEnemySpr(e, time)');
+    return i >= 0 && j >= 0;
+  });
+  ok('第二批新招预警绘制已接入各 Boss 绘制函数', fxNewOk, 'drawBossNew*');
+
+  // 行为断言：召唤 / 牵引 / 火焰区域 / 旋转冲撞边界
+  {
+    const a = movePrep('warden'); a.r.enemies.length = 0; a.r.enemies.push(a.b); a.b.x = 330; a.b.y = D.groundOr(a.r, a.b.x + a.b.w / 2) - a.b.h; a.b.bossData = {};
+    pinP(a.p, a.r, 600); D.bossSetAtk(a.b, 'royalsummon');
+    let f1 = 0; while (a.b.bossAtk && f1 < 420) { step(1); f1++; }
+    ok('行为：看守者召唤卫兵补充战场（≤20 个敌人上限）', !a.b.bossAtk && a.r.enemies.some((e) => e.type === 'guard' && e.minion), `enemies=${a.r.enemies.length}`);
+  }
+  {
+    const o = movePrep('oracle'); o.b.x = 300; o.b.y = D.groundOr(o.r, 300 + o.b.w / 2) - o.b.h; o.b.bossData = {};
+    const px = 300 + o.b.w / 2 + 80 - o.p.w / 2; pinP(o.p, o.r, px);
+    const gap0 = (o.p.x + o.p.w / 2) - (o.b.x + o.b.w / 2);
+    D.bossSetAtk(o.b, 'hookslash');
+    let f2 = 0, gap1 = gap0, pulled = false;
+    while (o.b.bossAtk && f2 < 140) {
+      o.p.vy = 0; o.p.onGround = true; o.p.invuln = 99; step(1); f2++;
+      const gg = (o.p.x + o.p.w / 2) - (o.b.x + o.b.w / 2);
+      if (!pulled && Math.abs(gg) < Math.abs(gap0) - 20) { pulled = true; gap1 = gg; }
+    }
+    ok('行为：观测者钩锁把玩家拉向自己后接斩击', pulled && !o.b.bossAtk && f2 < 140, `gap ${gap0.toFixed(0)}->${gap1.toFixed(0)} f=${f2}`);
+  }
+  {
+    const m = movePrep('mother'); m.b.x = 330; m.b.y = D.groundOr(m.r, m.b.x + m.b.w / 2) - m.b.h; m.b.bossData = {}; pinP(m.p, m.r, 600);
+    D.bossSetAtk(m.b, 'fireaura');
+    let f3 = 0, sawZone = false; while (m.b.bossAtk && f3 < 120) { step(1); f3++; if (m.r.zones.some((z) => z.color === '#ff9c4a' && z.t > 0)) sawZone = true; }
+    ok('行为：织母火焰光环留下灼烧区域', !m.b.bossAtk && sawZone, `zones=${m.r.zones.length}`);
+  }
+  {
+    const q = movePrep('origin'); q.b.x = q.r.worldW - 8 - q.b.w - 6; q.b.y = D.groundOr(q.r, q.b.x + q.b.w / 2) - q.b.h; q.b.bossData = {}; pinP(q.p, q.r, 400);
+    const sx0 = q.b.x; D.bossSetAtk(q.b, 'syringespin');
+    let f4 = 0, minX = q.b.x, maxX = q.b.x, oob = 0, badG = 0;
+    while (q.b.bossAtk && f4 < 220) {
+      step(1); f4++;
+      minX = Math.min(minX, q.b.x); maxX = Math.max(maxX, q.b.x);
+      if (q.b.x < 7.99 || q.b.x > q.r.worldW - 7.99 - q.b.w) oob++;
+      if (D.groundAt(q.r, q.b.x + q.b.w / 2) == null) badG++;
+    }
+    ok('行为：原初旋转冲撞撞墙反弹且始终在场地/地面内', !q.b.bossAtk && (maxX - minX) >= 60 && oob === 0 && badG === 0 && q.b.x >= 7.9 && q.b.x <= q.r.worldW - 7.9 - q.b.w, `range=${(maxX - minX).toFixed(0)} oob=${oob} badG=${badG}`);
+  }
 }
 
 D.G.cheat = true; D.DEV.freezeAI = false;

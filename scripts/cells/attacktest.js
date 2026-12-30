@@ -157,7 +157,7 @@ for (const stage of bossStages) {
   const dr = D.BOSS_DRAW[variant];
   if (typeof fw !== 'function') problems.push(`boss ${variant} 没有独立战斗框架函数`);
   if (typeof dr !== 'function') problems.push(`boss ${variant} 没有独立绘制函数`);
-  if (ids.length < 8) problems.push(`boss ${variant} 招式不足 8 个（${ids.length}）`);
+  if (ids.length < 14) problems.push(`boss ${variant} 招式不足 14 个（${ids.length}）`);
   if (fw) bossFrameFns.push(fw);
   if (dr) bossDrawFns.push(dr);
   let minY = Infinity;
@@ -204,7 +204,36 @@ const mech = [
   ['oracle.lightspeed 光速冲刺', D.BOSS_ATTACKS.oracle.lightspeed.toString().includes('620')],
   ['mother.downstrike 下击刺', D.BOSS_ATTACKS.mother.downstrike.toString().includes('bossLandX')],
   ['artificer.sidecut 双侧收束光束', D.BOSS_ATTACKS.artificer.sidecut.toString().includes('midX')],
-  ['origin.skylance 天罚光柱', D.BOSS_ATTACKS.origin.skylance.toString().includes('kx')]
+  ['origin.skylance 天罚光柱', D.BOSS_ATTACKS.origin.skylance.toString().includes('kx')],
+  ['warden.bombflurry 连环炸弹', D.BOSS_ATTACKS.warden.bombflurry.toString().includes('bombs')],
+  ['warden.bannerblast 爆炸军旗', D.BOSS_ATTACKS.warden.bannerblast.toString().includes('planted')],
+  ['warden.royalsummon 召唤卫兵', D.BOSS_ATTACKS.warden.royalsummon.toString().includes('makeEnemy')],
+  ['warden.spearrain 落矛阵', D.BOSS_ATTACKS.warden.spearrain.toString().includes('sxs')],
+  ['warden.royalslam 跃砸连环', D.BOSS_ATTACKS.warden.royalslam.toString().includes('landTop')],
+  ['oracle.hookslash 钩锁牵引斩', D.BOSS_ATTACKS.oracle.hookslash.toString().includes('pullT')],
+  ['oracle.shurikenfan 手里剑连射', D.BOSS_ATTACKS.oracle.shurikenfan.toString().includes('n * 0.11')],
+  ['oracle.shurikenshield 护盾齐射', D.BOSS_ATTACKS.oracle.shurikenshield.toString().includes('a.rel')],
+  ['oracle.swordrain 剑雨', D.BOSS_ATTACKS.oracle.swordrain.toString().includes('a.sw')],
+  ['oracle.multislash 三段突进斩', D.BOSS_ATTACKS.oracle.multislash.toString().includes('stepT')],
+  ['oracle.mirrorlance 镜光贯穿', D.BOSS_ATTACKS.oracle.mirrorlance.toString().includes('- 300')],
+  ['mother.firewave 火浪', D.BOSS_ATTACKS.mother.firewave.toString().includes('zones.push')],
+  ['mother.fireaura 火焰光环', D.BOSS_ATTACKS.mother.fireaura.toString().includes('zones.push')],
+  ['mother.grabthrow 抓取投掷', D.BOSS_ATTACKS.mother.grabthrow.toString().includes('vy')],
+  ['mother.realityslash 现实斩击', D.BOSS_ATTACKS.mother.realityslash.toString().includes('a.sl')],
+  ['mother.acidspray 酸液喷吐', D.BOSS_ATTACKS.mother.acidspray.toString().includes('gravity: 230')],
+  ['mother.gluepuddle 黏滩', D.BOSS_ATTACKS.mother.gluepuddle.toString().includes('a.ps')],
+  ['artificer.punchline 重拳横贯', D.BOSS_ATTACKS.artificer.punchline.toString().includes('300')],
+  ['artificer.energysalvo 能量齐射', D.BOSS_ATTACKS.artificer.energysalvo.toString().includes('a.burst')],
+  ['artificer.slamfist 砸地重拳', D.BOSS_ATTACKS.artificer.slamfist.toString().includes('spawnShock')],
+  ['artificer.crystalrain 水晶崩落', D.BOSS_ATTACKS.artificer.crystalrain.toString().includes('cxs')],
+  ['artificer.multislam 多重砸地拳', D.BOSS_ATTACKS.artificer.multislam.toString().includes('a.ms')],
+  ['artificer.roar 咆哮震退', D.BOSS_ATTACKS.artificer.roar.toString().includes('380')],
+  ['origin.syringelunge 三连突刺', D.BOSS_ATTACKS.origin.syringelunge.toString().includes('stepT')],
+  ['origin.syringespin 旋转冲撞', D.BOSS_ATTACKS.origin.syringespin.toString().includes('a.bn')],
+  ['origin.groundsmash 砸地爆弹', D.BOSS_ATTACKS.origin.groundsmash.toString().includes('a.bs')],
+  ['origin.orbshot 能量球连射', D.BOSS_ATTACKS.origin.orbshot.toString().includes('a.n')],
+  ['origin.doubleray 双向星波', D.BOSS_ATTACKS.origin.doubleray.toString().includes('spawnShock')],
+  ['origin.starfield 星屑领域', D.BOSS_ATTACKS.origin.starfield.toString().includes('a.sf')]
 ];
 for (const [name, okk] of mech) { checked++; if (!okk) problems.push(`缺少专属机制：${name}`); }
 
