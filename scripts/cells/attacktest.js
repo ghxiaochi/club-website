@@ -157,7 +157,7 @@ for (const stage of bossStages) {
   const dr = D.BOSS_DRAW[variant];
   if (typeof fw !== 'function') problems.push(`boss ${variant} 没有独立战斗框架函数`);
   if (typeof dr !== 'function') problems.push(`boss ${variant} 没有独立绘制函数`);
-  if (ids.length < 7) problems.push(`boss ${variant} 招式不足 7 个（${ids.length}）`);
+  if (ids.length < 8) problems.push(`boss ${variant} 招式不足 8 个（${ids.length}）`);
   if (fw) bossFrameFns.push(fw);
   if (dr) bossDrawFns.push(dr);
   let minY = Infinity;
@@ -199,7 +199,12 @@ const mech = [
   ['artificer.roller 滚轮齿轮', D.BOSS_ATTACKS.artificer.roller.toString().includes('kind: "gear"')],
   ['origin.orbitguard 环绕星卫', D.BOSS_ATTACKS.origin.orbitguard.toString().includes('a.ang')],
   ['origin.sweepbeam 全宽光束', D.BOSS_ATTACKS.origin.sweepbeam.toString().includes('room.worldW')],
-  ['origin.mirrorcollapse 镜位坍缩', D.BOSS_ATTACKS.origin.mirrorcollapse.toString().includes('a.cx')]
+  ['origin.mirrorcollapse 镜位坍缩', D.BOSS_ATTACKS.origin.mirrorcollapse.toString().includes('a.cx')],
+  ['warden.doublecharge 连携盾冲', D.BOSS_ATTACKS.warden.doublecharge.toString().includes('a.dir')],
+  ['oracle.lightspeed 光速冲刺', D.BOSS_ATTACKS.oracle.lightspeed.toString().includes('620')],
+  ['mother.downstrike 下击刺', D.BOSS_ATTACKS.mother.downstrike.toString().includes('bossLandX')],
+  ['artificer.sidecut 双侧收束光束', D.BOSS_ATTACKS.artificer.sidecut.toString().includes('midX')],
+  ['origin.skylance 天罚光柱', D.BOSS_ATTACKS.origin.skylance.toString().includes('kx')]
 ];
 for (const [name, okk] of mech) { checked++; if (!okk) problems.push(`缺少专属机制：${name}`); }
 

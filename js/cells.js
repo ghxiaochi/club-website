@@ -4032,6 +4032,7 @@
         if (e.sign && e.stunT > 0) e.sign = null;
         if (e.sign) { stepEnemySign(e, dt, p, room); continue; }
         e.signCd = Math.max(0, e.signCd - dt);
+        if (!e.signRage && e.hp > 0 && e.hp <= e.maxHp * 0.4) { e.signRage = 1; e.signCd = Math.min(e.signCd, 0.2); }
         if (e.signCd <= 0 && tryStartEnemySign(e, p, room)) { stepEnemySign(e, dt, p, room); continue; }
       }
       if (e.type === "husk") updateHusk(e, dt, p, room);
@@ -4661,17 +4662,110 @@
     e.vx = 0;
     if (e.fly) e.vy = 0;
     sfx("telegraph");
+    // 技能衔接：顺带拉一名附近的同伴跟进，形成夹击/轮流出手的节奏
+    var ally = null, ad = 240;
+    for (var ai = 0; ai < room.enemies.length; ai++) {
+      var o = room.enemies[ai];
+      if (!o || o === e || o.dead || o.type === "boss" || !ENEMY_SIGN[o.type] || o.sign) continue;
+      var od = Math.abs((o.x + o.w / 2) - (e.x + e.w / 2));
+      if (o.signCd > 0.3 && od < ad) { ad = od; ally = o; }
+    }
+    if (ally) ally.signCd = Math.min(ally.signCd, 0.28);
     return true;
   }
+  /* 普通敌人签名招的「余招」：按敌人类型/武器分为远程散射、近身突进、飞行俯冲、范围重击四种衔接 */
+  var ENEMY_SIGN_LINK = {};
+  function enemyLinkKind(e) {
+    var base = ENEMY_BASE[e.type] || {};
+    if (base.bullet || e.type === "spitter" || e.type === "wisp") return "fan";
+    if (base.summon || e.ai === "juggernaut" || e.ai === "wall" || base.block || e.type === "totem" || e.type === "brute" || e.type === "guard") return "slam";
+    if (base.fly || e.fly) return "dive";
+    return "dash";
+  }
+  ENEMY_SIGN_LINK.fan = function (e, dt, p, room) {
+    var a = e.sign, lk = a.lk, t = lk.t; lk.t += dt;
+    if (t < 0.16) {
+      if (e.fly) esFly(e, room, dt, -lk.face * 70, 0); else esGround(e, room, dt, -lk.face * 70);
+      return false;
+    }
+    if (!lk.fired) {
+      lk.fired = 1;
+      var cx = e.x + e.w / 2, cy = e.y + e.h * 0.45;
+      var base = Math.atan2((p.y + p.h / 2) - cy, (p.x + p.w / 2) - cx);
+      var col = morphBulletColor(e);
+      var shots = 3 + (room.stage >= 12 ? 1 : 0);
+      for (var i = 0; i < shots; i++) {
+        var an = base + (i - (shots - 1) / 2) * 0.24;
+        G.run.projectiles.push({ friendly: false, kind: "orb", x: cx, y: cy, vx: Math.cos(an) * 150, vy: Math.sin(an) * 150, dmg: Math.max(4, Math.round(e.dmg * 0.62)), life: 3.2, color: col, r: 3.5 });
+      }
+      sfx("orb");
+    }
+    if (e.fly) esFly(e, room, dt, -lk.face * 35, 0); else esGround(e, room, dt, -lk.face * 55);
+    return lk.t >= 0.62;
+  };
+  ENEMY_SIGN_LINK.dash = function (e, dt, p, room) {
+    var a = e.sign, lk = a.lk, t = lk.t; lk.t += dt;
+    if (t < 0.2) {
+      if (e.fly) esFly(e, room, dt, 0, 0); else esGround(e, room, dt, 0);
+      return false;
+    }
+    if (!lk.hit) {
+      lk.hit = 1;
+      lk.dir = (p.x + p.w / 2) >= (e.x + e.w / 2) ? 1 : -1;
+      lk.vx = lk.dir * Math.min(300, 180 + (e.speed || 30) * 0.9);
+      sfx("dash");
+    }
+    var sp = lk.vx * (1 - clamp((t - 0.2) / 0.32, 0, 1) * 0.55);
+    if (e.fly) esFly(e, room, dt, sp, 0); else esGround(e, room, dt, sp);
+    if (!lk.dmg && esBox(e, p, e.x - 3, e.y - 2, e.w + 6, e.h + 5, Math.max(5, Math.round(e.dmg * 0.7)), { knock: 120 }, e.x + e.w / 2)) lk.dmg = 1;
+    return t >= 0.54;
+  };
+  ENEMY_SIGN_LINK.dive = function (e, dt, p, room) {
+    var a = e.sign, lk = a.lk, t = lk.t; lk.t += dt;
+    if (t < 0.18) { esFly(e, room, dt, 0, -90); return false; }
+    if (!lk.hit) {
+      lk.hit = 1;
+      lk.px = p.x + p.w / 2; lk.py = p.y + p.h / 2;
+      lk.sx = e.x + e.w / 2; lk.sy = e.y + e.h / 2;
+      sfx("dash");
+    }
+    var q = clamp((t - 0.18) / 0.28, 0, 1);
+    e.x = clamp(lk.sx - e.w / 2 + (lk.px - lk.sx) * q, 6, Math.max(6, room.worldW - e.w - 6));
+    e.y = lk.sy - e.h / 2 + (lk.py - lk.sy) * q;
+    if (!lk.dmg && esBox(e, p, e.x - 2, e.y - 2, e.w + 4, e.h + 4, Math.max(5, Math.round(e.dmg * 0.75)), { knock: 120 }, e.x + e.w / 2)) lk.dmg = 1;
+    if (q >= 1) { e.vx = 0; e.vy = 0; }
+    return t >= 0.58;
+  };
+  ENEMY_SIGN_LINK.slam = function (e, dt, p, room) {
+    var a = e.sign, lk = a.lk, t = lk.t; lk.t += dt;
+    if (!lk.mk) {
+      lk.mk = 1;
+      var tx = clamp(p.x + p.w / 2 + (p.vx || 0) * 0.18, 20, room.worldW - 20);
+      room.marks = room.marks || [];
+      room.marks.push({ x: tx, r: 44, dmg: Math.max(5, Math.round(e.dmg * 0.8)), color: morphBulletColor(e), t: 0.62, maxT: 0.62 });
+      sfx("telegraph");
+    }
+    if (e.fly) esFly(e, room, dt, 0, 0); else esGround(e, room, dt, 0);
+    return t >= 0.8;
+  };
   function stepEnemySign(e, dt, p, room) {
     if (!e.sign) return false;
     e.sign.t += dt;
-    var fn = ENEMY_SIGN_ATK[e.type];
-    var done = fn ? fn(e, dt, p, room) : true;
-    if (done || e.sign.t >= e.sign.dur + 0.5) {
-      e.sign = null;
-      var meta = ENEMY_SIGN[e.type] || {};
-      e.signCd = (meta.cd || 3) + Math.random() * 0.5;
+    if (!e.sign.lk) {
+      var fn = ENEMY_SIGN_ATK[e.type];
+      var done = fn ? fn(e, dt, p, room) : true;
+      if (done || e.sign.t >= e.sign.dur + 0.5) {
+        e.sign.lk = { kind: enemyLinkKind(e), t: 0, face: (p.x + p.w / 2) >= (e.x + e.w / 2) ? 1 : -1 };
+        sfx("telegraph");
+      }
+    } else {
+      var lfn = ENEMY_SIGN_LINK[e.sign.lk.kind] || ENEMY_SIGN_LINK.dash;
+      var ldone = lfn(e, dt, p, room);
+      if (ldone || e.sign.lk.t >= 1.3) {
+        e.sign = null;
+        var meta = ENEMY_SIGN[e.type] || {};
+        e.signCd = (meta.cd || 3) * 0.82 + Math.random() * 0.4;
+      }
     }
     return true;
   }
@@ -6389,12 +6483,34 @@
   function bossFace(e, p) { e.facing = (p.x + p.w / 2) >= (e.x + e.w / 2) ? 1 : -1; }
   function bossGroundY(e, room) { return groundOr(room, e.x + e.w / 2); }
   function bossSnapGround(e, room) { e.y = bossGroundY(e, room) - e.h; e.vy = 0; }
+  /* 落地/传送目标校验：只接受有实体地面且在场地内的 x，必要时向两侧最近的安全地面搜索 */
+  function bossLandX(room, tx, w, search) {
+    tx = clamp(tx, 8, Math.max(8, room.worldW - 8 - w));
+    if (groundAt(room, tx + w / 2) != null) return tx;
+    var m = search || 80;
+    for (var d = 6; d <= m; d += 6) {
+      for (var s = -1; s <= 1; s += 2) {
+        var nx = tx + s * d;
+        if (nx < 8 || nx > room.worldW - 8 - w) continue;
+        if (groundAt(room, nx + w / 2) != null) return nx;
+      }
+    }
+    return null;
+  }
+  function bossTeleportX(e, room, goalX, maxStep, search) {
+    var gx = clamp(goalX, 8, Math.max(8, room.worldW - 8 - e.w));
+    gx = e.x + clamp(gx - e.x, -(maxStep || 300), (maxStep || 300));
+    return bossLandX(room, gx, e.w, search || 80);
+  }
   function bossMoveX(e, room, nx) {
-    nx = clamp(nx, 8, room.worldW - 8 - e.w);
+    nx = clamp(nx, 8, Math.max(8, room.worldW - 8 - e.w));
     if (room.blocks && room.blocks.length) {
-      var gy = groundAt(room, nx + e.w / 2);
-      if (gy == null) return e.x;                       // Boss 不踏入峡谷
-      if (Math.abs(gy - (e.y + e.h)) > 24) return e.x;  // Boss 不翻越悬崖
+      var cur = e.x, dist = nx - cur, steps = Math.max(1, Math.ceil(Math.abs(dist) / 8));
+      for (var i = 1; i <= steps; i++) {
+        var px = cur + dist * i / steps;
+        var gy = groundAt(room, px + e.w / 2);
+        if (gy == null || Math.abs(gy - (e.y + e.h)) > 24) return cur + dist * (i - 1) / steps; // 不踏入峡谷、不翻越悬崖
+      }
     }
     return nx;
   }
@@ -6437,7 +6553,8 @@
           : wid === "leap" ? wa.leap(e, dt, p, room)
             : wid === "javelin" ? wa.javelin(e, dt, p, room)
               : wid === "shieldwall" ? wa.shieldwall(e, dt, p, room)
-                : wid === "banner" ? wa.banner(e, dt, p, room) : wa.chargeback(e, dt, p, room);
+                : wid === "banner" ? wa.banner(e, dt, p, room)
+                  : wid === "chargeback" ? wa.chargeback(e, dt, p, room) : wa.doublecharge(e, dt, p, room);
       if (wdone) { e.bossAtk = null; e.mode = "recover"; e.t = 0; e.vx = 0; e.block = false; e.shieldUp = false; bossSnapGround(e, room); e.bossData.cd = [0.5, 0.4, 0.32][e.phase - 1] || 0.4; }
       return;
     }
@@ -6445,15 +6562,24 @@
     bossFace(e, p);
     var pcx = p.x + p.w / 2, ecx = e.x + e.w / 2;
     var dxw = pcx - ecx;
-    e.vx = approach(e.vx, Math.abs(dxw) > 130 ? Math.sign(dxw) * (46 + e.phase * 10) : 0, 220 * dt);
+    e.bossData.stepCd = Math.max(0, (e.bossData.stepCd || 0) - dt);
+    if (e.bossData.stepT > 0) {
+      e.bossData.stepT -= dt;
+      e.vx = approach(e.vx, (e.bossData.stepDir || 1) * 170, 900 * dt);
+    } else if (Math.abs(dxw) < 58 && e.bossData.stepCd <= 0) {
+      e.bossData.stepT = 0.26; e.bossData.stepDir = dxw >= 0 ? -1 : 1; e.bossData.stepCd = 1.6;
+      e.vx = (e.bossData.stepDir || 1) * 170;
+    } else {
+      e.vx = approach(e.vx, Math.abs(dxw) > 96 ? Math.sign(dxw) * (92 + e.phase * 12) : 0, 300 * dt);
+    }
     e.x = bossMoveX(e, room, e.x + e.vx * dt);
     bossSnapGround(e, room);
     e.t += dt;
     var wait = [0.62, 0.5, 0.4][e.phase - 1];
     if (e.t >= wait) {
       e.t = 0;
-      var seq = ["bulwark", "quake", "leap", "javelin", "shieldwall", "banner", "chargeback"];
-      bossBeginAttack(e, p, seq[(e.bossData.attacks || 0) % 7]);
+      var seq = ["bulwark", "quake", "leap", "javelin", "shieldwall", "banner", "chargeback", "doublecharge"];
+      bossBeginAttack(e, p, seq[(e.bossData.attacks || 0) % 8]);
     }
   }
   BOSS_ATTACKS.warden = {};
@@ -6461,14 +6587,15 @@
     var a = e.bossAtk, t = a.t, wind = 0.7;
     bossFace(e, p);
     if (t < wind) { e.vx = approach(e.vx, 0, 900 * dt); bossSnapGround(e, room); return false; }
-    if (!a.hit) { a.hit = 1; e.vx = e.facing * (280 + e.phase * 20); a.ax = e.x; }
+    if (!a.hit) { a.hit = 1; e.vx = e.facing * (320 + e.phase * 30); a.ax = e.x; }
+    var bx0 = e.x;
     e.x = bossMoveX(e, room, e.x + e.vx * dt);
     bossSnapGround(e, room);
     var gy = bossGroundY(e, room);
     if (!a.hit2 && esBox(e, p, e.x + e.w / 2 + e.facing * 4 - 34, gy - e.h * 0.86, 68, e.h * 0.78, e.dmg + 4, { knock: 235 }, e.x + e.w / 2)) {
       a.hit2 = 1; G.shake = Math.max(G.shake, 3); spawnParticles(e.x + e.w / 2 + e.facing * 28, gy - e.h * 0.5, 18, { color: "#ffd166", speed: 180, life: 0.45, gravity: 120 });
     }
-    if (t >= wind + 0.5 || (a.ax != null && Math.abs(e.x - a.ax) < 2 && t >= wind + 0.25)) { e.vx = 0; return true; }
+    if (t >= wind + 0.55 || (a.ax != null && Math.abs(e.x - a.ax) < 2 && t >= wind + 0.25) || (t >= wind + 0.2 && Math.abs(e.x - bx0) < 0.02)) { e.vx = 0; return true; }
     return false;
   };
   BOSS_ATTACKS.warden.quake = function (e, dt, p, room) {
@@ -6490,10 +6617,16 @@
   BOSS_ATTACKS.warden.leap = function (e, dt, p, room) {
     var a = e.bossAtk, t = a.t, wind = 0.45, air = 0.42, fall = 0.22;
     var baseY = bossGroundY(e, room) - e.h;
-    if (a.tx == null) a.tx = clamp(p.x + p.w / 2 - e.w / 2, 8, room.worldW - 8 - e.w);
+    if (a.tx == null) {
+      var rawX = clamp(p.x + p.w / 2 - e.w / 2, 8, room.worldW - 8 - e.w);
+      var reachX = e.x + clamp(rawX - e.x, -240, 240);
+      var safeX = bossLandX(room, reachX, e.w, 72);
+      a.tx = safeX == null ? e.x : safeX;
+    }
     if (t < wind) { e.vx = approach(e.vx, 0, 900 * dt); e.y = baseY; return false; }
     if (!a.hit) { a.hit = 1; a.jumpX0 = e.x; a.jumpY0 = baseY; sfx("jump"); }
-    var landTop = groundOr(room, a.tx + e.w / 2);
+    var landTop = groundAt(room, a.tx + e.w / 2);
+    if (landTop == null) { a.tx = e.x; landTop = bossGroundY(e, room); }
     if (t < wind + air) {
       var q = (t - wind) / air;
       e.y = a.jumpY0 - Math.sin(q * Math.PI * 0.5) * 110;
@@ -6531,7 +6664,17 @@
       });
       sfx("shoot");
     }
-    return t >= wind + 1.5;
+    if (e.phase >= 2 && !a.hit2 && t >= wind + 0.24) {
+      a.hit2 = 1;
+      var gyJ = bossGroundY(e, room);
+      G.run.projectiles.push({
+        friendly: false, kind: "shield", x: e.x + e.w / 2 + e.facing * 28, y: gyJ - Math.max(15, e.h * 0.28),
+        vx: e.facing * 330, vy: 0, dmg: Math.round(e.dmg * 0.85), life: 1.55, turnAt: 0.58,
+        color: "#ffe27a", r: 12, knock: 170
+      });
+      sfx("shoot");
+    }
+    return t >= wind + 1.74;
   };
   /* 盾墙架势：举盾格挡正面伤害 0.8s，随后向前盾推（宽 96），是防守反击型招式 */
   BOSS_ATTACKS.warden.shieldwall = function (e, dt, p, room) {
@@ -6568,7 +6711,7 @@
     bossFace(e, p);
     if (t < wind) { e.vx = approach(e.vx, 0, 900 * dt); bossSnapGround(e, room); return false; }
     if (t < wind + back) {
-      if (!a.hit) { a.hit = 1; a.ax = e.x; e.vx = -e.facing * 260; }
+      if (!a.hit) { a.hit = 1; a.ax = e.x; e.vx = -e.facing * 320; }
       e.x = bossMoveX(e, room, e.x + e.vx * dt);
       bossSnapGround(e, room);
       return false;
@@ -6580,6 +6723,33 @@
     return t >= wind + back + sweep;
   };
 
+  /* 连携盾冲：向面向方向冲一次，短暂停顿后回身再冲一次（参考资料包 BS063 Charge / BS066 Double charge 的后跳回冲连携） */
+  BOSS_ATTACKS.warden.doublecharge = function (e, dt, p, room) {
+    var a = e.bossAtk, t = a.t, wind = 0.55, leg = 0.42, gap = 0.2;
+    bossFace(e, p);
+    if (t < wind) { e.vx = approach(e.vx, 0, 900 * dt); bossSnapGround(e, room); return false; }
+    if (!a.h1) { a.h1 = 1; a.dir = e.facing; }
+    var gy = bossGroundY(e, room);
+    if (t < wind + leg) {
+      e.vx = a.dir * (360 + e.phase * 20);
+      e.x = bossMoveX(e, room, e.x + e.vx * dt); bossSnapGround(e, room);
+      if (!a.hit1 && esBox(e, p, e.x + e.w / 2 + e.facing * 4 - 32, gy - e.h * 0.82, 64, e.h * 0.76, e.dmg + 3, { knock: 220 }, e.x + e.w / 2)) a.hit1 = 1;
+      return false;
+    }
+    if (t < wind + leg + gap) {
+      e.vx = 0; bossSnapGround(e, room);
+      if (!a.h2) { a.h2 = 1; bossFace(e, p); a.dir = e.facing; }
+      return false;
+    }
+    if (t < wind + leg * 2 + gap) {
+      e.vx = a.dir * (380 + e.phase * 20);
+      e.x = bossMoveX(e, room, e.x + e.vx * dt); bossSnapGround(e, room);
+      if (!a.hit2 && esBox(e, p, e.x + e.w / 2 + e.facing * 4 - 32, gy - e.h * 0.82, 64, e.h * 0.76, e.dmg + 3, { knock: 250 }, e.x + e.w / 2)) a.hit2 = 1;
+      return false;
+    }
+    e.vx = 0;
+    return t >= wind + leg * 2 + gap + 0.22;
+  };
   /* ---- 2. 星蚀观测者：坠星、瞬移横斩、浮空星雨、连环坠星、时滞领域、星笼、瞬影十字斩 共 7 招；瞬移快节奏 ---- */
   function updateBossOracle(e, dt, p, room) {
     if (bossStunPhase(e, dt, p, room) || bossPhaseCommon(e, dt)) return;
@@ -6593,33 +6763,49 @@
           : oid === "eclipse" ? oa.eclipse(e, dt, p, room)
             : oid === "startrail" ? oa.startrail(e, dt, p, room)
               : oid === "timeslow" ? oa.timeslow(e, dt, p, room)
-                : oid === "starcage" ? oa.starcage(e, dt, p, room) : oa.blinkstrike(e, dt, p, room);
+                : oid === "starcage" ? oa.starcage(e, dt, p, room)
+                  : oid === "blinkstrike" ? oa.blinkstrike(e, dt, p, room) : oa.lightspeed(e, dt, p, room);
       if (odone) { e.bossAtk = null; e.mode = "recover"; e.t = 0; e.vx = 0; bossSnapGround(e, room); e.bossData.cd = [0.3, 0.24, 0.18][e.phase - 1] || 0.24; }
       return;
     }
     if (e.mode === "recover") { e.t += dt; e.vx = approach(e.vx, 0, 700 * dt); if (e.t >= (e.bossData.cd || 0.24)) { e.mode = "idle"; e.t = 0; } return; }
     bossFace(e, p);
     var dxo = (p.x + p.w / 2) - (e.x + e.w / 2);
+    var gapO = Math.abs(dxo);
     e.bossData.blinkT = Math.max(0, (e.bossData.blinkT || 0) - dt);
-    if (Math.abs(dxo) > 165 && e.bossData.blinkT <= 0 && !e.bossAtk) {
+    e.bossData.dashCd = Math.max(0, (e.bossData.dashCd || 0) - dt);
+    var blinkO = function () {
       var sideB = dxo > 0 ? -1 : 1;
-      var nx = clamp(p.x + p.w / 2 + sideB * 138 - e.w / 2, 12, room.worldW - 12 - e.w);
-      var ngy = groundAt(room, nx + e.w / 2);
-      if (ngy != null) {
+      var goal = clamp(p.x + p.w / 2 + sideB * 132 - e.w / 2, 8, room.worldW - 8 - e.w);
+      var nx = bossTeleportX(e, room, goal, 300, 84);
+      if (nx != null && Math.abs(nx - e.x) > 20) {
         spawnParticles(e.x + e.w / 2, e.y + e.h * 0.5, 14, { color: "#ffe8ff", speed: 150, life: 0.4, gravity: 0 });
-        e.x = nx; e.y = ngy - e.h; e.vx = 0; e.vy = 0; e.onGround = true;
-        e.bossData.blinkT = 2.0;
+        e.x = nx; e.y = (groundAt(room, nx + e.w / 2) == null ? bossGroundY(e, room) : groundAt(room, nx + e.w / 2)) - e.h;
+        e.vx = 0; e.vy = 0; e.onGround = true;
+        e.bossData.blinkT = 1.6;
         spawnParticles(e.x + e.w / 2, e.y + e.h * 0.5, 16, { color: "#ffe8ff", speed: 170, life: 0.45, gravity: 0 });
-      }
+      } else e.bossData.blinkT = 0.4;
+    };
+    if (e.bossData.dashT > 0) {
+      e.bossData.dashT -= dt;
+      e.vx = 220 * (e.bossData.dashDir || 1);
+    } else {
+      e.vx = 0;
+      if (gapO < 96 && e.bossData.dashCd <= 0) {
+        e.bossData.dashT = 0.3; e.bossData.dashDir = dxo >= 0 ? -1 : 1; e.bossData.dashCd = 1.5;
+        e.vx = 220 * e.bossData.dashDir;
+      } else if ((gapO < 96 || gapO > 165) && e.bossData.blinkT <= 0) blinkO();
     }
-    e.vx = 0;
+    var ox0 = e.x;
+    e.x = bossMoveX(e, room, e.x + e.vx * dt);
+    if (e.bossData.dashT > 0 && Math.abs(e.x - ox0) < 0.05) { e.bossData.dashT = 0; e.bossData.dashCd = 1.2; }
     bossSnapGround(e, room);
     e.t += dt;
     var wait = [0.42, 0.32, 0.22][e.phase - 1];
     if (e.t >= wait) {
       e.t = 0;
-      var seq2 = ["comet", "cross", "eclipse", "startrail", "timeslow", "starcage", "blinkstrike"];
-      bossBeginAttack(e, p, seq2[(e.bossData.marks || 0) % 7]);
+      var seq2 = ["comet", "cross", "eclipse", "startrail", "timeslow", "starcage", "blinkstrike", "lightspeed"];
+      bossBeginAttack(e, p, seq2[(e.bossData.marks || 0) % 8]);
       e.bossData.marks = ((e.bossData.marks || 0) + 1);
     }
   }
@@ -6645,11 +6831,15 @@
     if (!a.hit) {
       a.hit = 1;
       var side = p.facing >= 0 ? -1 : 1;
+      var pcx = p.x + p.w / 2;
+      var nxC = bossTeleportX(e, room, pcx + side * 150 - e.w / 2, 360, 92);
+      if (nxC == null) nxC = bossTeleportX(e, room, pcx - side * 150 - e.w / 2, 360, 92);
+      if (nxC == null) nxC = e.x;
       spawnParticles(e.x + e.w / 2, e.y + e.h * 0.5, 12, { color: "#ffe8ff", speed: 150, life: 0.35, gravity: 0 });
-      e.x = bossMoveX(e, room, clamp((p.x + p.w / 2) + side * 150 - e.w / 2, 8, room.worldW - 8 - e.w));
+      e.x = nxC;
       bossSnapGround(e, room);
       e.facing = side > 0 ? -1 : 1;
-      a.sx = e.x + e.w / 2; a.sy = e.y + e.h * 0.4; a.cx = p.x + p.w / 2;
+      a.sx = e.x + e.w / 2; a.sy = e.y + e.h * 0.4; a.cx = pcx;
       spawnParticles(e.x + e.w / 2, e.y + e.h * 0.5, 14, { color: "#ffe8ff", speed: 170, life: 0.4, gravity: 0 });
     }
     if (t < wind) return false;
@@ -6770,11 +6960,15 @@
     if (t < wind) { e.vx = 0; bossSnapGround(e, room); return false; }
     if (!a.b1 && t >= wind - 0.1) {
       a.b1 = 1;
-      e.x = bossMoveX(e, room, clamp(a.xs - 210 - e.w / 2, 8, room.worldW - 8 - e.w)); bossSnapGround(e, room);
+      var nx1 = bossTeleportX(e, room, a.xs - 210 - e.w / 2, 360, 92);
+      if (nx1 != null) e.x = nx1;
+      bossSnapGround(e, room);
     }
     if (!a.b2 && t >= wind + gap - 0.15) {
       a.b2 = 1;
-      e.x = bossMoveX(e, room, clamp(a.xs + 210 - e.w / 2, 8, room.worldW - 8 - e.w)); bossSnapGround(e, room);
+      var nx2 = bossTeleportX(e, room, a.xs + 210 - e.w / 2, 360, 92);
+      if (nx2 != null) e.x = nx2;
+      bossSnapGround(e, room);
     }
     var gy = groundOr(room, a.xs);
     if (!a.h1 && t >= wind) {
@@ -6790,6 +6984,32 @@
     return t >= wind + gap + 0.35;
   };
 
+  /* 光速冲刺：闪现到场地一侧后高速横穿，附带贴身斩击（参考资料包 BS035/BS040 Lightspeed） */
+  BOSS_ATTACKS.oracle.lightspeed = function (e, dt, p, room) {
+    var a = e.bossAtk, t = a.t, wind = 0.55;
+    if (t < 0.2) { e.vx = 0; bossSnapGround(e, room); return false; }
+    if (!a.hit) {
+      a.hit = 1;
+      var pcx = p.x + p.w / 2;
+      var startLeft = (e.x + e.w / 2) > room.worldW / 2;
+      var goal = startLeft ? clamp(pcx - 260, 8, room.worldW - 8 - e.w) : clamp(pcx + 260, 8, room.worldW - 8 - e.w);
+      var nx = bossTeleportX(e, room, goal, 420, 100);
+      if (nx == null) nx = e.x;
+      spawnParticles(e.x + e.w / 2, e.y + e.h * 0.5, 12, { color: "#ffe8ff", speed: 150, life: 0.35, gravity: 0 });
+      e.x = nx; bossSnapGround(e, room);
+      a.dir = pcx >= e.x + e.w / 2 ? 1 : -1;
+      spawnParticles(e.x + e.w / 2, e.y + e.h * 0.5, 14, { color: "#ffe8ff", speed: 170, life: 0.4, gravity: 0 });
+    }
+    if (t >= wind) {
+      e.vx = a.dir * 620;
+      e.x = bossMoveX(e, room, e.x + e.vx * dt);
+      bossSnapGround(e, room);
+      if (!a.hit2 && esBox(e, p, e.x - 4, e.y + e.h * 0.1, e.w + 8, e.h * 0.75, Math.round(e.dmg * 0.9), { knock: 190 }, e.x + e.w / 2)) a.hit2 = 1;
+      return t >= wind + 0.55;
+    }
+    e.vx = 0; bossSnapGround(e, room);
+    return false;
+  };
   /* ---- 3. 深渊织母：横潮、延迟孵化、跃落泥潭、突刺、毒雾弹、触手旋扫、双向夹潮 共 7 招；慢速产卵/毒/水压迫 ---- */
   function updateBossMother(e, dt, p, room) {
     if (bossStunPhase(e, dt, p, room) || bossPhaseCommon(e, dt)) return;
@@ -6803,22 +7023,32 @@
           : mid === "crush" ? ma.crush(e, dt, p, room)
             : mid === "lunge" ? ma.lunge(e, dt, p, room)
               : mid === "poisoncloud" ? ma.poisoncloud(e, dt, p, room)
-                : mid === "tentacle" ? ma.tentacle(e, dt, p, room) : ma.crosswave(e, dt, p, room);
+                : mid === "tentacle" ? ma.tentacle(e, dt, p, room)
+                  : mid === "crosswave" ? ma.crosswave(e, dt, p, room) : ma.downstrike(e, dt, p, room);
       if (mdone) { e.bossAtk = null; e.mode = "recover"; e.t = 0; e.vx = 0; bossSnapGround(e, room); e.bossData.cd = [0.45, 0.36, 0.28][e.phase - 1] || 0.36; }
       return;
     }
     if (e.mode === "recover") { e.t += dt; e.vx = approach(e.vx, 0, 700 * dt); if (e.t >= (e.bossData.cd || 0.36)) { e.mode = "idle"; e.t = 0; } return; }
     bossFace(e, p);
     var dxm = (p.x + p.w / 2) - (e.x + e.w / 2);
-    e.vx = approach(e.vx, Math.abs(dxm) > 150 ? Math.sign(dxm) * 46 : 0, 160 * dt);
+    e.bossData.stepCd = Math.max(0, (e.bossData.stepCd || 0) - dt);
+    if (e.bossData.stepT > 0) {
+      e.bossData.stepT -= dt;
+      e.vx = approach(e.vx, (e.bossData.stepDir || 1) * 160, 900 * dt);
+    } else if (Math.abs(dxm) < 62 && e.bossData.stepCd <= 0) {
+      e.bossData.stepT = 0.28; e.bossData.stepDir = dxm >= 0 ? -1 : 1; e.bossData.stepCd = 1.8;
+      e.vx = (e.bossData.stepDir || 1) * 160;
+    } else {
+      e.vx = approach(e.vx, Math.abs(dxm) > 108 ? Math.sign(dxm) * (74 + e.phase * 8) : 0, 260 * dt);
+    }
     e.x = bossMoveX(e, room, e.x + e.vx * dt);
     bossSnapGround(e, room);
     e.t += dt;
     var wait = [0.7, 0.55, 0.42][e.phase - 1];
     if (e.t >= wait) {
       e.t = 0;
-      var seq3 = ["tide", "brood", "crush", "lunge", "poisoncloud", "tentacle", "crosswave"];
-      bossBeginAttack(e, p, seq3[(e.bossData.attacks || 0) % 7]);
+      var seq3 = ["tide", "brood", "crush", "lunge", "poisoncloud", "tentacle", "crosswave", "downstrike"];
+      bossBeginAttack(e, p, seq3[(e.bossData.attacks || 0) % 8]);
     }
   }
   BOSS_ATTACKS.mother = {};
@@ -6863,10 +7093,17 @@
   BOSS_ATTACKS.mother.crush = function (e, dt, p, room) {
     var a = e.bossAtk, t = a.t, wind = 0.55, rise = 0.5, fall = 0.22;
     var baseY = bossGroundY(e, room) - e.h;
-    if (a.tx == null) { a.tx = clamp(p.x + p.w / 2 - e.w / 2, 8, room.worldW - 8 - e.w); a.x0 = e.x; }
+    if (a.tx == null) {
+      var rawM = clamp(p.x + p.w / 2 - e.w / 2, 8, room.worldW - 8 - e.w);
+      var reachM = e.x + clamp(rawM - e.x, -260, 260);
+      var safeM = bossLandX(room, reachM, e.w, 80);
+      a.tx = safeM == null ? e.x : safeM;
+      a.x0 = e.x;
+    }
     if (t < wind) { e.vx = 0; e.y = baseY; return false; }
     if (!a.hit) { a.hit = 1; a.jumpY0 = baseY; sfx("jump"); }
-    var landTop = groundOr(room, a.tx + e.w / 2);
+    var landTop = groundAt(room, a.tx + e.w / 2);
+    if (landTop == null) { a.tx = e.x; landTop = bossGroundY(e, room); }
     if (t < wind + rise) {
       var q = (t - wind) / rise;
       e.y = a.jumpY0 - Math.sin(q * Math.PI * 0.5) * 96;
@@ -6894,17 +7131,17 @@
     var a = e.bossAtk, t = a.t, wind = 0.5;
     bossFace(e, p);
     if (t < wind) { e.vx = approach(e.vx, 0, 900 * dt); bossSnapGround(e, room); return false; }
-    if (!a.hit) { a.hit = 1; e.vx = e.facing * 420; a.ax = e.x; }
+    if (!a.hit) { a.hit = 1; e.vx = e.facing * 480; a.ax = e.x; }
     e.x = bossMoveX(e, room, e.x + e.vx * dt);
     bossSnapGround(e, room);
     var gy = bossGroundY(e, room);
     if (!a.hit2) {
-      var fx = e.facing > 0 ? e.x + e.w - 6 : e.x - 114;
-      if (esBox(e, p, fx, gy - 44, 120, 30, e.dmg + 2, { knock: 190 }, e.x + e.w / 2)) {
+      var fx = e.facing > 0 ? e.x + e.w - 6 : e.x - 150;
+      if (esBox(e, p, fx, gy - 44, 144, 30, e.dmg + 2, { knock: 190 }, e.x + e.w / 2)) {
         a.hit2 = 1; p.stickyT = Math.max(p.stickyT || 0, 1.1);
       }
     }
-    if (t >= wind + 0.28 || (a.ax != null && Math.abs(e.x - a.ax) < 2 && t >= wind + 0.15)) { e.vx = 0; return true; }
+    if (t >= wind + 0.3 || (a.ax != null && Math.abs(e.x - a.ax) < 2 && t >= wind + 0.15)) { e.vx = 0; return true; }
     return false;
   };
   /* 毒雾弹：抛射酸液弹落到锁定位置，砸出毒雾区域 */
@@ -6942,6 +7179,41 @@
     return t >= wind + 1.55;
   };
 
+  /* 下击刺：向前跃起后垂直下刺，落点窄覆盖面（参考资料包 BS097 Down-Strike / BS099 Dashing-Strike） */
+  BOSS_ATTACKS.mother.downstrike = function (e, dt, p, room) {
+    var a = e.bossAtk, t = a.t, wind = 0.45, rise = 0.26, fall = 0.14;
+    var baseY = bossGroundY(e, room) - e.h;
+    if (a.tx == null) {
+      var raw = clamp(p.x + p.w / 2 - e.w / 2, 8, room.worldW - 8 - e.w);
+      var reach = e.x + clamp(raw - e.x, -190, 190);
+      var safe = bossLandX(room, reach, e.w, 80);
+      a.tx = safe == null ? e.x : safe;
+      a.x0 = e.x; a.jumpY0 = baseY;
+    }
+    bossFace(e, p);
+    if (t < wind) { e.vx = 0; e.y = baseY; return false; }
+    if (t < wind + rise) {
+      var q = (t - wind) / rise;
+      e.y = a.jumpY0 - Math.sin(q * Math.PI * 0.5) * 64;
+      e.x = clamp(a.x0 + (a.tx - a.x0) * q, 8, room.worldW - 8 - e.w);
+      return false;
+    }
+    if (!a.hit) { a.hit = 1; e.x = a.tx; e.vx = 0; a.landTop = bossGroundY(e, room); }
+    if (t < wind + rise + fall) {
+      var f = (t - wind - rise) / fall;
+      e.y = (a.jumpY0 - 64) + (a.landTop - e.h - (a.jumpY0 - 64)) * f;
+      return false;
+    }
+    e.y = a.landTop - e.h;
+    if (!a.hit2) {
+      a.hit2 = 1;
+      var lx = e.x + e.w / 2;
+      esBox(e, p, lx - 20, a.landTop - e.h * 0.95, 40, e.h * 0.95, e.dmg + 2, { knock: 210 }, lx);
+      spawnParticles(lx, a.landTop - 4, 16, { color: "#ff8fb8", speed: 180, life: 0.4, gravity: 180 });
+      G.shake = Math.max(G.shake, 2.6);
+    }
+    return t >= wind + rise + fall + 0.24;
+  };
   /* ---- 4. 熔炉巨像：锥形喷火、延迟熔柱、悬停投弹、抛射熔炉炮、过载自爆、重锤横扫、滚轮齿轮 共 7 招；站桩炮台节奏 ---- */
   function updateBossArtificer(e, dt, p, room) {
     if (bossStunPhase(e, dt, p, room) || bossPhaseCommon(e, dt)) return;
@@ -6955,7 +7227,8 @@
           : fid === "jetdive" ? fa.jetdive(e, dt, p, room)
             : fid === "cannon" ? fa.cannon(e, dt, p, room)
               : fid === "overload" ? fa.overload(e, dt, p, room)
-                : fid === "sweep" ? fa.sweep(e, dt, p, room) : fa.roller(e, dt, p, room);
+                : fid === "sweep" ? fa.sweep(e, dt, p, room)
+                  : fid === "roller" ? fa.roller(e, dt, p, room) : fa.sidecut(e, dt, p, room);
       if (fdone) {
         e.bossAtk = null; e.mode = "recover"; e.t = 0; e.vx = 0; bossSnapGround(e, room); e.bossData.cd = [0.42, 0.34, 0.26][e.phase - 1] || 0.34;
         e.bossData.heat = Math.min(100, (e.bossData.heat || 0) + 22);
@@ -6969,15 +7242,24 @@
     }
     bossFace(e, p);
     var dxf = (p.x + p.w / 2) - (e.x + e.w / 2);
-    e.vx = approach(e.vx, Math.abs(dxf) > 150 ? Math.sign(dxf) * 42 : 0, 150 * dt);
+    e.bossData.stepCd = Math.max(0, (e.bossData.stepCd || 0) - dt);
+    if (e.bossData.stepT > 0) {
+      e.bossData.stepT -= dt;
+      e.vx = approach(e.vx, (e.bossData.stepDir || 1) * 150, 900 * dt);
+    } else if (Math.abs(dxf) < 66 && e.bossData.stepCd <= 0) {
+      e.bossData.stepT = 0.3; e.bossData.stepDir = dxf >= 0 ? -1 : 1; e.bossData.stepCd = 2.0;
+      e.vx = (e.bossData.stepDir || 1) * 150;
+    } else {
+      e.vx = approach(e.vx, Math.abs(dxf) > 118 ? Math.sign(dxf) * (68 + e.phase * 8) : 0, 220 * dt);
+    }
     e.x = bossMoveX(e, room, e.x + e.vx * dt);
     bossSnapGround(e, room);
     e.t += dt;
     var wait = [0.6, 0.48, 0.36][e.phase - 1];
     if (e.t >= wait) {
       e.t = 0;
-      var seq4 = ["breach", "pillars", "jetdive", "cannon", "overload", "sweep", "roller"];
-      bossBeginAttack(e, p, seq4[(e.bossData.attacks || 0) % 7]);
+      var seq4 = ["breach", "pillars", "jetdive", "cannon", "overload", "sweep", "roller", "sidecut"];
+      bossBeginAttack(e, p, seq4[(e.bossData.attacks || 0) % 8]);
     }
   }
   BOSS_ATTACKS.artificer = {};
@@ -7021,9 +7303,14 @@
   BOSS_ATTACKS.artificer.jetdive = function (e, dt, p, room) {
     var a = e.bossAtk, t = a.t, wind = 0.55, rise = 0.42, hover = 0.85, fall = 0.22;
     var baseY = bossGroundY(e, room) - e.h;
-    if (a.tx == null) { a.tx = clamp(p.x + p.w / 2 - e.w / 2, 8, room.worldW - 8 - e.w); }
+    if (a.tx == null) {
+      var rawJ = clamp(p.x + p.w / 2 - e.w / 2, 8, room.worldW - 8 - e.w);
+      var goalJ = e.x + clamp(rawJ - e.x, -190, 190);
+      var safeJ = bossLandX(room, goalJ, e.w, 80);
+      a.tx = safeJ == null ? e.x : safeJ;
+    }
     if (t < wind) { e.vx = 0; e.y = baseY; return false; }
-    if (!a.hit) { a.hit = 1; a.jumpY0 = baseY; a.x0 = e.x; a.bombs = []; a.dropped = 0; a.hoverY = baseY - 84; sfx("jump"); }
+    if (!a.hit) { a.hit = 1; a.jumpY0 = baseY; a.x0 = e.x; a.bombs = []; a.dropped = 0; a.hoverY = baseY - 96; sfx("jump"); }
     if (t < wind + rise) {
       var q = (t - wind) / rise;
       e.y = a.jumpY0 + (a.hoverY - a.jumpY0) * Math.sin(q * Math.PI * 0.5);
@@ -7034,7 +7321,7 @@
       e.y = a.hoverY;
       var wantX = clamp(p.x + p.w / 2 - e.w / 2, 8, room.worldW - 8 - e.w);
       var cur = e.x;
-      var nx = clamp(approach(cur, wantX, 78 * dt), 8, room.worldW - 8 - e.w);
+      var nx = clamp(approach(cur, wantX, 150 * dt), Math.max(8, a.x0 - 260), Math.min(room.worldW - 8 - e.w, a.x0 + 260));
       var cg = groundAt(room, cur + e.w / 2), ng = groundAt(room, nx + e.w / 2);
       if (ng != null && (cg == null || Math.abs(ng - cg) <= 24)) e.x = nx;
       var maxB = e.phase >= 3 ? 4 : e.phase === 2 ? 3 : 2;
@@ -7057,7 +7344,13 @@
       return false;
     }
     if (!a.hit2) { a.hit2 = 1; a.lx = e.x; }
-    var landTop = groundOr(room, e.x + e.w / 2);
+    var landTop = groundAt(room, e.x + e.w / 2);
+    if (landTop == null) {
+      var safeL = bossLandX(room, e.x, e.w, 80);
+      if (safeL != null) e.x = safeL;
+      landTop = groundAt(room, e.x + e.w / 2);
+      if (landTop == null) landTop = bossGroundY(e, room);
+    }
     var landY = landTop - e.h;
     var f = clamp((t - wind - rise - hover) / fall, 0, 1);
     e.y = a.hoverY + (landY - a.hoverY) * f;
@@ -7078,7 +7371,13 @@
     bossFace(e, p);
     if (a.tx == null) { a.tx = clamp(p.x + p.w / 2, 40, room.worldW - 40); a.sx = e.x + e.w / 2; a.sy = e.y + e.h * 0.35; a.ty = groundOr(room, a.tx); }
     if (t < wind) { e.vx = 0; bossSnapGround(e, room); return false; }
-    if (!a.hit) { a.hit = 1; sfx("shoot"); }
+    if (!a.hit) { a.hit = 1; a.rec = 0.16; e.vx = -e.facing * 260; sfx("shoot"); }
+    if (a.rec > 0) {
+      a.rec -= dt;
+      e.x = bossMoveX(e, room, e.x + e.vx * dt);
+      bossSnapGround(e, room);
+      if (a.rec <= 0) e.vx = 0;
+    }
     if (!a.hit2 && t >= wind + flight) {
       a.hit2 = 1;
       esCircle(e, p, a.tx, a.ty - 8, 46, e.dmg + 3, { knock: 190 }, a.tx);
@@ -7128,9 +7427,29 @@
       });
       sfx("shoot");
     }
-    return t >= wind + 1.7;
+    if (e.phase >= 2 && !a.hit2 && t >= wind + 0.34) {
+      a.hit2 = 1;
+      var gy2 = bossGroundY(e, room);
+      G.run.projectiles.push({
+        friendly: false, kind: "gear", x: e.x + e.w / 2 + e.facing * 28, y: gy2 - 14,
+        vx: e.facing * 170, vy: 0, dmg: e.dmg + 2, life: 3.4, color: "#ffb454", r: 14, knock: 200, bounces: 1
+      });
+    }
+    return t >= wind + 2.0;
   };
 
+  /* 双侧收束光束：左右两侧各一道竖向光束向场地中线对夹（参考资料包 BS046 Eye lasers 的场地两侧向中收拢式激光） */
+  BOSS_ATTACKS.artificer.sidecut = function (e, dt, p, room) {
+    var a = e.bossAtk, t = a.t, wind = 0.75, sweep = 1.1;
+    if (t < wind) { e.vx = 0; bossSnapGround(e, room); return false; }
+    if (!a.hit) { a.hit = 1; sfx("shoot"); }
+    var q = clamp((t - wind) / sweep, 0, 1);
+    var midX = room.worldW / 2;
+    a.lx = midX * q; a.rx = room.worldW - (room.worldW - midX) * q;
+    if (!a.hl && Math.abs((p.x + p.w / 2) - a.lx) < 9 + p.w / 2) { if (esHurt(e, Math.round(e.dmg * 0.8), { knock: 140 }, a.lx)) a.hl = 1; }
+    if (!a.hr && Math.abs((p.x + p.w / 2) - a.rx) < 9 + p.w / 2) { if (esHurt(e, Math.round(e.dmg * 0.8), { knock: 140 }, a.rx)) a.hr = 1; }
+    return t >= wind + sweep + 0.18;
+  };
   /* ---- 5. 原初：旋转光束、推斥坍缩、天坠原初体、螺旋星弹、闪现全宽光束、环绕星卫、镜位坍缩 共 7 招；快速几何节奏 ---- */
   function updateBossOrigin(e, dt, p, room) {
     if (bossStunPhase(e, dt, p, room) || bossPhaseCommon(e, dt)) return;
@@ -7144,7 +7463,8 @@
           : bid === "ascend" ? ba.ascend(e, dt, p, room)
             : bid === "orbital" ? ba.orbital(e, dt, p, room)
               : bid === "sweepbeam" ? ba.sweepbeam(e, dt, p, room)
-                : bid === "orbitguard" ? ba.orbitguard(e, dt, p, room) : ba.mirrorcollapse(e, dt, p, room);
+                : bid === "orbitguard" ? ba.orbitguard(e, dt, p, room)
+                  : bid === "mirrorcollapse" ? ba.mirrorcollapse(e, dt, p, room) : ba.skylance(e, dt, p, room);
       if (bdone) { e.bossAtk = null; e.mode = "recover"; e.t = 0; e.vx = 0; bossSnapGround(e, room); e.bossData.cd = [0.26, 0.2, 0.14][e.phase - 1] || 0.2; }
       return;
     }
@@ -7152,15 +7472,25 @@
     bossFace(e, p);
     e.bossOrbit = (e.bossOrbit || 0) + dt * 0.8;
     var dxb = (p.x + p.w / 2) - (e.x + e.w / 2);
-    e.vx = approach(e.vx, Math.abs(dxb) > 160 ? Math.sign(dxb) * 44 + Math.sin(e.bossOrbit) * 16 : Math.sin(e.bossOrbit) * 18, 160 * dt);
+    var gapB = Math.abs(dxb);
+    if (gapB > 130) {
+      e.bossData.strafeT = 0;
+      e.vx = approach(e.vx, Math.sign(dxb) * (100 + e.phase * 14) + Math.sin(e.bossOrbit) * 22, 240 * dt);
+    } else {
+      e.bossData.strafeT = (e.bossData.strafeT || 0) - dt;
+      if (e.bossData.strafeT <= 0) { e.bossData.strafeDir = (e.bossData.strafeDir || 1) * -1; e.bossData.strafeT = 1.1; }
+      e.vx = approach(e.vx, (e.bossData.strafeDir || 1) * (86 + e.phase * 10), 240 * dt);
+    }
+    var obx = e.x;
     e.x = bossMoveX(e, room, e.x + e.vx * dt);
+    if (gapB <= 130 && Math.abs(e.x - obx) < 0.05) { e.bossData.strafeDir = -(e.bossData.strafeDir || 1); e.bossData.strafeT = 0.8; e.vx = -e.vx * 0.5; }
     bossSnapGround(e, room);
     e.t += dt;
     var wait = [0.36, 0.28, 0.2][e.phase - 1];
     if (e.t >= wait) {
       e.t = 0;
-      var seq5 = ["laser", "collapse", "ascend", "orbital", "sweepbeam", "orbitguard", "mirrorcollapse"];
-      bossBeginAttack(e, p, seq5[(e.bossData.attacks || 0) % 7]);
+      var seq5 = ["laser", "collapse", "ascend", "orbital", "sweepbeam", "orbitguard", "mirrorcollapse", "skylance"];
+      bossBeginAttack(e, p, seq5[(e.bossData.attacks || 0) % 8]);
     }
   }
   BOSS_ATTACKS.origin = {};
@@ -7237,6 +7567,10 @@
       var an = a.base + a.n * 0.42;
       var cx0 = e.x + e.w / 2, cy0 = e.y + e.h * 0.45;
       G.run.projectiles.push({ friendly: false, kind: "orb", x: cx0 + Math.cos(an) * 14, y: cy0 + Math.sin(an) * 10, vx: Math.cos(an) * 170, vy: Math.sin(an) * 170, dmg: Math.round(e.dmg * 0.5), life: 3.2, color: "#ffe27a", r: 4 });
+      if (e.phase >= 2) {
+        var an2 = an + Math.PI;
+        G.run.projectiles.push({ friendly: false, kind: "orb", x: cx0 + Math.cos(an2) * 14, y: cy0 + Math.sin(an2) * 10, vx: Math.cos(an2) * 170, vy: Math.sin(an2) * 170, dmg: Math.round(e.dmg * 0.5), life: 3.2, color: "#ffb3f0", r: 4 });
+      }
       a.n++;
     }
     return t >= wind + count * 0.14 + 0.3;
@@ -7248,8 +7582,10 @@
     if (t < 0.2) { e.vx = 0; bossSnapGround(e, room); return false; }
     if (!a.hit) {
       a.hit = 1;
-      var nx = a.side > 0 ? 40 : room.worldW - 40 - e.w;
-      e.x = bossMoveX(e, room, nx); bossSnapGround(e, room);
+      var tx = a.side > 0 ? 40 : room.worldW - 40 - e.w;
+      var nxT = bossTeleportX(e, room, tx, 440, 110);
+      if (nxT != null) e.x = nxT;
+      bossSnapGround(e, room);
       var gy = bossGroundY(e, room);
       a.beamY = gy - 26;
     }
@@ -7296,7 +7632,24 @@
     return a.r >= 210;
   };
 
-  BOSS_FRAMEWORKS.warden = updateBossWarden;
+  /* 天罚光柱：连续 3 道竖直光柱依次落在玩家脚下（参考资料包 BS123 Beam attack 的垂直连发） */
+  BOSS_ATTACKS.origin.skylance = function (e, dt, p, room) {
+    var a = e.bossAtk, t = a.t, wind = 0.55, gap = 0.42, warn = 0.28;
+    if (t < wind) { e.vx = 0; bossSnapGround(e, room); return false; }
+    for (var i = 0; i < 3; i++) {
+      var st = wind + i * gap;
+      if (!a["k" + i] && t >= st) { a["k" + i] = 1; a["kx" + i] = clamp(p.x + p.w / 2, 24, room.worldW - 24); }
+      if (a["k" + i] && !a["s" + i] && t >= st + warn) {
+        a["s" + i] = 1;
+        var kx = a["kx" + i];
+        esBox(e, p, kx - 13, 0, 26, 820, Math.round(e.dmg * 0.75), { knock: 170 }, kx);
+        spawnParticles(kx, groundOr(room, kx) - 6, 14, { color: "#ffe27a", speed: 180, life: 0.4, gravity: 120 });
+        G.shake = Math.max(G.shake, 2.2);
+      }
+    }
+    return t >= wind + 2 * gap + warn + 0.22;
+  };
+  BOSS_FRAMEWORKS.warden = updateBossWarden;  BOSS_FRAMEWORKS.warden = updateBossWarden;
   BOSS_FRAMEWORKS.oracle = updateBossOracle;
   BOSS_FRAMEWORKS.mother = updateBossMother;
   BOSS_FRAMEWORKS.artificer = updateBossArtificer;
@@ -7547,6 +7900,8 @@
         rect(pr.x - 2, pr.y + wing, 4, 1, rgba("#ffffff", 0.55));
       } else if (pr.kind === "spark") {
         var sdir = pr.vx >= 0 ? 1 : -1;
+        glow(pr.x, pr.y, 8, pr.color, 0.16);
+        rect(pr.x - 10 * sdir, pr.y - 1, 8, 1, rgba(pr.color, 0.35));
         rect(pr.x - 5 * sdir, pr.y - 1, 10, 1, rgba(pr.color, 0.7));
         rect(pr.x - 1, pr.y - 1, 4, 2, pr.color);
         rect(pr.x, pr.y - 2, 2, 4, "#fff6cc");
@@ -7559,6 +7914,12 @@
         ctx.save();
         ctx.translate(pr.x, pr.y);
         ctx.scale(wdir, 1);
+        ctx.globalCompositeOperation = "lighter";
+        glow(-6, 0, 16, pr.color, 0.16);
+        ctx.strokeStyle = rgba(pr.color, 0.28);
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(-12, 0, 12, -1.2, 1.2); ctx.stroke();
+        ctx.globalCompositeOperation = "source-over";
         ctx.strokeStyle = rgba(pr.color, 0.8);
         ctx.lineWidth = 3;
         ctx.beginPath(); ctx.arc(-4, 0, 10, -1.2, 1.2); ctx.stroke();
@@ -11440,6 +11801,75 @@
     });
   }
 
+  /* 普通敌人：签名招起手/余招的地面符环与受击环，画在敌人本体图层之下 */
+  function drawEnemyFx(e, time) {
+    var cx = Math.round(e.x + e.w / 2), by = Math.round(e.y + e.h);
+    var gy = e.fly ? by : groundOr(G.run.room, cx);
+    var size = Math.max(e.w, e.h);
+    ctx.save();
+    if (e.sign) {
+      var col = (ENEMY_SIGN[e.type] && ENEMY_SIGN[e.type].color) || e.accent || "#ffb454";
+      var pul = 0.5 + 0.5 * Math.sin(time * 9 + (e.seed || 0));
+      ctx.strokeStyle = rgba(col, 0.35 + 0.25 * pul); ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.ellipse(cx, gy - 2, size * 0.72 + 2, 3 + size * 0.12, 0, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = rgba(col, 0.2 + 0.15 * pul);
+      ctx.beginPath(); ctx.ellipse(cx, gy - 2, size * 0.95 + 3, 4 + size * 0.15, 0, 0, TAU); ctx.stroke();
+      if (e.sign.lk) {
+        ctx.strokeStyle = rgba("#fff3d6", 0.45); ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.ellipse(cx, gy - 2, size * 0.55, 2.5 + size * 0.09, 0, 0, TAU); ctx.stroke();
+      }
+    }
+    if (e.hitFlash > 0.02) {
+      var hk = clamp(e.hitFlash / 0.14, 0, 1);
+      ctx.strokeStyle = rgba("#fff3e0", 0.55 * hk); ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(cx, gy - 2, size * (0.8 + 0.35 * (1 - hk)), 3 + size * 0.12, 0, 0, TAU); ctx.stroke();
+      for (var k = 0; k < 4; k++) {
+        var a = k * TAU / 4 + time * 5 + (e.seed || 0);
+        rect(cx + Math.cos(a) * size * (0.75 + 0.3 * (1 - hk)) - 1, by - e.h * 0.5 + Math.sin(a) * e.h * 0.5 - 1, 2.4, 2.4, rgba("#fff3e0", 0.7 * hk));
+      }
+    }
+    ctx.restore();
+  }
+  function drawBossFx(e, time, cx, by, h, w, aura, rage, p3, a) {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    var pulse = 0.5 + 0.5 * Math.sin(time * 3.4 + (e.seed || 0));
+    var k = a ? clamp(a.t / 0.9, 0, 1) : 0;
+    ctx.strokeStyle = rgba(aura, 0.28 + 0.16 * pulse); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(cx, by - 2, w * (1.05 + 0.1 * k), 10 + 3 * k, 0, 0, TAU); ctx.stroke();
+    for (var i = 0; i < 10; i++) {
+      var ang = i * TAU / 10 + time * (0.6 + (rage ? 0.5 : 0));
+      ctx.strokeStyle = rgba(aura, 0.22 + 0.18 * pulse); ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(cx + Math.cos(ang) * w * 1.02, by - 2 + Math.sin(ang) * 9); ctx.lineTo(cx + Math.cos(ang) * w * 1.22, by - 2 + Math.sin(ang) * 13); ctx.stroke();
+    }
+    var n = 4 + e.phase + (p3 ? 2 : 0);
+    for (var j = 0; j < n; j++) {
+      var oa = time * (1.1 + (rage ? 0.5 : 0)) + j * TAU / n;
+      drawStar4(cx + Math.cos(oa) * w * (1.12 + 0.05 * Math.sin(oa * 3)), by - h * 0.52 + Math.sin(oa) * (h * 0.52 + 8), 2.4 + (j % 2) * 1.1, rgba(aura, 0.5 + 0.3 * pulse), 0.9);
+    }
+    if (a) {
+      if (a.t < 0.9) {
+        var wk = clamp(a.t / 0.9, 0, 1);
+        ctx.strokeStyle = rgba(aura, 0.25 + 0.4 * wk); ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.ellipse(cx, by - 2, w * (0.9 + 0.55 * wk), 8 + 5 * wk, 0, 0, TAU); ctx.stroke();
+      } else if (a.t < 1.35) {
+        var ak = 1 - (a.t - 0.9) / 0.45;
+        ctx.strokeStyle = rgba("#fff3d6", 0.35 * ak); ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(cx, by - 2, w * (1.35 + 0.4 * (1 - ak)), 14 + 5 * (1 - ak), 0, 0, TAU); ctx.stroke();
+      }
+    }
+    if (e.hitFlash > 0.02) {
+      var hk = clamp(e.hitFlash / 0.14, 0, 1);
+      ctx.strokeStyle = rgba("#fff6e0", 0.6 * hk); ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.ellipse(cx, by - h * 0.5, w * (1.25 - 0.25 * hk) + 10, h * (0.62 - 0.12 * hk), 0, 0, TAU); ctx.stroke();
+      for (var s = 0; s < 6; s++) {
+        var sa = s * TAU / 6 + (e.seed || 0) + time * 4;
+        var sr = w * (1.15 + 0.35 * (1 - hk));
+        drawStar4(cx + Math.cos(sa) * sr, by - h * 0.5 + Math.sin(sa) * h * 0.55, 2.6 * hk + 1, rgba("#fff3d6", 0.7 * hk), 0.9);
+      }
+    }
+    ctx.restore();
+  }
   function drawEnemy(e, time) {
     if (e.dead) {
       var dt = clamp((e.deadT || 0) / 0.34, 0, 1);
@@ -11486,6 +11916,7 @@
       ctx.lineWidth = 1;
       ctx.strokeRect(Math.round(e.x) - 2.5, Math.round(e.y) - 2.5, e.w + 5, e.h + 5);
     }
+    if (e.type !== "boss") drawEnemyFx(e, time);
     if (e.type === "boss") drawBoss(e, time, bio);
     else if (drawEnemySpr(e, time)) { /* 图集精灵已绘制 */ }
     else if (e.shape) drawMorphEnemyHero(e, time);
@@ -11917,6 +12348,7 @@
         else if (a.id === "shieldwall") { pair = BOSS_SPR.warden.act.ring; wind = 0.7; dur = 1.15; }
         else if (a.id === "banner") { pair = BOSS_SPR.warden.act.melee; wind = 0.65; dur = 1.85; }
         else if (a.id === "chargeback") { pair = BOSS_SPR.warden.act.charge; wind = 0.5; dur = 0.65; }
+        else if (a.id === "doublecharge") { pair = BOSS_SPR.warden.act.charge; wind = 0.55; dur = 1.04; loop = true; }
         if (pair) {
           if (a.t < wind) {
             e.sprWind = true; e.bossAlert = true; e.sprAnim = pair[0] || pair[1]; e.sprLoop = false;
@@ -11929,6 +12361,7 @@
             else if (a.id === "shieldwall") { e.sprSqY = 1 - 0.1 * k0; e.sprSqX = 1 + 0.07 * k0; e.sprRot = -0.06 * k0; }
             else if (a.id === "banner") { e.sprSqY = 1 + 0.05 * k0; e.sprSqX = 1 - 0.03 * k0; }
             else if (a.id === "chargeback") { e.sprRot = 0.08 * k0; }
+            else if (a.id === "doublecharge") { e.sprRot = -0.08 * k0; e.sprSqY = 1 - 0.06 * k0; }
           } else {
             e.sprAnim = pair[1] || pair[0];
             if (loop) { e.sprLoop = true; e.sprIdx = (time + (e.seed || 0)) * 14; e.sprRot = 0.18; }
@@ -11961,6 +12394,7 @@
       drawStar4(cx + Math.cos(sna) * w * 0.95, gy - h * 0.55 + Math.sin(sna) * h * 0.55, 3 + e.phase * 0.6, rgba(p3 ? "#ffe6c8" : aura, 0.85), 1);
     }
     ctx.restore();
+    drawBossFx(e, time, cx, by, h, w, aura, rage, p3, a);
     if (!drawEnemySpr(e, time)) {
       ctx.save(); ctx.translate(cx, by); ctx.scale(1.3, 1.3); ctx.translate(-cx, -by); drawWarden(e, time, bio); ctx.restore();
     }
@@ -11978,17 +12412,18 @@
     if (!a) return;
     var t = a.t;
     if (a.id === "bulwark") {
-      var k = clamp(t / 0.68, 0, 1);
+      var swW = 0.7;
+      var k = clamp(t / swW, 0, 1);
       ctx.save();
-      var lane = 150;
-      if (t < 0.68) {
+      var lane = (320 + e.phase * 30) * 0.55;
+      if (t < swW) {
         ctx.fillStyle = rgba(aura, 0.13 + 0.12 * k);
         ctx.fillRect(e.facing > 0 ? cx : cx - lane, gy - h * 0.72, lane, h * 0.72);
         ctx.strokeStyle = rgba(aura, 0.6 + 0.3 * k); ctx.lineWidth = 3;
         ctx.strokeRect(e.facing > 0 ? cx : cx - lane, gy - h * 0.72, lane, h * 0.72);
         // 冲锋箭头
         for (var ai = 0; ai < 3; ai++) {
-          var axx = cx + e.facing * (34 + ai * 36);
+          var axx = cx + e.facing * (24 + ai * (lane - 40) / 3);
           ctx.strokeStyle = rgba("#fff3d0", 0.45 + 0.3 * k);
           ctx.beginPath(); ctx.moveTo(axx - e.facing * 8, gy - h * 0.44 - 8); ctx.lineTo(axx + e.facing * 4, gy - h * 0.44); ctx.lineTo(axx - e.facing * 8, gy - h * 0.44 + 8); ctx.stroke();
         }
@@ -12103,18 +12538,50 @@
       if (t < 0.5) {
         var ck2 = clamp(t / 0.5, 0, 1);
         for (var ci2 = 0; ci2 < 3; ci2++) {
-          var ax2 = cx - e.facing * (22 + ci2 * 22);
+          var ax2 = cx - e.facing * (22 + ci2 * 32);
           ctx.strokeStyle = rgba(aura, 0.4 + 0.3 * ck2); ctx.lineWidth = 2.5;
           ctx.beginPath(); ctx.moveTo(ax2 + e.facing * 6, by - h * 0.35 - 8); ctx.lineTo(ax2 - e.facing * 6, by - h * 0.35); ctx.lineTo(ax2 + e.facing * 6, by - h * 0.35 + 8); ctx.stroke();
         }
         ctx.fillStyle = rgba(aura, 0.08 + 0.1 * ck2);
         ctx.fillRect(e.facing > 0 ? cx - 80 : cx, gy - h * 0.5, 80, h * 0.5);
       } else if (t < 0.8) {
-        for (var di2 = 0; di2 < 4; di2++) rect(cx - e.facing * (10 + di2 * 12), gy - 3, 8, 2, rgba(aura, 0.35 - di2 * 0.06));
+        for (var di2 = 0; di2 < 4; di2++) rect(cx - e.facing * (10 + di2 * 22), gy - 3, 8, 2, rgba(aura, 0.35 - di2 * 0.06));
       } else {
         ctx.fillStyle = rgba(aura, 0.16); ctx.fillRect(e.facing > 0 ? cx : cx - 92, gy - h * 0.72, 92, h * 0.72);
         ctx.strokeStyle = rgba("#fff3d0", 0.85); ctx.lineWidth = 3.5; ctx.strokeRect(e.facing > 0 ? cx : cx - 92, gy - h * 0.72, 92, h * 0.72);
         ctx.beginPath(); ctx.arc(cx + e.facing * w * 0.3, by - h * 0.45, 44, e.facing > 0 ? -1.2 : Math.PI - 1.2, e.facing > 0 ? 1.2 : Math.PI + 1.2); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    if (a.id === "doublecharge") {
+      ctx.save();
+      var gyD = gy;
+      var laneW = 0.42 * 360;
+      if (t < 0.55) {
+        var kd = clamp(t / 0.55, 0, 1);
+        ctx.fillStyle = rgba(aura, 0.1 + 0.1 * kd);
+        ctx.fillRect(e.facing > 0 ? cx : cx - laneW, gyD - h * 0.72, laneW, h * 0.72);
+        ctx.strokeStyle = rgba(aura, 0.55 + 0.3 * kd); ctx.lineWidth = 2.6;
+        ctx.strokeRect(e.facing > 0 ? cx : cx - laneW, gyD - h * 0.72, laneW, h * 0.72);
+        for (var di = 0; di < 3; di++) {
+          var dax = cx + e.facing * (26 + di * (laneW - 46) / 3);
+          ctx.strokeStyle = rgba("#fff3d0", 0.4 + 0.3 * kd);
+          ctx.beginPath(); ctx.moveTo(dax - e.facing * 8, gyD - h * 0.36 - 7); ctx.lineTo(dax + e.facing * 4, gyD - h * 0.36); ctx.lineTo(dax - e.facing * 8, gyD - h * 0.36 + 7); ctx.stroke();
+        }
+      } else if (t < 0.75) {
+        var kp = clamp((t - 0.55) / 0.2, 0, 1);
+        var lane2 = 0.42 * 380;
+        ctx.fillStyle = rgba(aura, 0.08 + 0.08 * kp);
+        ctx.fillRect(a.dir > 0 ? cx : cx - lane2, gyD - h * 0.72, lane2, h * 0.72);
+        ctx.strokeStyle = rgba("#fff3d0", 0.5 + 0.3 * kp); ctx.lineWidth = 2.6; ctx.setLineDash([6, 5]);
+        ctx.strokeRect(a.dir > 0 ? cx : cx - lane2, gyD - h * 0.72, lane2, h * 0.72); ctx.setLineDash([]);
+        for (var bi = 0; bi < 2; bi++) {
+          var bax = cx + a.dir * (20 + bi * 28);
+          ctx.beginPath(); ctx.moveTo(bax - a.dir * 7, gyD - h * 0.36 - 7); ctx.lineTo(bax + a.dir * 4, gyD - h * 0.36); ctx.lineTo(bax - a.dir * 7, gyD - h * 0.36 + 7); ctx.stroke();
+        }
+      } else if (t < 1.17) {
+        ctx.strokeStyle = rgba(aura, 0.5); ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(cx - a.dir * 26, gyD - h * 0.34); ctx.lineTo(cx - a.dir * 58, gyD - h * 0.34); ctx.stroke();
       }
       ctx.restore();
     }
@@ -12137,6 +12604,7 @@
         else if (a.id === "timeslow") { pair = BOSS_SPR.oracle.act.slow; wind = 0.65; dur = 2.45; }
         else if (a.id === "starcage") { pair = BOSS_SPR.oracle.act.cage; wind = 0.7; dur = 0.62; }
         else if (a.id === "blinkstrike") { pair = BOSS_SPR.oracle.act.rush; wind = 0.55; dur = 0.73; }
+        else if (a.id === "lightspeed") { pair = BOSS_SPR.oracle.act.rush; wind = 0.55; dur = 0.55; }
         if (pair) {
           if (a.t < wind) {
             e.sprWind = true; e.bossAlert = true; e.sprAnim = pair[0] || pair[1]; e.sprLoop = false;
@@ -12149,6 +12617,7 @@
             else if (a.id === "timeslow") { e.sprSqX = 1 + 0.04 * ok0; e.sprRot = -0.05 * ok0; }
             else if (a.id === "starcage") { e.sprRot = -0.08 * ok0; e.sprSqY = 1 + 0.04 * ok0; }
             else if (a.id === "blinkstrike") { e.sprRot = 0.1 * ok0; }
+            else if (a.id === "lightspeed") { e.sprRot = 0.1 * ok0; e.sprSqY = 1 - 0.05 * ok0; }
           } else {
             e.sprAnim = pair[1] || pair[0]; e.sprLoop = false;
             e.sprIdx = clamp((a.t - wind) / dur, 0, 0.999) * sprCount("b_oracle", e.sprAnim);
@@ -12157,9 +12626,11 @@
             else if (a.id === "timeslow") { e.sprSqY = 1.04; }
             else if (a.id === "starcage") { e.sprRot = 0.06; }
             else if (a.id === "blinkstrike") { e.sprRot = 0.2; }
+            else if (a.id === "lightspeed") { e.sprRot = 0.22; }
           }
         }
-      } else { e.sprAnim = BOSS_SPR.oracle.idle; e.sprIdx = time * 10; }
+      } else if (Math.abs(e.vx) > 6) { e.sprAnim = BOSS_SPR.oracle.move; e.sprIdx = (time + (e.seed || 0)) * 12; }
+      else { e.sprAnim = BOSS_SPR.oracle.idle; e.sprIdx = time * 10; }
     }
     /* 旋转星盘（当前星环样式 + 放大）与四角星辉 */
     ctx.save();
@@ -12186,6 +12657,7 @@
       var fsa = time * (1.2 + e.phase * 0.3) + fs * TAU / (2 + e.phase);
       drawStar4(cx + Math.cos(fsa) * (w * 0.62), topY - 4 + Math.sin(fsa * 2) * 4, 3 + e.phase * 0.5, rgba(rage ? "#ffc2ef" : "#ffe6a8", 0.85), 1);
     }
+    drawBossFx(e, time, cx, by, h, w, aura, rage, p3, a);
     if (!drawEnemySpr(e, time)) {
       ctx.save(); ctx.translate(cx, by); ctx.scale(1.35, 1.35); ctx.translate(-cx, -by); drawOracle(e, time); ctx.restore();
     }
@@ -12370,6 +12842,33 @@
       }
       ctx.restore();
     }
+    if (a.id === "lightspeed") {
+      ctx.save();
+      var gyLs = gy;
+      if (t < 0.55) {
+        var kl = clamp(t / 0.55, 0, 1);
+        ctx.strokeStyle = rgba("#ffe8ff", 0.3 + 0.3 * kl); ctx.lineWidth = 2; ctx.setLineDash([10, 7]);
+        ctx.beginPath(); ctx.moveTo(0, gyLs - 32); ctx.lineTo(room.worldW, gyLs - 32); ctx.stroke();
+        ctx.strokeStyle = rgba(aura, 0.3 + 0.25 * kl); ctx.setLineDash([10, 7]);
+        ctx.beginPath(); ctx.moveTo(0, gyLs - 8); ctx.lineTo(room.worldW, gyLs - 8); ctx.stroke();
+        ctx.setLineDash([]);
+        for (var li = 0; li < 5; li++) {
+          var lxp = cx + (li - 2) * 110;
+          if (lxp < 10 || lxp > room.worldW - 10) continue;
+          ctx.strokeStyle = rgba("#ffe8ff", 0.35 + 0.25 * kl); ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(lxp + 8, gyLs - 36); ctx.lineTo(lxp - 2, gyLs - 32); ctx.lineTo(lxp + 8, gyLs - 28); ctx.stroke();
+        }
+      } else if (a.dir) {
+        for (var ri = 0; ri < 5; ri++) {
+          var rx = cx - a.dir * (16 + ri * 22);
+          ctx.fillStyle = rgba(aura, 0.18 - ri * 0.03);
+          ctx.beginPath(); ctx.ellipse(rx, gyLs - h * 0.42, 10, h * 0.34, 0, 0, TAU); ctx.fill();
+        }
+        ctx.fillStyle = rgba(aura, 0.1);
+        ctx.fillRect(Math.min(cx, cx - a.dir * 150), gyLs - h * 0.72, 150, h * 0.68);
+      }
+      ctx.restore();
+    }
   }
   function drawBossMother(e, time, bio) {
     var room = G.run && G.run.room;
@@ -12389,6 +12888,7 @@
         else if (a.id === "poisoncloud") { pair = BOSS_SPR.mother.act.poison; wind = 0.6; dur = 0.95; }
         else if (a.id === "tentacle") { pair = BOSS_SPR.mother.act.spin; wind = 0.55; dur = 0.4; }
         else if (a.id === "crosswave") { pair = BOSS_SPR.mother.act.throw; wind = 0.75; dur = 1.55; }
+        else if (a.id === "downstrike") { pair = BOSS_SPR.mother.act.lunge; wind = 0.45; dur = 0.64; }
         if (pair) {
           if (a.t < wind) {
             e.sprWind = true; e.bossAlert = true; e.sprAnim = pair[0] || pair[1]; e.sprLoop = false;
@@ -12401,6 +12901,7 @@
             else if (a.id === "poisoncloud") { e.sprRot = -0.12 * k0; }
             else if (a.id === "tentacle") { e.sprSqY = 1 - 0.16 * k0; e.sprSqX = 1 + 0.12 * k0; }
             else if (a.id === "crosswave") { e.sprSqY = 1 - 0.08 * k0; e.sprRot = -0.06 * k0; }
+            else if (a.id === "downstrike") { e.sprSqY = 1 - 0.14 * k0; e.sprSqX = 1 + 0.08 * k0; e.sprRot = -0.06 * k0; }
           } else {
             e.sprAnim = pair[1] || pair[0]; e.sprLoop = false;
             e.sprIdx = clamp((a.t - wind) / dur, 0, 0.999) * sprCount("b_mother", e.sprAnim);
@@ -12410,6 +12911,7 @@
             else if (a.id === "poisoncloud") { e.sprRot = 0.12; }
             else if (a.id === "tentacle") { e.sprSqY = 1.06; e.sprSqX = 0.95; }
             else if (a.id === "crosswave") { e.sprSqY = 1.05; }
+            else if (a.id === "downstrike") { e.sprRot = 0.22; }
           }
         }
       } else if (Math.abs(e.vx) > 6) { e.sprAnim = BOSS_SPR.mother.move; e.sprIdx = time * 12; }
@@ -12448,6 +12950,7 @@
       ctx.beginPath(); ctx.moveTo(sx2, -4); ctx.quadraticCurveTo(sx2 + (ti - 1) * 8, 8, sx2 + Math.sin(time * 4 + ti) * 5, 12); ctx.stroke();
     }
     ctx.restore();
+    drawBossFx(e, time, cx, by, h, w, aura, rage, p3, a);
     if (!drawEnemySpr(e, time)) {
       ctx.save(); ctx.translate(cx, by); ctx.scale(1.3, 1.3); ctx.translate(-cx, -by); drawMother(e, time); ctx.restore();
     }
@@ -12529,13 +13032,13 @@
       var gyL = gy;
       if (t < 0.5) {
         var lk = clamp(t / 0.5, 0, 1);
-        var lx0 = e.facing > 0 ? cx + w * 0.3 : cx - w * 0.3 - 120;
+        var lx0 = e.facing > 0 ? cx + w * 0.3 : cx - w * 0.3 - 144;
         ctx.fillStyle = rgba(aura, 0.1 + 0.14 * lk);
-        ctx.fillRect(lx0, gyL - 44, 120, 30);
+        ctx.fillRect(lx0, gyL - 44, 144, 30);
         ctx.strokeStyle = rgba("#ffd6e6", 0.6 + 0.3 * lk); ctx.lineWidth = 2.4;
-        ctx.strokeRect(lx0, gyL - 44, 120, 30);
+        ctx.strokeRect(lx0, gyL - 44, 144, 30);
         for (var li3 = 0; li3 < 3; li3++) {
-          var lxa = lx0 + (e.facing > 0 ? (20 + li3 * 34) : (100 - li3 * 34));
+          var lxa = lx0 + (e.facing > 0 ? (22 + li3 * 42) : (122 - li3 * 42));
           drawStar4(lxa, gyL - 29, 3.2, rgba(aura, 0.65 + 0.2 * lk), 0.9);
         }
       } else {
@@ -12544,8 +13047,8 @@
           ctx.beginPath(); ctx.ellipse(cx - e.facing * (14 + ri3 * 16), gyL - h * 0.4, 12, h * 0.34, 0, 0, TAU); ctx.fill();
         }
         ctx.strokeStyle = rgba("#ffe6f0", 0.8); ctx.lineWidth = 3;
-        var lxf = e.facing > 0 ? e.x + e.w - 6 : e.x - 114;
-        ctx.strokeRect(lxf, gyL - 44, 120, 30);
+        var lxf = e.facing > 0 ? e.x + e.w - 6 : e.x - 150;
+        ctx.strokeRect(lxf, gyL - 44, 144, 30);
       }
       ctx.restore();
     } else if (a.id === "poisoncloud") {
@@ -12615,6 +13118,32 @@
       }
       ctx.restore();
     }
+    if (a.id === "downstrike") {
+      ctx.save();
+      var txD = a.tx == null ? cx : a.tx + w / 2;
+      var tyD = groundOr(room, txD);
+      if (t < 0.45) {
+        var kdn = clamp(t / 0.45, 0, 1);
+        ctx.fillStyle = rgba(aura, 0.1 + 0.12 * kdn);
+        ctx.fillRect(txD - 22, tyD - h * 0.95, 44, h * 0.95);
+        ctx.strokeStyle = rgba("#ffe6f0", 0.55 + 0.3 * kdn); ctx.lineWidth = 2.4;
+        ctx.strokeRect(txD - 22, tyD - h * 0.95, 44, h * 0.95);
+        for (var ai = 0; ai < 3; ai++) {
+          ctx.strokeStyle = rgba("#ffe6f0", 0.45 + 0.25 * kdn);
+          ctx.beginPath(); ctx.moveTo(txD - 7, tyD - h * (0.78 - ai * 0.2)); ctx.lineTo(txD, tyD - h * (0.86 - ai * 0.2)); ctx.lineTo(txD + 7, tyD - h * (0.78 - ai * 0.2)); ctx.stroke();
+        }
+        ctx.fillStyle = rgba(aura, 0.12 + 0.12 * kdn);
+        ctx.beginPath(); ctx.ellipse(txD, tyD - 2, 26, 7, 0, 0, TAU); ctx.fill();
+        ctx.strokeStyle = rgba(aura, 0.8); ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.ellipse(txD, tyD - 2, 26, 7, 0, 0, TAU); ctx.stroke();
+      } else if (t >= 0.71) {
+        var kdc = clamp((t - 0.71) / 0.24, 0, 1);
+        ctx.strokeStyle = rgba("#fff0f6", 0.8 * (1 - kdc)); ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(txD, tyD - h * 0.85); ctx.lineTo(txD, tyD); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(txD, tyD - 2, 24 + 10 * kdc, 7 + 2 * kdc, 0, 0, TAU); ctx.stroke();
+      }
+      ctx.restore();
+    }
   }
   function drawBossArtificer(e, time, bio) {
     var room = G.run && G.run.room;
@@ -12634,6 +13163,7 @@
         else if (a.id === "overload") { pair = BOSS_SPR.artificer.act.overload; wind = 1.0; dur = 0.45; }
         else if (a.id === "sweep") { pair = BOSS_SPR.artificer.act.sweep; wind = 0.45; dur = 0.35; }
         else if (a.id === "roller") { pair = BOSS_SPR.artificer.act.gear; wind = 0.65; dur = 1.7; }
+        else if (a.id === "sidecut") { pair = BOSS_SPR.artificer.act.cannon; wind = 0.75; dur = 1.3; }
         if (pair) {
           if (a.t < wind) {
             e.sprWind = true; e.bossAlert = true; e.sprAnim = pair[0] || pair[1]; e.sprLoop = false;
@@ -12646,6 +13176,7 @@
             else if (a.id === "overload") { e.sprSqY = 1 - 0.14 * k0; e.sprSqX = 1 + 0.1 * k0; }
             else if (a.id === "sweep") { e.sprRot = -0.16 * k0; }
             else if (a.id === "roller") { e.sprSqY = 1 - 0.1 * k0; e.sprSqX = 1 + 0.06 * k0; }
+            else if (a.id === "sidecut") { e.sprRot = -0.08 * k0; e.sprSqY = 1 + 0.04 * k0; }
           } else {
             e.sprAnim = pair[1] || pair[0]; e.sprLoop = false;
             e.sprIdx = clamp((a.t - wind) / dur, 0, 0.999) * sprCount("b_artificer", e.sprAnim);
@@ -12655,6 +13186,7 @@
             else if (a.id === "sweep") { e.sprRot = 0.2; }
             else if (a.id === "roller") { e.sprRot = 0.12; }
             else if (a.id === "overload") { e.sprSqY = 1.08; e.sprSqX = 0.94; }
+            else if (a.id === "sidecut") { e.sprRot = 0.08; }
           }
         }
       } else if (Math.abs(e.vx) > 6) { e.sprAnim = BOSS_SPR.artificer.move; e.sprIdx = time * 11; }
@@ -12701,6 +13233,7 @@
     rect(w * 0.28, -4, 6, 11, rage ? "#ff6a5a" : "#ffd166");
     ctx.restore();
     ctx.restore();
+    drawBossFx(e, time, cx, by, h, w, aura, rage, p3, a);
     if (!drawEnemySpr(e, time)) {
       ctx.save(); ctx.translate(cx, by); ctx.scale(1.35, 1.35); ctx.translate(-cx, -by); drawArtificer(e, time); ctx.restore();
     }
@@ -12882,6 +13415,39 @@
       }
       ctx.restore();
     }
+    if (a.id === "sidecut") {
+      ctx.save();
+      if (t < 0.75) {
+        var ks = clamp(t / 0.75, 0, 1);
+        for (var sdi = 0; sdi < 2; sdi++) {
+          var sx = sdi ? room.worldW - 14 : 14;
+          var dd = sdi ? -1 : 1;
+          var sgy = groundOr(room, sx);
+          ctx.strokeStyle = rgba("#ffc05a", 0.45 + 0.3 * ks); ctx.lineWidth = 2;
+          ctx.setLineDash([9, 7]);
+          ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, sgy); ctx.stroke(); ctx.setLineDash([]);
+          for (var si = 0; si < 4; si++) {
+            var sy2 = sgy - 30 - si * 44;
+            if (sy2 < 20) break;
+            ctx.beginPath(); ctx.moveTo(sx + dd * 10, sy2 - 6); ctx.lineTo(sx + dd * 2, sy2); ctx.lineTo(sx + dd * 10, sy2 + 6); ctx.stroke();
+          }
+        }
+      } else if (a.lx != null) {
+        for (var bi2 = 0; bi2 < 2; bi2++) {
+          var bx2 = bi2 ? a.rx : a.lx;
+          var bgy = groundOr(room, bx2);
+          ctx.globalCompositeOperation = "lighter";
+          ctx.fillStyle = rgba("#ffc05a", 0.26); ctx.fillRect(bx2 - 9, 0, 18, bgy);
+          ctx.fillStyle = rgba("#fff0c0", 0.55); ctx.fillRect(bx2 - 3, 0, 6, bgy);
+          ctx.globalCompositeOperation = "source-over";
+          ctx.strokeStyle = rgba("#fff0c0", 0.85); ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(bx2 - 12, bgy - 6); ctx.lineTo(bx2, bgy); ctx.lineTo(bx2 + 12, bgy - 6); ctx.stroke();
+        }
+        ctx.strokeStyle = rgba("#fff0c0", 0.4 + 0.3 * Math.sin(time * 16)); ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(room.worldW / 2, groundOr(room, room.worldW / 2) - 2, 16, 5, 0, 0, TAU); ctx.stroke();
+      }
+      ctx.restore();
+    }
   }
   function drawBossOrigin(e, time, bio) {
     var room = G.run && G.run.room;
@@ -12902,6 +13468,7 @@
         else if (a.id === "sweepbeam") { pair = BOSS_SPR.origin.act.charge; wind = 0.55; dur = 0.35; }
         else if (a.id === "orbitguard") { pair = BOSS_SPR.origin.act.ring; wind = 0.7; dur = 2.05; }
         else if (a.id === "mirrorcollapse") { pair = BOSS_SPR.origin.act.slam; wind = 0.7; dur = 1.0; }
+        else if (a.id === "skylance") { pair = BOSS_SPR.origin.act.beam; wind = 0.55; dur = 1.3; }
         if (pair) {
           if (a.t < wind) {
             e.sprWind = true; e.bossAlert = true; e.sprAnim = pair[0] || pair[1]; e.sprLoop = false;
@@ -12912,6 +13479,7 @@
             else if (a.id === "orbital") { e.sprRot = -0.1 * k0; }
             else if (a.id === "orbitguard") { e.sprSqY = 1 + 0.06 * k0; }
             else if (a.id === "mirrorcollapse") { e.sprSqY = 1 - 0.1 * k0; e.sprSqX = 1 + 0.07 * k0; }
+            else if (a.id === "skylance") { e.sprSqY = 1 + 0.05 * k0; }
           } else {
             e.sprAnim = pair[1] || pair[0]; e.sprLoop = false;
             e.sprIdx = clamp((a.t - wind) / dur, 0, 0.999) * sprCount("b_origin", e.sprAnim);
@@ -12939,6 +13507,7 @@
       drawStar4(Math.cos(sa) * (w * 0.56 + 14), Math.sin(sa) * (h * 0.16 + 6), 3, rgba(p3 ? "#ff9be8" : "#fff3c4", 0.85), 1);
     }
     ctx.restore();
+    drawBossFx(e, time, cx, by, h, w, aura, rage, p3, a);
     if (!drawEnemySpr(e, time)) {
       ctx.save(); ctx.translate(cx, by); ctx.scale(1.25, 1.25); ctx.translate(-cx, -by); drawOrigin(e, time); ctx.restore();
     }
@@ -13111,6 +13680,31 @@
             var mda = md * TAU / 10 + time * 1.5;
             ctx.strokeStyle = rgba("#ffe27a", 0.55); ctx.lineWidth = 2;
             ctx.beginPath(); ctx.moveTo(mcx + Math.cos(mda) * (a.r - 5), mcy + Math.sin(mda) * (a.r - 5)); ctx.lineTo(mcx + Math.cos(mda) * (a.r + 9), mcy + Math.sin(mda) * (a.r + 9)); ctx.stroke();
+          }
+        }
+      }
+      ctx.restore();
+    }
+    if (a.id === "skylance") {
+      ctx.save();
+      for (var li2 = 0; li2 < 3; li2++) {
+        var stT = 0.55 + li2 * 0.42, hitT = stT + 0.28;
+        if (a["k" + li2] && t >= stT) {
+          var kx2 = a["kx" + li2];
+          var kgy = groundOr(room, kx2);
+          if (t < hitT) {
+            var wk2 = clamp((t - stT) / 0.28, 0, 1);
+            ctx.fillStyle = rgba("#ffe27a", 0.08 + 0.14 * wk2);
+            ctx.fillRect(kx2 - 13, 0, 26, kgy);
+            ctx.strokeStyle = rgba("#fff3c4", 0.5 + 0.35 * wk2); ctx.lineWidth = 2;
+            ctx.strokeRect(kx2 - 13, 0, 26, kgy);
+            drawStar4(kx2, kgy - 8, 4 + wk2 * 2, rgba("#fff3c4", 0.75), 0.9);
+          } else if (t < hitT + 0.18) {
+            var bk2 = 1 - (t - hitT) / 0.18;
+            ctx.globalCompositeOperation = "lighter";
+            ctx.fillStyle = rgba("#fff3c4", 0.5 * bk2); ctx.fillRect(kx2 - 11, 0, 22, kgy);
+            ctx.fillStyle = rgba("#ffffff", 0.75 * bk2); ctx.fillRect(kx2 - 3, 0, 6, kgy);
+            ctx.globalCompositeOperation = "source-over";
           }
         }
       }
@@ -13489,9 +14083,22 @@
         rect(pr.x - 1, pr.y - 3, 2, 6, pr.color);
       } else if (pr.kind === "orb") {
         var r = pr.r || 3;
-        glow(pr.x, pr.y, r + 5, pr.color, 0.2);
+        var orbEnemy = pr.friendly !== true;
+        if (orbEnemy) {
+          // 敌方弹幕：拖尾光带 + 残影 + 脉动外环，提高弹幕可读性与华丽度
+          for (var ti = 1; ti <= 3; ti++) {
+            glow(pr.x - (pr.vx || 0) * 0.03 * ti, pr.y - (pr.vy || 0) * 0.03 * ti, Math.max(2, r + 4 - ti), pr.color, 0.12 - ti * 0.025);
+          }
+          ctx.strokeStyle = rgba(pr.color, 0.35); ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(pr.x, pr.y); ctx.lineTo(pr.x - (pr.vx || 0) * 0.07, pr.y - (pr.vy || 0) * 0.07); ctx.stroke();
+        }
+        glow(pr.x, pr.y, r + (orbEnemy ? 8 : 5) + Math.sin(time * 18 + pr.x) * 1.5, pr.color, 0.2);
         rect(pr.x - r, pr.y - r, r * 2, r * 2, rgba(pr.color, 0.92));
         rect(pr.x - Math.max(1, r - 2), pr.y - Math.max(1, r - 2), 2, 2, "#ffffff");
+        if (orbEnemy) {
+          ctx.strokeStyle = rgba(pr.color, 0.5); ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.arc(pr.x, pr.y, r + 3 + Math.sin(time * 14 + pr.y) * 1.2, 0, TAU); ctx.stroke();
+        }
       } else if (pr.kind === "shield") {
         var shd = pr.vx >= 0 ? 1 : -1;
         ctx.save();

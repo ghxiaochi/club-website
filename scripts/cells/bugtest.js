@@ -192,7 +192,7 @@ variants.forEach((v) => Object.values(D.BOSS_ATTACKS[v] || {}).forEach((f) => at
 ok('五个 Boss 各有独立框架、绘制与招式函数', new Set(fws).size === 5 && new Set(draws).size === 5 && new Set(atks).size === atks.length && atks.length >= 10, `frameworks=${new Set(fws).size} draws=${new Set(draws).size} attacks=${new Set(atks).size}/${atks.length}`);
 ok('旧 Boss 共享招式引擎已从运行代码移除', D.BOSS_MOVES === undefined && D.startBossMove === undefined && D.BOSS_ATTACKS.warden.bulwark !== D.BOSS_ATTACKS.oracle.comet);
 ok('五个 Boss 体型已明显放大', variants.every((v) => D.BOSS_CFG[v].w >= 50 && D.BOSS_CFG[v].h >= 66), variants.map((v) => v + ':' + D.BOSS_CFG[v].w + 'x' + D.BOSS_CFG[v].h).join(' '));
-ok('五个 Boss 各具备至少 7 种独立招式', variants.every((v) => Object.keys(D.BOSS_ATTACKS[v] || {}).length >= 7), variants.map((v) => v + ':' + Object.keys(D.BOSS_ATTACKS[v] || {}).length).join(' '));
+ok('五个 Boss 各具备至少 8 种独立招式', variants.every((v) => Object.keys(D.BOSS_ATTACKS[v] || {}).length >= 8), variants.map((v) => v + ':' + Object.keys(D.BOSS_ATTACKS[v] || {}).length).join(' '));
 // Boss 动画名必须存在于各自图集帧表，否则 drawEnemySpr 会回退到像素绘制（贴图“消失”）
 const bossAnimNamesOk = ['warden', 'oracle', 'mother', 'artificer', 'origin'].every((v) => {
   const cfg = D.BOSS_SPR[v], set = D.SPR[cfg && cfg.set];
@@ -530,6 +530,212 @@ dctx.fillText = function (t) { seenTexts.push(String(t)); };
 D.draw(ts / 1000 + 1.3);
 dctx.fillText = origFillText;
 ok('Boss 起手式只显示感叹号（无招式名）', seenTexts.indexOf('!') !== -1 && moveNames.every((n) => !seenTexts.some((t) => t.indexOf(n) !== -1)), 'texts=' + Array.from(new Set(seenTexts)).slice(0, 8).join('|'));
+
+
+// ===== 位移幅度与边界约束（全部 5 个 Boss） =====
+const bossMoveIds = ['warden', 'oracle', 'mother', 'artificer', 'origin'];
+function movePrep(v) {
+  D.G.cheat = true; D.DEV.freezeAI = false;
+  D.beginRun('balanced'); D.G.cheat = true; step(5);
+  D.lobbyAction('training'); D.lobbyAction('train'); step(2);
+  D.startDuel('boss', v); step(2);
+  const r = run().room, b = r.enemies.find((e) => e.type === 'boss'), p = P();
+  for (let i = 0; i < 150 && b.mode === 'intro'; i++) { p.invuln = 99; step(1); }
+  b.x = 330; b.y = D.groundOr(r, b.x + b.w / 2) - b.h; b.vx = 0; b.mode = 'idle'; b.t = 0; b.bossAtk = null; b.stunT = 0; b.bossData = {};
+  return { r, b, p };
+}
+function pinP(p, r, x, groundY) {
+  p.x = x; p.vx = 0; p.vy = 0; p.invuln = 99; p.rollT = 0; p.dead = false;
+  const g = groundY != null ? groundY : D.groundAt(r, x + p.w / 2);
+  if (g != null) { p.y = g - p.h; p.onGround = true; }
+}
+const idleMin = { warden: 110, oracle: 140, mother: 95, artificer: 85, origin: 120 };
+for (const v of bossMoveIds) {
+  {
+    const { r, b, p } = movePrep(v);
+    b.x = 60; b.y = D.groundOr(r, b.x + b.w / 2) - b.h; b.bossData = {};
+    const sx = b.x;
+    for (let i = 0; i < 120; i++) { pinP(p, r, 640); b.t = -1e9; b.bossAtk = null; b.stunT = 0; step(1); }
+    const moved = b.x - sx;
+    ok(`位移：${v} 远距离主动接近（≥${idleMin[v]}px）`, moved >= idleMin[v] && D.groundAt(r, b.x + b.w / 2) != null, `dx=${moved.toFixed(1)}`);
+  }
+  {
+    const { r, b, p } = movePrep(v);
+    const sx = b.x; const px = sx + b.w / 2 + 48 - p.w / 2;
+    pinP(p, r, px);
+    for (let i = 0; i < 42; i++) { pinP(p, r, px); b.t = -1e9; b.bossAtk = null; b.stunT = 0; step(1); }
+    const away = Math.abs(b.x - sx);
+    ok(`位移：${v} 贴身时主动拉开距离（≥20px）`, away >= 20 && D.groundAt(r, b.x + b.w / 2) != null, `d=${away.toFixed(1)}`);
+  }
+}
+function runMove(v, id, playerDx) {
+  const { r, b, p } = movePrep(v);
+  const sx = b.x, sy = b.y;
+  pinP(p, r, b.x + b.w / 2 + (playerDx == null ? 200 : playerDx) - p.w / 2);
+  D.bossSetAtk(b, id);
+  let f = 0, minX = b.x, maxX = b.x, minY = b.y, bad = 0;
+  const air = /^(leap|eclipse|crush|jetdive|ascend|downstrike)$/.test(id);
+  while (b.bossAtk && f < 420) {
+    step(1); f++;
+    minX = Math.min(minX, b.x); maxX = Math.max(maxX, b.x); minY = Math.min(minY, b.y);
+    if (b.bossAtk && b.bossAtk.t > 0.12 && !air && D.groundAt(r, b.x + b.w / 2) == null) bad++;
+  }
+  const gEnd = D.groundAt(r, b.x + b.w / 2);
+  return { r, b, p, sx, sy, dx: b.x - sx, span: maxX - minX, up: sy - minY, frames: f, ended: !b.bossAtk, bad, footOk: gEnd != null && Math.abs(b.y + b.h - gEnd) < 0.8, bounds: b.x >= 7.9 && b.x <= r.worldW - 7.9 - b.w };
+}
+{
+  const r1 = runMove('warden', 'bulwark', 220);
+  ok('位移：看守者盾墙冲锋 170~215px 且贴地不越界', r1.ended && r1.dx >= 170 && r1.dx <= 215 && r1.bad === 0 && r1.footOk && r1.bounds, `dx=${r1.dx.toFixed(0)} bad=${r1.bad}`);
+  const r2 = runMove('warden', 'leap', 220);
+  ok('位移：看守者盾跃横移约 200~235px、腾空≥100px、落点合法', r2.ended && r2.dx >= 190 && r2.dx <= 235 && r2.up >= 100 && r2.footOk && r2.bounds, `dx=${r2.dx.toFixed(0)} up=${r2.up.toFixed(0)}`);
+  const r3 = runMove('warden', 'chargeback', 200);
+  ok('位移：看守者后撤约 96px 且不越界', r3.ended && r3.dx <= -85 && r3.dx >= -100 && r3.bad === 0 && r3.footOk && r3.bounds, `dx=${r3.dx.toFixed(0)}`);
+  const r4 = runMove('warden', 'doublecharge', 200);
+  ok('位移：看守者连携盾冲两段合计 270~345px', r4.ended && r4.dx >= 270 && r4.dx <= 345 && r4.bad === 0 && r4.footOk && r4.bounds, `dx=${r4.dx.toFixed(0)}`);
+  const r5 = runMove('oracle', 'lightspeed', 230);
+  ok('位移：观测者光速冲刺横穿≥300px 且不越界/不落坑', r5.ended && r5.span >= 300 && r5.bad === 0 && r5.footOk && r5.bounds, `span=${r5.span.toFixed(0)} dx=${r5.dx.toFixed(0)}`);
+  const r6 = runMove('mother', 'lunge', 200);
+  ok('位移：织母黏液突刺 138~150px', r6.ended && r6.dx >= 138 && r6.dx <= 150 && r6.bad === 0 && r6.footOk, `dx=${r6.dx.toFixed(0)}`);
+  const r7 = runMove('mother', 'crush', 220);
+  ok('位移：织母跃落泥潭横移 190~240px、腾空≥90px', r7.ended && r7.dx >= 190 && r7.dx <= 240 && r7.up >= 90 && r7.footOk, `dx=${r7.dx.toFixed(0)} up=${r7.up.toFixed(0)}`);
+  const r8 = runMove('mother', 'downstrike', 170);
+  ok('位移：织母下击刺横移 140~195px、腾空≥50px、落点合法', r8.ended && r8.dx >= 140 && r8.dx <= 195 && r8.up >= 50 && r8.footOk, `dx=${r8.dx.toFixed(0)} up=${r8.up.toFixed(0)}`);
+  const r9 = runMove('artificer', 'jetdive', 240);
+  ok('位移：巨像悬停投弹横移 170~250px、升空≥90px', r9.ended && r9.dx >= 170 && r9.dx <= 250 && r9.up >= 90 && r9.footOk, `dx=${r9.dx.toFixed(0)} up=${r9.up.toFixed(0)}`);
+  const r10 = runMove('artificer', 'cannon', 200);
+  ok('位移：巨像熔炉炮后坐 28~60px 且不越界', r10.ended && r10.dx <= -28 && r10.dx >= -60 && r10.bad === 0 && r10.footOk, `dx=${r10.dx.toFixed(0)}`);
+  const r11 = runMove('origin', 'sweepbeam', 200);
+  ok('位移：原初闪现全宽光束横移 250~460px、落点合法', r11.ended && Math.abs(r11.dx) >= 250 && Math.abs(r11.dx) <= 460 && r11.footOk && r11.bounds, `dx=${r11.dx.toFixed(0)}`);
+  const r12 = runMove('origin', 'ascend', 200);
+  ok('位移：原初天坠升空≥95px、落点合法', r12.ended && r12.up >= 95 && r12.footOk, `up=${r12.up.toFixed(0)}`);
+}
+// 有坑地形：落点/穿越校验
+{
+  const { r, b, p } = movePrep('warden');
+  r.blocks = [{ x: 0, y: 232, w: 240 }, { x: 240, y: 204, w: 150 }, { x: 460, y: 232, w: 300 }];
+  r.pits = [{ x: 390, w: 70 }]; r.platforms = []; r.terrain = [];
+  const hold = (px) => { p.x = px - p.w / 2; p.y = 232 - p.h; p.vx = 0; p.vy = 0; p.onGround = true; p.invuln = 99; };
+  // A 跳跃落点校验（玩家站在坑上方）
+  b.x = 560; b.y = 232 - b.h; b.vx = 0; b.mode = 'idle'; b.bossAtk = null; b.bossData = {};
+  hold(425); D.bossSetAtk(b, 'leap');
+  let fA = 0; while (b.bossAtk && fA < 420) { hold(425); step(1); fA++; }
+  const gA = D.groundAt(r, b.x + b.w / 2);
+  ok('边界：看守者盾跃对坑上目标自动选安全落点', !b.bossAtk && gA != null && Math.abs(b.y + b.h - gA) < 0.8 && b.x >= 7.9 && b.x <= r.worldW - 7.9 - b.w, `x=${b.x.toFixed(0)} g=${gA}`);
+  // B 地面冲锋遇到坑口停住
+  b.x = 300; b.y = 204 - b.h; b.vx = 0; b.mode = 'idle'; b.bossAtk = null; b.bossData = {};
+  hold(566); D.bossSetAtk(b, 'bulwark');
+  let fB = 0, badB = 0; while (b.bossAtk && fB < 420) { hold(566); step(1); fB++; if (b.bossAtk && b.bossAtk.t > 0.8 && D.groundAt(r, b.x + b.w / 2) == null) badB++; }
+  const gB = D.groundAt(r, b.x + b.w / 2);
+  ok('边界：看守者冲锋到坑口停住，不踏入峡谷', !b.bossAtk && badB === 0 && gB === 204 && b.x + b.w / 2 <= 390.5 && Math.abs(b.y + b.h - gB) < 0.8, `cx=${(b.x + b.w / 2).toFixed(0)} g=${gB}`);
+  // C 织母突刺同样在坑口停住
+  const c = movePrep('mother');
+  c.r.blocks = r.blocks; c.r.pits = r.pits; c.r.platforms = []; c.r.terrain = [];
+  const bm = c.b, pm = c.p;
+  const holdm = (px) => { pm.x = px - pm.w / 2; pm.y = 232 - pm.h; pm.vx = 0; pm.vy = 0; pm.onGround = true; pm.invuln = 99; };
+  bm.x = 300; bm.y = 204 - bm.h; bm.vx = 0; bm.mode = 'idle'; bm.bossAtk = null; bm.bossData = {};
+  holdm(566); D.bossSetAtk(bm, 'lunge');
+  let fC = 0, badC = 0; while (bm.bossAtk && fC < 420) { holdm(566); step(1); fC++; if (bm.bossAtk && bm.bossAtk.t > 0.55 && D.groundAt(c.r, bm.x + bm.w / 2) == null) badC++; }
+  const gC = D.groundAt(c.r, bm.x + bm.w / 2);
+  ok('边界：织母突刺到坑口停住，不踏入峡谷', !bm.bossAtk && badC === 0 && gC === 204 && bm.x + bm.w / 2 <= 390.5 && Math.abs(bm.y + bm.h - gC) < 0.8, `cx=${(bm.x + bm.w / 2).toFixed(0)} g=${gC}`);
+  // D 巨像悬停投弹：玩家在坑上时也不落坑
+  const d = movePrep('artificer');
+  d.r.blocks = r.blocks; d.r.pits = r.pits; d.r.platforms = []; d.r.terrain = [];
+  const ba = d.b, pa = d.p;
+  const holda = (px) => { pa.x = px - pa.w / 2; pa.y = 232 - pa.h; pa.vx = 0; pa.vy = 0; pa.onGround = true; pa.invuln = 99; };
+  ba.x = 560; ba.y = 232 - ba.h; ba.vx = 0; ba.mode = 'idle'; ba.bossAtk = null; ba.bossData = {};
+  holda(425); D.bossSetAtk(ba, 'jetdive');
+  let fD = 0; while (ba.bossAtk && fD < 420) { holda(425); step(1); fD++; }
+  const gD = D.groundAt(d.r, ba.x + ba.w / 2);
+  ok('边界：巨像悬停投弹对坑上目标选安全落点', !ba.bossAtk && gD != null && Math.abs(ba.y + ba.h - gD) < 0.8 && ba.x >= 7.9 && ba.x <= d.r.worldW - 7.9 - ba.w, `x=${ba.x.toFixed(0)} g=${gD}`);
+  // E 观测者瞬影斩跨坑传送落点合法
+  const e5 = movePrep('oracle');
+  e5.r.blocks = r.blocks; e5.r.pits = r.pits; e5.r.platforms = []; e5.r.terrain = [];
+  const bo = e5.b, po = e5.p;
+  const holdo = (px) => { po.x = px - po.w / 2; po.y = 232 - po.h; po.vx = 0; po.vy = 0; po.onGround = true; po.invuln = 99; };
+  bo.x = 300; bo.y = 204 - bo.h; bo.vx = 0; bo.mode = 'idle'; bo.bossAtk = null; bo.bossData = {};
+  holdo(600); D.bossSetAtk(bo, 'blinkstrike');
+  let fE = 0, badE = 0; while (bo.bossAtk && fE < 420) { holdo(600); step(1); fE++; if (bo.bossAtk && bo.bossAtk.t > 0.2 && D.groundAt(e5.r, bo.x + bo.w / 2) == null) badE++; }
+  const gE = D.groundAt(e5.r, bo.x + bo.w / 2);
+  ok('边界：观测者瞬影十字斩跨坑落点合法', !bo.bossAtk && badE === 0 && gE != null && Math.abs(bo.y + bo.h - gE) < 0.8 && bo.x >= 7.9 && bo.x <= e5.r.worldW - 7.9 - bo.w, `x=${bo.x.toFixed(0)} g=${gE}`);
+  // F 贴墙：看守者连携盾冲与巨像后坐不越界
+  const f6 = movePrep('warden');
+  f6.b.x = f6.r.worldW - 8 - f6.b.w; f6.b.y = D.groundOr(f6.r, f6.b.x + f6.b.w / 2) - f6.b.h; f6.b.mode = 'idle'; f6.b.bossAtk = null; f6.b.bossData = {};
+  pinP(f6.p, f6.r, f6.r.worldW - 30); D.bossSetAtk(f6.b, 'doublecharge');
+  let fF = 0, oobF = 0; while (f6.b.bossAtk && fF < 420) { step(1); fF++; if (f6.b.x > f6.r.worldW - 8 - f6.b.w + 0.01 || f6.b.x < 7.99) oobF++; }
+  ok('边界：看守者贴墙连携盾冲不越出场地', !f6.b.bossAtk && oobF === 0 && f6.b.x >= 7.9 && f6.b.x <= f6.r.worldW - 7.9 - f6.b.w, `x=${f6.b.x.toFixed(1)} oob=${oobF}`);
+  const g6 = movePrep('artificer');
+  g6.b.x = g6.r.worldW - 8 - g6.b.w; g6.b.y = D.groundOr(g6.r, g6.b.x + g6.b.w / 2) - g6.b.h; g6.b.mode = 'idle'; g6.b.bossAtk = null; g6.b.bossData = {};
+  pinP(g6.p, g6.r, 300); const gx0 = g6.b.x; D.bossSetAtk(g6.b, 'cannon');
+  let fG = 0, oobG = 0; while (g6.b.bossAtk && fG < 420) { step(1); fG++; if (g6.b.x > g6.r.worldW - 8 - g6.b.w + 0.01) oobG++; }
+  ok('边界：巨像贴墙开炮后坐不越界', !g6.b.bossAtk && oobG === 0 && Math.abs(g6.b.x - gx0) < 1.5 && g6.b.x <= g6.r.worldW - 7.9 - g6.b.w, `dx=${(g6.b.x - gx0).toFixed(1)} oob=${oobG}`);
+}
+// 前摇期间不位移、预警结束才开始位移（节奏配合）
+{
+  const a = movePrep('warden'); pinP(a.p, a.r, a.b.x + a.b.w / 2 + 220 - a.p.w / 2); const ax0 = a.b.x; D.bossSetAtk(a.b, 'bulwark');
+  step(40); const preA = Math.abs(a.b.x - ax0); step(16); const postA = Math.abs(a.b.x - ax0);
+  ok('节奏：看守者盾墙前摇不位移，前摇后才冲', preA < 0.5 && postA > 40, `pre=${preA.toFixed(1)} post=${postA.toFixed(0)}`);
+  const m = movePrep('mother'); pinP(m.p, m.r, m.b.x + m.b.w / 2 + 200 - m.p.w / 2); const mx0 = m.b.x; D.bossSetAtk(m.b, 'lunge');
+  step(28); const preM = Math.abs(m.b.x - mx0); step(8); const postM = Math.abs(m.b.x - mx0);
+  ok('节奏：织母突刺前摇不位移，前摇后才冲', preM < 0.5 && postM > 40, `pre=${preM.toFixed(1)} post=${postM.toFixed(0)}`);
+  const j = movePrep('artificer'); pinP(j.p, j.r, j.b.x + j.b.w / 2 + 240 - j.p.w / 2); const jy0 = j.b.y; D.bossSetAtk(j.b, 'jetdive');
+  step(31); const preJ = Math.abs(j.b.y - jy0); step(18); const postJ = Math.abs(j.b.y - jy0);
+  ok('节奏：巨像悬停投弹前摇不升降，前摇后才升空', preJ < 0.5 && postJ > 20, `pre=${preJ.toFixed(1)} post=${postJ.toFixed(0)}`);
+}
+// ===== 普通敌人技能衔接（余招）、配合与残血觉醒 =====
+{
+  D.G.cheat = true; D.DEV.freezeAI = false;
+  D.beginRun('balanced'); D.G.cheat = true; step(5);
+  const r = run().room, p = P();
+  const cases = [['spitter', 'fan'], ['hound', 'dash'], ['bat', 'dive'], ['mycoshell', 'slam']];
+  for (const [type, kind] of cases) {
+    r.enemies.length = 0; r.marks.length = 0; run().projectiles.length = 0;
+    const e = D.makeEnemy(type, 350, 8, false);
+    e.x = 350; e.y = D.groundOr(r, 350 + e.w / 2) - e.h; e.hp = e.maxHp = 9999; e.stunT = 0; e.signCd = 0; e.mode = 'idle'; e.vx = 0; e.vy = 0; e.sign = null;
+    r.enemies.push(e);
+    const px = 350 + e.w / 2 + 70 - p.w / 2; pinP(p, r, px);
+    const proj0 = run().projectiles.length, marks0 = r.marks.length, sx = e.x;
+    let started = false, sawLink = false, lkKind = null, f = 0;
+    for (; f < 320; f++) {
+      if (e.sign) started = true;
+      if (e.sign && e.sign.lk) { sawLink = true; lkKind = e.sign.lk.kind; }
+      pinP(p, r, px);
+      if (e.fly) e.y = D.GY - 90;
+      step(1);
+      if (started && !e.sign) break;
+    }
+    const gainedProj = run().projectiles.length > proj0, gainedMark = r.marks.length > marks0, moved = Math.abs(e.x - sx);
+    ok(`普通敌人 ${type} 签名招后接续「${kind}」余招`, started && sawLink && lkKind === kind && !e.sign, `kind=${lkKind} f=${f} moved=${moved.toFixed(0)} proj=${gainedProj} mark=${gainedMark}`);
+  }
+  // 同伴跟进
+  r.enemies.length = 0; run().projectiles.length = 0; r.marks.length = 0;
+  const e1 = D.makeEnemy('husk', 350, 8, false), e2 = D.makeEnemy('husk', 420, 8, false);
+  e1.x = 350; e2.x = 420; e1.y = D.groundOr(r, 360) - e1.h; e2.y = e1.y;
+  e1.hp = e1.maxHp = 9999; e2.hp = e2.maxHp = 9999; e1.signCd = 0; e2.signCd = 1.2; e1.mode = 'idle'; e2.mode = 'idle'; e1.sign = null; e2.sign = null;
+  r.enemies.push(e1, e2);
+  pinP(p, r, 350 + e1.w / 2 + 60 - p.w / 2); step(2);
+  ok('普通敌人出招会拉附近同伴跟进（技能衔接）', (!!e1.sign || !!e2.sign) && (e2.signCd <= 0.3 || !!e2.sign), `e1Sign=${!!e1.sign} e2Cd=${(e2.signCd || 0).toFixed(2)}`);
+  // 残血觉醒
+  r.enemies.length = 0; const e3 = D.makeEnemy('husk', 300, 8, false);
+  e3.x = 300; e3.y = D.groundOr(r, 310) - e3.h; e3.hp = e3.maxHp = 1000; e3.hp = 350; e3.signCd = 1.5; e3.mode = 'idle'; e3.sign = null; e3.signRage = 0; r.enemies.push(e3);
+  pinP(p, r, 600); step(1);
+  ok('普通敌人残血会提前解锁下一次签名招', e3.signRage === 1 && e3.signCd <= 0.25, `rage=${e3.signRage} cd=${(e3.signCd || 0).toFixed(2)}`);
+  ok('普通敌人余招系统具备远程/突进/俯冲/重击四类', !!D.ENEMY_SIGN_LINK && Object.keys(D.ENEMY_SIGN_LINK).length === 4 && ['fan', 'dash', 'dive', 'slam'].every((k) => typeof D.ENEMY_SIGN_LINK[k] === 'function'), Object.keys(D.ENEMY_SIGN_LINK || {}).join(','));
+}
+// ===== Boss 新增技能与特效层级 =====
+{
+  const newMoves = { warden: ['doublecharge'], oracle: ['lightspeed'], mother: ['downstrike'], artificer: ['sidecut'], origin: ['skylance'] };
+  ok('Boss 新增技能均已注册', Object.keys(newMoves).every((v) => newMoves[v].every((id) => typeof D.BOSS_ATTACKS[v][id] === 'function')), Object.keys(newMoves).map((v) => v + ':' + newMoves[v].join('/')).join(' '));
+  const bossFxOk = ['warden', 'oracle', 'mother', 'artificer', 'origin'].every((v) => {
+    const src = D.BOSS_DRAW[v].toString();
+    const i = src.indexOf('drawBossFx(e, time');
+    const j = src.indexOf('drawEnemySpr(e, time)');
+    return i >= 0 && j >= 0 && i < j;
+  });
+  ok('Boss 新特效层位于图集图层之下（drawBossFx 先于 drawEnemySpr）', bossFxOk, 'all 5');
+  ok('Boss 受击/出招特效与敌人特效函数已导出', typeof D.drawBossFx === 'function' && typeof D.drawEnemyFx === 'function', 'fx helpers');
+  const optOk = D.BOSS_ATTACKS.warden.javelin.toString().includes('e.phase >= 2') && D.BOSS_ATTACKS.artificer.roller.toString().includes('e.phase >= 2') && D.BOSS_ATTACKS.origin.orbital.toString().includes('an + Math.PI');
+  ok('既有招式优化（飞盾/滚轮/螺旋星弹的相位追加）', optOk, 'javelin/roller/orbital');
+}
 
 D.G.cheat = true; D.DEV.freezeAI = false;
 console.log(out.join('\n'));
