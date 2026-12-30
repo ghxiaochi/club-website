@@ -2,6 +2,7 @@
 // 用法：先 bash scripts/cells/mkdebug.sh（生成临时 js/cells-debug.js），再 node scripts/cells/sim.js <武器key> [按键次数] [帧数]
 // 调试产物（js/cells-debug.js、cells-debug.html）不要提交。
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import vm from 'node:vm';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -197,8 +198,16 @@ D.sprLogClear();
 D.draw(ts / 1000);
 const bossSpr = D.sprLog().filter((l) => l[0] === 'b_warden');
 ok('Boss 建模回退到图集精灵（绘制记录）', bossSpr.length > 0, bossSpr.length ? bossSpr[0][0] + ':' + bossSpr[0][1] : 'none');
-const oldImgsOk = ['b_warden', 'b_oracle', 'b_mother', 'b_artificer', 'b_origin'].every((k) => D.SPR[k] && D.SPR[k].imgs.length === 1 && /^images\/cells\/b_[a-z]+\.webp$/.test(D.SPR[k].imgs[0]));
-ok('Boss 图集资源回到旧美术包（5 张单页 b_*.webp）', oldImgsOk && !!D.SPR.b_warden.anims.walk && !!D.SPR.b_warden.anims.atkA && !!D.SPR.b_oracle.anims.atkProjectile, Object.keys(D.SPR.b_warden.anims).join(','));
+const oldImgsOk = ['b_warden', 'b_oracle', 'b_mother', 'b_artificer', 'b_origin'].every((k) => {
+  const imgs = D.SPR[k] && D.SPR[k].imgs;
+  if (!imgs || imgs.length !== 1) return false;
+  const m = /^images\/cells\/(b_[a-z]+)\.([0-9a-f]{8})\.webp$/.exec(imgs[0]);
+  if (!m || m[1] !== k) return false;
+  const file = path.join(REPO, imgs[0]);
+  if (!fs.existsSync(file)) return false;
+  return crypto.createHash('sha1').update(fs.readFileSync(file)).digest('hex').slice(0, 8) === m[2];
+});
+ok('Boss 图集资源回到旧美术包且文件名带内容哈希（避免旧缓存贴图错帧）', oldImgsOk && !!D.SPR.b_warden.anims.walk && !!D.SPR.b_warden.anims.atkA && !!D.SPR.b_oracle.anims.atkProjectile, ['b_warden', 'b_oracle', 'b_mother', 'b_artificer', 'b_origin'].map((k) => k + '=' + (D.SPR[k] && D.SPR[k].imgs[0])).join(' '));
 
 // ---- 5. 招架方向：左右、同帧换向与招架窗口内换向 ----
 D.G.cheat = false;
@@ -483,6 +492,22 @@ D.bossSetAtk(bw, 'bulwark');
 let bf = 0;
 while (bw.bossAtk && bf < 420) { step(1); bf++; }
 ok('Boss 不会踏入峡谷或翻越悬崖', D.groundAt(br, bw.x + bw.w / 2) !== null && bw.x + bw.w / 2 >= 500, `cx=${(bw.x + bw.w / 2).toFixed(1)} ground=${D.groundAt(br, bw.x + bw.w / 2)}`);
+
+// Boss 起手式只显示感叹号、不再喊招式名；五个 Boss 绘制都不含旧招式名文字
+const bossDrawSrc = Object.values(D.BOSS_DRAW).map((f) => f.toString()).join('\n');
+const moveNames = ['盾墙', '裂地', '跃击', '掷矛', '坠星', '镜斩', '陨落', '横潮', '孵卵', '压地', '喷火冲撞', '熔柱', '熔炉跃击', '光轮', '坍缩', '坠临'];
+ok('Boss 绘制源码不含招式名文字', moveNames.every((n) => !bossDrawSrc.includes(n)), moveNames.filter((n) => bossDrawSrc.includes(n)).join(',') || 'none');
+D.DEV.freezeAI = true; D.G.cheat = true;
+D.beginRun('balanced'); D.G.cheat = true; step(5);
+D.lobbyAction('training'); D.lobbyAction('train'); step(2);
+D.startDuel('boss', 'warden'); step(2);
+const wbA = run().room.enemies.find((e) => e.type === 'boss');
+D.bossSetAtk(wbA, 'bulwark'); step(10);
+const dctx = D.getCtx(); const origFillText = dctx.fillText; const seenTexts = [];
+dctx.fillText = function (t) { seenTexts.push(String(t)); };
+D.draw(ts / 1000 + 1.3);
+dctx.fillText = origFillText;
+ok('Boss 起手式只显示感叹号（无招式名）', seenTexts.indexOf('!') !== -1 && moveNames.every((n) => !seenTexts.some((t) => t.indexOf(n) !== -1)), 'texts=' + Array.from(new Set(seenTexts)).slice(0, 8).join('|'));
 
 D.G.cheat = true; D.DEV.freezeAI = false;
 console.log(out.join('\n'));

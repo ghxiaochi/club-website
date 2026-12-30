@@ -237,6 +237,81 @@ for (const stage of bossStages) {
   if (maxProj > 500) problems.push(`boss ${b.variant} 弹道堆积 ${maxProj}`);
   if (maxMarks > 80) problems.push(`boss ${b.variant} 地面标记堆积 ${maxMarks}`);
 }
+
+// 招式差异：每个 Boss 必须保留各自专属的机制形状（不只是换数值/配色）
+D.beginRun('balanced'); D.G.cheat = true; step(5);
+D.lobbyAction('training'); D.lobbyAction('train'); step(2);
+D.startDuel('boss', 'warden'); step(2);
+const trialRoom = run().room, trialP = P();
+function trialBoss(variant) {
+  trialRoom.enemies.length = 0; trialRoom.zones.length = 0; trialRoom.marks.length = 0;
+  run().projectiles.length = 0;
+  const b = D.makeBoss(300, { warden: 5, oracle: 10, mother: 15, artificer: 20, origin: 25 }[variant]);
+  b.variant = variant;
+  trialRoom.enemies.push(b);
+  b.hp = b.maxHp = 99999; b.stunT = 0; b.phase = 1; b.t = 0; b.mode = 'idle'; b.bossAtk = null; b.bossData = {};
+  b.x = 320; b.y = D.GY - b.h; b.onGround = true; b.vx = 0; b.vy = 0;
+  return b;
+}
+function putPlayer(x) {
+  const gx = D.groundFlatX(trialRoom, x, trialP.w + 10) - trialP.w / 2;
+  trialP.x = gx; trialP.y = D.groundOr(trialRoom, gx + trialP.w / 2) - trialP.h;
+  trialP.vx = 0; trialP.vy = 0; trialP.onGround = true; trialP.onPlatform = false;
+}
+function runAtk(b, id, maxFrames) {
+  D.bossSetAtk(b, id);
+  let f = 0, minY = Infinity;
+  while (b.bossAtk && f < (maxFrames || 420)) { step(1); f++; minY = Math.min(minY, b.y); }
+  return { frames: f, minY };
+}
+// warden：回旋飞盾（往返盾弹而非一次性弹幕）
+let tb = trialBoss('warden'); putPlayer(180);
+D.bossSetAtk(tb, 'javelin');
+let sawShield = false;
+for (let f = 0; f < 260 && tb.bossAtk; f++) { step(1); if (run().projectiles.some((pr) => pr.kind === 'shield')) sawShield = true; }
+checked++;
+if (!sawShield) problems.push('warden 飞盾没有生成往返盾弹（kind=shield）');
+// oracle：浮空星雨（原地升空 + 放射星弹）
+tb = trialBoss('oracle'); putPlayer(380);
+D.bossSetAtk(tb, 'eclipse');
+let oracleOrbs = 0, oracleMinY = Infinity;
+for (let f = 0; f < 420 && tb.bossAtk; f++) {
+  step(1);
+  oracleMinY = Math.min(oracleMinY, tb.y);
+  oracleOrbs = Math.max(oracleOrbs, run().projectiles.filter((pr) => !pr.friendly && pr.kind === 'orb').length);
+}
+checked++;
+if (oracleMinY > D.GY - tb.h - 40 || oracleOrbs < 6) problems.push(`oracle 浮空星雨不符合形状（minY=${oracleMinY.toFixed(1)} orbs=${oracleOrbs}）`);
+// mother：跃落留下持续泥潭（zone）
+tb = trialBoss('mother'); putPlayer(400);
+runAtk(tb, 'crush');
+checked++;
+if (!trialRoom.zones.some((z) => z.color === '#ff8fb8' && z.t > 0)) problems.push('mother 跃落没有留下泥潭区域');
+// artificer：站桩锥形吐息（不位移、正面锥内命中）
+tb = trialBoss('artificer');
+const bxc0 = tb.x;
+putPlayer(tb.x + tb.w + 36);
+run().hp = D.maxHp(run()); trialP.invuln = 0; trialP.rollT = 0;
+D.G.cheat = false;
+const hpConeBefore = run().hp;
+runAtk(tb, 'breach', 300);
+D.G.cheat = true;
+checked++;
+if (Math.abs(tb.x - bxc0) > 2) problems.push(`artificer 吐息不应冲撞位移（dx=${(tb.x - bxc0).toFixed(1)}）`);
+if (run().hp >= hpConeBefore) problems.push('artificer 锥形吐息没有命中正前方玩家');
+// origin：原地升空垂直压下的天坠体
+tb = trialBoss('origin'); putPlayer(tb.x + tb.w / 2 - trialP.w / 2);
+const oRes = runAtk(tb, 'ascend');
+checked++;
+if (oRes.minY > D.GY - tb.h - 60) problems.push(`origin 天坠没有升到足够高度（minY=${oRes.minY.toFixed(1)}）`);
+// 五个 Boss 招式函数源码互不相同且没有共用招式名提示（提示只在绘制层用“!”）
+const allAtkSrc = Object.values(D.BOSS_ATTACKS).map((o) => Object.values(o).map((f) => f.toString()).join('\n')).join('\n');
+const labels = ['盾墙', '裂地', '跃击', '掷矛', '坠星', '镜斩', '陨落', '横潮', '孵卵', '压地', '喷火冲撞', '熔柱', '熔炉跃击', '光轮', '坍缩', '坠临'];
+checked++;
+if (labels.some((n) => allAtkSrc.includes(n))) problems.push('Boss 招式函数里仍残留招式名文字');
+const bossDrawSrc2 = Object.values(D.BOSS_DRAW).map((f) => f.toString()).join('\n');
+checked++;
+if (labels.some((n) => bossDrawSrc2.includes(n)) || !bossDrawSrc2.includes('bossAlert')) problems.push('Boss 绘制仍输出招式名或缺少起手式告警');
 D.toggleCheat(false);
 
 console.log(`checked ${checked} problems ${problems.length}`);
