@@ -193,6 +193,28 @@ ok('五个 Boss 各有独立框架、绘制与招式函数', new Set(fws).size =
 ok('旧 Boss 共享招式引擎已从运行代码移除', D.BOSS_MOVES === undefined && D.startBossMove === undefined && D.BOSS_ATTACKS.warden.bulwark !== D.BOSS_ATTACKS.oracle.comet);
 ok('五个 Boss 体型已明显放大', variants.every((v) => D.BOSS_CFG[v].w >= 50 && D.BOSS_CFG[v].h >= 66), variants.map((v) => v + ':' + D.BOSS_CFG[v].w + 'x' + D.BOSS_CFG[v].h).join(' '));
 ok('五个 Boss 各具备至少 7 种独立招式', variants.every((v) => Object.keys(D.BOSS_ATTACKS[v] || {}).length >= 7), variants.map((v) => v + ':' + Object.keys(D.BOSS_ATTACKS[v] || {}).length).join(' '));
+// Boss 动画名必须存在于各自图集帧表，否则 drawEnemySpr 会回退到像素绘制（贴图“消失”）
+const bossAnimNamesOk = ['warden', 'oracle', 'mother', 'artificer', 'origin'].every((v) => {
+  const cfg = D.BOSS_SPR[v], set = D.SPR[cfg && cfg.set];
+  if (!set) return false;
+  const names = [cfg.idle, cfg.move, cfg.stun, cfg.hit].filter(Boolean);
+  Object.values(cfg.act || {}).forEach((pair) => { if (pair) names.push(pair[0], pair[1]); });
+  return names.every((n) => !!set.anims[n]);
+});
+ok('五个 Boss 的 idle/move/受击/招式动画名都在各自图集帧表内', bossAnimNamesOk, ['warden', 'oracle', 'mother', 'artificer', 'origin'].map((v) => v + ':' + D.BOSS_SPR[v].set).join(' '));
+const touchedDrawSrc = ['oracle', 'mother', 'artificer'].map((v) => D.BOSS_DRAW[v].toString()).join('\n');
+ok('第 2~4 个 Boss 绘制不写死旧动画名（idle/walk/run）', !/sprAnim = "(idle|walk|run)"/.test(touchedDrawSrc), 'literal idle/walk/run assignments: ' + (touchedDrawSrc.match(/sprAnim = "[a-z]+"/g) || []).join(','));
+// 外部动画叠加层不得遮挡 Boss 原图集：装饰全部在 drawEnemySpr 之前（图集图层之下或头顶外围），贴图之后只剩预警/“!”
+const layerOk = ['oracle', 'mother', 'artificer'].every((v) => {
+  const src = D.BOSS_DRAW[v].toString();
+  const i = src.indexOf('drawEnemySpr(e, time)');
+  if (i < 0) return false;
+  const after = src.slice(i).replace(/draw(Oracle|Mother|Artificer)\(e, time\)/g, '');
+  return !/(#f0ebff|#24102c|#fff5cf)/.test(after);
+});
+ok('第 2~4 个 Boss 的代码化叠加层都在图集图层之下/头顶外围（贴图之后无遮挡特征）', layerOk, ['oracle', 'mother', 'artificer'].join('/'));
+const oSrc = D.BOSS_DRAW.oracle.toString();
+ok('星蚀观测者的面具遮挡已移除（改为头顶浮动星芒，位于图集之前）', !oSrc.includes('rgba("#f0ebff"') && oSrc.indexOf('头顶浮动的星芒') > 0 && oSrc.indexOf('头顶浮动的星芒') < oSrc.indexOf('drawEnemySpr(e, time)'), 'oracle mask/star layers');
 b.dead = false; b.stunT = 0; b.mode = 'idle'; b.bossAtk = null; b.bossData = {}; b.y = D.GY - b.h;
 D.sprLogClear();
 D.draw(ts / 1000);

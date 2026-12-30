@@ -12159,7 +12159,7 @@
             else if (a.id === "blinkstrike") { e.sprRot = 0.2; }
           }
         }
-      } else { e.sprAnim = "idle"; e.sprIdx = time * 10; }
+      } else { e.sprAnim = BOSS_SPR.oracle.idle; e.sprIdx = time * 10; }
     }
     /* 旋转星盘（当前星环样式 + 放大）与四角星辉 */
     ctx.save();
@@ -12180,17 +12180,15 @@
     ctx.beginPath(); ctx.ellipse(cx, gy - 2, w * 1.0 + e.phase * 4, 8 + e.phase * 2, 0.35, 0, TAU); ctx.stroke();
     ctx.beginPath(); ctx.ellipse(cx, gy - 2, w * 1.0 + e.phase * 4, 8 + e.phase * 2, -0.35, 0, TAU); ctx.stroke();
     ctx.restore();
+    /* 头顶浮动的星芒（位于图集上方外围，在图集图层之下；不再用面具/镜片遮挡 Boss 贴图） */
+    var topY = by - h * 1.5;
+    for (var fs = 0; fs < 2 + e.phase; fs++) {
+      var fsa = time * (1.2 + e.phase * 0.3) + fs * TAU / (2 + e.phase);
+      drawStar4(cx + Math.cos(fsa) * (w * 0.62), topY - 4 + Math.sin(fsa * 2) * 4, 3 + e.phase * 0.5, rgba(rage ? "#ffc2ef" : "#ffe6a8", 0.85), 1);
+    }
     if (!drawEnemySpr(e, time)) {
       ctx.save(); ctx.translate(cx, by); ctx.scale(1.35, 1.35); ctx.translate(-cx, -by); drawOracle(e, time); ctx.restore();
     }
-    ctx.save();
-    ctx.translate(cx, by);
-    var bob = Math.sin(time * 2.8) * 2;
-    rect(-8, -h * 0.78 + bob, 16, 10, rgba("#f0ebff", 0.9));
-    rect(-5, -h * 0.75 + bob, 3, 3, rage ? "#ff5d8a" : "#6b5bd1"); rect(3, -h * 0.75 + bob, 3, 3, rage ? "#ff5d8a" : "#6b5bd1");
-    rect(-w * 0.52 - 4, -h * 0.62 + bob, 4, 14, "#ffe6a8"); rect(-w * 0.52 - 5, -h * 0.57 + bob, 6, 5, rage ? "#ff8ad8" : "#9ce8ff");
-    rect(w * 0.52, -h * 0.62 + bob, 4, 14, "#ffe6a8"); rect(w * 0.52 - 1, -h * 0.57 + bob, 6, 5, rage ? "#ff8ad8" : "#9ce8ff");
-    ctx.restore();
     if (!a) return;
     var t = a.t;
     if (a.id === "comet") {
@@ -12414,8 +12412,8 @@
             else if (a.id === "crosswave") { e.sprSqY = 1.05; }
           }
         }
-      } else if (Math.abs(e.vx) > 6) { e.sprAnim = "walk"; e.sprIdx = time * 12; }
-      else { e.sprAnim = "idle"; e.sprIdx = time * 10; }
+      } else if (Math.abs(e.vx) > 6) { e.sprAnim = BOSS_SPR.mother.move; e.sprIdx = time * 12; }
+      else { e.sprAnim = BOSS_SPR.mother.idle; e.sprIdx = time * 10; }
     }
     /* 阶段水纹光环：双层涟漪 + 垂落水珠 */
     ctx.save(); ctx.globalCompositeOperation = "lighter";
@@ -12431,18 +12429,16 @@
       rect(cx + Math.cos(da) * w * 0.9 - 1, dy2, 2.4, 4, rgba(aura, 0.55));
     }
     ctx.restore();
-    if (!drawEnemySpr(e, time)) {
-      ctx.save(); ctx.translate(cx, by); ctx.scale(1.3, 1.3); ctx.translate(-cx, -by); drawMother(e, time); ctx.restore();
-    }
-    /* 代码化特征：三眼、冠角、护符、触须 */
+    /* 冠角、护符、触须位于图集图层背后；三眼冠饰浮在头顶上方外围，均不遮挡 Boss 贴图 */
     ctx.save();
     ctx.translate(cx, by);
     var bob = Math.sin(time * 2.2) * 1.6;
-    rect(-12, -h * 0.78 + bob, 24, 6, "#24102c");
-    rect(-11, -h * 0.74 + bob, 7, 4, rage ? "#ff5d8a" : "#7ef0d2");
-    rect(4, -h * 0.74 + bob, 7, 4, rage ? "#ff5d8a" : "#7ef0d2");
-    rect(-3, -h * 0.76 + bob, 6, 6, "#ffe6a8");
-    rect(-1, -h * 0.75 + bob, 2, 3, "#ffffff");
+    var eyeY = -h * 1.48 + bob;
+    rect(-12, eyeY, 24, 6, "#24102c");
+    rect(-11, eyeY + 4, 7, 4, rage ? "#ff5d8a" : "#7ef0d2");
+    rect(4, eyeY + 4, 7, 4, rage ? "#ff5d8a" : "#7ef0d2");
+    rect(-3, eyeY + 2, 6, 6, "#ffe6a8");
+    rect(-1, eyeY + 3, 2, 3, "#ffffff");
     rect(-w * 0.36, -h - 6, 4, 12, "#9a3d86"); rect(w * 0.36 - 4, -h - 6, 4, 12, "#9a3d86");
     rect(-7, -h - 9, 3, 13, rage ? "#ff5d8a" : "#c18cff"); rect(4, -h - 9, 3, 13, rage ? "#ff5d8a" : "#c18cff");
     rect(-6, -h * 0.5, 12, 3, "#ffe6a8"); rect(-3, -h * 0.47, 6, 8, rage ? "#ff5d8a" : "#7ef0d2");
@@ -12452,6 +12448,9 @@
       ctx.beginPath(); ctx.moveTo(sx2, -4); ctx.quadraticCurveTo(sx2 + (ti - 1) * 8, 8, sx2 + Math.sin(time * 4 + ti) * 5, 12); ctx.stroke();
     }
     ctx.restore();
+    if (!drawEnemySpr(e, time)) {
+      ctx.save(); ctx.translate(cx, by); ctx.scale(1.3, 1.3); ctx.translate(-cx, -by); drawMother(e, time); ctx.restore();
+    }
     if (!a) return;
     var t = a.t;
     if (a.id === "tide") {
@@ -12658,8 +12657,8 @@
             else if (a.id === "overload") { e.sprSqY = 1.08; e.sprSqX = 0.94; }
           }
         }
-      } else if (Math.abs(e.vx) > 6) { e.sprAnim = "walk"; e.sprIdx = time * 11; }
-      else { e.sprAnim = "idle"; e.sprIdx = time * 10; }
+      } else if (Math.abs(e.vx) > 6) { e.sprAnim = BOSS_SPR.artificer.move; e.sprIdx = time * 11; }
+      else { e.sprAnim = BOSS_SPR.artificer.idle; e.sprIdx = time * 10; }
     }
     /* 阶段炉火齿轮环：环上齿牙 + 火星 */
     ctx.save(); ctx.globalCompositeOperation = "lighter";
@@ -12676,10 +12675,7 @@
       rect(cx + Math.cos(fa) * w * 0.9 - 1.5, gy - 10 - mod(time * 20 + fi * 7, 24), 3, 3, rgba("#ffd166", 0.85));
     }
     ctx.restore();
-    if (!drawEnemySpr(e, time)) {
-      ctx.save(); ctx.translate(cx, by); ctx.scale(1.35, 1.35); ctx.translate(-cx, -by); drawArtificer(e, time); ctx.restore();
-    }
-    /* 当前代码化特征叠加：熔炉核心、目镜、烟囱火星、齿锤 */
+    /* 熔炉核心、目镜、齿锤位于图集图层背后；熔炉目镜与火星浮于头顶上方外围，均不遮挡 Boss 贴图 */
     ctx.save();
     ctx.translate(cx, by);
     var core = 0.5 + 0.5 * Math.sin(time * 7);
@@ -12689,9 +12685,13 @@
     rect(w * 0.16, -h * 0.82, w * 0.3, h * 0.14, "#3a2420");
     rect(w * 0.2, -h * 0.78, w * 0.16, h * 0.06, rage ? "#ff5d5d" : "#ffe27a");
     rect(-w * 0.44, -h - 4, 6, 18, "#3a2420"); rect(-w * 0.48, -h - 10, 12, 6, "#6b3b30");
+    glow(0, -h * 1.55, w * 0.36, aura, 0.18 + 0.06 * core);
+    rect(-w * 0.26, -h * 1.55 - 7, w * 0.52, 14, "#3a2420");
+    rect(-w * 0.2, -h * 1.55 - 4, w * 0.4, 8, rage ? "#ff5d5d" : "#ffe27a");
+    rect(-w * 0.08, -h * 1.55 - 2, w * 0.16, 4, "#fff5cf");
     for (var i = 0; i < 5; i++) {
       var sp = mod(time * 26 + i * 9, 26);
-      rect(-w * 0.4 + Math.sin(time * 3 + i) * 6, -h - 12 - sp, 3, 3, rgba("#ffcf6b", 0.9 - sp / 32));
+      rect(-w * 0.4 + Math.sin(time * 3 + i) * 6, -h * 1.45 - sp, 3, 3, rgba("#ffcf6b", 0.9 - sp / 32));
     }
     ctx.save();
     ctx.translate(w * 0.44, -h * 0.56);
@@ -12701,6 +12701,9 @@
     rect(w * 0.28, -4, 6, 11, rage ? "#ff6a5a" : "#ffd166");
     ctx.restore();
     ctx.restore();
+    if (!drawEnemySpr(e, time)) {
+      ctx.save(); ctx.translate(cx, by); ctx.scale(1.35, 1.35); ctx.translate(-cx, -by); drawArtificer(e, time); ctx.restore();
+    }
     if (!a) return;
     var t = a.t;
     if (a.id === "breach") {
