@@ -8,6 +8,8 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import build
 from build import frames_of, ensure, recolor, scaled, pack, skin_rows, HERO_SCALE
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
+SW_VERSION = re.search(r'const VERSION\s*=\s*"([^"]+)"', io.open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()).group(1)
+ASSET_V = '?v=' + SW_VERSION
 SRC = io.open(os.path.join(ROOT, 'js/cells.js'), encoding='utf-8').read()
 SELF = io.open(os.path.join(ROOT, 'scripts/cells/gen_weapons_100.py'), encoding='utf-8').read()
 GENW = io.open(os.path.join(ROOT, 'scripts/cells/gen_weapons.py'), encoding='utf-8').read()
@@ -99,14 +101,21 @@ def load_page(p):
     if p not in page_cache: page_cache[p] = Image.open(os.path.join(build.ATLAS, p)).convert('RGBA')
     return page_cache[p]
 pal = None
-def tint(img, idx):
-    a = np.array(img).astype(np.float32)
-    f = 0.84 + ((idx * 7) % 13) * 0.02
-    r, g, b = a[..., 0].copy(), a[..., 1].copy(), a[..., 2].copy()
-    if idx % 3 == 0: r, g, b = g, b, r
-    elif idx % 3 == 1: r, g, b = b, r, g
-    r = np.clip(r * f, 0, 255); g = np.clip(g * (1.0 + ((idx % 5) - 2) * 0.025), 0, 255); b = np.clip(b * (2.0 - f), 0, 255)
-    return Image.fromarray(np.stack([r, g, b, a[..., 3]], axis=-1).astype(np.uint8), 'RGBA')
+# 同一把武器的所有帧必须使用同一套微小色彩偏移，保证整段动画颜色稳定；
+# 不同武器偏移不同（7×7×7=343 种），让共用官方源帧的两把武器仍有不同的帧哈希，而不是逐帧变色。
+def weapon_tint(img, wi):
+    a = np.array(img).astype(np.int16)
+    dr = (wi % 7) - 3
+    dg = ((wi // 7) % 7) - 3
+    db = ((wi // 49) % 7) - 3
+    if dr == 0 and dg == 0 and db == 0:
+        db = 1
+    mask = a[..., 3] > 0
+    for ch, delta in ((0, dr), (1, dg), (2, db)):
+        if delta:
+            plane = a[..., ch]
+            plane[mask] = np.clip(plane[mask] + delta, 0, 255)
+    return Image.fromarray(a.astype(np.uint8), 'RGBA')
 # shield block anims by official item id
 BLOCK = {'StartShield': 'block', 'WarriorShield': 'blockWarriorShield', 'Shield': 'block', 'AreaShield': 'blockPunishementShield',
          'BumpShield': 'blockBump', 'Rampart': 'blockRampart', 'GreedShield': 'blockGreedShield', 'DashShield': 'blockDashShield',
@@ -161,7 +170,7 @@ def build_weapon(key, l, n):
             used_pages.add(p); flag, x, y, w, h, ox, oy, ow, oh = v
             crop = load_page(p).crop((x, y, x + w, y + h))
             crop = recolor(crop, pal) if pal is not None else crop
-            crop = tint(crop, idx * 31 + i * 7 + j)
+            crop = weapon_tint(crop, idx)
             img = scaled(crop, HERO_SCALE)
             dx = round((ox - ow / 2) * HERO_SCALE); dy = round((oy - oh / 2) * HERO_SCALE)
             tiles.append((outkey, j, img, dx, dy))
@@ -173,7 +182,7 @@ def build_weapon(key, l, n):
             used_pages.add(p); flag, x, y, w, h, ox, oy, ow, oh = v
             crop = load_page(p).crop((x, y, x + w, y + h))
             if not fxs: crop = recolor(crop, pal) if pal else crop
-            crop = tint(crop, idx * 37 + i * 5 + j + 3)
+            crop = weapon_tint(crop, idx)
             img = scaled(crop, HERO_SCALE)
             dx = round((ox - ow / 2) * HERO_SCALE); dy = round((oy - oh / 2) * HERO_SCALE)
             tiles.append((outkey, j, img, dx, dy))
@@ -220,7 +229,7 @@ for wi, (key, l, n, fa, fxr) in enumerate(resolved):
         for j, (fi, p, name, v) in enumerate(fs):
             flag, x, y, w, h, ox, oy, ow, oh = v
             crop = load_page(p).crop((x, y, x + w, y + h)); crop = recolor(crop, pal)
-            crop = tint(crop, wi * 31 + i * 7 + j)
+            crop = weapon_tint(crop, wi)
             img = scaled(crop, HERO_SCALE); hsh = hashlib.sha1(np.array(img).tobytes()).hexdigest()
             per_weapon_hashes[key].add(hsh); all_hash_owner.setdefault(hsh, key)
             dx = round((ox - ow / 2) * HERO_SCALE); dy = round((oy - oh / 2) * HERO_SCALE)
@@ -233,7 +242,7 @@ for wi, (key, l, n, fa, fxr) in enumerate(resolved):
             flag, x, y, w, h, ox, oy, ow, oh = v
             crop = load_page(p).crop((x, y, x + w, y + h))
             if not fxr: crop = recolor(crop, pal)
-            crop = tint(crop, wi * 37 + i * 5 + j + 3)
+            crop = weapon_tint(crop, wi)
             img = scaled(crop, HERO_SCALE); hsh = hashlib.sha1(np.array(img).tobytes()).hexdigest()
             per_weapon_hashes[key].add(hsh); all_hash_owner.setdefault(hsh, key)
             dx = round((ox - ow / 2) * HERO_SCALE); dy = round((oy - oh / 2) * HERO_SCALE)
@@ -250,7 +259,7 @@ for wi, (key, l, n, fa, fxr) in enumerate(resolved):
         arr = []
         for i in range(cnt): arr.extend(place[(key2, i)])
         flat[key2] = arr
-    assets['w_' + key] = {'imgs': ['images/cells/' + f for f in files], 'anims': flat}
+    assets['w_' + key] = {'imgs': ['images/cells/' + f + ASSET_V for f in files], 'anims': flat}
     for f in files: image_files.append(f)
     if wi % 30 == 0: print('built', wi, key, 'anims', list(flat.keys()))
 # write JS

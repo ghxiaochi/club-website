@@ -1470,5 +1470,18 @@ function runMove(v, id, playerDx) {
     'image-opt');
 }
 
+
+// ===== 武器动画：同一把武器整段动画色调一致（修复逐帧 tint 造成的彩虹闪烁） =====
+{
+  const genSrc = fs.readFileSync(REPO + '/scripts/cells/gen_weapon_atlases.py', 'utf8');
+  ok('武器图集生成器不再逐帧变色：使用逐武器统一的 weapon_tint(wi)',
+    genSrc.includes('def weapon_tint(img, wi)') &&
+    genSrc.includes('crop = weapon_tint(crop, wi)') &&
+    !genSrc.includes('tint(crop, wi * 37 + i * 5 + j + 3)') &&
+    !genSrc.includes('tint(crop, wi * 31 + i * 7 + j)') &&
+    !genSrc.includes('tint(crop, idx * 31 + i * 7 + j)'),
+    'weapon-anim-color');
+}
+
 D.G.cheat = true; D.DEV.freezeAI = false;
 console.log(out.join('\n'));
