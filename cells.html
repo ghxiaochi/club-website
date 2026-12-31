@@ -49,9 +49,10 @@
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="application-name" content="HNYZ">
-  <link rel="preload" as="script" href="js/cells-sprites.min.js?v=20261228v">
-  <link rel="preload" as="script" href="js/cells.min.js?v=20261228v">
-  <link rel="stylesheet" href="css/cells.min.css?v=20261228v">
+  <link rel="preload" as="script" href="js/cells-weapon-atlases.min.js?v=20261228w">
+  <link rel="preload" as="script" href="js/cells-sprites.min.js?v=20261228w">
+  <link rel="preload" as="script" href="js/cells.min.js?v=20261228w">
+  <link rel="stylesheet" href="css/cells.min.css?v=20261228w">
 </head>
 <body class="cells-page">
 
@@ -107,6 +108,11 @@
             <span class="cells-skill__track"><i data-cells-parrybar></i></span>
             <span class="cells-skill__text" data-cells-parrytext>就绪</span>
           </span>
+          <button class="cells-skill cells-nova" type="button" data-cells-action="nova" data-cells-touch="nova" aria-label="释放过载星爆，快捷键 R" title="过载星爆（R）">
+            <b>过载</b>
+            <span class="cells-skill__track"><i data-cells-novabar></i></span>
+            <span class="cells-skill__text" data-cells-novatext>就绪</span>
+          </button>
         </div>
         <div class="cells-boss" data-cells-boss hidden>
           <span class="cells-boss__name">回廊看守者</span>
@@ -429,11 +435,12 @@
   </main>
 
   <!-- 细胞回廊不参与 bundle：图集帧表单独加载（不带 defer，保证在游戏脚本之前执行） -->
-  <script src="js/cells-sprites.min.js?v=20261228v"></script>
+  <script src="js/cells-weapon-atlases.min.js?v=20261228w"></script>
+  <script src="js/cells-sprites.min.js?v=20261228w"></script>
   <!-- 存档模块与触控布局共用模块同步加载：细胞回廊只有一条 defer 脚本，不参与 bundle -->
-  <script src="js/save-file.min.js?v=20261228v"></script>
-  <script src="js/pad-layout.min.js?v=20261228v"></script>
-  <script src="js/cells.min.js?v=20261228v" defer></script>
+  <script src="js/save-file.min.js?v=20261228w"></script>
+  <script src="js/pad-layout.min.js?v=20261228w"></script>
+  <script src="js/cells.min.js?v=20261228w" defer></script>
   <div class="cells-transition" data-cells-transition aria-hidden="true"></div>
 </body>
 </html>

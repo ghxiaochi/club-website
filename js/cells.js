@@ -22,7 +22,7 @@
   var DEFAULT_BINDS = {
     left: ["KeyA", "ArrowLeft"], right: ["KeyD", "ArrowRight"], down: ["KeyS", "ArrowDown"],
     jump: ["Space"], attack: ["KeyJ"], roll: ["KeyK"], parry: ["KeyL"],
-    skill: ["KeyU"], flask: ["KeyI"], interact: ["KeyO"], swap: ["KeyC"]
+    skill: ["KeyU"], nova: ["KeyR"], flask: ["KeyI"], interact: ["KeyO"], swap: ["KeyC"]
   };
   var BIND_ACTIONS = [
     { id: "left", name: "向左移动", hint: "左手方向" },
@@ -33,6 +33,7 @@
     { id: "roll", name: "翻滚 / 空中翻滚", hint: "右手动作" },
     { id: "parry", name: "招架", hint: "右手动作" },
     { id: "skill", name: "脉冲技能", hint: "右手动作" },
+    { id: "nova", name: "过载星爆", hint: "独立技能槽" },
     { id: "flask", name: "使用修复液", hint: "右手动作" },
     { id: "interact", name: "互动", hint: "右手动作" },
     { id: "swap", name: "更换武器", hint: "右手功能" }
@@ -41,7 +42,7 @@
   var TOUCH_POS = { s0: "右上肩键", s1: "右下肩键", s2: "右侧互动", s3: "右手 ▲", s4: "右手 ◀", s5: "右手 ▶", s6: "右手 ▼" };
   var DEFAULT_TOUCH = { skill: "s0", flask: "s1", interact: "s2", parry: "s3", attack: "s4", jump: "s5", roll: "s6" };
   var TOUCH_ACTIONS = ["skill", "flask", "interact", "parry", "attack", "jump", "roll"];
-  var ACTION_SHORT = { jump: "跳跃", attack: "攻击", roll: "翻滚", parry: "招架", skill: "脉冲", flask: "修复", interact: "互动", swap: "换武" };
+  var ACTION_SHORT = { jump: "跳跃", attack: "攻击", roll: "翻滚", parry: "招架", skill: "脉冲", nova: "过载", flask: "修复", interact: "互动", swap: "换武" };
 
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
@@ -462,6 +463,7 @@
     SPEC.forEach(function (sp) {
       var key = sp[0], base = WEAPONS[sp[7]];
       if (!base) return;
+      if (sp[1] === "燧石" || sp[1] === "镰爪" || sp[1] === "镰爪（右）" || sp[1] === "炼金卡宾枪") return;
       var w = cloneW(base), hits = sp[8], extra = sp[9] || {};
       w.name = sp[1]; w.en = sp[2]; w.role = sp[3]; w.desc = sp[4]; w.color = sp[5]; w.kind = sp[6]; w.exp = true;
       if (extra.trait) w.trait = extra.trait;
@@ -480,6 +482,25 @@
       if (base.cards) w.cards = true;
       if (base.cast) w.cast = base.cast;
       WEAPONS[key] = w;
+    });
+  })();
+
+  /* 每件武器独立图集：动画/特效帧改为各自 w_<key> 图集（官方源帧派生，跨武器帧哈希唯一） */
+  (function () {
+    var WAT = window.CELLS_WEAPON_ATLASES || {};
+    Object.keys(WEAPONS).forEach(function (key) {
+      var w = WEAPONS[key], setKey = "w_" + key, a = WAT[setKey];
+      if (!a) return;
+      w.atlas = setKey;
+      var nA = 0, nX = 0;
+      for (var k in a.anims) { if (k.indexOf("atk") === 0) nA++; else if (k.indexOf("fx") === 0) nX++; }
+      (w.combo || []).forEach(function (s, i) {
+        var ai = Math.min(i, Math.max(0, nA - 1)), fi = Math.min(i, Math.max(0, nX - 1));
+        s.anim = "atk" + ai;
+        if (s.fx) s.fx = "fx" + fi;
+        if (s.pre && s.pre.anim) s.pre.anim = "atk" + ai;
+        if (s.post && s.post.anim) s.post.anim = "atk" + ai;
+      });
     });
   })();
 
@@ -1266,7 +1287,7 @@
   var camera = { x: 0 };
   var CELL_VIEW = { bw: 960, bh: 540, dpr: 1, scale: 2, ox: 0, oy: 0 };
 
-  var buf = { jump: 0, attack: 0, roll: 0, skill: 0, flask: 0, interact: 0, parry: 0, swap: 0 };
+  var buf = { jump: 0, attack: 0, roll: 0, skill: 0, nova: 0, flask: 0, interact: 0, parry: 0, swap: 0 };
   var keys = {};
   var touch = { left: false, right: false, down: false, jump: false, attack: false, roll: false, skill: false, flask: false, interact: false, parry: false, stickX: 0, stickY: 0 };
   var activeStickPointer = null;
@@ -1333,6 +1354,8 @@
     dom.skillBar = $("[data-cells-skillbar]");
     dom.skillText = $("[data-cells-skilltext]");
     dom.parryBar = $("[data-cells-parrybar]");
+    dom.novaBar = $("[data-cells-novabar]");
+    dom.novaText = $("[data-cells-novatext]");
     dom.parryText = $("[data-cells-parrytext]");
     dom.boss = $("[data-cells-boss]");
     dom.bossBar = $("[data-cells-bossbar]");
@@ -1397,6 +1420,7 @@
 
   /* ---------- 图集精灵（复刻美术包） ---------- */
   var SPR = window.CELLS_SPRITES || null;
+  if (SPR && window.CELLS_WEAPON_ATLASES) Object.keys(window.CELLS_WEAPON_ATLASES).forEach(function (k) { SPR[k] = window.CELLS_WEAPON_ATLASES[k]; });
   var SPR_IMG = {};
   var SPR_READY = false;
   var SPR_TINT = document.createElement("canvas");
@@ -1422,9 +1446,14 @@
   function loadSprites() {
     if (!SPR) return;
     Object.keys(SPR).forEach(function (set) {
-      if (set.charAt(0) !== "e_" && set.charAt(0) !== "b_") loadSpriteSet(set);
+      if (set.charAt(0) !== "e_" && set.charAt(0) !== "b_" && set.charAt(0) !== "w_") loadSpriteSet(set);
     });
     if (!SPR_PENDING) SPR_READY = true;
+    loadWeaponAtlas(G.save && G.save.weapon ? G.save.weapon : "balanced");
+  }
+  function loadWeaponAtlas(key) {
+    if (!SPR || !WEAPONS[key] || !WEAPONS[key].atlas) return;
+    loadSpriteSet(WEAPONS[key].atlas);
   }
   function loadEnemySprites() {
     if (!SPR) return;
@@ -1476,20 +1505,22 @@
     }
     return true;
   }
-  function spawnSprFx(room, anim, x, y, facing, color, dur) {
-    if (!room || !anim || !sprCount("fx", anim)) return;
+  function spawnSprFx(room, anim, x, y, facing, color, dur, set) {
+    set = set || "fx";
+    if (!room || !anim || !sprCount(set, anim)) return;
     room.sprFx = room.sprFx || [];
     if (room.sprFx.length > 16) room.sprFx.shift();
-    room.sprFx.push({ anim: anim, x: x, y: y, facing: facing, color: color, t: 0, dur: dur || 0.2 });
+    room.sprFx.push({ anim: anim, set: set, x: x, y: y, facing: facing, color: color, t: 0, dur: dur || 0.2 });
   }
   function drawSprFx(room) {
     if (!room.sprFx || !room.sprFx.length) return;
     room.sprFx.forEach(function (f) {
-      var n = sprCount("fx", f.anim);
+      var fset = f.set || "fx";
+      var n = sprCount(fset, f.anim);
       if (!n) return;
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
-      drawSpr("fx", f.anim, clamp(f.t / f.dur, 0, 0.999) * n, f.x, f.y, f.facing, f.color);
+      drawSpr(fset, f.anim, clamp(f.t / f.dur, 0, 0.999) * n, f.x, f.y, f.facing, f.color);
       ctx.restore();
     });
   }
@@ -1837,7 +1868,7 @@
       x: 34, y: GY - 20, w: 12, h: 20, vx: 0, vy: 0, safeX: 34, safeY: GY - 20, safePlat: false,
       facing: 1, onGround: true, onPlatform: false, coyote: 0, airJumps: 1,
       airRolls: 1, dropT: 0, rollT: 0, rollDir: 1, rollCd: 0, rollTrailT: 0, rollSpeed: 238,
-      parryT: 0, parryCd: 0, parryFlash: 0, parryDir: 1, stickyT: 0, parasiteT: 0, parasiteDps: 0, parasiteTick: 0,
+      parryT: 0, parryCd: 0, parryFlash: 0, parryDir: 1, novaCd: 0, novaFlash: 0, stickyT: 0, parasiteT: 0, parasiteDps: 0, parasiteTick: 0,
       terrainCd: 0, terrainT: 0,
       attack: null, comboStep: 0, comboTimer: 0, castLock: 0,
       skillCd: 0, invuln: 0, hurtFlash: 0, healFlash: 0,
@@ -1851,7 +1882,9 @@
     loadEnemySprites();
     var key = WEAPONS[weaponKey] ? weaponKey : "balanced";
     G.save.weapon = key;
-    if (!G.save.skills) G.save.skills = { pulse: true, parry: true };
+    if (!G.save.skills) G.save.skills = { pulse: true, parry: true, nova: true };
+    if (G.save.skills.nova === undefined) G.save.skills.nova = true;
+    loadWeaponAtlas(key);
     writeSave();
     G.selected = key;
     var seed = (Date.now() ^ (Math.random() * 0x7fffffff)) >>> 0;
@@ -2997,8 +3030,8 @@
     } else if (trait === "skewer") { if (idx > 0 && (p.skewerCrit || 0) > 0) alwaysCrit = true; }
     if (trait === "multiKill" && (p.lanceBuffT || 0) > 0) alwaysCrit = true;
     if (s.fx && p.attack) {
-      spawnSprFx(room, s.fx, pcx, p.y + p.h, p.facing, w.color, Math.max(0.16, p.attack.animEnd - p.attack.hitAt + 0.06));
-      if (s.both) spawnSprFx(room, s.fx, pcx, p.y + p.h, -p.facing, w.color, Math.max(0.16, p.attack.animEnd - p.attack.hitAt + 0.06));
+      spawnSprFx(room, s.fx, pcx, p.y + p.h, p.facing, w.color, Math.max(0.16, p.attack.animEnd - p.attack.hitAt + 0.06), w.atlas);
+      if (s.both) spawnSprFx(room, s.fx, pcx, p.y + p.h, -p.facing, w.color, Math.max(0.16, p.attack.animEnd - p.attack.hitAt + 0.06), w.atlas);
     }
 
     if (w.kind === "ranged") { performRangedHit(w, s, idx, pcx, pcy); return; }
@@ -3167,6 +3200,27 @@
     spawnParticles(ox + p.facing * 2, oy, 3, { color: w.color, speed: 70, life: 0.16, gravity: 0, size: 1 });
     if (s.heavy) G.shake = Math.max(G.shake, 1.1);
     sfx("shoot");
+  }
+
+  function novaCooldown() { return 2.0; }
+  function castNova() {
+    var run = G.run, p = player, room = run.room;
+    if (!skillStart(p, "player", "nova")) return false;
+    p.novaCd = novaCooldown(); p.novaFlash = 0.25; p.castLock = Math.max(p.castLock || 0, 0.08);
+    var w = WEAPONS[run.weapon] || {};
+    var base = (w.combo && w.combo[0] && w.combo[0].dmg) || 30;
+    var dmg = Math.max(1, Math.round(base * 0.6));
+    var cx = p.x + p.w / 2, cy = p.y + p.h * 0.5;
+    room.enemies.forEach(function (e) {
+      if (e.dead) return;
+      var ex = e.x + e.w / 2, ey = e.y + e.h / 2;
+      if (dist(cx, cy, ex, ey) <= 92 + Math.max(e.w, e.h) * 0.5) hitEnemy(e, dmg, { knock: 240, srcX: cx, srcY: cy, kind: "skill", color: "#ffd166" });
+    });
+    room.skillFx = { x: cx, y: cy, t: 0, dur: 0.32 };
+    spawnParticles(cx, cy, 20, { color: "#ffd166", speed: 240, life: 0.4, gravity: 0 });
+    G.shake = Math.max(G.shake, 2.6); sfx("heavy");
+    updateHud(true);
+    return true;
   }
 
   function castSkill() {
@@ -3382,6 +3436,8 @@
     p.skillCd = Math.max(0, p.skillCd - dt);
     p.rollCd = Math.max(0, p.rollCd - dt);
     p.parryCd = Math.max(0, p.parryCd - dt);
+    p.novaCd = Math.max(0, (p.novaCd || 0) - dt);
+    p.novaFlash = Math.max(0, (p.novaFlash || 0) - dt);
     p.parryT = Math.max(0, p.parryT - dt);
     p.parryFlash = Math.max(0, p.parryFlash - dt);
     p.stickyT = Math.max(0, p.stickyT - dt);
@@ -3586,6 +3642,10 @@
       if (buf.skill > 0 && skillReady(p, "player", "pulse")) {
         buf.skill = 0;
         castSkill();
+      }
+      if (buf.nova > 0 && skillReady(p, "player", "nova")) {
+        buf.nova = 0;
+        castNova();
       }
       if (buf.flask > 0 && p.castLock <= 0) {
         buf.flask = 0;
@@ -8176,6 +8236,7 @@
     if (scope === "enemy") return (owner.signCd || 0) <= 0 && !owner.sign;
     if (scope === "boss") return !owner.bossAtk;
     if (id === "parry") return (owner.parryCd || 0) <= 0;
+    if (id === "nova") return (owner.novaCd || 0) <= 0 && (owner.castLock || 0) <= 0;
     return (owner.skillCd || 0) <= 0 && (owner.castLock || 0) <= 0;
   }
   function skillCooldownOf(owner, scope, id) {
@@ -8188,6 +8249,7 @@
     if (!def || !skillUnlocked(scope, id)) return null;
     if (scope === "player") {
       if (id === "parry") owner.parryCd = parryCooldown();
+      else if (id === "nova") owner.novaCd = skillCooldownOf(owner, scope, id);
       else owner.skillCd = skillCooldownOf(owner, scope, id);
     }
     return def;
@@ -8206,6 +8268,11 @@
   registerSkill("player", "pulse", {
     name: "脉冲", key: "skill", unlock: "初始解锁（存档 G.save.skills.pulse）",
     cooldown: function () { return skillCooldown(G.run); },
+    step: function () { return true; }
+  });
+  registerSkill("player", "nova", {
+    name: "过载星爆", key: "nova", unlock: "初始解锁（存档 G.save.skills.nova）",
+    cooldown: function () { return novaCooldown(); },
     step: function () { return true; }
   });
   registerSkill("player", "parry", {
@@ -9355,6 +9422,7 @@
     if (key !== G.run.weapon) {
       G.run.weapon = key;
       G.save.weapon = key;
+      loadWeaponAtlas(key);
       writeSave();
       G.selected = key;
       player.attack = null;
@@ -11125,6 +11193,7 @@
     var anim = "idle";
     var idx = 0;
     var loop = true;
+    var set = "hero";
     var a = p.attack;
     var t = p.animT;
     if (p.dead) {
@@ -11140,10 +11209,13 @@
     } else if (a) {
       var s = a.s;
       loop = false;
-      if (a.t < a.pre) { anim = s.pre.anim; idx = a.t / a.pre * sprCount("hero", anim); }
+      var wk = WEAPONS[run.weapon];
+      set = (wk && wk.atlas && SPR && SPR[wk.atlas]) ? wk.atlas : "hero";
+      if (a.t < a.pre) { anim = s.pre.anim; idx = a.t / a.pre * sprCount(set, anim); }
       else if (a.t < a.animEnd) { anim = s.anim; idx = (a.t - a.pre) / a.ft; }
-      else if (s.post) { anim = s.post.anim; idx = (a.t - a.animEnd) / Math.max(0.05, a.post) * sprCount("hero", anim); }
+      else if (s.post) { anim = s.post.anim; idx = (a.t - a.animEnd) / Math.max(0.05, a.post) * sprCount(set, anim); }
       else { anim = s.anim; idx = a.n - 1; }
+      if (!sprCount(set, anim)) set = "hero";
     } else if (p.parryT > 0 || p.parryFlash > 0) {
       anim = "kick";
       idx = (p.parryT > 0 ? PARRY_WINDOW - p.parryT : 0.3) * 30;
@@ -11178,9 +11250,9 @@
     } else {
       idx = t * 16.5;
     }
-    var n = sprCount("hero", anim);
+    var n = sprCount(set, anim);
     if (n && loop) idx = idx % n;
-    return { anim: anim, idx: idx, loop: loop };
+    return { set: set, anim: anim, idx: idx, loop: loop };
   }
   // 攻击动画里身体相对锚点的水平位移（由图集骨骼轨迹离线算出，单位：逻辑像素）
   function sprRoot(anim, idx) {
@@ -11203,7 +11275,7 @@
     ctx.save();
     ctx.globalAlpha = alpha;
     if (!p.dead) shadowAt(cx, Math.min(GY - 1, by + 0.5), 7, 0.34);
-    if (!drawSpr("hero", anim, idx, cx - p.facing * rx, by, p.facing)) {
+    if (!drawSpr(hst.set || "hero", anim, idx, cx - p.facing * rx, by, p.facing)) {
       ctx.restore();
       drawHeroPlayer(p, time);
       return;
@@ -15335,6 +15407,9 @@
     dom.parryBar.style.width = ((1 - parryRatio) * 100).toFixed(1) + "%";
     dom.parryBar.classList.toggle("is-ready", p.parryCd <= 0);
     setText(dom.parryText, p.parryT > 0 ? "招架!" : p.parryCd <= 0 ? "就绪" : p.parryCd.toFixed(1) + "s");
+    if (dom.novaBar) dom.novaBar.style.width = Math.round((1 - clamp((p.novaCd || 0) / novaCooldown(), 0, 1)) * 100) + "%";
+    if (dom.novaBar) dom.novaBar.classList.toggle("is-ready", (p.novaCd || 0) <= 0);
+    if (dom.novaText) setText(dom.novaText, (p.novaCd || 0) <= 0 ? "就绪" : p.novaCd.toFixed(1) + "s");
     var boss = null;
     if (run.room && run.room.enemies) {
       for (var i = 0; i < run.room.enemies.length; i++) {
@@ -15353,7 +15428,7 @@
 
   /* ---------- 输入 ---------- */
 
-  var BUFFER_ACTIONS = { jump: true, attack: true, roll: true, skill: true, flask: true, interact: true, parry: true, swap: true };
+  var BUFFER_ACTIONS = { jump: true, attack: true, roll: true, skill: true, nova: true, flask: true, interact: true, parry: true, swap: true };
 
   function onKeyDown(e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -15508,6 +15583,7 @@
         else if (act === "research") openMeta();
         else if (act === "close-meta") closeMeta();
         else if (act === "swap") openSwap();
+        else if (act === "nova") queueAction("nova");
         else if (act === "close-swap") closeSwap();
         else if (act === "help") openHelp();
         else if (act === "close-help") closeHelp();

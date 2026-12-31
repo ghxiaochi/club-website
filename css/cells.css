@@ -2106,3 +2106,18 @@ html.pad-layout-active [data-cells-touch="confirm"].is-dragging { outline-style:
   #cells-swap, #cells-swap .cells-panel--swap { animation: none; }
   .cells-capsules, .cells-capsule-row__pills { scroll-behavior: auto; }
 }
+
+/* 过载星爆：独立技能槽（HUD 按钮可直接触屏释放） */
+.cells-skill.cells-nova {
+  cursor: pointer;
+  font-family: inherit;
+  color: inherit;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  border: 1px solid var(--cl-line);
+  border-radius: 10px;
+  padding: 4px 8px;
+}
+.cells-skill.cells-nova .cells-skill__track i { background: linear-gradient(90deg, #ffb454, #ffe27a); }
+.cells-skill.cells-nova:focus-visible { outline: 2px solid var(--cl-gold); outline-offset: 2px; }

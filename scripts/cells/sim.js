@@ -93,6 +93,7 @@ sandbox.KeyboardEvent = KeyboardEventStub;
 
 vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync(REPO + '/js/cells-sprites.js', 'utf8'), sandbox, { filename: 'cells-sprites.js' });
+vm.runInContext(fs.readFileSync(REPO + '/js/cells-weapon-atlases.js', 'utf8'), sandbox, { filename: 'cells-weapon-atlases.js' });
 vm.runInContext(fs.readFileSync(REPO + '/js/cells-debug.js', 'utf8'), sandbox, { filename: 'cells-debug.js' });
 
 const D = sandbox.__CELLS_DEBUG;

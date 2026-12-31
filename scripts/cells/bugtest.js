@@ -94,6 +94,7 @@ sandbox.KeyboardEvent = KeyboardEventStub;
 
 vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync(REPO + '/js/cells-sprites.js', 'utf8'), sandbox, { filename: 'cells-sprites.js' });
+vm.runInContext(fs.readFileSync(REPO + '/js/cells-weapon-atlases.js', 'utf8'), sandbox, { filename: 'cells-weapon-atlases.js' });
 vm.runInContext(fs.readFileSync(REPO + '/js/cells-debug.js', 'utf8'), sandbox, { filename: 'cells-debug.js' });
 
 const D = sandbox.__CELLS_DEBUG;
@@ -813,9 +814,9 @@ function runMove(v, id, playerDx) {
     return Array.isArray(w.combo) && w.combo.length > 0 && w.combo.every((s) => s.dmg > 0 && s.hitF >= 3 && typeof s.anim === 'string' ) && w.name && w.en && w.role && w.desc;
   });
   const statSig = new Set(exp.map((k) => D.WEAPONS[k].combo.map((s) => s.dmg + ':' + s.hitF + ':' + s.aw).join('|')));
-  ok('武器库扩容到 130 件（轻 44 / 重 43 / 远程 43）', wkeys.length === 130 && kinds.light.length === 44 && kinds.heavy.length === 43 && kinds.ranged.length === 43, `light=${kinds.light.length} heavy=${kinds.heavy.length} ranged=${kinds.ranged.length}`);
+  ok('武器库 126 件（轻 42 / 重 42 / 远程 42，已删除无官方攻击帧的 4 件）', wkeys.length === 126 && kinds.light.length === 42 && kinds.heavy.length === 42 && kinds.ranged.length === 42, `light=${kinds.light.length} heavy=${kinds.heavy.length} ranged=${kinds.ranged.length}`);
   const badW = exp.filter((k) => { const w = D.WEAPONS[k]; return !(Array.isArray(w.combo) && w.combo.length > 0 && w.combo.every((sx) => sx.dmg > 0 && sx.hitF >= 3 && typeof sx.anim === 'string' ) && w.name && w.en && w.role && w.desc); });
-  ok('新增 100 件武器均有唯一名称/独立数值/合法动画与特效字段', exp.length === 100 && names.size === 130 && combosValid && statSig.size >= 92, `keys=${exp.length} names=${names.size} sig=${statSig.size}`);
+  ok('新增 96 件武器均有唯一名称/独立数值/合法动画与特效字段', exp.length === 96 && names.size === 126 && combosValid && statSig.size >= 88, `keys=${exp.length} names=${names.size} sig=${statSig.size}`);
   ok('每件新增武器都带独立伤害/攻速/射程并与基准族不同', exp.every((k) => {
     const w = D.WEAPONS[k], b = D.WEAPONS[k === 'x' ? '' : (w.exp && w.name ? null : null)];
     return /官方/.test(w.desc) && w.combo.every((s) => s.dmg >= 5);
@@ -823,7 +824,7 @@ function runMove(v, id, playerDx) {
 
   const sk = D.SKILLS;
   const bossTotal = Object.keys(D.BOSS_ATTACKS).reduce((n, v) => n + Object.keys((sk.boss && sk.boss[v]) || {}).length, 0);
-  ok('统一技能框架：玩家 2 技能 + 52 普通敌人签名招 + 5 Boss 70 招注册于同一注册表', !!(sk && sk.player.pulse && sk.player.parry) && Object.keys(sk.enemy).length === 52 && Object.keys(sk.boss).length === 5 && bossTotal === 70 && sk.enemy.spitter.step === D.ENEMY_SIGN_ATK.spitter && sk.boss.warden.bulwark.step === D.BOSS_ATTACKS.warden.bulwark && sk.boss.origin.skylance.step === D.BOSS_ATTACKS.origin.skylance, `boss=${bossTotal}`);
+  ok('统一技能框架：玩家 3 技能 + 52 普通敌人签名招 + 5 Boss 70 招注册于同一注册表', !!(sk && sk.player.pulse && sk.player.parry && sk.player.nova) && Object.keys(sk.enemy).length === 52 && Object.keys(sk.boss).length === 5 && bossTotal === 70 && sk.enemy.spitter.step === D.ENEMY_SIGN_ATK.spitter && sk.boss.warden.bulwark.step === D.BOSS_ATTACKS.warden.bulwark && sk.boss.origin.skylance.step === D.BOSS_ATTACKS.origin.skylance, `boss=${bossTotal}`);
   ok('玩家技能定义含前摇/冷却/解锁方式与结算函数', typeof sk.player.pulse.cooldown === 'function' && typeof sk.player.pulse.step === 'function' && sk.player.pulse.unlock.includes('初始解锁') && typeof sk.player.parry.window === 'function', 'pulse/parry');
   D.G.cheat = true; D.beginRun('balanced'); step(3);
   ok('玩家技能存档字段随开局创建（兼容旧存档）', D.G.save.skills && D.G.save.skills.pulse === true && D.G.save.skills.parry === true, JSON.stringify(D.G.save.skills));
@@ -843,7 +844,7 @@ function runMove(v, id, playerDx) {
 
   // 前后双向攻击：破坏球/对称长矛第二段与扩容改型
   const boths = wkeys.filter((k) => (D.WEAPONS[k].combo || []).some((s) => s.both));
-  ok('前后双向攻击武器：对称长矛/破坏球第二段与至少 12 件扩容改型带 both 标识', D.WEAPONS.lance.combo[1].both === true && D.WEAPONS.wrecking.combo[1].both === true && boths.length >= 12, `both=${boths.length}`);
+  ok('前后双向攻击武器：对称长矛/破坏球第二段与扩容改型带 both 标识', D.WEAPONS.lance.combo[1].both === true && D.WEAPONS.wrecking.combo[1].both === true && boths.length >= 10, `both=${boths.length}`);
   const srcPath = REPO + '/js/cells.js';
   const src = fs.readFileSync(srcPath, 'utf8');
   ok('前后双向命中框分别判定、同一敌人只结算一次并镜像特效', src.includes('var frontBoxX = p.x + 2, backBoxX = p.x + p.w - 2 - reach;') && src.includes('if (bothSides)') && src.includes('if (s.both) spawnSprFx(room, s.fx, pcx, p.y + p.h, -p.facing'), 'dual hit/resolve');
@@ -864,6 +865,41 @@ function runMove(v, id, playerDx) {
   D.buf.attack = 0.3;
   let fr = 0; for (; fr < 60; fr++) { step(1); if (p.attack && p.attack.queued) break; }
   ok('前后双向实机命中：破坏球第二段同时命中前后两侧各一次', front.hp < 9999 && back.hp < 9999 && (9999 - front.hp) === (9999 - back.hp) && p.comboStep >= 1, `frontDmg=${9999 - front.hp} backDmg=${9999 - back.hp} fr=${fr} state=${D.G.state} atk=${!!p.attack}`);
+}
+
+
+// ===== 本轮：126 件独立武器图集 + R 键独立技能槽 =====
+{
+  const at = fs.readFileSync(REPO + '/js/cells-weapon-atlases.js', 'utf8');
+  const data = JSON.parse(at.slice(at.indexOf('=') + 1).trim().replace(/;$/, ''));
+  const sets = Object.keys(data);
+  const imgs = sets.map((k) => data[k].imgs[0]);
+  const wkeys = Object.keys(D.WEAPONS);
+  const allResolve = wkeys.every((k) => {
+    const w = D.WEAPONS[k];
+    const set = w.atlas && data[w.atlas];
+    if (!set) return false;
+    return w.combo.every((s2, i) => !!set.anims[s2.anim] && (!s2.fx || !!set.anims[s2.fx]));
+  });
+  ok('每件武器有独立图集（126 个 set / 126 张独立图，无共用图片）', sets.length === 126 && new Set(imgs).size === 126 && wkeys.length === 126 && wkeys.every((k) => D.WEAPONS[k].atlas === 'w_' + k), `sets=${sets.length} imgs=${new Set(imgs).size}`);
+  const badAtlas = wkeys.filter((k) => { const w = D.WEAPONS[k], set = w.atlas && data[w.atlas]; return !set || !w.combo.every((s2) => !!set.anims[s2.anim] && (!s2.fx || !!set.anims[s2.fx])); });
+  ok('每件武器的连招动画与特效帧都在自己的图集内', allResolve && badAtlas.length === 0, `bad=${badAtlas.slice(0,4).join(',')}`);
+  ok('已删除无官方攻击帧的 4 件武器（燧石/镰爪/镰爪（右）/炼金卡宾枪）', !D.WEAPONS.exp_light_19 && !D.WEAPONS.exp_light_21 && !D.WEAPONS.exp_heavy_64 && !D.WEAPONS.exp_ranged_76 && wkeys.length === 126, 'removed 4');
+  // R 键独立技能：新键位/新槽位/独立冷却，不与武器槽位、脉冲、招架互相影响
+  D.G.cheat = true; D.DEV.freezeAI = false; D.beginRun('balanced'); step(3);
+  const p = P(), r = run(), room = r.room;
+  room.enemies.length = 0;
+  p.x = 380; p.y = D.groundOr(room, p.x + p.w / 2) - p.h; p.facing = 1; p.novaCd = 0; p.castLock = 0; p.invuln = 0;
+  const e = D.makeEnemy('husk', p.x + p.w + 30, 1, false); e.x = p.x + p.w + 30; e.y = D.groundOr(room, e.x + e.w / 2) - e.h; e.hp = e.maxHp = 5000; e.stunT = 99; room.enemies.push(e);
+  const beforeDmg = 5000 - e.hp, skillBefore = p.skillCd, parryBefore = p.parryCd;
+  D.buf.nova = 0.3; step(4);
+  const dmg = 5000 - e.hp;
+  const expNova = Math.max(1, Math.round(D.WEAPONS[r.weapon].combo[0].dmg * 0.6));
+  ok('R 键释放过载星爆：范围伤害=武器首段伤害×0.6（含暴击浮动）、独立冷却 2s', dmg >= expNova && dmg <= expNova * 7 && p.novaCd > 1.5 && p.novaCd <= 2.0 && D.SKILLS.player.nova.name === '过载星爆', `dmg=${dmg} exp=${expNova} w=${r.weapon} c0=${D.WEAPONS[r.weapon].combo[0].dmg} novaCd=${p.novaCd.toFixed(2)}`);
+  ok('过载星爆独立槽位：不消耗脉冲/招架冷却，不占武器槽位（攻击状态不被替换）', Math.abs((p.skillCd || 0) - skillBefore) < 1e-6 && Math.abs((p.parryCd || 0) - parryBefore) < 1e-6 && p.attack === null && D.G.binds.nova[0] === 'KeyR' && D.BUFFER_ACTIONS.nova === true, `key=${D.G.binds.nova[0]}`);
+  ok('过载星爆存档字段初始化', D.G.save.skills.nova === true, JSON.stringify(D.G.save.skills));
+  // NPC 技能与 Boss 技能仍走同一 registry（回归）
+  ok('技能注册表未回退：敌人 52 / Boss 70', Object.keys(D.SKILLS.enemy).length === 52 && Object.keys(D.SKILLS.boss).length === 5, 'skills');
 }
 
 D.G.cheat = true; D.DEV.freezeAI = false;
