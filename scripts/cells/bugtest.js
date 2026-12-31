@@ -818,7 +818,7 @@ function runMove(v, id, playerDx) {
   ok('新增 100 件武器均有唯一名称/独立数值/合法动画与特效字段', exp.length === 100 && names.size === 130 && combosValid && statSig.size >= 92, `keys=${exp.length} names=${names.size} sig=${statSig.size}`);
   ok('每件新增武器都带独立伤害/攻速/射程并与基准族不同', exp.every((k) => {
     const w = D.WEAPONS[k], b = D.WEAPONS[k === 'x' ? '' : (w.exp && w.name ? null : null)];
-    return w.desc.includes('扩容改型') && w.combo.every((s) => s.dmg >= 5);
+    return /官方/.test(w.desc) && w.combo.every((s) => s.dmg >= 5);
   }), 'desc/combo');
 
   const sk = D.SKILLS;
