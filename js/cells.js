@@ -515,6 +515,77 @@
     w.shield = { canBlock: sk !== "exp_heavy_59", blockMul: sk === "exp_heavy_54" ? 0.25 : (sk === "exp_heavy_59" ? 1 : 0.5), force: sk === "exp_heavy_60" };
   });
 
+  /* 126 件武器原版机制（按 weapons.csv 官方「暴击与特殊机制」逐项实现） */
+  (function () {
+    function W(k) { return WEAPONS[k]; }
+    function all(k, fn) { var w = W(k); if (w) (w.combo || []).forEach(fn); }
+    function shot(k, fn) { var w = W(k); if (w && w.shot) fn(w.shot, w); }
+    function critIf(k, tok) { var w = W(k); if (w) w.mechCritIf = tok; }
+    function critMul(k, m) { all(k, function (s) { if (!s.critMul || s.critMul < 1.02) s.critMul = m; }); }
+    function effect(k, eff) { all(k, function (s) { s.effect = eff; }); }
+    var w;
+    if ((w = W("exp_light_2"))) { w.mechCritSelf = function (p, run) { return (p.noHurtT || 0) < 8 || (run.curse || 0) > 0; }; critMul("exp_light_2", 1.77); }
+    if ((w = W("exp_light_5"))) { w.mechTick = function (p, run) { run.curse = Math.max(run.curse || 0, 1); }; }
+    if ((w = W("exp_light_6"))) { critIf("exp_light_6", "bleedOrPoison"); critMul("exp_light_6", 2.04); }
+    if ((w = W("exp_light_7"))) { w.mechDmgMul = function (p, run) { return (run.swift || 0) > 0 ? 1.5 : 1; }; }
+    if ((w = W("exp_light_8"))) { critIf("exp_light_8", "bossOrElite"); critMul("exp_light_8", 3.66); }
+    if ((w = W("exp_light_15"))) { critIf("exp_light_15", "lowHp40"); critMul("exp_light_15", 1.75); }
+    if ((w = W("exp_light_17"))) { effect("exp_light_17", { type: "oil", dur: 20 }); critIf("exp_light_17", "burning"); }
+    if ((w = W("exp_light_18"))) { w.mechCritSelf = function (p, run) { return run.hp <= maxHp(run) * 0.5; }; critMul("exp_light_18", 2.08); }
+    if ((w = W("exp_light_3"))) { effect("exp_light_3", { type: "bleed", dps: 3.5, dur: 12 }); }
+    if ((w = W("exp_light_24"))) {
+      effect("exp_light_24", { type: "poison", dps: 4, dur: 15 });
+      critIf("exp_light_24", "poisonStacks"); critMul("exp_light_24", 1.75);
+      w.mechAfterHit = function (p, run, room, ww, idx, hits) {
+        if (!hits) return;
+        var near = null, bd = 260, pcx = p.x + p.w / 2;
+        for (var i = 0; i < room.enemies.length; i++) { var e = room.enemies[i]; if (e.dead) continue; var d = Math.abs(e.x + e.w / 2 - pcx); if (d < bd) { bd = d; near = e; } }
+        if (near) { var nx = near.x + (near.x + near.w / 2 >= pcx ? -p.w - 4 : near.w + 4); p.x = clamp(nx, 12, room.worldW - 12 - p.w); var gy = groundOr(room, p.x + p.w / 2); if (gy != null) p.y = gy - p.h; }
+      };
+    }
+    if ((w = W("exp_light_29"))) { all("exp_light_29", function (s, i) { if (i >= 1) s.alwaysCrit = true; }); }
+    if ((w = W("exp_light_16"))) {
+      var ww16 = W("exp_light_16"); ww16.breaksGuard = true;
+      all("exp_light_16", function (s, i) { if (i < 2) s.pull = 60; else { s.alwaysCrit = true; s.knock = 260; } });
+    }
+    if ((w = W("exp_light_10"))) {
+      effect("exp_light_10", { type: "root", dur: 2 });
+      w.mechAfterHit = function (p, run, room, ww, idx, hits) {
+        if (!hits) return;
+        var gy = groundOr(room, p.x + p.w / 2);
+        spawnShock(p.x + p.w / 2 - 10, -1, 220, 8, gy); spawnShock(p.x + p.w / 2 + 10, 1, 220, 8, gy);
+      };
+    }
+    if ((w = W("exp_light_34"))) { w.mechCritSelf = function (p) { return (p.goldPickT || 0) > 0; }; critMul("exp_light_34", 1.75); }
+    if ((w = W("exp_heavy_35"))) {
+      w.mechCritSelf = function (p, run) { return run.gold > 12000; }; critMul("exp_heavy_35", 1.75);
+      w.mechOnKill = function (e, p, run) { run.gold += run.gold > 12000 ? 15 : 10; p.goldPickT = 3; updateHud(true); };
+    }
+    if ((w = W("exp_heavy_45"))) { critIf("exp_heavy_45", "burning"); w.breaksGuard = true; critMul("exp_heavy_45", 1.75); }
+    if ((w = W("exp_heavy_48"))) {
+      critIf("exp_heavy_48", "lowHp50"); critMul("exp_heavy_48", 1.75);
+      w.mechAfterHit = function (p, run, room, ww, idx, hits, targets, preHp) {
+        if (!hits) return;
+        for (var i = 0; i < preHp.length; i++) if (preHp[i] > 0.5) { run.curse = (run.curse || 0) + 1; updateHud(true); break; }
+      };
+    }
+    if ((w = W("exp_heavy_36"))) { critIf("exp_heavy_36", "front"); }
+    if ((w = W("exp_ranged_72"))) { all("exp_ranged_72", function (s, i) { if (i >= 2) s.alwaysCrit = true; }); }
+    if ((w = W("exp_ranged_78"))) { shot("exp_ranged_78", function (sh) { sh.effect = { type: "bleed", dps: 25, dur: 3 }; sh.critIf = "bleedOrPoison"; }); }
+    if ((w = W("exp_ranged_85"))) { shot("exp_ranged_85", function (sh) { sh.effect = { type: "chill", dur: 3, mul: 0.6 }; sh.critIf = "wetOrOiled"; }); }
+    if ((w = W("exp_ranged_86"))) { shot("exp_ranged_86", function (sh) { sh.critIf = "oiled"; sh.explode = true; sh.explodeR = sh.explodeR || 48; sh.effect = { type: "burn", dps: 9, dur: 2 }; }); }
+    if ((w = W("exp_ranged_92"))) {
+      w.mechBeforeAttack = function (p, run, idx) {
+        if ((run.gold || 0) < 150) { spawnFloater(p.x + p.w / 2, p.y - 10, "金币不足", "#ffd166", 9); sfx("deny"); return false; }
+        run.gold -= 150; updateHud(true);
+      };
+      all("exp_ranged_92", function (s) { s.alwaysCrit = true; });
+    }
+    effect("torch", { type: "burn", dps: 15, dur: 2.7 });
+    shot("knife", function (sh) { sh.effect = { type: "bleed", dps: 22, dur: 3 }; });
+    shot("blowgun", function (sh) { sh.effect = { type: "poison", dps: 15, dur: 2 }; });
+  })();
+
   var SCROLLS = [
     { id: "power", name: "赤印 · 力", tag: "BRUTALITY", color: "#ff7a6a", desc: "所有伤害 +14%。", key: "power" },
     { id: "tactics", name: "湛印 · 巧", tag: "TACTICS", color: "#7ef0ff", desc: "脉冲伤害 +12%，冷却 -7%，暴击率 +6%。", key: "tactics" },
@@ -1882,7 +1953,7 @@
       x: 34, y: GY - 20, w: 12, h: 20, vx: 0, vy: 0, safeX: 34, safeY: GY - 20, safePlat: false,
       facing: 1, onGround: true, onPlatform: false, coyote: 0, airJumps: 1,
       airRolls: 1, dropT: 0, rollT: 0, rollDir: 1, rollCd: 0, rollTrailT: 0, rollSpeed: 238,
-      parryT: 0, parryCd: 0, parryFlash: 0, parryDir: 1, novaCd: 0, novaFlash: 0, offCd: 0, offhandActive: null, blocking: false, blockFxT: 0, shieldFieldT: 0, shieldBuffT: 0, shieldChargeT: 0, thunderTickT: 0, stickyT: 0, parasiteT: 0, parasiteDps: 0, parasiteTick: 0,
+      parryT: 0, parryCd: 0, parryFlash: 0, parryDir: 1, novaCd: 0, novaFlash: 0, offCd: 0, offhandActive: null, blocking: false, blockFxT: 0, shieldFieldT: 0, shieldBuffT: 0, shieldChargeT: 0, thunderTickT: 0, goldPickT: 0, stickyT: 0, parasiteT: 0, parasiteDps: 0, parasiteTick: 0,
       terrainCd: 0, terrainT: 0,
       attack: null, comboStep: 0, comboTimer: 0, castLock: 0,
       skillCd: 0, invuln: 0, hurtFlash: 0, healFlash: 0,
@@ -1960,7 +2031,7 @@
     p.safeX = p.x; p.safeY = p.y; p.safePlat = false;
     p.onGround = true; p.onPlatform = false; p.coyote = 0; p.airJumps = 1; p.airRolls = 1;
     p.dropT = 0; p.rollT = 0; p.rollCd = 0; p.parryT = 0; p.parryCd = 0; p.parryFlash = 0;
-    p.blocking = false; p.blockFxT = 0; p.shieldFieldT = 0; p.shieldBuffT = 0; p.shieldChargeT = 0; p.thunderTickT = 0;
+    p.blocking = false; p.blockFxT = 0; p.shieldFieldT = 0; p.shieldBuffT = 0; p.shieldChargeT = 0; p.thunderTickT = 0; p.goldPickT = 0;
     p.stickyT = 0; p.parasiteT = 0; p.parasiteDps = 0; p.parasiteTick = 0; p.terrainCd = 0; p.terrainT = 0;
     if (p.offhandActive && G.run) restoreOffhand(G.run, p);
     p.offCd = 0; p.offhandActive = null;
@@ -2959,6 +3030,7 @@
     var run = G.run;
     var w = WEAPONS[run.weapon];
     idx = idx % w.combo.length;
+    if (w.mechBeforeAttack && w.mechBeforeAttack(player, run, idx, w) === false) return false;
     var s = w.combo[idx];
     var tm = strikeInfo(s);
     player.attack = { t: 0, dur: tm.dur, hitAt: tm.hitAt, lockEnd: tm.lockEnd, animEnd: tm.animEnd, pre: tm.pre, ft: tm.ft, n: tm.n, post: tm.post, idx: idx, s: s, hitDone: false, queued: false };
@@ -2979,6 +3051,14 @@
     } else if (eff.type === "poison") {
       e.poisonT = Math.max(e.poisonT || 0, eff.dur || 2);
       e.poisonDps = Math.max(e.poisonDps || 0, eff.dps || 2);
+      e.poisonStacks = Math.min(9, (e.poisonStacks || 0) + 1);
+    } else if (eff.type === "oil") {
+      e.oiledT = Math.max(e.oiledT || 0, eff.dur || 20);
+    } else if (eff.type === "wet") {
+      e.wetT = Math.max(e.wetT || 0, eff.dur || 6);
+    } else if (eff.type === "root") {
+      var rd = eff.dur || 2; if (e.type === "boss") rd = Math.min(rd, 0.8);
+      e.rootT = Math.max(e.rootT || 0, rd); e.stunT = Math.max(e.stunT || 0, rd);
     } else if (eff.type === "chill") {
       e.slowT = Math.max(e.slowT || 0, eff.dur || 2);
       e.slowMul = Math.min(e.slowMul == null ? 1 : e.slowMul, eff.mul || 0.6);
@@ -3049,6 +3129,9 @@
       if (idx === 3 && ls && ls.idx === 2 && p.animT - ls.t < 1.6) alwaysCrit = true;
     } else if (trait === "skewer") { if (idx > 0 && (p.skewerCrit || 0) > 0) alwaysCrit = true; }
     if (trait === "multiKill" && (p.lanceBuffT || 0) > 0) alwaysCrit = true;
+    if (!critIf && w.mechCritIf) critIf = w.mechCritIf;
+    if (w.mechCritSelf && w.mechCritSelf(p, run, idx, w)) alwaysCrit = true;
+    if (w.mechDmgMul) dmgMul *= w.mechDmgMul(p, run, idx, w);
     if (s.fx && p.attack) {
       spawnSprFx(room, s.fx, pcx, p.y + p.h, p.facing, w.color, Math.max(0.16, p.attack.animEnd - p.attack.hitAt + 0.06), w.atlas);
       if (s.both) spawnSprFx(room, s.fx, pcx, p.y + p.h, -p.facing, w.color, Math.max(0.16, p.attack.animEnd - p.attack.hitAt + 0.06), w.atlas);
@@ -3083,6 +3166,7 @@
     });
     var multi = targets.length >= 2;
     var hits = 0;
+    var preHp = targets.map(function (e) { return e.maxHp ? e.hp / e.maxHp : 0; });
     targets.forEach(function (e) {
       var o = {
         knock: s.knock, lift: s.lift, heavy: !!s.heavy, srcX: pcx, srcY: p.y - 6, kind: "melee",
@@ -3107,6 +3191,7 @@
         startDash(p, skDist, 0.14);
       } else if (p.skewerCrit > 0) p.skewerCrit--;
     }
+    if (w.mechAfterHit) w.mechAfterHit(p, run, room, w, idx, hits, targets, preHp, pcx, pcy);
     if (s.dash) {
       startDash(p, s.dash, 0.12);
       spawnDust(p.x + p.w / 2, p.y + p.h, 6);
@@ -3134,11 +3219,11 @@
       vx: Math.cos(ang) * sp * facing, vy: Math.sin(ang) * sp,
       dmg: Math.max(1, Math.round(s.dmg * (shot.pelletMul || 1))), knock: shot.knock != null ? shot.knock : s.knock, lift: 0,
       pierce: shot.pierce || 0, life: shot.life || 1.1, color: w.color, hitList: [], delay: 0, gravity: 0,
-      effect: shot.bleed ? { type: "bleed", dps: 2.6, dur: 3 } : shot.poison ? { type: "poison", dps: 2.4, dur: 2.6 } : null,
+      effect: shot.effect || (shot.bleed ? { type: "bleed", dps: 2.6, dur: 3 } : shot.poison ? { type: "poison", dps: 2.4, dur: 2.6 } : null),
       breaksGuard: !!shot.breaksGuard, explode: !!shot.explode, explodeR: shot.explodeR || 0,
       explodeDmg: shot.explode ? Math.round(s.dmg * 0.6) : 0, heavy: !!s.heavy, age: 0, spin: shot.spin ? 0.001 : 0,
       returning: false, travel: 0, critFar: shot.critFar || 0, critStuck: shot.critStuck || 0, critRooted: !!shot.critRooted,
-      critIf: shot.critBack ? "back" : "", freeze: shot.freeze || 0, root: shot.root || 0, wound: shot.wound || 0,
+      critIf: shot.critIf || (shot.critBack ? "back" : ""), freeze: shot.freeze || 0, root: shot.root || 0, wound: shot.wound || 0,
       stuck: shot.critStuck ? 1 : 0, pull: shot.pull || 0, big: !!shot.big, critMul: shot.critMul || s.critMul || 0
     };
     if (extra) for (var k in extra) pr[k] = extra[k];
@@ -3603,6 +3688,9 @@
     p.shieldFieldT = Math.max(0, (p.shieldFieldT || 0) - dt);
     p.shieldBuffT = Math.max(0, (p.shieldBuffT || 0) - dt);
     p.thunderTickT = Math.max(0, (p.thunderTickT || 0) - dt);
+    p.goldPickT = Math.max(0, (p.goldPickT || 0) - dt);
+    var mechW = WEAPONS[(p.offhandActive && p.offhandActive.main) ? p.offhandActive.main : run.weapon];
+    if (mechW && mechW.mechTick) mechW.mechTick(p, run, room, dt, mechW);
     var shieldW = WEAPONS[(p.offhandActive && p.offhandActive.main) ? p.offhandActive.main : run.weapon];
     var prevBlocking = !!p.blocking;
     p.blocking = !!(shieldW && shieldW.shield && shieldW.shield.canBlock !== false && isDown("parry") && p.parryT <= 0 && p.rollT <= 0 && !p.dead);
@@ -3998,6 +4086,25 @@
 
   /* ---------- 战斗 ---------- */
 
+  /* 目标状态类原版暴击条件（weapons.csv「暴击与特殊机制」）：统一供近战/投射物/技能复用 */
+  function critConditionMet(e, tok, fromFront) {
+    if (!tok || !e) return false;
+    if (tok === "back") return !fromFront;
+    if (tok === "front") return !!fromFront;
+    if (tok === "stunned") return ((e.stunT || 0) > 0 || (e.rootT || 0) > 0 || (e.freezeT || 0) > 0);
+    if (tok === "rooted") return (e.rootT || 0) > 0;
+    if (tok === "burning") return (e.burnT || 0) > 0;
+    if (tok === "bleedOrPoison") return ((e.bleedT || 0) > 0 || (e.poisonT || 0) > 0);
+    if (tok === "oiled") return (e.oiledT || 0) > 0;
+    if (tok === "wetOrOiled") return ((e.oiledT || 0) > 0 || (e.wetT || 0) > 0);
+    if (tok === "lowHp40") return e.hp <= e.maxHp * 0.4;
+    if (tok === "lowHp50") return e.hp <= e.maxHp * 0.5;
+    if (tok === "bossOrElite") return (e.type === "boss" || !!e.elite);
+    if (tok === "poisonStacks") return (e.poisonStacks || 0) > 5;
+    if (tok === "windup") return !!((e.sign && !e.sign.lk && e.sign.t < e.sign.wd) || /windup|charge|slam_wind|lunge|bash|dash|dive|slam|aim|attack|shoot|spit|volley|teleport_in|charge_wind/.test(e.mode || ""));
+    return false;
+  }
+
   function hitEnemy(e, baseDmg, opts) {
     opts = opts || {};
     if (!e || e.dead) return;
@@ -4016,9 +4123,7 @@
     var fromFront = ((opts.srcX == null ? ecx - e.facing * 30 : opts.srcX) - ecx) * e.facing >= -2;
     var breaksGuard = !!opts.breaksGuard;
     if (hasShield && !breaksGuard && fromFront) blocked = true;
-    var forceCrit = !!opts.alwaysCrit || (opts.critIf === "back" && !fromFront) || (opts.critIf === "front" && fromFront) ||
-      (opts.critIf === "stunned" && ((e.stunT || 0) > 0 || (e.rootT || 0) > 0 || (e.freezeT || 0) > 0)) ||
-      (opts.critIf === "rooted" && (e.rootT || 0) > 0) || (e.woundT || 0) > 0;
+    var forceCrit = !!opts.alwaysCrit || critConditionMet(e, opts.critIf, fromFront) || (e.woundT || 0) > 0;
     var roll = rollDamage(baseDmg * (opts.dmgMul || 1), forceCrit, opts.critMul);
     var dmg = roll.amount;
     if (e.woundT > 0) e.woundT = 0;
@@ -4163,6 +4268,7 @@
     }
     var room = run.room;
     var wpn = run && WEAPONS[run.weapon];
+    if (wpn && player && wpn.mechOnKill) wpn.mechOnKill(e, player, run, room, wpn);
     if (wpn && player) {
       if (wpn.trait === "ghost" && e.type !== "boss") {
         run.projectiles.push({
@@ -4301,6 +4407,9 @@
       if (e.type !== "boss") {
         var ticked = false;
         var dotDmg = 0;
+        if (e.oiledT > 0) e.oiledT = Math.max(0, e.oiledT - dt);
+        if (e.wetT > 0) e.wetT = Math.max(0, e.wetT - dt);
+        if (e.poisonT <= 0) e.poisonStacks = 0;
         if (e.bleedT > 0) { e.bleedT = Math.max(0, e.bleedT - dt); dotDmg += (e.bleedDps || 0) * dt; ticked = true; }
         if (e.burnT > 0) { e.burnT = Math.max(0, e.burnT - dt); dotDmg += (e.burnDps || 0) * dt; ticked = true; }
         if (e.poisonT > 0) { e.poisonT = Math.max(0, e.poisonT - dt); dotDmg += (e.poisonDps || 0) * dt; ticked = true; }
@@ -8791,7 +8900,7 @@
     var run = G.run;
     var p = player;
     if (pk.type === "gold") {
-      run.gold += pk.val;
+      run.gold += pk.val; if (player) player.goldPickT = 3;
       spawnFloater(pk.x + 3, pk.y - 2, "+" + pk.val + "◆", "#ffd166", 7);
       sfx("coin");
     } else if (pk.type === "cell") {

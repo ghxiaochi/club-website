@@ -1012,5 +1012,66 @@ function runMove(v, id, playerDx) {
   D.G.cheat = true;
 }
 
+
+// ===== 原版武器机制批次 1：诅咒/条件暴击/状态/金币 =====
+{
+  const W = D.WEAPONS;
+  ok('机制元数据接线：诅咒之剑/怨恨之剑/施虐者细剑/涂油之剑/血之剑/骨棒/绞拧长鞭/震地重击/金钱射手/大出血/冰棱/烟火术/慈悲匕首',
+    typeof W.exp_light_5.mechTick === 'function' &&
+    W.exp_light_2.mechCritSelf(P(), run()) === ((P().noHurtT || 0) < 8 || (run().curse || 0) > 0) &&
+    W.exp_light_6.mechCritIf === 'bleedOrPoison' && W.exp_light_6.combo[0].critMul > 1 &&
+    W.exp_light_17.mechCritIf === 'burning' && W.exp_light_17.combo[0].effect && W.exp_light_17.combo[0].effect.type === 'oil' &&
+    W.exp_light_3.combo[0].effect && W.exp_light_3.combo[0].effect.type === 'bleed' && Math.abs(W.exp_light_3.combo[0].effect.dps - 3.5) < 0.01 && W.exp_light_3.combo[0].effect.dur === 12 &&
+    W.exp_light_16.combo[W.exp_light_16.combo.length - 1].alwaysCrit === true && W.exp_light_16.combo[0].pull === 60 &&
+    W.exp_light_29.combo[1] && W.exp_light_29.combo[1].alwaysCrit === true &&
+    W.exp_light_10.combo[0].effect && W.exp_light_10.combo[0].effect.type === 'root' &&
+    typeof W.exp_ranged_92.mechBeforeAttack === 'function' &&
+    W.exp_ranged_78.shot && W.exp_ranged_78.shot.critIf === 'bleedOrPoison' && W.exp_ranged_78.shot.effect && W.exp_ranged_78.shot.effect.dps === 25 &&
+    W.exp_ranged_85.shot && W.exp_ranged_85.shot.critIf === 'wetOrOiled' && W.exp_ranged_85.shot.effect.type === 'chill' &&
+    W.exp_ranged_86.shot && W.exp_ranged_86.shot.critIf === 'oiled' && W.exp_ranged_86.shot.explode === true &&
+    W.exp_heavy_48.mechCritIf === 'lowHp50' && W.exp_light_8.mechCritIf === 'bossOrElite' && W.exp_light_8.combo[0].critMul > 1,
+    'mechanics meta');
+  // 诅咒之剑：持有即持续诅咒
+  D.G.cheat = true; D.DEV.freezeAI = false; D.beginRun('exp_light_5'); D.G.cheat = true; D.beginRun('exp_light_5'); D.G.cheat = true; step(2);
+  let r = run(), p = P(), room = r.room;
+  ok('诅咒之剑：持有期间玩家持续处于诅咒状态', (r.curse || 0) >= 1, `curse=${r.curse}`);
+  // 状态施加：流血/油/定身/中毒层数 + 条件暴击
+  room.enemies.length = 0;
+  const e1 = D.makeEnemy('husk', p.x + p.w + 10, 1, false); e1.x = p.x + p.w + 10; e1.y = D.groundOr(room, e1.x + e1.w / 2) - e1.h; e1.hp = e1.maxHp = 5000; e1.stunT = 99; room.enemies.push(e1);
+  D.hitEnemy(e1, 10, { kind: 'melee', effect: { type: 'bleed', dps: 3.5, dur: 12 }, srcX: p.x + p.w / 2 });
+  const bleedOk = e1.bleedT >= 11.9 && e1.bleedDps >= 3.5;
+  D.hitEnemy(e1, 5, { kind: 'melee', effect: { type: 'oil', dur: 20 }, srcX: p.x + p.w / 2 });
+  const oilOk = e1.oiledT >= 19.9;
+  D.hitEnemy(e1, 5, { kind: 'melee', effect: { type: 'root', dur: 2 }, srcX: p.x + p.w / 2 });
+  const rootOk = e1.rootT >= 1.9 && e1.stunT >= 1.9;
+  ok('状态系统扩展：流血(3.5 DPS/12s)、油(20s)、定身(2s) 可施加并可按条件判定', bleedOk && oilOk && rootOk, `bleed=${e1.bleedT} oil=${e1.oiledT} root=${e1.rootT}`);
+  const cond = D.critConditionMet;
+  e1.hp = 2250; e1.burnT = 2; e1.maxHp = 5000;
+  ok('条件暴击判定（critConditionMet）覆盖原版目标状态', cond(e1, 'burning') === true && cond(e1, 'oiled') === true && cond(e1, 'bleedOrPoison') === true && cond(e1, 'lowHp50') === true && cond(e1, 'lowHp40') === false &&
+    (e1.poisonStacks = 6, cond(e1, 'poisonStacks') === true) && (e1.poisonStacks = 0, cond(e1, 'bossOrElite') === false) &&
+    (e1.type === 'boss' || (e1.type = 'boss'), true) && cond(e1, 'bossOrElite') === true && (e1.type = 'husk', true), 'crit tokens');
+  e1.hp = 1000;
+
+  // 金钱射手：每发扣 150 金币并暴击，金币不足无法射击
+  D.G.cheat = true; D.beginRun('exp_ranged_92'); D.G.cheat = true; step(2);
+  r = run(); p = P(); room = r.room; r.gold = 200; p.attack = null; p.attackCd = 0; p.castLock = 0; p.offhandActive = null; p.dead = false; p.x = 380; p.y = D.groundOr(room, p.x + p.w / 2) - p.h; p.onGround = true; p.rollT = 0;
+  D.buf.attack = 0.3; step(2);
+  const goldAfter = r.gold, atkOn = !!p.attack;
+  p.attack = null; p.attackCd = 0; p.castLock = 0; step(1);
+  r.gold = 100; D.buf.attack = 0.3; step(2);
+  ok('金钱射手：每发消耗 150 金币（200→50）、金币不足（100）无法射击', goldAfter === 50 && atkOn && r.gold === 100, `goldAfter=${goldAfter} atk=${atkOn} goldLow=${r.gold}`);
+  // 怨恨之剑：受伤 8s 内 / 诅咒中暴击
+  const spite = W.exp_light_2; p.noHurtT = 2; r.curse = 0;
+  const c1 = spite.mechCritSelf(p, r); p.noHurtT = 10; const c2 = spite.mechCritSelf(p, r); r.curse = 1; const c3 = spite.mechCritSelf(p, r);
+  ok('怨恨之剑：受伤 8 秒内或自身受诅咒时暴击', c1 === true && c2 === false && c3 === true, `${c1}/${c2}/${c3}`);
+  // 旧武器官方状态数值
+  ok('旧武器官方状态数值补正：火把燃烧 15 DPS/2.7s、飞刀流血 22 DPS/3s、吹箭筒中毒 15 DPS/2s',
+    W.torch.combo[0].effect.type === 'burn' && W.torch.combo[0].effect.dps === 15 && W.torch.combo[0].effect.dur === 2.7 &&
+    W.knife.shot.effect.type === 'bleed' && W.knife.shot.effect.dps === 22 && W.knife.shot.effect.dur === 3 &&
+    W.blowgun.shot.effect.type === 'poison' && W.blowgun.shot.effect.dps === 15 && W.blowgun.shot.effect.dur === 2,
+    'legacy effects');
+  D.G.cheat = true;
+}
+
 D.G.cheat = true; D.DEV.freezeAI = false;
 console.log(out.join('\n'));
