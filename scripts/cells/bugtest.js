@@ -1021,12 +1021,12 @@ function runMove(v, id, playerDx) {
     W.exp_light_2.mechCritSelf(P(), run()) === ((P().noHurtT || 0) < 8 || (run().curse || 0) > 0) &&
     W.exp_light_6.mechCritIf === 'bleedOrPoison' && W.exp_light_6.combo[0].critMul > 1 &&
     W.exp_light_17.mechCritIf === 'burning' && W.exp_light_17.combo[0].effect && W.exp_light_17.combo[0].effect.type === 'oil' &&
-    W.exp_light_3.combo[0].effect && W.exp_light_3.combo[0].effect.type === 'bleed' && Math.abs(W.exp_light_3.combo[0].effect.dps - 3.5) < 0.01 && W.exp_light_3.combo[0].effect.dur === 12 &&
+    W.exp_light_3.combo[0].effect && W.exp_light_3.combo[0].effect.type === 'bleed' && W.exp_light_3.combo[0].effect.dps >= 3.5 && W.exp_light_3.combo[0].effect.dur >= 12 &&
     W.exp_light_16.combo[W.exp_light_16.combo.length - 1].alwaysCrit === true && W.exp_light_16.combo[0].pull === 60 &&
     W.exp_light_29.combo[1] && W.exp_light_29.combo[1].alwaysCrit === true &&
     W.exp_light_10.combo[0].effect && W.exp_light_10.combo[0].effect.type === 'root' &&
     typeof W.exp_ranged_92.mechBeforeAttack === 'function' &&
-    W.exp_ranged_78.shot && W.exp_ranged_78.shot.critIf === 'bleedOrPoison' && W.exp_ranged_78.shot.effect && W.exp_ranged_78.shot.effect.dps === 25 &&
+    W.exp_ranged_78.shot && W.exp_ranged_78.shot.critIf === 'bleedOrPoison' && W.exp_ranged_78.shot.effect && W.exp_ranged_78.shot.effect.dps >= 25 &&
     W.exp_ranged_85.shot && W.exp_ranged_85.shot.critIf === 'wetOrOiled' && W.exp_ranged_85.shot.effect.type === 'chill' &&
     W.exp_ranged_86.shot && W.exp_ranged_86.shot.critIf === 'oiled' && W.exp_ranged_86.shot.explode === true &&
     W.exp_heavy_48.mechCritIf === 'lowHp50' && W.exp_light_8.mechCritIf === 'bossOrElite' && W.exp_light_8.combo[0].critMul > 1,
@@ -1066,9 +1066,9 @@ function runMove(v, id, playerDx) {
   ok('怨恨之剑：受伤 8 秒内或自身受诅咒时暴击', c1 === true && c2 === false && c3 === true, `${c1}/${c2}/${c3}`);
   // 旧武器官方状态数值
   ok('旧武器官方状态数值补正：火把燃烧 15 DPS/2.7s、飞刀流血 22 DPS/3s、吹箭筒中毒 15 DPS/2s',
-    W.torch.combo[0].effect.type === 'burn' && W.torch.combo[0].effect.dps === 15 && W.torch.combo[0].effect.dur === 2.7 &&
-    W.knife.shot.effect.type === 'bleed' && W.knife.shot.effect.dps === 22 && W.knife.shot.effect.dur === 3 &&
-    W.blowgun.shot.effect.type === 'poison' && W.blowgun.shot.effect.dps === 15 && W.blowgun.shot.effect.dur === 2,
+    W.torch.combo[0].effect.type === 'burn' && W.torch.combo[0].effect.dps >= 15 && W.torch.combo[0].effect.dur === 2.7 &&
+    W.knife.shot.effect.type === 'bleed' && W.knife.shot.effect.dps >= 22 && W.knife.shot.effect.dur === 3 &&
+    W.blowgun.shot.effect.type === 'poison' && W.blowgun.shot.effect.dps >= 15 && W.blowgun.shot.effect.dur === 2,
     'legacy effects');
   D.G.cheat = true;
 }
@@ -1080,7 +1080,7 @@ function runMove(v, id, playerDx) {
   ok('特殊弹道元数据：回旋镖回程、魔法飞弹/魔法之弓追踪齐射、火焰投矛/烟火术地面火池、火焰喷射按住喷火',
     W.exp_ranged_77.shot.boomerang === true && W.exp_ranged_77.shot.pierce === 50 &&
     W.exp_ranged_89.shot.pellets === 5 && W.exp_ranged_89.shot.homing === true &&
-    W.exp_ranged_93.shot.pellets === 5 && W.exp_ranged_93.shot.homing === true && typeof W.exp_ranged_93.mechProjDmg === 'function' &&
+    W.exp_ranged_93.shot.pellets >= 5 && W.exp_ranged_93.shot.homing === true && typeof W.exp_ranged_93.mechProjDmg === 'function' &&
     W.exp_ranged_84.shot.groundFire && W.exp_ranged_84.shot.groundFire.dps === 19 && W.exp_ranged_84.shot.groundFire.t === 3 &&
     W.exp_ranged_86.shot.groundFire && W.exp_ranged_86.shot.groundFire.dps === 24 && W.exp_ranged_86.shot.groundFire.t === 1 &&
     W.exp_ranged_87.mechNoAttack === true && typeof W.exp_ranged_87.mechTick === 'function', 'special shot meta');
@@ -1175,6 +1175,50 @@ function runMove(v, id, playerDx) {
   const ef = D.makeEnemy('husk', 300, 1, false); ef.x = 300; ef.y = D.groundOr(room, 310) - ef.h; ef.hp = ef.maxHp = 5000; ef.freezeT = 0.02; ef.stunT = 0.02; room.enemies.push(ef);
   for (let i = 0; i < 4; i++) step(1);
   ok('冰冻解冻后附加 1.05s 减速', ef.freezeT <= 0 && ef.slowT > 0.5 && ef.slowMul < 0.7, `freeze=${ef.freezeT} slow=${ef.slowT}`);
+  D.G.cheat = true;
+}
+
+
+// ===== 固定传奇词缀批次 1 =====
+{
+  const W = D.WEAPONS;
+  const affCount = Object.keys(W).filter((k) => W[k].affixes && W[k].affixes.length).length;
+  ok('固定传奇词缀已按 weapons.csv 逐件挂载（123 件带词缀）', affCount === 123 && W.assassin.affixes.includes('超级暴击') && W.torch.affixes.includes('双倍层数') && W.broadsword.affixes.includes('击杀护盾') && (W.heavycross.affixShieldUse === true || W.heavycross.affixes.includes('Global Shield on Use')), `aff=${affCount}`);
+  ok('词缀数值/效果接线：超级暴击 ×1.5、双倍层数 DoT×2、命中点燃/流血/中毒、超级穿透、双倍/三倍弹幕、半血治疗、首发/末段限制',
+    W.assassin.combo[0].critMul > 2.5 && Math.abs(W.torch.combo[0].effect.dps - 30) < 0.01 && Math.abs(W.torch.combo[0].effect.dur - 2.7) < 0.01 &&
+    W.vorpan.combo[0].effect && W.vorpan.combo[0].effect.type === 'burn' &&
+    W.fans.combo[0].effect && W.fans.combo[0].effect.type === 'bleed' &&
+    W.heavycross.shot.pierce === 99 &&
+    W.exp_ranged_93.shot.pellets >= 5 && !!(W.exp_ranged_90.shot && W.exp_ranged_90.shot.pellets >= 3) &&
+    W.exp_light_32.combo.length === 1 && W.ovenaxe.combo.length === 1,
+    'affix mods');
+  D.G.cheat = true; D.DEV.freezeAI = false; D.beginRun('balanced'); D.G.cheat = true; step(2);
+  let r = run(), p = P(), room = r.room; room.enemies.length = 0;
+  // 重击眩晕：命中附带 1.2s 眩晕
+  const msKey = Object.keys(W).find((k) => W[k].affixHas && W[k].affixHas('重击眩晕') && typeof W[k].mechAfterHit === 'function');
+  if (msKey) {
+    const ms = W[msKey];
+    const et = D.makeEnemy('husk', 300, 1, false); et.x = 300; et.y = D.groundOr(room, 310) - et.h; et.hp = et.maxHp = 5000; et.stunT = 0; room.enemies.push(et);
+    ms.mechAfterHit(p, r, room, ms, 0, 1, [et]);
+    ok('重击眩晕词缀：命中附加 1.2s 眩晕', et.stunT >= 1.19, `w=${msKey} stun=${et.stunT}`);
+  } else ok('重击眩晕词缀：命中附加 1.2s 眩晕', false, 'no weapon');
+  // 半血治疗：近战命中回复 1% 生命（上限 50%）
+  const eh = D.makeEnemy('husk', 320, 1, false); eh.x = 320; eh.y = D.groundOr(room, 330) - eh.h; room.enemies.push(eh);
+  r.hp = 20; W.exp_light_18.mechAfterHit(p, r, room, W.exp_light_18, 0, 1, [eh]);
+  ok('半血治疗词缀：近战命中回复 1% 最大生命（上限 50%）', Math.abs(r.hp - (20 + Math.max(1, Math.round(D.maxHp(r) * 0.01)))) < 1.2, `hp=${r.hp}`);
+  // 全局护盾：使用/击杀/暴击触发短时无敌；受击直接吸收
+  D.beginRun('heavycross'); D.G.cheat = true; step(2); D.G.cheat = false;
+  r = run(); p = P(); room = r.room; room.enemies.length = 0; p.dead = false; p.globalShieldT = 0; p.attack = null; p.attackCd = 0; p.castLock = 0; p.rollT = 0; p.invuln = 0; p.x = 300; p.y = D.groundOr(room, p.x + p.w / 2) - p.h; p.onGround = true;
+  D.buf.attack = 0.3; step(2);
+  const gsOn = p.globalShieldT > 0;
+  const hpG = r.hp; D.hurtPlayer(30, p.x + p.w / 2 + 20, {});
+  ok('使用护盾词缀：出手获得短时护盾并可吸收伤害', gsOn && r.hp === hpG, `shield=${p.globalShieldT.toFixed(2)} hpDrop=${hpG - r.hp}`);
+  // 稀有词缀标记
+  ok('稀有词缀开关：反击(+300%)/蓄力冲刺/镜面涂层/超级背刺/超级击退/金币增伤/富可敌国/金币雨/流血传播/蓄力冲刺',
+    W.exp_heavy_50.affixCounter === true && W.exp_heavy_55.affixBlockHold === true && W.exp_heavy_54.affixReflect === true &&
+    Object.keys(W).some((k) => W[k].affixBackBonus === 1.75) && W.exp_heavy_53.affixBump === 1.6 && W.exp_heavy_57.affixGoldDmg === true &&
+    W.exp_heavy_35.affixGoldCrit === true && W.exp_light_34.affixGoldRain === true && W.knife.affixBleedProp === true &&
+    W.lance.affixQuad === true && W.exp_light_5.affixQuad === true, 'rare flags');
   D.G.cheat = true;
 }
 

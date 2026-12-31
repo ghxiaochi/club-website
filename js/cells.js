@@ -716,6 +716,72 @@
     if ((w = W("exp_ranged_75"))) { shot("exp_ranged_75", function (sh) { sh.freeze = 1.2; }); }
   })();
 
+  var WEAPON_AFFIXES = {"balanced":["暴击加速"],"assassin":["超级暴击"],"torch":["双倍层数"],"katana":["Deflect Bullets"],"spear":["暴击加速"],"rapier":["暴击加速"],"skewer":["超级背刺"],"whip":["超级暴击"],"vorpan":["命中点燃"],"fans":["命中流血"],"broadsword":["击杀护盾"],"shovel":["更佳秘密"],"nutcracker":["死亡定身"],"lance":["Quad Damage Free and Ignore Global Shield"],"flawless":["几乎完美"],"ovenaxe":["末段连击"],"wrecking":["速度球"],"shark":["三倍弹幕"],"reaper":["连锁幽灵"],"toothpick":["Heavy Stun","Rebuild on Kill"],"quickbow":["神射手"],"marksman":["重击眩晕"],"icebow":["强力冰冻"],"heavycross":["Super Pierce","Global Shield on Use"],"repeater":["Super Pierce","Pierce"],"explosive":["Super Pierce","Death Freeze"],"knife":["流血传播"],"blowgun":["命中毒云"],"lightning":["使用护盾"],"cards":["随机效果"],"exp_light_2":["毒肤范围"],"exp_light_3":["双倍层数"],"exp_light_4":["暴击加速"],"exp_light_5":["真邪恶"],"exp_light_6":["超级背刺"],"exp_light_7":["击杀加速"],"exp_light_8":["弑神者"],"exp_light_9":["火焰弹"],"exp_light_10":["死亡定身"],"exp_light_11":["超级背刺"],"exp_light_12":["超级击退"],"exp_light_13":["暴击加速"],"exp_light_14":["超级击退"],"exp_light_15":["你已经死了"],"exp_light_16":["网斗士"],"exp_light_17":["击杀涂油"],"exp_light_18":["半血治疗"],"exp_light_20":["命中中毒"],"exp_light_22":["命中点燃"],"exp_light_23":["超级背刺"],"exp_light_24":["双倍层数"],"exp_light_25":["Frost Shield"],"exp_light_26":["连锁末日"],"exp_light_27":["末段连击"],"exp_light_28":["Death Worm"],"exp_light_29":["旋风"],"exp_light_30":["暴击加速"],"exp_light_31":["命中流血"],"exp_light_32":["撕裂者"],"exp_light_33":["超级斩击"],"exp_light_34":["金币雨"],"exp_heavy_35":["富可敌国"],"exp_heavy_36":["命中点燃"],"exp_heavy_37":["血腥暴力"],"exp_heavy_38":["旋转制胜"],"exp_heavy_39":["双倍弹幕"],"exp_heavy_40":["Full Set"],"exp_heavy_41":["反击子弹"],"exp_heavy_42":["双倍弹幕"],"exp_heavy_43":["Super On Crit"],"exp_heavy_44":["Longer window","Mega Crit"],"exp_heavy_45":["on Hit"],"exp_heavy_46":["斩斩斩"],"exp_heavy_47":["恶魔连击"],"exp_heavy_48":["超级暴击"],"exp_heavy_50":["反击"],"exp_heavy_51":["延长眩晕"],"exp_heavy_52":["惩罚连击"],"exp_heavy_53":["超级击退"],"exp_heavy_54":["镜面涂层"],"exp_heavy_55":["蓄力冲刺"],"exp_heavy_56":["双倍层数"],"exp_heavy_57":["金币增伤"],"exp_heavy_58":["超级暴击"],"exp_heavy_59":["Stun Shield"],"exp_heavy_60":["Frost Shield"],"exp_heavy_61":["Poison Shield"],"exp_heavy_62":["强力冰冻"],"exp_heavy_63":["Full Set"],"exp_ranged_68":["Fire on Hit","Fire Bullet"],"exp_ranged_69":["Mega Crit","Double Stack"],"exp_ranged_71":["双倍弹幕"],"exp_ranged_72":["莫比乌斯弦"],"exp_ranged_73":["毒弹"],"exp_ranged_74":["命中流血"],"exp_ranged_75":["Strong Ice","Death Freeze"],"exp_ranged_77":["少量额外弹药"],"exp_ranged_78":["流血传播"],"exp_ranged_79":["少量额外弹药"],"exp_ranged_80":["火焰弹"],"exp_ranged_81":["超级穿透"],"exp_ranged_82":["超级暴击"],"exp_ranged_83":["超级背刺"],"exp_ranged_84":["双倍层数"],"exp_ranged_85":["弹跳"],"exp_ranged_86":["火焰吸取"],"exp_ranged_87":["使用护盾"],"exp_ranged_88":["强力冰冻"],"exp_ranged_89":["超级穿透"],"exp_ranged_90":["三倍弹幕"],"exp_ranged_91":["火焰弹"],"exp_ranged_92":["付费取胜"],"exp_ranged_93":["双倍弹幕"],"exp_ranged_94":["暴击过量护盾"],"exp_ranged_95":["深口袋"],"exp_ranged_96":["少量额外弹药"],"exp_ranged_97":["少量额外弹药"],"exp_ranged_98":["双倍弹幕"],"exp_ranged_99":["不稳定头颅"],"exp_ranged_100":["使用护盾"],"exp_heavy_65":["Heavy Stun","Rebuild on Kill"],"exp_heavy_66":["Mega Crit","Double Stack"],"exp_heavy_67":["Longer window","Mega Crit"]};
+  /* 固定传奇词缀：从 weapons.csv「固定传奇词缀」逐件读取并接入原型机制 */
+  (function () {
+    function hasAny(w, list) { if (!w || !w.affixes) return false; for (var i = 0; i < list.length; i++) if (w.affixes.indexOf(list[i]) >= 0) return true; return false; }
+    function wrapAfter(w, fn) { var old = w.mechAfterHit; w.mechAfterHit = function () { if (old) old.apply(null, arguments); fn.apply(null, arguments); }; }
+    function wrapProj(w, fn) { var old = w.mechOnProjHit; w.mechOnProjHit = function () { if (old) old.apply(null, arguments); fn.apply(null, arguments); }; }
+    Object.keys(WEAPONS).forEach(function (k) {
+      var w = WEAPONS[k]; if (!w) return;
+      w.affixes = WEAPON_AFFIXES[k] || [];
+      w.affixHas = function (n) { return this.affixes.indexOf(n) >= 0; };
+    });
+    Object.keys(WEAPONS).forEach(function (k) {
+      var w = WEAPONS[k]; if (!w.affixes.length) return;
+      if (hasAny(w, ["超级暴击", "Mega Crit"])) {
+        (w.combo || []).forEach(function (s) { s.critMul = (s.critMul && s.critMul > 1.01 ? s.critMul : 2) * 1.5; });
+        if (w.shot) w.shot.critMul = ((w.shot.critMul || w.combo[0].critMul || 2)) * 1.5;
+      }
+      if (hasAny(w, ["双倍层数", "Double Stack"])) {
+        var dbl = function (eff) { if (eff && (eff.type === "burn" || eff.type === "bleed" || eff.type === "poison")) return { type: eff.type, dps: (eff.dps || 2) * 2, dur: eff.dur || 2 }; return eff; };
+        (w.combo || []).forEach(function (s) { if (s.effect) s.effect = dbl(s.effect); });
+        if (w.shot && w.shot.effect) w.shot.effect = dbl(w.shot.effect);
+      }
+      if (hasAny(w, ["命中点燃", "Fire on Hit"])) { (w.combo || []).forEach(function (s) { if (!s.effect) s.effect = { type: "burn", dps: 8, dur: 2.5 }; }); if (w.shot && !w.shot.effect) w.shot.effect = { type: "burn", dps: 8, dur: 2.5 }; }
+      if (hasAny(w, ["命中流血", "Bleed on Hit"])) { (w.combo || []).forEach(function (s) { if (!s.effect) s.effect = { type: "bleed", dps: 12, dur: 2.5 }; }); if (w.shot && !w.shot.effect) w.shot.effect = { type: "bleed", dps: 12, dur: 2.5 }; }
+      if (hasAny(w, ["命中中毒", "Poison on Hit"])) { (w.combo || []).forEach(function (s) { if (!s.effect) s.effect = { type: "poison", dps: 9, dur: 2.5 }; }); if (w.shot && !w.shot.effect) w.shot.effect = { type: "poison", dps: 9, dur: 2.5 }; }
+      if (hasAny(w, ["超级背刺", "Super Back Damage"])) w.affixBackBonus = 1.75;
+      if (hasAny(w, ["超级击退", "Super Bump"])) { (w.combo || []).forEach(function (s) { s.knock = Math.round((s.knock || 0) * 1.6); }); if (w.shot) w.shot.knock = Math.round((w.shot.knock || 0) * 1.6); w.affixBump = 1.6; }
+      if (hasAny(w, ["重击眩晕", "Heavy Stun"])) wrapAfter(w, function (p, run, room, ww, idx, hits, targets) { if (!hits || !targets) return; targets.forEach(function (e) { if (!e.dead) e.stunT = Math.max(e.stunT || 0, 1.2); }); });
+      if (hasAny(w, ["延长眩晕", "Long Stun"])) w.affixStunMul = 1.5;
+      if (hasAny(w, ["金币增伤", "Gold Damage Buff"])) w.affixGoldDmg = true;
+      if (hasAny(w, ["Quad Damage Free and Ignore Global Shield", "真邪恶"])) { w.affixQuad = true; w.breaksGuard = true; }
+      if (hasAny(w, ["反击", "Counter Attack"])) w.affixCounter = true;
+      if (hasAny(w, ["暴击加速", "Run Speed on Crit", "Run Speed On Crit"])) w.affixRunCrit = true;
+      if (hasAny(w, ["击杀加速", "Run Speed on Kill"])) w.affixRunKill = true;
+      if (hasAny(w, ["击杀护盾", "Global Shield on Kill"])) w.affixShieldKill = true;
+      if (hasAny(w, ["使用护盾", "Global Shield on Use", "Global Shield On Use"])) w.affixShieldUse = true;
+      if (hasAny(w, ["暴击过量护盾", "Overshield On Crit"])) w.affixShieldCrit = true;
+      if (hasAny(w, ["流血传播", "Bleed Propagation"])) w.affixBleedProp = true;
+      if (hasAny(w, ["命中毒云", "Poison Cloud on Hit"])) wrapProj(w, function (pr, e, room) { if (e && !e.dead) spawnAllyZone(room, e.x + e.w / 2, null, { r: 26, t: 2.0, dps: 6, color: "#b6ff7a" }); });
+      if (hasAny(w, ["随机效果", "Random Effect"])) wrapProj(w, function (pr, e) { if (!e || e.dead) return; var pool = [{ type: "burn", dps: 8, dur: 2.5 }, { type: "bleed", dps: 8, dur: 2.5 }, { type: "poison", dps: 7, dur: 2.5 }, { type: "chill", dur: 2, mul: 0.6 }]; applyStatus(e, pool[Math.floor(Math.random() * pool.length)]); });
+      if (hasAny(w, ["强力冰冻", "Strong Ice"])) { wrapAfter(w, function (p, run, room, ww, idx, hits, targets) { if (hits && targets) targets.forEach(function (e) { if (!e.dead) e.strongIceT = 1; }); }); wrapProj(w, function (pr, e) { if (e && !e.dead) e.strongIceT = 1; }); }
+      if (hasAny(w, ["火焰弹", "Fire Bullet"])) { if (w.shot && !w.shot.groundFire) w.shot.groundFire = { r: 20, t: 1.5, dps: 8, color: "#ff9c4a" }; }
+      if (hasAny(w, ["付费取胜", "Pay to Win"])) { if (w.shot) w.shot.pierce = 99; var ok0 = w.mechOnKill; w.mechOnKill = function (e, p, run) { if (ok0) ok0.apply(null, arguments); run.gold += 150; p.goldPickT = 3; updateHud(true); }; }
+      if (hasAny(w, ["半血治疗", "Heal Mid Life"])) wrapAfter(w, function (p, run, room, ww, idx, hits) { if (!hits) return; var max = maxHp(run); if (run.hp < max * 0.5) run.hp = Math.min(max * 0.5, run.hp + Math.max(1, Math.round(max * 0.01))); });
+      if (hasAny(w, ["撕裂者", "Lacerator"])) { if (w.combo.length > 1) w.combo = [w.combo[0]]; }
+      if (hasAny(w, ["末段连击", "Last Cycle Spam"])) { if (w.combo.length > 1) w.combo = [w.combo[w.combo.length - 1]]; }
+      if (hasAny(w, ["Deflect Bullets", "反击子弹"])) w.affixDeflect = true;
+      if (hasAny(w, ["超级穿透", "Super Pierce", "Pierce"])) { if (w.shot) w.shot.pierce = 99; }
+      if (hasAny(w, ["双倍弹幕", "Double Bullets"])) { if (w.shot) { w.shot.pellets = (w.shot.pellets || 1) * 2; if (!w.shot.spread) w.shot.spread = 0.18; } }
+      if (hasAny(w, ["三倍弹幕", "Triple Bullets"])) { if (w.shot) { w.shot.pellets = (w.shot.pellets || 1) * 3; if (!w.shot.spread) w.shot.spread = 0.3; } }
+      if (hasAny(w, ["富可敌国", "Filthy Rich"])) w.affixGoldCrit = true;
+      if (hasAny(w, ["金币雨", "Gold Rain"])) w.affixGoldRain = true;
+      if (hasAny(w, ["血腥暴力", "Graphic Violence"])) w.affixGore = true;
+      if (hasAny(w, ["死亡定身", "Death Root"])) wrapAfter(w, function (p, run, room, ww, idx, hits, targets) { if (!hits || !targets) return; targets.forEach(function (e) { if (!e.dead) return; room.enemies.forEach(function (o) { if (o !== e && !o.dead && Math.abs((o.x + o.w / 2) - (e.x + e.w / 2)) <= 70) { o.rootT = Math.max(o.rootT || 0, 2); o.stunT = Math.max(o.stunT || 0, 2); } }); }); });
+      if (hasAny(w, ["恶魔连击", "Devil May Comb"])) { var oldCS = w.mechCritSelf; w.mechCritSelf = function (p, run, idx, ww) { return !p.onGround || (oldCS ? oldCS(p, run, idx, ww) : false); }; }
+      if (hasAny(w, ["蓄力冲刺", "Charged Dash"])) w.affixBlockHold = true;
+      if (hasAny(w, ["镜面涂层", "Mirror Coating"])) w.affixReflect = true;
+      if (hasAny(w, ["Stun Shield"])) w.affixStunShield = true;
+      if (hasAny(w, ["Poison Shield"])) w.affixPoisonShield = true;
+      if (hasAny(w, ["Frost Shield"])) w.affixFrostShield = true;
+      if (hasAny(w, ["惩罚连击", "Punish Combo"])) w.affixPunishCombo = true;
+      if (hasAny(w, ["少量额外弹药", "Extra Ammo Few"])) w.affixAmmoPlus = 1;
+      if (hasAny(w, ["深口袋", "Deep Pockets"])) w.affixDeepPockets = true;
+    });
+  })();
+
   var SCROLLS = [
     { id: "power", name: "赤印 · 力", tag: "BRUTALITY", color: "#ff7a6a", desc: "所有伤害 +14%。", key: "power" },
     { id: "tactics", name: "湛印 · 巧", tag: "TACTICS", color: "#7ef0ff", desc: "脉冲伤害 +12%，冷却 -7%，暴击率 +6%。", key: "tactics" },
@@ -2083,7 +2149,7 @@
       x: 34, y: GY - 20, w: 12, h: 20, vx: 0, vy: 0, safeX: 34, safeY: GY - 20, safePlat: false,
       facing: 1, onGround: true, onPlatform: false, coyote: 0, airJumps: 1,
       airRolls: 1, dropT: 0, rollT: 0, rollDir: 1, rollCd: 0, rollTrailT: 0, rollSpeed: 238,
-      parryT: 0, parryCd: 0, parryFlash: 0, parryDir: 1, novaCd: 0, novaFlash: 0, offCd: 0, offhandActive: null, blocking: false, blockFxT: 0, shieldFieldT: 0, shieldBuffT: 0, shieldChargeT: 0, thunderTickT: 0, goldPickT: 0, chargeT: 0, chargeCrit: false, chargeRelease: false, throwAmmo: 4, toothBreakT: 0, stickyT: 0, parasiteT: 0, parasiteDps: 0, parasiteTick: 0,
+      parryT: 0, parryCd: 0, parryFlash: 0, parryDir: 1, novaCd: 0, novaFlash: 0, offCd: 0, offhandActive: null, blocking: false, blockFxT: 0, shieldFieldT: 0, shieldBuffT: 0, shieldChargeT: 0, thunderTickT: 0, goldPickT: 0, chargeT: 0, chargeCrit: false, chargeRelease: false, throwAmmo: 4, toothBreakT: 0, justParryT: 0, globalShieldT: 0, speedBuffT: 0, blockHoldT: 0, lastHitCrit: false, stickyT: 0, parasiteT: 0, parasiteDps: 0, parasiteTick: 0,
       terrainCd: 0, terrainT: 0,
       attack: null, comboStep: 0, comboTimer: 0, castLock: 0,
       skillCd: 0, invuln: 0, hurtFlash: 0, healFlash: 0,
@@ -2161,7 +2227,7 @@
     p.safeX = p.x; p.safeY = p.y; p.safePlat = false;
     p.onGround = true; p.onPlatform = false; p.coyote = 0; p.airJumps = 1; p.airRolls = 1;
     p.dropT = 0; p.rollT = 0; p.rollCd = 0; p.parryT = 0; p.parryCd = 0; p.parryFlash = 0;
-    p.blocking = false; p.blockFxT = 0; p.shieldFieldT = 0; p.shieldBuffT = 0; p.shieldChargeT = 0; p.thunderTickT = 0; p.goldPickT = 0; p.chargeT = 0; p.chargeCrit = false; p.chargeRelease = false; p.throwAmmo = 4; p.toothBreakT = 0;
+    p.blocking = false; p.blockFxT = 0; p.shieldFieldT = 0; p.shieldBuffT = 0; p.shieldChargeT = 0; p.thunderTickT = 0; p.goldPickT = 0; p.chargeT = 0; p.chargeCrit = false; p.chargeRelease = false; p.throwAmmo = 4; p.toothBreakT = 0; p.justParryT = 0; p.globalShieldT = 0; p.speedBuffT = 0; p.blockHoldT = 0; p.lastHitCrit = false;
     p.stickyT = 0; p.parasiteT = 0; p.parasiteDps = 0; p.parasiteTick = 0; p.terrainCd = 0; p.terrainT = 0;
     if (p.offhandActive && G.run) restoreOffhand(G.run, p);
     p.offCd = 0; p.offhandActive = null;
@@ -3168,6 +3234,7 @@
     var tm = strikeInfo(s);
     player.attack = { t: 0, dur: tm.dur, hitAt: tm.hitAt, lockEnd: tm.lockEnd, animEnd: tm.animEnd, pre: tm.pre, ft: tm.ft, n: tm.n, post: tm.post, idx: idx, s: s, hitDone: false, queued: false };
     player.attackCd = s.cd || 0;
+    if ((w.affixShieldUse || (w.affixHas && w.affixHas("使用护盾"))) && player) player.globalShieldT = Math.max(player.globalShieldT || 0, 1.0);
     player.comboTimer = 0;
     player.lastStrike = { idx: idx, t: player.animT };
     if (w.kind !== "ranged") sfx(s.heavy ? "heavy" : "swing");
@@ -3383,6 +3450,13 @@
         }
         startDash(p, skDist, 0.14);
       } else if (p.skewerCrit > 0) p.skewerCrit--;
+    }
+    if (w.affixDeflect || (w.affixHas && (w.affixHas("Deflect Bullets") || w.affixHas("反击子弹")))) {
+      for (var di = run.projectiles.length - 1; di >= 0; di--) {
+        var dpr = run.projectiles[di];
+        if (!dpr || dpr.friendly === true) continue;
+        if (Math.abs(dpr.x - pcx) <= reach + 34 && Math.abs(dpr.y - pcy) <= 44) { spawnParticles(dpr.x, dpr.y, 6, { color: "#b9ffe6", speed: 110, life: 0.24, gravity: 0, size: 1 }); run.projectiles.splice(di, 1); }
+      }
     }
     if (w.mechAfterHit) w.mechAfterHit(p, run, room, w, idx, hits, targets, preHp, pcx, pcy);
     if (s.dash) {
@@ -3601,6 +3675,7 @@
     p.parryDir = p.facing;
     p.rollParryT = 0.8;
     p.parryBuffT = 8;
+    p.justParryT = 0.4;
     p.invuln = Math.max(p.invuln, PARRY_INVULN);
     p.attack = null;
     p.comboStep = 0;
@@ -3659,7 +3734,7 @@
     }
     return best;
   }
-  function shieldStun(foe, sec) { if (foe && !foe.dead) { foe.stunT = Math.max(foe.stunT || 0, sec); foe.vx = 0; } }
+  function shieldStun(foe, sec) { var swA = G.run && WEAPONS[G.run.weapon]; if (swA && (swA.affixStunMul || (swA.affixHas && swA.affixHas("延长眩晕")))) sec *= 1.5; if (foe && !foe.dead) { foe.stunT = Math.max(foe.stunT || 0, sec); foe.vx = 0; } }
   function shieldFx(p, color) {
     p.blockFxT = 0.25;
     spawnParticles(p.x + p.w / 2 + p.facing * 10, p.y + p.h * 0.5, 8, { color: color || "#7ef0ff", speed: 130, life: 0.32, gravity: 0 });
@@ -3733,6 +3808,11 @@
       if (pr) { pr.iceReflect = 1; }
       spawnParticles(pcx, pcy, 14, { color: "#c9f5ff", speed: 180, life: 0.35, gravity: 0 });
     }
+    if (mw.affixHas) {
+      if (mw.affixStunShield || mw.affixHas("Stun Shield")) room.enemies.forEach(function (e) { if (!e.dead && dist(pcx, pcy, e.x + e.w / 2, e.y + e.h / 2) <= 95 + Math.max(e.w, e.h) * 0.4) shieldStun(e, 1.2); });
+      if (mw.affixPoisonShield || mw.affixHas("Poison Shield")) room.enemies.forEach(function (e) { if (!e.dead && dist(pcx, pcy, e.x + e.w / 2, e.y + e.h / 2) <= 95 + Math.max(e.w, e.h) * 0.4) { applyStatus(e, { type: "poison", dps: 10, dur: 3 }); } });
+      if (mw.affixFrostShield || mw.affixHas("Frost Shield")) room.enemies.forEach(function (e) { if (!e.dead && dist(pcx, pcy, e.x + e.w / 2, e.y + e.h / 2) <= 95 + Math.max(e.w, e.h) * 0.4) hitEnemy(e, 4, { kind: "parry", freeze: 1.5, knock: 20, srcX: pcx, color: "#c9f5ff" }); });
+    }
   }
   function hurtPlayer(amount, sourceX, opts) {
     opts = opts || {};
@@ -3742,10 +3822,17 @@
     if (G.cheat) return;
     if (p.invuln > 0 || p.rollT > 0) return;
     var hurtFoe = shieldFindFoe(sourceX, opts);
+    if ((p.globalShieldT || 0) > 0 && !opts.hazard) {
+      p.invuln = Math.max(p.invuln, 0.12);
+      spawnFloater(p.x + p.w / 2, p.y - 6, "护盾", "#8fd7ff", 9);
+      return;
+    }
     if ((p.shieldFieldT || 0) > 0 && !opts.hazard) {
       p.invuln = Math.max(p.invuln, 0.15);
       spawnFloater(p.x + p.w / 2, p.y - 6, "力场格挡", "#7ef0ff", 9);
       shieldFx(p, "#7ef0ff");
+      var mwF = WEAPONS[(p.offhandActive && p.offhandActive.main) ? p.offhandActive.main : run.weapon];
+      if (mwF && (mwF.affixReflect || (mwF.affixHas && mwF.affixHas("镜面涂层"))) && hurtFoe && !hurtFoe.dead) hitEnemy(hurtFoe, Math.max(1, Math.round(amount * 0.5)), { kind: "parry", srcX: p.x + p.w / 2, srcY: p.y + p.h / 2, color: "#7ef0ff" });
       return;
     }
     if (p.parryT > 0 && !opts.hazard) {
@@ -3885,12 +3972,20 @@
     p.shieldBuffT = Math.max(0, (p.shieldBuffT || 0) - dt);
     p.thunderTickT = Math.max(0, (p.thunderTickT || 0) - dt);
     p.goldPickT = Math.max(0, (p.goldPickT || 0) - dt);
+    p.justParryT = Math.max(0, (p.justParryT || 0) - dt);
+    p.globalShieldT = Math.max(0, (p.globalShieldT || 0) - dt);
+    p.speedBuffT = Math.max(0, (p.speedBuffT || 0) - dt);
     var mechW = WEAPONS[(p.offhandActive && p.offhandActive.main) ? p.offhandActive.main : run.weapon];
     if (mechW && mechW.mechTick) mechW.mechTick(p, run, room, dt, mechW);
     var shieldW = WEAPONS[(p.offhandActive && p.offhandActive.main) ? p.offhandActive.main : run.weapon];
     var prevBlocking = !!p.blocking;
     p.blocking = !!(shieldW && shieldW.shield && shieldW.shield.canBlock !== false && isDown("parry") && p.parryT <= 0 && p.rollT <= 0 && !p.dead);
-    if (prevBlocking && !p.blocking && shieldW && shieldW.shieldId === "exp_heavy_55" && !isDown("parry")) { startDash(p, 110, 0.16); p.parryT = Math.max(p.parryT, 0.08); spawnDust(p.x + p.w / 2, p.y + p.h, 6); sfx("swing"); }
+    if (p.blocking) p.blockHoldT = Math.min(2, (p.blockHoldT || 0) + dt);
+    if (prevBlocking && !p.blocking && shieldW && shieldW.shieldId === "exp_heavy_55" && !isDown("parry")) {
+      var cdash = 110 + (shieldW.affixHas && shieldW.affixHas("蓄力冲刺") ? Math.min(130, (p.blockHoldT || 0) * 140) : 0);
+      p.blockHoldT = 0;
+      startDash(p, cdash, 0.16); p.parryT = Math.max(p.parryT, 0.08); spawnDust(p.x + p.w / 2, p.y + p.h, 6); sfx("swing");
+    }
     if (shieldW && shieldW.shieldId === "exp_heavy_60") { if (!p.blocking) p.shieldChargeT = Math.min(3, (p.shieldChargeT || 0) + dt * (3 / 3.5)); }
     if (p.blocking && shieldW && shieldW.shieldId === "exp_heavy_61" && p.thunderTickT <= 0) {
       p.thunderTickT = 0.2;
@@ -4139,7 +4234,7 @@
         }
       }
 
-      var speed = TUNE.moveSpeed * (1 + 0.06 * run.swift) * (p.stickyT > 0 ? 0.55 : 1);
+      var speed = TUNE.moveSpeed * (1 + 0.06 * run.swift) * (p.stickyT > 0 ? 0.55 : 1) * ((p.speedBuffT || 0) > 0 ? 1.25 : 1);
       if (tType === "pollen") speed *= 0.62;
       var accel = p.onGround ? 1500 : 1100;
       if (tType === "oil") accel *= 0.16;
@@ -4318,10 +4413,25 @@
     var hasShield = (e.type === "guard" && e.shieldUp) || (e.block && e.shieldUp !== false);
     var fromFront = ((opts.srcX == null ? ecx - e.facing * 30 : opts.srcX) - ecx) * e.facing >= -2;
     var breaksGuard = !!opts.breaksGuard;
+    var wpnCur = run && WEAPONS[run.weapon];
+    if (wpnCur) {
+      if (wpnCur.affixBackBonus && !fromFront) baseDmg *= wpnCur.affixBackBonus;
+      if (wpnCur.affixQuad) baseDmg *= 4;
+      if (wpnCur.affixGoldDmg) baseDmg += Math.round(((run && run.gold) || 0) * 0.01);
+      if (wpnCur.affixGoldCrit) opts.critMul = (opts.critMul || 2) * (1 + Math.min(2, ((run && run.gold) || 0) / 20000));
+      if (wpnCur.affixCounter && player && (player.justParryT || 0) > 0) opts.bonusPct = (opts.bonusPct || 0) + 3;
+    }
     if (hasShield && !breaksGuard && fromFront) blocked = true;
     var forceCrit = !!opts.alwaysCrit || critConditionMet(e, opts.critIf, fromFront) || (e.woundT || 0) > 0;
     var roll = rollDamage(baseDmg * (opts.dmgMul || 1), forceCrit, opts.critMul);
     var dmg = roll.amount;
+    if (player) {
+      player.lastHitCrit = !!(roll.crit && !blocked);
+      if (roll.crit && !blocked && wpnCur) {
+        if (wpnCur.affixRunCrit) player.speedBuffT = 5;
+        if (wpnCur.affixShieldCrit) player.globalShieldT = Math.max(player.globalShieldT || 0, 0.8);
+      }
+    }
     if (e.woundT > 0) e.woundT = 0;
     if (!isFinite(dmg) || dmg < 1) dmg = 1;
     if (opts.bonusBelow && e.type !== "boss" && e.hp / e.maxHp <= opts.bonusBelow) {
@@ -4404,7 +4514,10 @@
         e.stunT = Math.max(e.stunT || 0, st);
         if (e.type !== "boss") { e.actionT = 0; e.actionKind = ""; }
       }
-      if (opts.effect) applyStatus(e, opts.effect);
+      if (opts.effect) {
+        applyStatus(e, opts.effect);
+        if (wpnCur && wpnCur.affixBleedProp && opts.effect.type === "bleed" && run && run.room) run.room.enemies.forEach(function (o) { if (o !== e && !o.dead && Math.abs((o.x + o.w / 2) - ecx) <= 56 && Math.abs((o.y + o.h / 2) - ecy) <= 52) applyStatus(o, opts.effect); });
+      }
       if (opts.healOnHit && run && player && run.hp < maxHp(run)) {
         var beforeHeal = run.hp;
         run.hp = Math.min(maxHp(run), run.hp + opts.healOnHit);
@@ -4465,6 +4578,12 @@
     var room = run.room;
     var wpn = run && WEAPONS[run.weapon];
     if (wpn && player && wpn.mechOnKill) wpn.mechOnKill(e, player, run, room, wpn);
+    if (wpn && player && wpn.affixHas) {
+      if (wpn.affixRunKill || wpn.affixHas("击杀加速")) player.speedBuffT = 5;
+      if (wpn.affixShieldKill || wpn.affixHas("击杀护盾")) player.globalShieldT = Math.max(player.globalShieldT || 0, 1.0);
+      if ((wpn.affixGoldRain || wpn.affixHas("金币雨")) && player.lastStrike && player.lastStrike.idx === (wpn.combo.length - 1) && run) { run.gold += 100; player.goldPickT = 3; spawnFloater(e.x + e.w / 2, e.y - 10, "+100 金币雨", "#ffd166", 9); updateHud(true); }
+      if ((wpn.affixGore || wpn.affixHas("血腥暴力")) && player.lastHitCrit && run && run.room) { run.room.enemies.forEach(function (o) { if (o !== e && !o.dead && Math.abs((o.x + o.w / 2) - (e.x + e.w / 2)) <= 95 && Math.abs((o.y + o.h / 2) - (e.y + e.h / 2)) <= 75) shieldStun(o, 1.5); }); player.lastHitCrit = false; }
+    }
     if (wpn && player) {
       if (wpn.trait === "ghost" && e.type !== "boss") {
         run.projectiles.push({
@@ -4594,7 +4713,7 @@
       if (e.dead) { e.deadT = (isFinite(e.deadT) ? e.deadT : 0) + dt; continue; }
       if (e.stunT > 0) e.stunT = Math.max(0, e.stunT - dt);
       if (e.rootT > 0) { e.rootT = Math.max(0, e.rootT - dt); e.vx = 0; }
-      if (e.freezeT > 0) { var _ft = e.freezeT; e.freezeT = Math.max(0, e.freezeT - dt); if (_ft > 0 && e.freezeT <= 0) { e.slowT = Math.max(e.slowT || 0, 1.05); e.slowMul = Math.min(e.slowMul == null ? 1 : e.slowMul, 0.6); } }
+      if (e.freezeT > 0) { var _ft = e.freezeT; e.freezeT = Math.max(0, e.freezeT - dt); if (_ft > 0 && e.freezeT <= 0) { e.slowT = Math.max(e.slowT || 0, e.strongIceT ? 2.2 : 1.05); e.slowMul = Math.min(e.slowMul == null ? 1 : e.slowMul, e.strongIceT ? 0.5 : 0.6); e.strongIceT = 0; } }
       if (e.woundT > 0) e.woundT = Math.max(0, e.woundT - dt);
       if (e.slowT > 0) {
         e.slowT = Math.max(0, e.slowT - dt);
