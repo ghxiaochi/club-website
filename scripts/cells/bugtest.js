@@ -955,5 +955,62 @@ function runMove(v, id, playerDx) {
   D.G.cheat = true;
 }
 
+
+// ===== 15 面盾：L 键按住格挡 + 起手 0.28s 完美招架 + 官方盾牌效果 =====
+{
+  const shieldKeys = ['exp_heavy_49','exp_heavy_50','exp_heavy_51','exp_heavy_52','exp_heavy_53','exp_heavy_54','exp_heavy_55','exp_heavy_56','exp_heavy_57','exp_heavy_58','exp_heavy_59','exp_heavy_60','exp_heavy_61','exp_heavy_62','exp_heavy_63'];
+  ok('15 面盾已标记官方盾牌参数（blockMul/canBlock/force）', shieldKeys.every((k) => D.WEAPONS[k] && D.WEAPONS[k].isShield && D.WEAPONS[k].shield && D.WEAPONS[k].shieldId === k) && D.WEAPONS.exp_heavy_59.shield.canBlock === false && D.WEAPONS.exp_heavy_54.shield.blockMul === 0.25, 'shield flags');
+  D.G.cheat = false; D.DEV.freezeAI = false; D.beginRun('exp_heavy_49'); D.G.cheat = true; step(3); D.G.cheat = false;
+  let r = run(), p = P(), room = r.room;
+  room.enemies.length = 0; p.dead = false; p.x = 380; p.y = D.groundOr(room, p.x + p.w / 2) - p.h; p.facing = 1; p.invuln = 0; p.rollT = 0; p.parryT = 0; p.parryCd = 0;
+  function mkFoe(dx) { const e = D.makeEnemy('husk', p.x + p.w / 2 + dx, 1, false); e.x = p.x + p.w / 2 + dx; e.y = D.groundOr(room, e.x + e.w / 2) - e.h; e.hp = e.maxHp = 5000; e.stunT = 0; room.enemies.push(e); return e; }
+  // 按住 L：招架窗口结束后进入举盾格挡
+  let foe = mkFoe(34); foe.stunT = 99;
+  D.pressKey('parry', true); D.buf.parry = 0.3; step(1);
+  const started = p.parryT > 0;
+  for (let i = 0; i < 26 && !p.blocking; i++) step(1);
+  const blocking = p.blocking;
+  p.invuln = 0; p.parryT = 0; foe.x = p.x + p.w / 2 + 34;
+  const hpB = r.hp; D.hurtPlayer(40, foe.x + foe.w / 2, {});
+  ok('按住 L 进入举盾格挡：旧木盾正面来袭吸收 50% 伤害（40→20）', started && blocking && r.hp === hpB - 20, `started=${started} blocking=${blocking} dmg=${hpB - r.hp}`);
+  D.pressKey('parry', false); step(1);
+  // 招架盾不可举盾
+  D.beginRun('exp_heavy_59'); D.G.cheat = true; step(2); D.G.cheat = false;
+  r = run(); p = P(); room = r.room; room.enemies.length = 0; p.dead = false; p.x = 380; p.y = D.groundOr(room, p.x + p.w / 2) - p.h; p.facing = 1; p.invuln = 0; p.rollT = 0; p.parryT = 0; p.parryCd = 0;
+  D.pressKey('parry', true); D.buf.parry = 0.3; step(1);
+  for (let i = 0; i < 26 && !p.blocking; i++) step(1);
+  const parryShieldBlocks = p.blocking;
+  const hpP = r.hp; D.hurtPlayer(20, p.x + p.w / 2 + 30, {});
+  ok('招架盾无法举盾格挡（按住 L 过期后仍承受全额伤害）', !parryShieldBlocks && r.hp === hpP - 20, `blocking=${parryShieldBlocks} dmg=${hpP - r.hp}`);
+  D.pressKey('parry', false);
+  // 短棍：格挡眩晕 3.5s / 招架眩晕 5.5s
+  D.beginRun('exp_heavy_51'); D.G.cheat = true; step(2); D.G.cheat = false;
+  r = run(); p = P(); room = r.room; room.enemies.length = 0; p.dead = false; p.x = 380; p.y = D.groundOr(room, p.x + p.w / 2) - p.h; p.facing = 1; p.invuln = 0; p.rollT = 0; p.parryT = 0; p.parryCd = 0;
+  foe = mkFoe(34); foe.stunT = 99;
+  D.pressKey('parry', true); D.buf.parry = 0.3; step(1);
+  for (let i = 0; i < 26 && !p.blocking; i++) step(1);
+  p.invuln = 0; p.parryT = 0; foe.stunT = 0; foe.x = p.x + p.w / 2 + 34;
+  D.hurtPlayer(10, foe.x + foe.w / 2, {});
+  const blockStun = foe.stunT;
+  p.invuln = 0; p.parryT = D.PARRY_WINDOW; p.parryCd = 0; foe.stunT = 0;
+  D.hurtPlayer(10, foe.x + foe.w / 2, { attacker: foe });
+  ok('短棍：格挡眩晕近战攻击者 3.5s、招架眩晕 5.5s', blockStun >= 3.49 && foe.stunT >= 5.49, `block=${blockStun} parry=${foe.stunT}`);
+  D.pressKey('parry', false);
+  // 尖刺盾：招架 216 暴击伤害；壁垒：招架后 2s 无敌力场
+  D.beginRun('exp_heavy_58'); D.G.cheat = true; step(2); D.G.cheat = false;
+  r = run(); p = P(); room = r.room; room.enemies.length = 0; p.dead = false; p.x = 380; p.y = D.groundOr(room, p.x + p.w / 2) - p.h; p.facing = 1; p.invuln = 0; p.rollT = 0; p.parryT = D.PARRY_WINDOW; p.parryCd = 0;
+  foe = mkFoe(34);
+  D.hurtPlayer(10, foe.x + foe.w / 2, { attacker: foe });
+  ok('尖刺盾：成功招架对近战攻击者造成 216 暴击伤害（含反击基础伤害）', (5000 - foe.hp) >= 216, `dmg=${5000 - foe.hp} hp=${foe.hp}`);
+  D.beginRun('exp_heavy_54'); D.G.cheat = true; step(2); D.G.cheat = false;
+  r = run(); p = P(); room = r.room; room.enemies.length = 0; p.dead = false; p.x = 380; p.y = D.groundOr(room, p.x + p.w / 2) - p.h; p.facing = 1; p.invuln = 0; p.rollT = 0; p.parryT = D.PARRY_WINDOW; p.parryCd = 0;
+  foe = mkFoe(34);
+  D.hurtPlayer(10, foe.x + foe.w / 2, { attacker: foe });
+  const field = p.shieldFieldT;
+  p.invuln = 0; const hpF = r.hp; D.hurtPlayer(50, p.x + p.w / 2 + 30, {});
+  ok('壁垒：近战招架后生成 2s 力场，期间来袭被完全吸收', field >= 1.9 && r.hp === hpF, `field=${field} hpDrop=${hpF - r.hp}`);
+  D.G.cheat = true;
+}
+
 D.G.cheat = true; D.DEV.freezeAI = false;
 console.log(out.join('\n'));
