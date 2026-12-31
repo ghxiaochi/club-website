@@ -1258,5 +1258,46 @@ function runMove(v, id, playerDx) {
   D.G.cheat = true;
 }
 
+
+// ===== 第 8 轮：剩余原版武器机制 =====
+{
+  const W = D.WEAPONS;
+  ok('批次8元数据：双匕首/破片斧/穿刺者/尖刺战靴/巨型梳子/缝纫剪刀/权杖/阿鲁卡多/多重箭/步兵之弓/北斗/战轮/十字架/投掷斧/绝罚',
+    W.exp_light_4.combo[2].alwaysCrit === true && typeof W.exp_light_9.mechAfterHit === 'function' &&
+    W.exp_light_11.mechCritIf === 'nearWall' && W.exp_light_13.mechCritIf === 'windup' && W.exp_light_13.combo[0].critMul === 3.09 &&
+    W.exp_heavy_46.breaksGuard === true && W.exp_heavy_47.mechCritIf === 'airborne' && typeof W.exp_heavy_38.mechCritSelf === 'function' &&
+    typeof W.exp_heavy_40.mechBeforeAttack === 'function' &&
+    W.exp_ranged_71.shot.pellets === 3 && W.exp_ranged_71.combo[2].alwaysCrit === true &&
+    W.exp_ranged_74.shot.critNear === 95 && W.exp_ranged_81.shot.mark === true &&
+    W.exp_ranged_96.shot.bounceChains === 6 && W.exp_ranged_97.shot.critOnReturn === true &&
+    W.exp_ranged_98.shot.critOnFall === true && W.exp_ranged_100.shot.curseOnHit === true && W.exp_ranged_100.shot.explode === true,
+    'batch8 meta');
+  D.G.cheat = true; D.DEV.freezeAI = false; D.beginRun('balanced'); D.G.cheat = true; step(2);
+  let r = run(), p = P(), room = r.room; room.enemies.length = 0; r.projectiles.length = 0; p.x = 380; p.y = D.groundOr(room, p.x + p.w / 2) - p.h; p.dead = false; p.facing = 1;
+  // 破片斧：近战命中射出金属碎片
+  const e1 = D.makeEnemy('husk', 300, 1, false); e1.x = 300; e1.y = D.groundOr(room, 310) - e1.h; e1.hp = e1.maxHp = 5000; e1.stunT = 99; room.enemies.push(e1);
+  W.exp_light_9.mechAfterHit(p, r, room, W.exp_light_9, 0, 1, [e1], [1]);
+  ok('破片斧：近战命中向前射出金属碎片', r.projectiles.some((pr) => pr.friendly && pr.wkey === 'exp_light_9'), `proj=${r.projectiles.length}`);
+  // 隼之靴：末段 200 范围伤害
+  const e2 = D.makeEnemy('husk', p.x + p.w + 20, 1, false); e2.x = p.x + p.w + 20; e2.y = D.groundOr(room, e2.x + e2.w / 2) - e2.h; e2.hp = e2.maxHp = 5000; e2.stunT = 99; room.enemies.push(e2);
+  const hpx = e2.hp; W.exp_light_14.mechAfterHit(p, r, room, W.exp_light_14, W.exp_light_14.combo.length - 1, 1, [e1], [1]);
+  ok('隼之靴：连击末段造成 200 范围伤害', (hpx - e2.hp) >= 200, `dmg=${hpx - e2.hp}`);
+  // 国王权杖：命中弹起并进入旋转暴击
+  p.onGround = true; p.vy = 0; p.kingspinT = 0;
+  W.exp_heavy_38.mechAfterHit(p, r, room, W.exp_heavy_38, 0, 1, [e1], [1]);
+  ok('国王权杖：命中后弹起并进入 0.8s 旋转暴击窗', p.kingspinT > 0.7 && p.vy < -100 && !p.onGround && W.exp_heavy_38.mechCritSelf(p) === true, `spin=${p.kingspinT}`);
+  // 阿鲁卡多之剑：中距离自动瞬移并暴击
+  room.enemies.length = 0; p.x = 300; p.y = D.groundOr(room, p.x + p.w / 2) - p.h; p.alucardCrit = false;
+  const e3 = D.makeEnemy('husk', p.x + p.w + 70, 1, false); e3.x = p.x + p.w + 70; e3.y = D.groundOr(room, e3.x + e3.w / 2) - e3.h; e3.hp = e3.maxHp = 5000; e3.stunT = 99; room.enemies.push(e3);
+  W.exp_heavy_40.mechBeforeAttack(p, r, 0, W.exp_heavy_40);
+  ok('阿鲁卡多之剑：中距离自动瞬移到敌人身旁并获得本次暴击', p.alucardCrit === true && Math.abs((p.x + p.w / 2) - (e3.x + e3.w / 2)) <= 70, `dx=${Math.abs((p.x + p.w / 2) - (e3.x + e3.w / 2)).toFixed(0)}`);
+  // critConditionMet 新 token
+  e3.onGround = false; const cond = D.critConditionMet;
+  ok('critConditionMet 新增 nearWall / airborne 条件', cond(e3, 'airborne') === true && (e3.x = 10, e3.w = 20, cond(e3, 'nearWall') === true), 'tokens');
+  // 莫比乌斯弦词缀标记
+  ok('莫比乌斯弦/不稳定头颅词缀已接线', W.exp_ranged_72.affixMobius === true && W.exp_ranged_99.affixHas('不稳定头颅') && W.exp_ranged_99.shot.knock >= 30, `m=${W.exp_ranged_72.affixMobius} knock=${W.exp_ranged_99.shot.knock}`);
+  D.G.cheat = true;
+}
+
 D.G.cheat = true; D.DEV.freezeAI = false;
 console.log(out.join('\n'));
