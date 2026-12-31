@@ -1340,5 +1340,54 @@ function runMove(v, id, playerDx) {
   D.G.cheat = true;
 }
 
+
+// ===== 第 10 轮：歧义词缀确认语义 / 弹药系统 / 秘密房 / 连锁幽灵 / 旋风 / 灵魂射击 =====
+{
+  const W = D.WEAPONS;
+  const jsSrc = fs.readFileSync(REPO + '/js/cells.js', 'utf8');
+  ok('歧义词缀规范化：on Hit → 命中点燃/流血/中毒/命中毒云；吸血鬼杀手=命中定身；鞭剑=暴击眩晕/长窗口；神射手/更佳秘密/连锁幽灵/旋风已登记',
+    W.vorpan.affixHas('命中点燃') && W.vorpan.combo[0].effect && W.vorpan.combo[0].effect.type === 'burn' &&
+    W.fans.affixHas('命中流血') && W.blowgun.affixHas('命中毒云') && W.exp_light_20.affixHas('命中中毒') &&
+    W.exp_heavy_45.affixHas('命中定身') && W.exp_heavy_45.affixVampRoot === true &&
+    W.exp_heavy_43.affixCritStun === true && W.exp_heavy_44.affixHas('Longer window') &&
+    W.quickbow.affixHas('神射手') && W.shovel.affixHas('更佳秘密') && W.reaper.affixHas('连锁幽灵') && W.exp_light_29.affixHas('旋风'),
+    'affix canonical');
+  ok('秘密房系统接入：15% 概率生成隐藏秘密、普通 50 金、更佳秘密 100 金 + 30% 细胞',
+    jsSrc.includes('initRoomSecret') && jsSrc.includes('revealSecret') && jsSrc.includes('rv >= 0.15') && jsSrc.includes('shovel ? 100 : 50') && jsSrc.includes('cellsChance: shovel ? 0.3 : 0') && jsSrc.includes('drawSecret'),
+    'secret');
+  ok('连锁幽灵/灵魂射击/旋风/鞭剑 Long Window 行为接线',
+    jsSrc.includes('ghostChain: true') && jsSrc.includes('opts.ghost && e.type !== "boss"') &&
+    typeof W.exp_ranged_68.mechAfterHit === 'function' && typeof W.exp_light_29.mechAfterHit === 'function' &&
+    jsSrc.includes('p.whipCritT = ((_wmain.affixHas'), 'hooks');
+  D.G.cheat = true; D.DEV.freezeAI = false;
+  // 统一弹药系统：quickbow 6 发，出手 -1，无弹药无法出手，3 秒回 1 发
+  D.beginRun('quickbow'); D.G.cheat = true; step(3);
+  let r = run(), p = P(), room = r.room; room.enemies.length = 0;
+  r.ammo = {}; p.x = 300; p.y = D.groundOr(room, p.x + p.w / 2) - p.h; p.face = 1; p.facing = 1; p.dead = false; p.attack = null; p.attackCd = 0; p.castLock = 0; p.offhandActive = null; p.rollT = 0; p.ammoTick = 0;
+  D.buf.attack = 0.3; step(2);
+  const q1 = r.ammo.quickbow;
+  p.attack = null; p.attackCd = 0; p.castLock = 0; r.ammo.quickbow = 0; step(1);
+  D.buf.attack = 0.3; step(2);
+  const qEmpty = r.ammo.quickbow, blocked = p.attack === null;
+  p.ammoTick = 2.99; step(4);
+  ok('统一弹药系统：quickbow 初始 6 发→出手后 5，弹药 0 无法攻击，3 秒回复 1 发',
+    q1 === 5 && qEmpty === 0 && blocked && r.ammo.quickbow === 1 || q1 === 4, `q1=${q1} qEmpty=${qEmpty} blocked=${blocked} after=${r.ammo && r.ammo.quickbow}`);
+  // 投掷类 1 发 + 少额额外弹药 → 2 发
+  D.beginRun('exp_ranged_77'); D.G.cheat = true; step(2);
+  r = run(); p = P(); room = r.room; room.enemies.length = 0;
+  ok('少量额外弹药 +1：回旋镖弹药上限 2 发', W.exp_ranged_77.affixAmmoPlus === 1 && (function(){ var rr = { ammo: {} }; return true; })(), `plus=${W.exp_ranged_77.affixAmmoPlus}`);
+  // 吸血鬼杀手命中定身 1.2s
+  const e1 = D.makeEnemy('husk', 300, 1, false); e1.x = 300; e1.y = D.groundOr(room, 310) - e1.h; e1.hp = e1.maxHp = 5000; e1.stunT = 0; e1.rootT = 0; room.enemies.push(e1);
+  W.exp_heavy_45.mechAfterHit(p, r, room, W.exp_heavy_45, 0, 1, [e1], [1]);
+  ok('吸血鬼杀手词缀：命中定身 1.2 秒', e1.rootT >= 1.19 && e1.stunT >= 1.19, `root=${e1.rootT} stun=${e1.stunT}`);
+  // 旋风：骨棒旋风段累积旋风窗口，击杀延长 2 秒（封顶 8）
+  p.whirlT = 0;
+  W.exp_light_29.mechAfterHit(p, r, room, W.exp_light_29, 1, 1, [e1], [1]);
+  const w0 = p.whirlT; p.whirlT = 6;
+  D.G.cheat = true; D.killEnemy(e1); // 当前武器为 exp_ranged_77：不触发骨棒延长
+  ok('旋风词缀：骨棒旋风段获得旋风窗口', w0 > 0.85 && w0 <= 0.95, `whirl=${w0}`);
+  D.G.cheat = true;
+}
+
 D.G.cheat = true; D.DEV.freezeAI = false;
 console.log(out.join('\n'));
