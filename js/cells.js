@@ -22,7 +22,7 @@
   var DEFAULT_BINDS = {
     left: ["KeyA", "ArrowLeft"], right: ["KeyD", "ArrowRight"], down: ["KeyS", "ArrowDown"],
     jump: ["Space"], attack: ["KeyJ"], roll: ["KeyK"], parry: ["KeyL"],
-    skill: ["KeyU"], nova: ["KeyR"], flask: ["KeyI"], interact: ["KeyO"], swap: ["KeyC"]
+    skill: ["KeyU"], nova: ["KeyR"], offhand: ["KeyF"], flask: ["KeyI"], interact: ["KeyO"], swap: ["KeyC"]
   };
   var BIND_ACTIONS = [
     { id: "left", name: "向左移动", hint: "左手方向" },
@@ -33,6 +33,7 @@
     { id: "roll", name: "翻滚 / 空中翻滚", hint: "右手动作" },
     { id: "parry", name: "招架", hint: "右手动作" },
     { id: "skill", name: "脉冲技能", hint: "右手动作" },
+    { id: "offhand", name: "副手攻击", hint: "独立副手槽" },
     { id: "nova", name: "过载星爆", hint: "独立技能槽" },
     { id: "flask", name: "使用修复液", hint: "右手动作" },
     { id: "interact", name: "互动", hint: "右手动作" },
@@ -42,7 +43,7 @@
   var TOUCH_POS = { s0: "右上肩键", s1: "右下肩键", s2: "右侧互动", s3: "右手 ▲", s4: "右手 ◀", s5: "右手 ▶", s6: "右手 ▼" };
   var DEFAULT_TOUCH = { skill: "s0", flask: "s1", interact: "s2", parry: "s3", attack: "s4", jump: "s5", roll: "s6" };
   var TOUCH_ACTIONS = ["skill", "flask", "interact", "parry", "attack", "jump", "roll"];
-  var ACTION_SHORT = { jump: "跳跃", attack: "攻击", roll: "翻滚", parry: "招架", skill: "脉冲", nova: "过载", flask: "修复", interact: "互动", swap: "换武" };
+  var ACTION_SHORT = { jump: "跳跃", attack: "攻击", roll: "翻滚", parry: "招架", skill: "脉冲", nova: "过载", offhand: "副手", flask: "修复", interact: "互动", swap: "换武" };
 
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
@@ -1287,7 +1288,7 @@
   var camera = { x: 0 };
   var CELL_VIEW = { bw: 960, bh: 540, dpr: 1, scale: 2, ox: 0, oy: 0 };
 
-  var buf = { jump: 0, attack: 0, roll: 0, skill: 0, nova: 0, flask: 0, interact: 0, parry: 0, swap: 0 };
+  var buf = { jump: 0, attack: 0, roll: 0, skill: 0, nova: 0, offhand: 0, flask: 0, interact: 0, parry: 0, swap: 0 };
   var keys = {};
   var touch = { left: false, right: false, down: false, jump: false, attack: false, roll: false, skill: false, flask: false, interact: false, parry: false, stickX: 0, stickY: 0 };
   var activeStickPointer = null;
@@ -1320,7 +1321,7 @@
     keys = {};
     touch.left = touch.right = touch.down = touch.jump = false;
     touch.attack = touch.roll = touch.skill = touch.flask = touch.interact = touch.parry = false;
-    buf.jump = buf.attack = buf.roll = buf.skill = buf.flask = buf.interact = buf.parry = buf.swap = 0;
+    buf.jump = buf.attack = buf.roll = buf.skill = buf.nova = buf.offhand = buf.flask = buf.interact = buf.parry = buf.swap = 0;
     resetStickInput();
     $$("[data-cells-slot]").forEach(function (b) { b.classList.remove("is-down"); });
   }
@@ -1349,6 +1350,8 @@
     dom.cells = $("[data-cells-cells]");
     dom.kills = $("[data-cells-kills]");
     dom.weapon = $("[data-cells-hud-weapon]");
+    dom.weapon2 = $("[data-cells-hud-weapon2]");
+    dom.offhandHint = $("[data-cells-offhand-hint]");
     dom.weaponHint = $("[data-cells-weapon-hint]");
     dom.swapList = $("[data-cells-swap-list]");
     dom.skillBar = $("[data-cells-skillbar]");
@@ -1869,7 +1872,7 @@
       x: 34, y: GY - 20, w: 12, h: 20, vx: 0, vy: 0, safeX: 34, safeY: GY - 20, safePlat: false,
       facing: 1, onGround: true, onPlatform: false, coyote: 0, airJumps: 1,
       airRolls: 1, dropT: 0, rollT: 0, rollDir: 1, rollCd: 0, rollTrailT: 0, rollSpeed: 238,
-      parryT: 0, parryCd: 0, parryFlash: 0, parryDir: 1, novaCd: 0, novaFlash: 0, stickyT: 0, parasiteT: 0, parasiteDps: 0, parasiteTick: 0,
+      parryT: 0, parryCd: 0, parryFlash: 0, parryDir: 1, novaCd: 0, novaFlash: 0, offCd: 0, offhandActive: null, stickyT: 0, parasiteT: 0, parasiteDps: 0, parasiteTick: 0,
       terrainCd: 0, terrainT: 0,
       attack: null, comboStep: 0, comboTimer: 0, castLock: 0,
       skillCd: 0, invuln: 0, hurtFlash: 0, healFlash: 0,
@@ -1883,15 +1886,18 @@
     loadEnemySprites();
     var key = WEAPONS[weaponKey] ? weaponKey : "balanced";
     G.save.weapon = key;
+    if (!WEAPONS[G.save.weapon2]) G.save.weapon2 = G.save.weapon2 && WEAPONS[G.save.weapon2] ? G.save.weapon2 : null;
     if (!G.save.skills) G.save.skills = { pulse: true, parry: true, nova: true };
     if (G.save.skills.nova === undefined) G.save.skills.nova = true;
     loadWeaponAtlas(key);
+    if (G.save.weapon2) loadWeaponAtlas(G.save.weapon2);
     writeSave();
     G.selected = key;
     var seed = (Date.now() ^ (Math.random() * 0x7fffffff)) >>> 0;
     G.run = {
       seed: seed,
       weapon: key,
+      weapon2: G.save.weapon2 || null,
       diff: DIFFS[G.save.difficulty] || DIFFS[1],
       training: false,
       stage: 1,
@@ -1945,6 +1951,8 @@
     p.onGround = true; p.onPlatform = false; p.coyote = 0; p.airJumps = 1; p.airRolls = 1;
     p.dropT = 0; p.rollT = 0; p.rollCd = 0; p.parryT = 0; p.parryCd = 0; p.parryFlash = 0;
     p.stickyT = 0; p.parasiteT = 0; p.parasiteDps = 0; p.parasiteTick = 0; p.terrainCd = 0; p.terrainT = 0;
+    if (p.offhandActive && G.run) restoreOffhand(G.run, p);
+    p.offCd = 0; p.offhandActive = null;
     p.attack = null; p.comboStep = 0; p.comboTimer = 0; p.castLock = 0;
     p.dead = false; p.deadT = 0; p.hurtFlash = 0; p.healFlash = 0; p.invuln = 0; p.hz = null; p.dashT = 0;
     resetInput();
@@ -3421,9 +3429,30 @@
     updateHud(true);
   }
 
+  /* ---------- 副手武器槽：F 键独立出招（换入副手武器走同一攻击管线，结束还原主手与连段状态） ---------- */
+  function restoreOffhand(run, p) {
+    if (!p.offhandActive) return;
+    run.weapon = p.offhandActive.main;
+    p.comboStep = p.offhandActive.comboStep || 0;
+    p.comboTimer = p.offhandActive.comboTimer || 0;
+    p.offhandActive = null;
+    updateHud(true);
+  }
+  function startOffhandAttack(run, p) {
+    if (p.offhandActive || !run.weapon2 || !WEAPONS[run.weapon2]) return false;
+    p.offhandActive = { main: run.weapon, comboStep: p.comboStep, comboTimer: p.comboTimer };
+    run.weapon = run.weapon2;
+    p.offCd = 0.7; p.comboStep = 0; p.comboTimer = 0; p.attack = null;
+    startAttack(0);
+    if (p.attack) { p.attack.offhand = true; updateHud(true); return true; }
+    restoreOffhand(run, p);
+    return false;
+  }
+
   function updatePlayer(dt) {
     var run = G.run;
     var p = player;
+    if (p.offhandActive && !p.attack) restoreOffhand(run, p);
     var room = run.room;
     var terr = terrainAt(room, p);
     var tType = terr ? terr.type : "";
@@ -3439,6 +3468,7 @@
     p.parryCd = Math.max(0, p.parryCd - dt);
     p.novaCd = Math.max(0, (p.novaCd || 0) - dt);
     p.novaFlash = Math.max(0, (p.novaFlash || 0) - dt);
+    p.offCd = Math.max(0, (p.offCd || 0) - dt);
     p.parryT = Math.max(0, p.parryT - dt);
     p.parryFlash = Math.max(0, p.parryFlash - dt);
     p.stickyT = Math.max(0, p.stickyT - dt);
@@ -3504,7 +3534,7 @@
       } else if (p.hz.t >= p.hz.max || p.dead || p.hz.room !== room || room.cleared || !(room.hazardActive > 0)) {
         clearHazardLock(p, "end");
       } else {
-        buf.attack = buf.skill = buf.flask = buf.parry = buf.interact = buf.swap = 0;
+        buf.attack = buf.skill = buf.nova = buf.offhand = buf.flask = buf.parry = buf.interact = buf.swap = 0;
       }
     }
     p.rollParryT = Math.max(0, (p.rollParryT || 0) - dt);
@@ -3628,17 +3658,23 @@
       }
       if (p.rollT <= 0) p.vx *= 0.3;
     } else {
-      if (WEAPONS[run.weapon].auto && isDown("attack") && !p.attack && p.attackCd <= 0) buf.attack = 0.05;
-      if (buf.attack > 0) {
-        if (!p.attack) {
-          if (p.attackCd <= 0) {
-            startAttack(p.comboTimer > 0 ? p.comboStep : 0);
+      if (!p.offhandActive) {
+        if (WEAPONS[run.weapon].auto && isDown("attack") && !p.attack && p.attackCd <= 0) buf.attack = 0.05;
+        if (buf.attack > 0) {
+          if (!p.attack) {
+            if (p.attackCd <= 0) {
+              startAttack(p.comboTimer > 0 ? p.comboStep : 0);
+              buf.attack = 0;
+            }
+          } else if (!p.attack.queued && p.attack.t >= p.attack.hitAt) {
+            p.attack.queued = true;
             buf.attack = 0;
           }
-        } else if (!p.attack.queued && p.attack.t >= p.attack.hitAt) {
-          p.attack.queued = true;
-          buf.attack = 0;
         }
+      }
+      if (buf.offhand > 0 && !p.offhandActive && !p.attack && p.offCd <= 0 && p.castLock <= 0 && run.weapon2 && WEAPONS[run.weapon2]) {
+        buf.offhand = 0;
+        startOffhandAttack(run, p);
       }
       if (buf.skill > 0 && skillReady(p, "player", "pulse")) {
         buf.skill = 0;
@@ -9289,29 +9325,35 @@
   /* ---------- 暂停、重开、返回 ---------- */
 
   /* 武器选择：上下左右可滚动的胶囊（按轻/重/远程分行，←→ 同行移动，↑↓ 换行，Enter/空格确认） */
-  var capsuleFocus = { row: 0, col: 0 };
+  var capsuleFocus = { slot: "main", row: 0, col: 0 };
   function renderSwapList() {
     if (!dom.swapList || !G.run) return;
     var groups = [["light", "轻武器"], ["heavy", "重武器"], ["ranged", "远程"]];
     var rows = groups.map(function (grp) { return Object.keys(WEAPONS).filter(function (key) { return WEAPONS[key].kind === grp[0]; }); });
-    G.capsuleKeys = rows;
+    G.capsuleKeys = { main: rows, offhand: rows };
     G.capsuleWheelAcc = 0;
-    capsuleFocus.row = 0; capsuleFocus.col = 0;
+    capsuleFocus.slot = "main"; capsuleFocus.row = 0; capsuleFocus.col = 0;
     for (var ri = 0; ri < rows.length; ri++) {
       var ci = rows[ri].indexOf(G.run.weapon);
       if (ci >= 0) { capsuleFocus.row = ri; capsuleFocus.col = ci; break; }
     }
+    var slotDefs = [["main", "主手", G.run.weapon], ["offhand", "副手", G.run.weapon2 || null]];
     dom.swapList.className = "cells-capsules";
-    dom.swapList.innerHTML = groups.map(function (grp, gi) {
-      return '<div class="cells-capsule-row" data-capsule-row="' + gi + '">' +
-        '<span class="cells-capsule-row__label">' + grp[1] + "</span>" +
-        '<div class="cells-capsule-row__pills" role="group" aria-label="' + grp[1] + '">' + rows[gi].map(function (key, ki) {
-          var w = WEAPONS[key];
-          var on = key === G.run.weapon;
-          return '<button type="button" class="cells-capsule' + (on ? " is-active" : "") + '" data-cells-swap-pick="' + key + '" data-capsule-row="' + gi + '" data-capsule-col="' + ki + '" aria-pressed="' + on + '" title="' + w.en + '">' +
-            "<b>" + w.name + "</b><small>" + w.role + "</small></button>";
-        }).join("") + "</div></div>";
-    }).join("") + '<p class="cells-capsule-preview" data-cells-capsule-preview></p>';
+    dom.swapList.innerHTML = '<div class="cells-capsule-cols">' + slotDefs.map(function (sd) {
+      var slot = sd[0], cur = sd[2];
+      return '<section class="cells-capsule-pane" data-capsule-pane="' + slot + '">' +
+        '<h3 class="cells-capsule-pane__title">' + sd[1] + (slot === "offhand" && !cur ? ' <small>未装备（选一件）</small>' : "") + "</h3>" +
+        groups.map(function (grp, gi) {
+          return '<div class="cells-capsule-row" data-capsule-row="' + gi + '">' +
+            '<span class="cells-capsule-row__label">' + grp[1] + "</span>" +
+            '<div class="cells-capsule-row__pills" role="group" aria-label="' + sd[1] + ' · ' + grp[1] + '">' + rows[gi].map(function (key, ki) {
+              var w = WEAPONS[key];
+              var on = key === cur;
+              return '<button type="button" class="cells-capsule' + (on ? " is-active" : "") + '" data-cells-swap-pick="' + key + '" data-capsule-slot="' + slot + '" data-capsule-row="' + gi + '" data-capsule-col="' + ki + '" aria-pressed="' + on + '" title="' + w.en + '">' +
+                "<b>" + w.name + "</b><small>" + w.role + "</small></button>";
+            }).join("") + "</div></div>";
+        }).join("") + "</section>";
+    }).join("") + "</div>" + '<p class="cells-capsule-preview" data-cells-capsule-preview></p>';
     capsulePaintFocus(false);
   }
   function capsulePaintFocus(scroll) {
@@ -9320,7 +9362,7 @@
     var btns = dom.swapList.querySelectorAll(".cells-capsule");
     for (var i = 0; i < btns.length; i++) {
       var b = btns[i];
-      var on = (+b.getAttribute("data-capsule-row")) === capsuleFocus.row && (+b.getAttribute("data-capsule-col")) === capsuleFocus.col;
+      var on = (b.getAttribute("data-capsule-slot") || "main") === capsuleFocus.slot && (+b.getAttribute("data-capsule-row")) === capsuleFocus.row && (+b.getAttribute("data-capsule-col")) === capsuleFocus.col;
       b.classList.toggle("is-focus", on);
       if (on && scroll && b.scrollIntoView) {
         try { b.scrollIntoView({ block: "nearest", inline: "nearest", behavior: reduce ? "auto" : "smooth" }); }
@@ -9328,8 +9370,9 @@
       }
     }
     var pv = dom.swapList.querySelector("[data-cells-capsule-preview]");
-    if (pv && G.capsuleKeys && G.capsuleKeys[capsuleFocus.row]) {
-      var key = G.capsuleKeys[capsuleFocus.row][capsuleFocus.col];
+    var frows = G.capsuleKeys && G.capsuleKeys[capsuleFocus.slot || "main"];
+    if (pv && frows && frows[capsuleFocus.row]) {
+      var key = frows[capsuleFocus.row][capsuleFocus.col];
       var w = WEAPONS[key];
       if (w) {
         pv.innerHTML = "<b>" + w.name + '</b><span class="cells-capsule-preview__en">' + w.en + "</span><span>" + w.role + " · " + w.desc + "</span>";
@@ -9343,7 +9386,7 @@
     }
   }
   function moveCapsuleFocus(dir) {
-    var keys = G.capsuleKeys;
+    var keys = G.capsuleKeys && G.capsuleKeys[capsuleFocus.slot || "main"];
     if (!keys || !keys.length) return;
     var r = capsuleFocus.row, c = capsuleFocus.col;
     if (dir === "left") c = (c - 1 + keys[r].length) % keys[r].length;
@@ -9359,7 +9402,7 @@
   }
   /* 滚轮：按“轻→重→远程”展开成一维顺序跨行移动，行尾自动跳到下一行行首，首尾循环 */
   function moveCapsuleFocusFlat(delta) {
-    var keys = G.capsuleKeys;
+    var keys = G.capsuleKeys && G.capsuleKeys[capsuleFocus.slot || "main"];
     if (!keys || !keys.length) return;
     var total = 0, flat = 0, i, j;
     for (i = 0; i < keys.length; i++) {
@@ -9378,9 +9421,20 @@
     sfx("ui");
   }
   function confirmCapsuleFocus() {
-    var keys = G.capsuleKeys && G.capsuleKeys[capsuleFocus.row];
-    var key = keys && keys[capsuleFocus.col];
-    if (key) chooseSwapWeapon(key);
+    var keys = G.capsuleKeys && G.capsuleKeys[capsuleFocus.slot || "main"];
+    var row = keys && keys[capsuleFocus.row];
+    var key = row && row[capsuleFocus.col];
+    if (key) chooseSwapWeapon(key, capsuleFocus.slot || "main");
+  }
+  function toggleCapsuleSlot() {
+    if (!G.capsuleKeys || !G.capsuleKeys.offhand) return;
+    capsuleFocus.slot = capsuleFocus.slot === "offhand" ? "main" : "offhand";
+    capsuleFocus.row = 0; capsuleFocus.col = 0;
+    var cur = capsuleFocus.slot === "offhand" ? G.run.weapon2 : G.run.weapon;
+    var rows = G.capsuleKeys[capsuleFocus.slot];
+    for (var ri = 0; ri < rows.length; ri++) { var ci = cur ? rows[ri].indexOf(cur) : -1; if (ci >= 0) { capsuleFocus.row = ri; capsuleFocus.col = ci; break; } }
+    capsulePaintFocus(true);
+    sfx("ui");
   }
 
   function openSwap() {
@@ -9418,8 +9472,16 @@
     sfx("ui");
   }
 
-  function chooseSwapWeapon(key) {
+  function chooseSwapWeapon(key, slot) {
     if (!G.run || G.overlay !== "swap" || !WEAPONS[key]) { sfx("deny"); return; }
+    if (slot === "offhand") {
+      if (G.run.weapon2 !== key) {
+        G.run.weapon2 = key; G.save.weapon2 = key; loadWeaponAtlas(key); writeSave();
+        addToast("副手已装备：" + WEAPONS[key].name); sfx("buy");
+      } else sfx("ui");
+      closeSwap(); return;
+    }
+    if (player && player.offhandActive) restoreOffhand(G.run, player);
     if (key !== G.run.weapon) {
       G.run.weapon = key;
       G.save.weapon = key;
@@ -15397,8 +15459,11 @@
     setText(dom.gold, "◆ " + run.gold);
     setText(dom.cells, "✦ " + run.cells);
     setText(dom.kills, "击杀 " + run.kills);
-    setText(dom.weapon, WEAPONS[run.weapon].name);
+    var hudMainKey = (p.offhandActive && p.offhandActive.main) ? p.offhandActive.main : run.weapon;
+    setText(dom.weapon, WEAPONS[hudMainKey].name);
     setText(dom.weaponHint, keyLabel(G.binds.swap && G.binds.swap[0]) + " 切换");
+    if (dom.weapon2) setText(dom.weapon2, run.weapon2 ? "副：" + WEAPONS[run.weapon2].name : "副手：未装备");
+    if (dom.offhandHint) setText(dom.offhandHint, keyLabel(G.binds.offhand && G.binds.offhand[0]) + " 副手");
     var maxCd = skillCooldown(run);
     var ratio = clamp(p.skillCd / maxCd, 0, 1);
     dom.skillBar.style.width = ((1 - ratio) * 100).toFixed(1) + "%";
@@ -15429,7 +15494,7 @@
 
   /* ---------- 输入 ---------- */
 
-  var BUFFER_ACTIONS = { jump: true, attack: true, roll: true, skill: true, nova: true, flask: true, interact: true, parry: true, swap: true };
+  var BUFFER_ACTIONS = { jump: true, attack: true, roll: true, skill: true, nova: true, offhand: true, flask: true, interact: true, parry: true, swap: true };
 
   function onKeyDown(e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -15506,6 +15571,7 @@
       if (e.code === "ArrowUp") { e.preventDefault(); moveCapsuleFocus("up"); return; }
       if (e.code === "ArrowDown") { e.preventDefault(); moveCapsuleFocus("down"); return; }
       if (e.code === "Enter" || e.code === "NumpadEnter" || e.code === "Space") { e.preventDefault(); confirmCapsuleFocus(); return; }
+      if (e.code === "Tab") { e.preventDefault(); toggleCapsuleSlot(); return; }
       return;
     }
     if (G.overlay === "help") {
@@ -15585,6 +15651,7 @@
         else if (act === "close-meta") closeMeta();
         else if (act === "swap") openSwap();
         else if (act === "nova") queueAction("nova");
+        else if (act === "offhand") queueAction("offhand");
         else if (act === "rotate") toggleLandscape();
         else if (act === "close-swap") closeSwap();
         else if (act === "help") openHelp();
@@ -15630,7 +15697,7 @@
       var trainPick = t.closest("[data-cells-train-pick]");
       if (trainPick) { var tv = trainPick.getAttribute("data-cells-train-pick").split(":"); startDuel(tv[0], tv[1]); return; }
       var swapPick = t.closest("[data-cells-swap-pick]");
-      if (swapPick) { chooseSwapWeapon(swapPick.getAttribute("data-cells-swap-pick")); return; }
+      if (swapPick) { chooseSwapWeapon(swapPick.getAttribute("data-cells-swap-pick"), swapPick.getAttribute("data-capsule-slot") || "main"); return; }
       var scroll = t.closest("[data-cells-scroll]");
       if (scroll) { chooseScroll(scroll.getAttribute("data-cells-scroll")); return; }
       var buy = t.closest("[data-cells-buy]");
@@ -15663,6 +15730,7 @@
       dom.swapList.addEventListener("mouseover", function (ev) {
         var b = ev.target && ev.target.closest ? ev.target.closest(".cells-capsule") : null;
         if (!b) return;
+        capsuleFocus.slot = b.getAttribute("data-capsule-slot") || "main";
         capsuleFocus.row = +b.getAttribute("data-capsule-row");
         capsuleFocus.col = +b.getAttribute("data-capsule-col");
         capsulePaintFocus(false);

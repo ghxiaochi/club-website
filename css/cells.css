@@ -2160,3 +2160,16 @@ html.cells-landscape-rotate .cells-app .cells-touch { flex: 0 0 auto; }
  * 原生锁定成功时由浏览器旋转视口，无需 CSS 旋转；
  * 触屏摇杆在 CSS 兜底时通过 LANDSCAPE_CSS 对屏幕位移做逆变换，按钮命中由浏览器变换后的盒模型处理。
  */
+
+
+/* 副手武器槽：换武器面板主/副两栏、HUD 副手按钮 */
+.cells-capsule-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.cells-capsule-pane { min-width: 0; padding: 8px; border: 1px solid var(--cl-line); border-radius: 14px; background: rgba(7, 20, 17, 0.35); }
+.cells-capsule-pane__title { margin: 0 0 6px; color: var(--cl-gold); font: 700 12px/1.2 var(--cl-mono); letter-spacing: 0.06em; }
+.cells-capsule-pane__title small { color: var(--cl-dim); font-weight: 400; margin-left: 4px; }
+.cells-capsule-pane .cells-capsule-row { border-radius: 14px; }
+.cells-capsule-pane .cells-capsule-row__pills { flex-wrap: wrap; overflow-x: visible; }
+.cells-weapon--off { border-color: var(--cl-line); }
+@media (max-width: 720px) {
+  .cells-capsule-cols { grid-template-columns: 1fr; }
+}

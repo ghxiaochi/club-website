@@ -922,5 +922,38 @@ function runMove(v, id, playerDx) {
   ok('旋转操作不破坏独立技能槽与独立图集结论', D.SKILLS.player.nova.name === '过载星爆' && (D.G.binds.nova || [])[0] === 'KeyR' && Object.keys(D.WEAPONS).length === 126 && Object.keys(D.WEAPONS).every((k) => D.WEAPONS[k].atlas === 'w_' + k), 'non-regression');
 }
 
+
+// ===== 副手武器槽：F 键、主/副两栏面板、双 HUD 槽、存档 weapon2、独立冷却与主手连段还原 =====
+{
+  const htmlSrc = fs.readFileSync(REPO + '/cells.html', 'utf8');
+  const cssSrc = fs.readFileSync(REPO + '/css/cells.css', 'utf8');
+  const jsSrc = fs.readFileSync(REPO + '/js/cells.js', 'utf8');
+  const hasHud2 = /data-cells-hud-weapon2/.test(htmlSrc) && /data-cells-action="offhand"/.test(htmlSrc) && /data-cells-touch="offhand"/.test(htmlSrc);
+  D.G.cheat = true; D.DEV.freezeAI = false; D.beginRun('balanced'); step(2);
+  ok('副手槽接入：F 键默认绑定、HUD 双槽、存档 weapon2', jsSrc.includes('offhand: ["KeyF"]') && (D.G.binds.offhand || [])[0] === 'KeyF' && D.G.binds.offhand[0] === 'KeyF' && hasHud2, `bind=${(D.G.binds.offhand || [])[0]}`);
+  ok('副手 UI 结构：主/副两栏胶囊 + HUD 副手按钮 + 存档字段', jsSrc.includes('cells-capsule-cols') && jsSrc.includes('data-capsule-slot') && jsSrc.includes('chooseSwapWeapon(key, slot)') && jsSrc.includes('G.save.weapon2') && jsSrc.includes('run.weapon2') && hasHud2 && cssSrc.includes('.cells-capsule-cols'), 'markup/css');
+  D.G.cheat = true; D.DEV.freezeAI = false; D.beginRun('balanced'); D.G.cheat = true; step(3);
+  const r = run(), p = P(), room = r.room;
+  ok('副手默认未装备，存档字段为空', r.weapon2 === null && (D.G.save.weapon2 === null || D.G.save.weapon2 === undefined), `w2=${r.weapon2}`);
+  // 通过面板选择逻辑装备副手
+  D.G.overlay = 'swap'; D.chooseSwapWeapon('knife', 'offhand');
+  ok('面板副手选择只写入副手槽，不改变主手', r.weapon2 === 'knife' && D.G.save.weapon2 === 'knife' && r.weapon === 'balanced', `main=${r.weapon} off=${r.weapon2}`);
+  // 副手独立出招：换入副手武器走自身图集/招式，结束后还原主手与连段状态
+  D.G.cheat = false; r.hp = 100; r.weapon2 = 'torch'; p.dead = false; p.x = 380; p.y = D.groundOr(room, p.x + p.w / 2) - p.h; p.vx = 0; p.vy = 0; p.onGround = true; p.facing = 1; p.invuln = 99;
+  p.attack = null; p.comboStep = 2; p.comboTimer = 0.5; p.offCd = 0; p.castLock = 0;
+  room.enemies.length = 0;
+  const e = D.makeEnemy('husk', p.x + p.w + 4, 1, false); e.x = p.x + p.w + 4; e.y = D.groundOr(room, e.x + e.w / 2) - e.h; e.hp = e.maxHp = 5000; e.stunT = 99; room.enemies.push(e);
+  D.buf.offhand = 0.3;
+  let sawOffhand = false, frames = 0;
+  for (; frames < 90; frames++) {
+    step(1);
+    if (p.offhandActive) sawOffhand = true;
+    if (sawOffhand && !p.offhandActive) break;
+  }
+  ok('F 键释放副手武器：独立冷却、使用副手数据命中、主手武器与连段状态在收招后还原', sawOffhand && e.hp < 5000 && r.weapon === 'balanced' && p.offhandActive === null && p.comboStep === 2 && p.offCd > 0, `saw=${sawOffhand} dmg=${5000 - e.hp} main=${r.weapon} step=${p.comboStep} offCd=${(p.offCd || 0).toFixed(2)} f=${frames}`);
+  ok('旋转/技能/图集非回归（126 武器独立图集、R 过载槽、横屏按钮仍在）', Object.keys(D.WEAPONS).length === 126 && D.SKILLS.player.nova.name === '过载星爆' && (D.G.binds.nova || [])[0] === 'KeyR' && htmlSrc.includes('data-cells-rotate'), 'regression');
+  D.G.cheat = true;
+}
+
 D.G.cheat = true; D.DEV.freezeAI = false;
 console.log(out.join('\n'));
