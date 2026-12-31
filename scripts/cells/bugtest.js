@@ -1389,5 +1389,46 @@ function runMove(v, id, playerDx) {
   D.G.cheat = true;
 }
 
+
+// ===== 触控移动键：全屏浮动 / 模式切换持久化 / 固定位置自定义 / 横屏 UI =====
+{
+  const htmlSrc = fs.readFileSync(REPO + '/cells.html', 'utf8');
+  const cssSrc = fs.readFileSync(REPO + '/css/cells.css', 'utf8');
+  const jsSrc = fs.readFileSync(REPO + '/js/cells.js', 'utf8');
+  const modeBtn = htmlSrc.match(/<button[^>]*data-cells-action="stick-mode"[^>]*>/);
+  ok('模式切换按钮存在：位于顶栏，不占触屏槽/过载槽，初始为浮动模式', !!modeBtn && !/data-cells-touch=/.test(modeBtn[0]) && !/data-cells-slot=/.test(modeBtn[0]) && /aria-pressed="false"/.test(modeBtn[0]) && /cells-stickmode-btn/.test(modeBtn[0]) && />浮动<\/button>/.test(htmlSrc), modeBtn ? modeBtn[0].slice(0, 100) : 'missing');
+  ok('固定模式拖动把手存在：data-cells-stick-handle，仅在固定模式显示', /data-cells-stick-handle/.test(htmlSrc) && /\.cells-stick\.is-fixed \.cells-stick__handle\s*\{[^}]*display:\s*flex/.test(cssSrc) && /\.cells-stick__handle\s*\{[^}]*touch-action:\s*none/.test(cssSrc), 'handle');
+  ok('全屏浮动响应：window 级 pointerdown + 交互控件排除表（按钮/动作/槽位/弹层/摇杆自身）', jsSrc.includes('window.addEventListener("pointerdown", function (ev) {') && jsSrc.includes('if (stickMode !== "float") return;') && jsSrc.includes('isStickExcludedTarget(ev.target)') && /closest\("button, a, input, select, textarea, label, \[role='button'\], \[data-cells-action\], \[data-cells-touch\], \[data-cells-slot\]/.test(jsSrc) && jsSrc.includes('.cells-stick, .pad-layout-bar'), 'fullscreen-float');
+  ok('固定模式交互：底座 pointerdown 控制移动 + ✥ 把手拖动改位置（不触发摇杆移动）', jsSrc.includes('stickHandle.addEventListener("pointerdown"') && jsSrc.includes('stickDrag = { id: ev.pointerId, grabX: ev.clientX - cx, grabY: ev.clientY - cy }') && jsSrc.includes('saveStickPos(cx / vw, cy / vh)') && jsSrc.includes('floatSx = r && r.width ? r.left + r.width / 2'), 'fixed-drag');
+  ok('偏好持久化键与读写：hnyz:cells-stick-mode:v1 / hnyz:cells-stick-pos:v1，启动时加载', jsSrc.includes('"hnyz:cells-stick-mode:v1"') && jsSrc.includes('"hnyz:cells-stick-pos:v1"') && jsSrc.includes('loadStickPrefs();\n    loadCellArt();') && jsSrc.includes('localStorage.setItem(STICK_POS_KEY') && jsSrc.includes('localStorage.getItem(STICK_MODE_KEY)'), 'prefs');
+  ok('横屏 UI 规则：横屏兜底采用左摇杆/中舞台/右动作网格 + 安全区 + 紧凑顶栏', /html\.cells-landscape-rotate \.cells-app \.cells-play\s*\{[^}]*grid-template-areas:\s*"stick stage face"/.test(cssSrc) && cssSrc.includes('html.cells-landscape-rotate .cells-app:fullscreen .cells-play') && /html\.cells-landscape-rotate \.cells-app\s*\{[^}]*env\(safe-area-inset-top\)/.test(cssSrc) && /@media \(orientation: landscape\) and \(hover: none\) and \(pointer: coarse\) and \(max-height: 500px\)/.test(cssSrc) && cssSrc.includes('.cells-icon-btn.cells-stickmode-btn'), 'landscape-css');
+  // 真实持久化逻辑（Node 桩 localStorage）
+  delete store[D.STICK_MODE_KEY]; delete store[D.STICK_POS_KEY];
+  D.loadStickPrefs();
+  const defMode = D.getStickMode(), defPos = D.getStickPos();
+  D.setStickMode('fixed', { silent: true });
+  const afterFixed = [store[D.STICK_MODE_KEY], D.getStickMode()];
+  D.saveStickPos(0.25, 0.75);
+  const savedPos = JSON.parse(store[D.STICK_POS_KEY]);
+  // 模拟重新进入页面：直接写入存储再 load
+  store[D.STICK_MODE_KEY] = 'fixed'; store[D.STICK_POS_KEY] = JSON.stringify({ x: 0.3, y: 0.72 });
+  D.setStickMode('float', { silent: true }); // 先改内存状态
+  store[D.STICK_MODE_KEY] = 'fixed'; store[D.STICK_POS_KEY] = JSON.stringify({ x: 0.3, y: 0.72 });
+  D.loadStickPrefs();
+  const reloadMode = D.getStickMode(), reloadPos = D.getStickPos();
+  const tog1 = D.toggleStickMode(); const midMode = D.getStickMode(); const tog2 = D.toggleStickMode(); const endMode = D.getStickMode();
+  ok('模式默认浮动 + 切换固定写入 localStorage + 重新加载保持 + 再次切换往返',
+    defMode === 'float' && defPos === null && afterFixed[0] === 'fixed' && afterFixed[1] === 'fixed' &&
+    reloadMode === 'fixed' && reloadPos && reloadPos.x === 0.3 && reloadPos.y === 0.72 &&
+    tog1 === true && midMode === 'float' && tog2 === true && endMode === 'fixed' && store[D.STICK_MODE_KEY] === 'fixed',
+    `def=${defMode} fixed=${afterFixed[0]} reload=${reloadMode}@${reloadPos && reloadPos.x},${reloadPos && reloadPos.y} mid=${midMode} end=${endMode}`);
+  ok('固定位置保存为归一化坐标并夹取到 0..1', savedPos.x === 0.25 && savedPos.y === 0.75 &&
+    (D.saveStickPos(2, -1), (() => { const p = JSON.parse(store[D.STICK_POS_KEY]); return p.x === 1 && p.y === 0; })()), JSON.stringify(savedPos));
+  // 容错：损坏的位置数据回退默认且不清除模式；结束后恢复浮动，避免影响后续
+  store[D.STICK_MODE_KEY] = 'fixed'; store[D.STICK_POS_KEY] = '{bad';
+  D.loadStickPrefs();
+  ok('位置存档损坏时回退默认位置，模式仍保留；复位为浮动', D.getStickMode() === 'fixed' && D.getStickPos() === null && D.setStickMode('float', { silent: true }) === true && D.getStickMode() === 'float', `mode=${D.getStickMode()}`);
+}
+
 D.G.cheat = true; D.DEV.freezeAI = false;
 console.log(out.join('\n'));

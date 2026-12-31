@@ -1797,6 +1797,96 @@
   var keys = {};
   var touch = { left: false, right: false, down: false, jump: false, attack: false, roll: false, skill: false, flask: false, interact: false, parry: false, stickX: 0, stickY: 0 };
   var activeStickPointer = null;
+  /* 触控移动键：浮动（全屏触点出现）/ 固定（可拖动✥保存位置），偏好存 localStorage */
+  var STICK_MODE_KEY = "hnyz:cells-stick-mode:v1";
+  var STICK_POS_KEY = "hnyz:cells-stick-pos:v1";
+  var stickMode = "float";
+  var stickPos = null;
+  var stickDrag = null;
+  function loadStickPrefs() {
+    try {
+      var m = localStorage.getItem(STICK_MODE_KEY);
+      if (m === "fixed" || m === "float") stickMode = m;
+      var raw = localStorage.getItem(STICK_POS_KEY);
+      var p = raw ? JSON.parse(raw) : null;
+      if (p && isFinite(Number(p.x)) && isFinite(Number(p.y))) stickPos = { x: clamp(Number(p.x), 0, 1), y: clamp(Number(p.y), 0, 1) };
+      else stickPos = null;
+    } catch (err) { stickPos = null; }
+  }
+  function saveStickMode(mode) {
+    stickMode = mode === "fixed" ? "fixed" : "float";
+    try { localStorage.setItem(STICK_MODE_KEY, stickMode); } catch (err) { /* ignore */ }
+  }
+  function saveStickPos(nx, ny) {
+    stickPos = { x: clamp(Number(nx) || 0, 0, 1), y: clamp(Number(ny) || 0, 0, 1) };
+    try { localStorage.setItem(STICK_POS_KEY, JSON.stringify({ x: +stickPos.x.toFixed(4), y: +stickPos.y.toFixed(4) })); } catch (err) { /* ignore */ }
+  }
+  function updateStickModeButton() {
+    var el = dom && dom.stickModeBtn;
+    if (!el) return;
+    var fixed = stickMode === "fixed";
+    el.setAttribute("aria-pressed", fixed ? "true" : "false");
+    el.setAttribute("aria-label", "移动键模式：" + (fixed ? "固定移动键" : "浮动移动键") + "，点击切换");
+    el.setAttribute("title", "移动键模式：" + (fixed ? "固定（拖动✥改位置）" : "浮动（屏幕任意处按下）"));
+    el.textContent = fixed ? "固定" : "浮动";
+    el.classList.toggle("is-active", fixed);
+  }
+  function applyStickPosition() {
+    var pad = document.querySelector("[data-cells-stick]");
+    if (!pad || !stickPos) return;
+    var vw = window.innerWidth || 0, vh = window.innerHeight || 0;
+    if (vw < 2 || vh < 2) return;
+    var r = pad.getBoundingClientRect ? pad.getBoundingClientRect() : null;
+    var hw = Math.max(20, ((r && r.width) || pad.offsetWidth || 78) / 2);
+    var hh = Math.max(20, ((r && r.height) || pad.offsetHeight || 78) / 2);
+    var x = clamp(stickPos.x * vw, hw + 4, Math.max(hw + 4, vw - hw - 4));
+    var y = clamp(stickPos.y * vh, hh + 4, Math.max(hh + 4, vh - hh - 4));
+    pad.style.left = Math.round(x) + "px";
+    pad.style.top = Math.round(y) + "px";
+  }
+  function applyStickLayout() {
+    var pad = document.querySelector("[data-cells-stick]");
+    var knob = document.querySelector("[data-cells-stick-knob]");
+    if (!pad) return;
+    var fixed = stickMode === "fixed";
+    pad.classList.toggle("is-fixed", fixed);
+    pad.classList.remove("is-float", "is-down", "is-dragging");
+    pad.style.left = "";
+    pad.style.top = "";
+    if (!fixed) {
+      pad.classList.remove("is-custom");
+      if (document.body && pad.parentNode !== document.body && document.body.appendChild) document.body.appendChild(pad);
+    } else if (stickPos) {
+      pad.classList.add("is-custom");
+      if (document.body && pad.parentNode !== document.body && document.body.appendChild) document.body.appendChild(pad);
+      applyStickPosition();
+    } else {
+      pad.classList.remove("is-custom");
+      var host = document.querySelector(".cells-pad__left");
+      if (host) {
+        if (host.firstChild !== pad) {
+          if (host.insertBefore) host.insertBefore(pad, host.firstChild || null);
+          else if (host.appendChild) host.appendChild(pad);
+        }
+      } else if (document.body && pad.parentNode !== document.body && document.body.appendChild) {
+        document.body.appendChild(pad);
+      }
+    }
+    if (knob) knob.style.transform = "";
+  }
+  function setStickMode(mode, opts) {
+    if (mode !== "float" && mode !== "fixed") return false;
+    var changed = stickMode !== mode;
+    saveStickMode(mode);
+    touch.stickX = 0; touch.stickY = 0;
+    activeStickPointer = null;
+    stickDrag = null;
+    applyStickLayout();
+    updateStickModeButton();
+    if (changed && !(opts && opts.silent)) addToast(mode === "fixed" ? "移动键：固定模式（拖动右上角 ✥ 可改位置）" : "移动键：浮动模式（屏幕任意处按下拖动）");
+    return true;
+  }
+  function toggleStickMode() { return setStickMode(stickMode === "fixed" ? "float" : "fixed"); }
 
   function isDown(action) {
     if (keys[action] || touch[action]) return true;
@@ -1813,12 +1903,13 @@
     touch.stickX = 0;
     touch.stickY = 0;
     activeStickPointer = null;
+    stickDrag = null;
     var pad = document.querySelector("[data-cells-stick]");
     var knob = document.querySelector("[data-cells-stick-knob]");
     if (pad) {
-      pad.classList.remove("is-down", "is-float");
-      pad.style.left = "";
-      pad.style.top = "";
+      pad.classList.remove("is-down", "is-float", "is-dragging");
+      if (stickMode === "fixed" && stickPos) applyStickPosition();
+      else { pad.style.left = ""; pad.style.top = ""; }
     }
     if (knob) knob.style.transform = "";
   }
@@ -1887,6 +1978,7 @@
     dom.rotateBtn = $("[data-cells-rotate]");
     dom.pauseBtn = $("[data-cells-pause]");
     dom.helpBtn = $('[data-cells-action="help"]');
+    dom.stickModeBtn = $('[data-cells-action="stick-mode"]');
   }
 
   function setText(el, text) {
@@ -1897,10 +1989,12 @@
     var target = id ? (id.indexOf("cells-") === 0 ? id : "cells-" + id) : null;
     $$(".cells-overlay").forEach(function (o) { o.hidden = o.id !== target; });
     G.overlay = id || null;
+    if (document.documentElement && document.documentElement.classList) document.documentElement.classList.toggle("cells-has-overlay", !!id);
   }
   function hideOverlays() {
     $$(".cells-overlay").forEach(function (o) { o.hidden = true; });
     G.overlay = null;
+    if (document.documentElement && document.documentElement.classList) document.documentElement.classList.remove("cells-has-overlay");
   }
   function focusOverlay(id) {
     var root = id ? document.getElementById(id) : null;
@@ -16621,6 +16715,7 @@
         else if (act === "nova") queueAction("nova");
         else if (act === "offhand") queueAction("offhand");
         else if (act === "rotate") toggleLandscape();
+        else if (act === "stick-mode") toggleStickMode();
         else if (act === "close-swap") closeSwap();
         else if (act === "help") openHelp();
         else if (act === "close-help") closeHelp();
@@ -16788,8 +16883,9 @@
     });
     var stick = $("[data-cells-stick]");
     var knob = $("[data-cells-stick-knob]");
-    // 浮动摇杆不再固定在掌机左侧：挪到 body 下，桌面/触屏都能在触点显示
-    if (stick && stick.parentNode !== document.body) document.body.appendChild(stick);
+    var stickHandle = $("[data-cells-stick-handle]");
+    applyStickLayout();
+    updateStickModeButton();
     var floatSx = 0, floatSy = 0;
     var floatMove = function (ev) {
       var cdx = ev.clientX - floatSx, cdy = ev.clientY - floatSy;
@@ -16806,48 +16902,125 @@
         knob.style.transform = "translate(" + (nx * limit * 0.72).toFixed(1) + "px," + (ny * limit * 0.72).toFixed(1) + "px)";
       }
     };
-    var releaseFloat = function (ev) {
-      if (ev && activeStickPointer !== null && ev.pointerId !== activeStickPointer) return;
-      resetStickInput();
+    var captureStickPointer = function (el, id) {
+      if (el && typeof el.setPointerCapture === "function") {
+        try { el.setPointerCapture(id); } catch (err) { /* ignore */ }
+      }
     };
-    // 触摸区覆盖舞台与掌机空白区（按钮除外）：旧摇杆位置、画布任意位置按下都能起摇杆
-    var padHost = (dom.stage && dom.stage.parentElement) || dom.stage || dom.canvas;
-    if (padHost) {
-      // 浮动摇杆：在游戏画面上任意位置按下开始，摇杆出现在触点；移动逻辑仍走 touch.stickX/Y
-      padHost.addEventListener("pointerdown", function (ev) {
-        if (G.state !== "playing" || G.overlay) return;
+    var isStickExcludedTarget = function (t) {
+      if (!t || !t.closest) return false;
+      return !!t.closest("button, a, input, select, textarea, label, [role='button'], [data-cells-action], [data-cells-touch], [data-cells-slot], [data-pad-done], [data-pad-reset], .cells-panel, .cells-overlay, .cells-stick, .pad-layout-bar");
+    };
+    // 浮动模式：响应范围扩展到整个屏幕（任意主体区域按下/拖动开始移动），交互控件一律不抢占
+    window.addEventListener("pointerdown", function (ev) {
+      if (stickMode !== "float") return;
+      if (G.state !== "playing" || G.overlay || G.pending) return;
+      if (window.HNYZ_PAD && window.HNYZ_PAD.isEditing()) return;
+      if (ev.pointerType === "mouse" && ev.button !== 0) return;
+      if (activeStickPointer !== null || stickDrag) return;
+      if (isStickExcludedTarget(ev.target)) return;
+      audio.ensure();
+      focusGame();
+      if (ev.preventDefault) ev.preventDefault();
+      activeStickPointer = ev.pointerId;
+      floatSx = ev.clientX;
+      floatSy = ev.clientY;
+      if (stick) {
+        stick.classList.add("is-float", "is-down");
+        stick.style.left = floatSx + "px";
+        stick.style.top = floatSy + "px";
+      }
+      captureStickPointer(ev.target, ev.pointerId);
+      floatMove(ev);
+    });
+    // 固定模式：直接按住摇杆底座拖动控制移动
+    if (stick) {
+      stick.addEventListener("pointerdown", function (ev) {
+        if (stickMode !== "fixed" || G.state !== "playing" || G.overlay || G.pending) return;
         if (window.HNYZ_PAD && window.HNYZ_PAD.isEditing()) return;
-        if (ev.target && ev.target.closest && ev.target.closest("button, a, input, select, [data-cells-action]")) return;
+        if (ev.target && ev.target.closest && ev.target.closest("[data-cells-stick-handle]")) return;
+        if (activeStickPointer !== null || stickDrag) return;
+        if (ev.pointerType === "mouse" && ev.button !== 0) return;
+        if (ev.preventDefault) ev.preventDefault();
+        if (ev.stopPropagation) ev.stopPropagation();
         audio.ensure();
         focusGame();
-        if (activeStickPointer !== null) return;
-        ev.preventDefault();
         activeStickPointer = ev.pointerId;
-        floatSx = ev.clientX;
-        floatSy = ev.clientY;
-        if (stick) {
-          stick.classList.add("is-float", "is-down");
-          stick.style.left = floatSx + "px";
-          stick.style.top = floatSy + "px";
-        }
-        var capEl = ev.target && ev.target.setPointerCapture ? ev.target : padHost;
-        if (capEl && capEl.setPointerCapture) {
-          try { capEl.setPointerCapture(ev.pointerId); } catch (err) { /* ignore */ }
-        }
+        var r = stick.getBoundingClientRect ? stick.getBoundingClientRect() : null;
+        floatSx = r && r.width ? r.left + r.width / 2 : (parseFloat(stick.style.left) || 0);
+        floatSy = r && r.height ? r.top + r.height / 2 : (parseFloat(stick.style.top) || 0);
+        stick.classList.add("is-down");
+        captureStickPointer(stick, ev.pointerId);
         floatMove(ev);
       });
-      // 指针可能拖出舞台/画布：移动与抬起挂到 window，避免真机上丢事件
-      var onFloatMove = function (ev) {
-        if (activeStickPointer === null || ev.pointerId !== activeStickPointer) return;
-        ev.preventDefault();
-        floatMove(ev);
-      };
-      window.addEventListener("pointermove", onFloatMove, { passive: false });
-      window.addEventListener("pointerup", releaseFloat);
-      window.addEventListener("pointercancel", releaseFloat);
-      window.addEventListener("lostpointercapture", releaseFloat);
-      padHost.addEventListener("contextmenu", function (ev) { ev.preventDefault(); });
+      stick.addEventListener("contextmenu", function (ev) { ev.preventDefault(); });
     }
+    // 固定模式：拖动右上角 ✥ 自定义移动键位置（不与移动摇杆冲突）
+    if (stickHandle) {
+      stickHandle.addEventListener("pointerdown", function (ev) {
+        if (stickMode !== "fixed" || !stick || G.state !== "playing" || G.overlay || G.pending) return;
+        if (ev.pointerType === "mouse" && ev.button !== 0) return;
+        if (ev.preventDefault) ev.preventDefault();
+        if (ev.stopPropagation) ev.stopPropagation();
+        audio.ensure();
+        touch.stickX = 0; touch.stickY = 0;
+        activeStickPointer = null;
+        if (knob) knob.style.transform = "";
+        stick.classList.remove("is-down");
+        var r = stick.getBoundingClientRect ? stick.getBoundingClientRect() : null;
+        var cx = r && r.width ? r.left + r.width / 2 : (parseFloat(stick.style.left) || 0);
+        var cy = r && r.height ? r.top + r.height / 2 : (parseFloat(stick.style.top) || 0);
+        stick.classList.add("is-custom");
+        if (document.body && stick.parentNode !== document.body && document.body.appendChild) document.body.appendChild(stick);
+        stick.style.left = Math.round(cx) + "px";
+        stick.style.top = Math.round(cy) + "px";
+        stickDrag = { id: ev.pointerId, grabX: ev.clientX - cx, grabY: ev.clientY - cy };
+        stick.classList.add("is-dragging");
+        captureStickPointer(stickHandle, ev.pointerId);
+      });
+      stickHandle.addEventListener("contextmenu", function (ev) { ev.preventDefault(); });
+    }
+    var onStickPointerMove = function (ev) {
+      if (stickDrag && ev.pointerId === stickDrag.id) {
+        if (ev.preventDefault) ev.preventDefault();
+        var vw = window.innerWidth || 0, vh = window.innerHeight || 0;
+        if (!stick || vw < 2 || vh < 2) return;
+        var rr = stick.getBoundingClientRect ? stick.getBoundingClientRect() : null;
+        var hw = Math.max(20, ((rr && rr.width) || stick.offsetWidth || 78) / 2);
+        var hh = Math.max(20, ((rr && rr.height) || stick.offsetHeight || 78) / 2);
+        var cx2 = clamp(ev.clientX - (stickDrag.grabX || 0), hw + 6, Math.max(hw + 6, vw - hw - 6));
+        var cy2 = clamp(ev.clientY - (stickDrag.grabY || 0), hh + 6, Math.max(hh + 6, vh - hh - 6));
+        stick.style.left = Math.round(cx2) + "px";
+        stick.style.top = Math.round(cy2) + "px";
+        return;
+      }
+      if (activeStickPointer === null || ev.pointerId !== activeStickPointer) return;
+      if (ev.preventDefault) ev.preventDefault();
+      floatMove(ev);
+    };
+    var finishStickDrag = function (ev) {
+      if (!stickDrag) return;
+      if (ev && ev.pointerId !== undefined && ev.pointerId !== stickDrag.id) return;
+      var cx = parseFloat(stick && stick.style.left), cy = parseFloat(stick && stick.style.top);
+      stickDrag = null;
+      if (stick) stick.classList.remove("is-dragging");
+      var vw = window.innerWidth || 1, vh = window.innerHeight || 1;
+      if (isFinite(cx) && isFinite(cy)) {
+        saveStickPos(cx / vw, cy / vh);
+        applyStickPosition();
+        addToast("移动键位置已保存");
+      }
+    };
+    var onStickPointerUp = function (ev) {
+      if (stickDrag && ev.pointerId === stickDrag.id) { finishStickDrag(ev); return; }
+      if (activeStickPointer !== null && ev.pointerId === activeStickPointer) resetStickInput();
+    };
+    window.addEventListener("pointermove", onStickPointerMove, { passive: false });
+    window.addEventListener("pointerup", onStickPointerUp);
+    window.addEventListener("pointercancel", onStickPointerUp);
+    window.addEventListener("lostpointercapture", onStickPointerUp);
+    var padRoot = (dom.stage && dom.stage.parentElement) || dom.stage || dom.canvas;
+    if (padRoot) padRoot.addEventListener("contextmenu", function (ev) { ev.preventDefault(); });
     if (dom.canvas) {
       dom.canvas.addEventListener("pointerdown", function () {
         if (G.state === "playing") focusGame();
@@ -17027,10 +17200,13 @@
       canvasObserver.observe(dom.canvas);
     }
     window.addEventListener("resize", resizeCellCanvas);
+    window.addEventListener("resize", function () { if (stickMode === "fixed" && stickPos) applyStickPosition(); });
     window.addEventListener("orientationchange", scheduleResize);
+    window.addEventListener("orientationchange", function () { if (stickMode === "fixed" && stickPos) applyStickPosition(); });
     if (window.visualViewport) window.visualViewport.addEventListener("resize", resizeCellCanvas);
     document.addEventListener("fullscreenchange", scheduleResize);
     document.addEventListener("webkitfullscreenchange", scheduleResize);
+    loadStickPrefs();
     loadCellArt();
     loadSprites();
     updateSoundButton();

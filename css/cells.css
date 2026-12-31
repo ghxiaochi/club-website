@@ -2173,3 +2173,213 @@ html.cells-landscape-rotate .cells-app .cells-touch { flex: 0 0 auto; }
 @media (max-width: 720px) {
   .cells-capsule-cols { grid-template-columns: 1fr; }
 }
+
+/* =========================================================
+   触控移动键：浮动/固定模式、固定位置自定义与横屏 UI 优化
+   ========================================================= */
+.cells-icon-btn.cells-stickmode-btn {
+  width: auto;
+  min-width: 44px;
+  padding: 0 8px;
+  font: 700 10px/1 var(--cl-sans);
+  letter-spacing: 0.04em;
+}
+.cells-stick.is-fixed {
+  display: block;
+  pointer-events: auto;
+  position: relative;
+  left: auto;
+  top: auto;
+  z-index: 3;
+  touch-action: none;
+}
+.cells-stick.is-fixed.is-custom {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 10000;
+  transform: translate(-50%, -50%);
+  margin: 0;
+}
+.cells-stick.is-fixed .cells-stick__hint { display: block; }
+.cells-stick__handle {
+  display: none;
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid rgba(126, 240, 200, 0.55);
+  background: rgba(8, 24, 20, 0.94);
+  color: var(--cl-green);
+  font: 700 12px/1 var(--cl-mono);
+  cursor: grab;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  z-index: 4;
+}
+.cells-stick.is-fixed .cells-stick__handle { display: flex; }
+.cells-stick.is-dragging { opacity: 0.92; }
+.cells-stick.is-dragging .cells-stick__handle { cursor: grabbing; }
+.cells-stick.is-float { z-index: 10001; }
+html.cells-has-overlay .cells-stick.is-fixed { display: none !important; }
+
+/* 触屏通用：顶栏按钮略收紧，给新增的移动键模式按钮留出空间（不改变桌面布局） */
+@media (hover: none) and (pointer: coarse) {
+  .cells-top { gap: 4px; }
+  .cells-top-actions { gap: 3px; }
+  .cells-back { width: 40px; height: 40px; padding: 0; display: grid; place-items: center; font-size: 15px; }
+  .cells-icon-btn { width: 36px; height: 36px; font-size: 12px; border-radius: 8px; }
+  .cells-icon-btn.cells-stickmode-btn { min-width: 38px; padding: 0 5px; font-size: 9px; }
+}
+
+/* 手机/掌机横屏（矮屏）：压缩顶栏与间距，保证 16:9 舞台和全部动作键完整可见 */
+@media (orientation: landscape) and (hover: none) and (pointer: coarse) and (max-height: 500px) {
+  .cells-app {
+    gap: 3px;
+    padding-top: max(3px, env(safe-area-inset-top));
+    padding-right: max(6px, env(safe-area-inset-right));
+    padding-bottom: max(3px, env(safe-area-inset-bottom));
+    padding-left: max(6px, env(safe-area-inset-left));
+  }
+  .cells-top {
+    gap: 4px;
+    padding-top: max(3px, env(safe-area-inset-top));
+    padding-bottom: 0;
+  }
+  .cells-back { width: 38px; height: 38px; padding: 0; display: grid; place-items: center; font-size: 15px; }
+  .cells-back-label { display: none; }
+  .cells-brand { font-size: 11px; letter-spacing: 0.02em; }
+  .cells-top-actions { margin-left: auto; gap: 3px; }
+  .cells-icon-btn { width: 38px; height: 38px; font-size: 12px; border-radius: 8px; }
+  .cells-icon-btn.cells-stickmode-btn { min-width: 40px; padding: 0 5px; font-size: 9px; }
+  .cells-play { padding: 4px 6px; gap: 4px 6px; border-radius: 14px; }
+  .cells-pad__left { gap: 4px; }
+  .cells-stick { width: 72px; height: 72px; }
+  .cells-stick__knob { width: 36px; height: 36px; margin: -18px 0 0 -18px; }
+  .cells-stick__hint { bottom: -10px; font-size: 6px; }
+  .cells-pad__right { gap: 4px; }
+  .cells-shoulder { height: 42px; padding: 0 6px; font-size: 9px; }
+  .cells-confirm { width: 60px; height: 44px; }
+  .cells-pad__actions { gap: 4px; }
+  .cells-midbtn { width: 44px; height: 44px; font-size: 9px; }
+  .cells-face { grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); }
+  .cells-face__btn { width: 44px; height: 44px; }
+  .cells-stage {
+    min-width: 0;
+    max-width: calc((100dvh - 64px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) * 1.7778);
+  }
+  .cells-app:fullscreen .cells-stage,
+  .cells-app:-webkit-full-screen .cells-stage {
+    max-width: calc((100dvh - 58px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) * 1.7778);
+  }
+  .cells-hud { padding: 4px 5px; gap: 2px 4px; }
+  .cells-prompt { bottom: 3px; font-size: 9px; padding: 4px 7px; }
+  .cells-toast { bottom: 34px; font-size: 9px; padding: 4px 7px; }
+}
+
+/* 横屏 CSS 旋转兜底：整页按横向网格布局，避免舞台与触控区竖向堆叠被裁切 */
+html.cells-landscape-rotate .cells-app {
+  gap: 4px;
+  padding: max(3px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(3px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+}
+html.cells-landscape-rotate .cells-top {
+  flex: 0 0 auto;
+  gap: 4px;
+  padding-top: max(3px, env(safe-area-inset-top));
+  padding-bottom: 0;
+}
+html.cells-landscape-rotate .cells-back { width: 38px; height: 38px; padding: 0; display: grid; place-items: center; font-size: 15px; }
+html.cells-landscape-rotate .cells-back-label { display: none; }
+html.cells-landscape-rotate .cells-brand { font-size: 11px; letter-spacing: 0.02em; }
+html.cells-landscape-rotate .cells-top-actions { margin-left: auto; gap: 3px; }
+html.cells-landscape-rotate .cells-icon-btn { width: 38px; height: 38px; font-size: 12px; border-radius: 8px; }
+html.cells-landscape-rotate .cells-icon-btn.cells-stickmode-btn { min-width: 40px; padding: 0 5px; font-size: 9px; }
+html.cells-landscape-rotate .cells-app .cells-play {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) 168px;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: "stick stage face";
+  align-items: center;
+  gap: 4px 6px;
+  padding: 4px 6px;
+  border-radius: 14px;
+  overflow: hidden;
+}
+html.cells-landscape-rotate .cells-pad { display: contents; }
+html.cells-landscape-rotate .cells-pad__deck { display: contents; }
+html.cells-landscape-rotate .cells-pad__left { grid-area: stick; align-self: center; justify-self: center; gap: 4px; }
+html.cells-landscape-rotate .cells-pad__right { grid-area: face; align-self: center; justify-self: center; gap: 4px; width: 100%; }
+html.cells-landscape-rotate .cells-pad__top { gap: 4px; }
+html.cells-landscape-rotate .cells-shoulder { max-width: 82px; height: 44px; padding: 0 6px; font-size: 9px; }
+html.cells-landscape-rotate .cells-shoulder__key { width: 18px; height: 18px; font-size: 8px; }
+html.cells-landscape-rotate .cells-stick { width: 72px; height: 72px; }
+html.cells-landscape-rotate .cells-stick__knob { width: 36px; height: 36px; margin: -18px 0 0 -18px; }
+html.cells-landscape-rotate .cells-stick__hint { bottom: -10px; font-size: 6px; }
+html.cells-landscape-rotate .cells-confirm { width: 60px; height: 44px; }
+html.cells-landscape-rotate .cells-pad__actions { gap: 4px; }
+html.cells-landscape-rotate .cells-midbtn { width: 44px; height: 44px; font-size: 9px; }
+html.cells-landscape-rotate .cells-face { grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); }
+html.cells-landscape-rotate .cells-face__btn { width: 44px; height: 44px; }
+html.cells-landscape-rotate .cells-face__btn .cells-touch-label { font-size: 9px; }
+html.cells-landscape-rotate .cells-app .cells-stage {
+  grid-area: stage;
+  align-self: center;
+  justify-self: center;
+  width: 100%;
+  max-width: calc((100dvw - 78px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) * 1.7778);
+  max-height: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  min-height: 0;
+  border-radius: 10px;
+}
+html.cells-landscape-rotate .cells-hud { padding: 4px 5px; gap: 2px 4px; }
+html.cells-landscape-rotate .cells-hp__num { display: none; }
+html.cells-landscape-rotate .cells-hud__right .cells-chip--gold,
+html.cells-landscape-rotate .cells-hud__right .cells-chip--cell { display: none; }
+html.cells-landscape-rotate .cells-chip { height: 18px; padding: 0 5px; font-size: 8px; }
+html.cells-landscape-rotate .cells-hud__bottom { gap: 4px; }
+html.cells-landscape-rotate .cells-skill__track { width: 28px; }
+html.cells-landscape-rotate .cells-prompt { bottom: 3px; font-size: 9px; padding: 4px 7px; }
+html.cells-landscape-rotate .cells-toast { bottom: 34px; font-size: 9px; padding: 4px 7px; }
+html.cells-landscape-rotate .cells-foot { display: none !important; }
+html.cells-landscape-rotate .cells-app:fullscreen .cells-play,
+html.cells-landscape-rotate .cells-app:-webkit-full-screen .cells-play {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) 168px;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: "stick stage face";
+  align-items: center;
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  gap: 4px 6px;
+  padding: 4px 6px;
+  border-radius: 14px;
+}
+html.cells-landscape-rotate .cells-app:fullscreen .cells-stage,
+html.cells-landscape-rotate .cells-app:-webkit-full-screen .cells-stage {
+  flex: none;
+  width: 100%;
+  max-width: calc((100dvw - 78px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) * 1.7778);
+  max-height: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
+/* 窄屏竖屏触控：顶栏留出 8 个操作按钮的空间，隐藏品牌文字避免被按钮裁切 */
+@media (hover: none) and (pointer: coarse) and (orientation: portrait) and (max-width: 520px) {
+  .cells-brand { display: none; }
+  .cells-top { gap: 3px; }
+  .cells-back { width: 36px; height: 36px; }
+  .cells-top-actions { gap: 2px; }
+  .cells-icon-btn { width: 34px; height: 34px; }
+  .cells-icon-btn.cells-stickmode-btn { min-width: 36px; padding: 0 4px; font-size: 9px; }
+}
