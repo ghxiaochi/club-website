@@ -1073,5 +1073,57 @@ function runMove(v, id, playerDx) {
   D.G.cheat = true;
 }
 
+
+// ===== 原版武器机制批次 2：地面区域/特殊弹道/召唤 =====
+{
+  const W = D.WEAPONS;
+  ok('特殊弹道元数据：回旋镖回程、魔法飞弹/魔法之弓追踪齐射、火焰投矛/烟火术地面火池、火焰喷射按住喷火',
+    W.exp_ranged_77.shot.boomerang === true && W.exp_ranged_77.shot.pierce === 50 &&
+    W.exp_ranged_89.shot.pellets === 5 && W.exp_ranged_89.shot.homing === true &&
+    W.exp_ranged_93.shot.pellets === 5 && W.exp_ranged_93.shot.homing === true && typeof W.exp_ranged_93.mechProjDmg === 'function' &&
+    W.exp_ranged_84.shot.groundFire && W.exp_ranged_84.shot.groundFire.dps === 19 && W.exp_ranged_84.shot.groundFire.t === 3 &&
+    W.exp_ranged_86.shot.groundFire && W.exp_ranged_86.shot.groundFire.dps === 24 && W.exp_ranged_86.shot.groundFire.t === 1 &&
+    W.exp_ranged_87.mechNoAttack === true && typeof W.exp_ranged_87.mechTick === 'function', 'special shot meta');
+  D.G.cheat = false; D.DEV.freezeAI = false; D.beginRun('balanced'); D.G.cheat = true; step(2);
+  let r = run(), p = P(), room = r.room; room.enemies.length = 0; room.az = []; p.x = 380; p.y = D.groundOr(room, p.x + p.w / 2) - p.h; p.dead = false;
+  // 火把命中生成地面火池
+  const e0 = D.makeEnemy('husk', 300, 1, false); e0.x = 300; e0.y = D.groundOr(room, 320) - e0.h; e0.hp = e0.maxHp = 5000; e0.stunT = 99; room.enemies.push(e0);
+  W.torch.mechAfterHit(p, r, room, W.torch, 0, 1, [e0], [1]);
+  ok('火把命中在地面留下火池（伤害敌人）', room.az.length === 1 && room.az[0].dps === 8 && room.az[0].t > 1.5, `az=${room.az.length}`);
+  const hpBeforePool = e0.hp; for (let i = 0; i < 40; i++) step(1);
+  ok('火池按 tick 对范围内敌人造成伤害', e0.hp < hpBeforePool, `dmg=${hpBeforePool - e0.hp}`);
+  // 墓碑击杀：延迟 160 范围伤害
+  room.az = []; room.enemies.length = 0;
+  const e1 = D.makeEnemy('husk', 400, 1, false); e1.x = 400; e1.y = D.groundOr(room, 410) - e1.h; e1.hp = e1.maxHp = 5000; e1.stunT = 99; room.enemies.push(e1);
+  W.exp_light_26.mechOnKill({ x: 400, w: 20, y: e1.y, h: e1.h }, p, r, room);
+  const zcount = room.az.length; const hpD0 = e1.hp;
+  for (let i = 0; i < 42; i++) step(1);
+  ok('墓碑：击杀后延迟落碑造成 160 范围伤害', zcount === 1 && room.az !== null && (hpD0 - e1.hp) >= 150, `z=${zcount} dmg=${hpD0 - e1.hp}`);
+  // 魔法之弓同目标叠加 +7%
+  const e2 = D.makeEnemy('husk', 500, 1, false); e2.x = 500; e2.y = D.groundOr(room, 510) - e2.h; e2.hp = e2.maxHp = 5000; room.enemies.push(e2);
+  e2.magicBowT = r.time || 0; e2.magicBowN = 2; const stackDmg = W.exp_ranged_93.mechProjDmg({ dmg: 100 }, e2, room);
+  ok('魔法之弓：同目标每多命中 1 支伤害 +7%（2 层=114）', stackDmg === 114, `dmg=${stackDmg}`);
+  // 星光之怒：命中生成 2 颗追踪流星（必暴）
+  r.projectiles.length = 0; W.exp_heavy_39.mechOnProjHit({}, e2, room, p);
+  const metas = r.projectiles.filter((pr) => pr.friendly && pr.homing && pr.alwaysCrit);
+  ok('星光之怒：命中生成 2 颗追踪必暴流星', metas.length === 2, `metas=${metas.length}`);
+  // 战争标枪 / 少年之斧：投出落点后再次按攻击传送/召回
+  p.axeStick = { x: e1.x + e1.w / 2, y: e1.y + e1.h / 2 }; p.axeT = 3; const hpR0 = e1.hp;
+  const contAxe = W.exp_ranged_79.mechBeforeAttack(p, r, room, 0);
+  ok('少年之斧：再次按攻击召回并造成 80 额外伤害', contAxe === false && p.axeStick === null && (hpR0 - e1.hp) >= 80, `cont=${contAxe} dmg=${hpR0 - e1.hp}`);
+  p.spearStick = { x: 520, y: e2.y + e2.h / 2 }; p.spearT = 4;
+  const contSpear = W.exp_ranged_80.mechBeforeAttack(p, r, room, 0);
+  ok('战争标枪：再次按攻击传送到标枪落点', contSpear === false && p.spearStick === null && Math.abs((p.x + p.w / 2) - 520) < 30, `px=${p.x.toFixed(0)}`);
+  // 火焰喷射：按住攻击喷火（不进入普通攻击状态）
+  D.beginRun('exp_ranged_87'); D.G.cheat = true; step(2);
+  r = run(); p = P(); room = r.room; room.enemies.length = 0; r.projectiles.length = 0; p.x = 300; p.y = D.groundOr(room, p.x + p.w / 2) - p.h; p.facing = 1; p.dead = false; p.castLock = 0; p.sprayOn = false; p.sprayT = 0; p.sprayGroundT = 0;
+  D.pressKey('attack', true);
+  for (let i = 0; i < 55; i++) step(1);
+  const sprayN = r.projectiles.filter((pr) => pr.wkey === 'exp_ranged_87').length;
+  D.pressKey('attack', false); step(2);
+  ok('火焰喷射：按住攻击连续喷火并留下火池（不占普通连招）', sprayN >= 2 && p.attack === null && (room.az || []).length >= 1 && (p.castLock > 0 || !p.sprayOn), `spray=${sprayN} az=${(room.az || []).length}`);
+  D.G.cheat = true;
+}
+
 D.G.cheat = true; D.DEV.freezeAI = false;
 console.log(out.join('\n'));

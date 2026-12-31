@@ -584,6 +584,79 @@
     effect("torch", { type: "burn", dps: 15, dur: 2.7 });
     shot("knife", function (sh) { sh.effect = { type: "bleed", dps: 22, dur: 3 }; });
     shot("blowgun", function (sh) { sh.effect = { type: "poison", dps: 15, dur: 2 }; });
+    // —— 特殊弹道 / 地面区域 / 召唤物批次 ——
+    Object.keys(WEAPONS).forEach(function (k) { WEAPONS[k].key = k; });
+    if ((w = W("torch"))) { w.mechAfterHit = function (p, run, room, ww, idx, hits, targets) { if (!hits || !targets.length) return; var t0 = targets[0]; spawnAllyZone(room, t0.x + t0.w / 2, null, { r: 26, t: 2.2, dps: 8, color: "#ff9c4a" }); }; }
+    if ((w = W("exp_ranged_84"))) { shot("exp_ranged_84", function (sh) { sh.groundFire = { r: 28, t: 3, dps: 19, color: "#ff9c4a" }; sh.effect = { type: "burn", dps: 15, dur: 2 }; }); }
+    if ((w = W("exp_ranged_86"))) { shot("exp_ranged_86", function (sh) { sh.critIf = "oiled"; sh.explode = true; sh.explodeR = 48; sh.groundFire = { r: 30, t: 1, dps: 24, color: "#ffb05c" }; }); }
+    if ((w = W("exp_ranged_87"))) {
+      w.mechNoAttack = true;
+      w.mechTick = function (p, run, room, dt, ww) {
+        var held = isDown("attack") && !p.attack && p.rollT <= 0 && !p.dead && p.castLock <= 0;
+        if (held) {
+          if (!p.sprayOn) { p.sprayOn = true; p.sprayT = 0; }
+          p.sprayT += dt;
+          if (p.sprayT >= 0.26) {
+            p.sprayShotT = Math.max(0, (p.sprayShotT || 0) - dt);
+            if (p.sprayShotT <= 0) {
+              p.sprayShotT = 0.08;
+              var s0 = ww.combo[0] || { dmg: 20 };
+              G.run.projectiles.push({ friendly: true, kind: "spore", x: p.x + p.w / 2 + p.facing * 12, y: p.y + p.h * 0.5 - 2, vx: p.facing * 330, vy: (Math.random() - 0.5) * 40, dmg: Math.max(3, Math.round((s0.dmg || 20) * 0.45)), knock: 12, lift: 0, pierce: 0, life: 0.24, color: "#ff9c4a", hitList: [], delay: 0, gravity: 0, homing: false, effect: { type: "burn", dps: 8, dur: 1.5 }, age: 0, spin: 0, heavy: false, wkey: "exp_ranged_87" });
+              if (!p.sprayGroundT || p.sprayGroundT <= 0) { p.sprayGroundT = 0.3; spawnAllyZone(room, p.x + p.w / 2 + p.facing * 70, null, { r: 24, t: 0.9, dps: 10, color: "#ff9c4a" }); }
+            }
+            p.sprayGroundT = Math.max(0, (p.sprayGroundT || 0) - dt);
+          }
+        } else if (p.sprayOn) { p.sprayOn = false; p.sprayT = 0; p.castLock = Math.max(p.castLock || 0, 0.25); }
+      };
+    }
+    if ((w = W("exp_ranged_77"))) { shot("exp_ranged_77", function (sh) { sh.boomerang = true; sh.pierce = 50; sh.homing = false; sh.spin = true; }); }
+    if ((w = W("exp_ranged_89"))) { shot("exp_ranged_89", function (sh) { sh.pellets = 5; sh.aim = true; sh.homing = true; sh.speed = 360; sh.life = 1.3; }); }
+    if ((w = W("exp_ranged_93"))) {
+      shot("exp_ranged_93", function (sh) { sh.pellets = 5; sh.aim = true; sh.homing = true; sh.spread = 0.55; sh.speed = 380; sh.life = 1.2; });
+      w.mechProjDmg = function (pr, e, room) { var nowT = (G.run && G.run.time) || 0; if (nowT - (e.magicBowT || -99) > 1.2) e.magicBowN = 0; return Math.round(pr.dmg * (1 + Math.min(4, e.magicBowN || 0) * 0.07)); };
+      w.mechOnProjHit = function (pr, e) { var nowT = (G.run && G.run.time) || 0; if (nowT - (e.magicBowT || -99) > 1.2) e.magicBowN = 0; e.magicBowT = nowT; e.magicBowN = Math.min(5, (e.magicBowN || 0) + 1); };
+    }
+    if ((w = W("exp_heavy_39"))) {
+      w.mechOnProjHit = function (pr, e, room) {
+        if (pr.meteorDone || !e || e.dead) return;
+        pr.meteorDone = 1;
+        var md = Math.max(4, Math.round((WEAPONS.exp_heavy_39.combo[0].dmg || 30) * 0.55));
+        for (var mi = 0; mi < 2; mi++) G.run.projectiles.push({ friendly: true, kind: "spore", x: e.x + e.w / 2 + (mi ? 18 : -18), y: e.y - 30 - mi * 12, vx: (mi ? 60 : -60), vy: -160, dmg: md, knock: 30, lift: 0, pierce: 0, life: 1.0, color: "#ffe27a", hitList: [], delay: 0, gravity: 0, homing: true, alwaysCrit: true, effect: null, age: 0, spin: 0, heavy: false });
+      };
+    }
+    if ((w = W("exp_light_26"))) {
+      w.mechOnKill = function (e, p, run, room) { spawnAllyZone(room, e.x + e.w / 2, null, { r: 44, t: 0.6, delay: 0.55, once: true, dmg: 160, color: "#e0e0e0", knock: 110, alwaysCrit: false }); };
+    }
+    if ((w = W("exp_ranged_79"))) {
+      w.mechTick = function (p, run, room, dt) { if (p.axeT > 0) p.axeT = Math.max(0, p.axeT - dt); if (p.axeT <= 0) p.axeStick = null; };
+      w.mechBeforeAttack = function (p, run, room) {
+        if (p.axeStick && p.axeT > 0) {
+          var ax = p.axeStick.x, ay = p.axeStick.y;
+          room.enemies.slice().forEach(function (e) { if (!e.dead && dist(ax, ay, e.x + e.w / 2, e.y + e.h / 2) <= 44 + Math.max(e.w, e.h) * 0.4) hitEnemy(e, 80, { kind: "ranged", knock: 90, srcX: ax, srcY: ay, color: "#ffd166" }); });
+          spawnParticles(ax, ay, 12, { color: "#ffd166", speed: 160, life: 0.35, gravity: 80 });
+          p.axeStick = null; p.axeT = 0; return false;
+        }
+        return true;
+      };
+      w.mechOnProjHit = function (pr, e, room, p) { if (p && pr.axeDone) return; if (p) { pr.axeDone = 1; p.axeStick = { x: e.x + e.w / 2, y: e.y + e.h / 2 }; p.axeT = 3; } };
+      shot("exp_ranged_79", function (sh) { sh.root = 1.5; sh.aim = true; sh.speed = 420; sh.life = 1.1; });
+    }
+    if ((w = W("exp_ranged_80"))) {
+      w.mechTick = function (p, run, room, dt) { if (p.spearT > 0) p.spearT = Math.max(0, p.spearT - dt); if (p.spearT <= 0) p.spearStick = null; };
+      w.mechBeforeAttack = function (p, run, room) {
+        if (p.spearStick && p.spearT > 0) {
+          var sx = p.spearStick.x, sy = p.spearStick.y;
+          var nx = clamp(sx - p.w / 2, 12, room.worldW - 12 - p.w), gy = groundOr(room, nx + p.w / 2);
+          if (gy != null) { p.x = nx; p.y = gy - p.h; }
+          spawnParticles(sx, sy, 12, { color: "#9fd7ff", speed: 170, life: 0.3, gravity: 120 });
+          p.spearStick = null; p.spearT = 0; return false;
+        }
+        return true;
+      };
+      w.mechOnProjHit = function (pr, e, room, p) { if (pr.spearDone) return; pr.spearDone = 1; if (p) { p.spearStick = { x: e.x + e.w / 2, y: e.y + e.h / 2 }; p.spearT = 4; } };
+      shot("exp_ranged_80", function (sh) { sh.pierce = 9; sh.knock = 180; sh.speed = 460; sh.life = 1.3; });
+    }
+    if ((w = W("exp_ranged_91"))) { shot("exp_ranged_91", function (sh) { sh.pull = 70; sh.big = true; sh.pierce = 1; sh.knock = 120; sh.critIf = "bossOrElite"; }); }
   })();
 
   var SCROLLS = [
@@ -3030,6 +3103,7 @@
     var run = G.run;
     var w = WEAPONS[run.weapon];
     idx = idx % w.combo.length;
+    if (w.mechNoAttack) return false;
     if (w.mechBeforeAttack && w.mechBeforeAttack(player, run, idx, w) === false) return false;
     var s = w.combo[idx];
     var tm = strikeInfo(s);
@@ -3067,6 +3141,66 @@
       if (e.type === "boss") st = Math.min(st, 0.28);
       e.stunT = Math.max(e.stunT || 0, st);
       if (e.type !== "boss") { e.actionT = 0; e.actionKind = ""; }
+    }
+  }
+
+  /* 玩家侧地面区域（火池/油池/延迟落点/墓碑等）：与敌方 room.zones 分开，只伤害敌人 */
+  function spawnAllyZone(room, x, y, spec) {
+    if (!room || !spec) return;
+    room.az = room.az || [];
+    var gy = y == null ? groundOr(room, x) : y;
+    room.az.push({
+      x: x, y: gy == null ? GY : gy, r: spec.r || 26, t: spec.t || 2, maxT: spec.t || 2,
+      delay: spec.delay || 0, once: !!spec.once, dps: spec.dps || 0, dmg: spec.dmg || 0,
+      tick: spec.tick || 0.35, tickT: 0, color: spec.color || "#ff9c4a", knock: spec.knock == null ? 80 : spec.knock,
+      alwaysCrit: !!spec.alwaysCrit, fired: false
+    });
+  }
+  function updateAllyZones(room, dt) {
+    if (!room || !room.az || !room.az.length) return;
+    var keep = [];
+    for (var i = 0; i < room.az.length; i++) {
+      var z = room.az[i];
+      if (z.once) {
+        z.delay -= dt;
+        if (z.delay <= 0 && !z.fired) {
+          z.fired = true;
+          room.enemies.slice().forEach(function (e) {
+            if (e.dead) return;
+            if (dist(z.x, z.y, e.x + e.w / 2, e.y + e.h / 2) <= z.r + Math.max(e.w, e.h) * 0.4) hitEnemy(e, z.dmg, { kind: "skill", knock: z.knock, srcX: z.x, srcY: z.y, color: z.color, alwaysCrit: z.alwaysCrit });
+          });
+          spawnParticles(z.x, z.y, 14, { color: z.color, speed: 180, life: 0.4, gravity: 120 });
+          G.shake = Math.max(G.shake, 1.8);
+        }
+        if (!z.fired) keep.push(z);
+      } else {
+        z.t -= dt; z.tickT -= dt;
+        if (z.tickT <= 0) {
+          z.tickT = z.tick;
+          var tickDmg = Math.max(1, Math.round(z.dps * z.tick));
+          room.enemies.slice().forEach(function (e2) {
+            if (e2.dead) return;
+            if (dist(z.x, z.y, e2.x + e2.w / 2, e2.y + e2.h / 2) <= z.r + Math.max(e2.w, e2.h) * 0.4) hitEnemy(e2, tickDmg, { kind: "skill", knock: 8, srcX: z.x, srcY: z.y, color: z.color });
+          });
+        }
+        if (z.t > 0) keep.push(z);
+      }
+    }
+    room.az = keep;
+  }
+  function drawAllyZones(room, time) {
+    if (!room || !room.az || !room.az.length) return;
+    for (var i = 0; i < room.az.length; i++) {
+      var z = room.az[i];
+      var prog = z.once ? clamp(1 - z.delay / 0.6, 0, 1) : clamp(z.t / (z.maxT || 2), 0, 1);
+      ctx.save();
+      ctx.strokeStyle = rgba(z.color, 0.35 + 0.2 * Math.sin(time * 7 + i));
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(z.x, z.y - 3, z.r * (z.once ? 0.6 + 0.4 * prog : 1), z.r * 0.3, 0, 0, TAU); ctx.stroke();
+      ctx.fillStyle = rgba(z.color, 0.08 + 0.06 * Math.sin(time * 6 + i));
+      ctx.fill();
+      if (z.once) { ctx.strokeStyle = rgba(z.color, 0.8); ctx.beginPath(); ctx.ellipse(z.x, z.y - 3, z.r * prog, z.r * 0.3 * prog, 0, 0, TAU); ctx.stroke(); }
+      ctx.restore();
     }
   }
 
@@ -3224,7 +3358,8 @@
       explodeDmg: shot.explode ? Math.round(s.dmg * 0.6) : 0, heavy: !!s.heavy, age: 0, spin: shot.spin ? 0.001 : 0,
       returning: false, travel: 0, critFar: shot.critFar || 0, critStuck: shot.critStuck || 0, critRooted: !!shot.critRooted,
       critIf: shot.critIf || (shot.critBack ? "back" : ""), freeze: shot.freeze || 0, root: shot.root || 0, wound: shot.wound || 0,
-      stuck: shot.critStuck ? 1 : 0, pull: shot.pull || 0, big: !!shot.big, critMul: shot.critMul || s.critMul || 0
+      stuck: shot.critStuck ? 1 : 0, pull: shot.pull || 0, big: !!shot.big, critMul: shot.critMul || s.critMul || 0,
+      boomerang: !!shot.boomerang, homing: !!shot.homing, groundFire: shot.groundFire || null, wkey: w.key || ""
     };
     if (extra) for (var k in extra) pr[k] = extra[k];
     G.run.projectiles.push(pr);
@@ -8698,6 +8833,7 @@
           pr.vx = -pr.vx * 0.92;
           pr.vy = -pr.vy * 0.92;
           pr.hitList = [];
+          pr.pierce = 0;
         }
         if (!pr.lingering) {
           if (pr.gravity) pr.vy += pr.gravity * dt;
@@ -8729,7 +8865,9 @@
           if (!overlap(pr.x - prad, pr.y - 4, prad * 2, 8, e.x, e.y, e.w, e.h)) continue;
           if (!pr.boomerang && pr.hitList) pr.hitList.push(e);
           else if (pr.hitList) pr.hitList.push(e);
-          hitEnemy(e, pr.dmg, {
+          var prW = WEAPONS[pr.wkey];
+          var prDmg = (prW && prW.mechProjDmg) ? prW.mechProjDmg(pr, e, room) : pr.dmg;
+          hitEnemy(e, prDmg, {
             knock: pr.knock, lift: pr.lift, heavy: !!pr.heavy, srcX: pr.x, srcY: pr.y,
             kind: "ranged",
             breaksGuard: !!pr.breaksGuard, effect: pr.effect || null, stun: pr.stun,
@@ -8739,6 +8877,7 @@
             critIf: pr.critIf || "", freeze: pr.freeze || 0, root: pr.root || 0, wound: pr.wound || 0,
             stuck: pr.stuck || 0, pull: pr.pull || 0, critMul: pr.critMul || 0
           });
+          if (prW && prW.mechOnProjHit) prW.mechOnProjHit(pr, e, room, player);
           spawnParticles(pr.x, pr.y, 4, { color: pr.color, speed: 85, life: 0.2, gravity: 120, size: 1 });
           if (pr.explode && !pr.exploded) {
             pr.exploded = true;
@@ -8881,6 +9020,7 @@
       } else {
         alive = false;
       }
+      if (!alive && friendly && pr.groundFire && !pr.gfDone) { pr.gfDone = true; var gfx = pr.groundFire; spawnAllyZone(room, pr.x, null, { r: gfx.r || 28, t: gfx.t || 2, dps: gfx.dps || 10, color: gfx.color || "#ff9c4a", tick: gfx.tick || 0.35 }); }
       if (alive) keep.push(pr);
     }
     run.projectiles = keep;
@@ -9934,6 +10074,7 @@
     updateProjectiles(dt);
     updateBossMarks(run.room, dt);
     updateEnemyZones(run.room, dt);
+    updateAllyZones(run.room, dt);
     if (G.state !== "playing" || G.pending) return;
     updatePickups(dt, false);
     if (G.state !== "playing" || G.pending) return;
@@ -15681,6 +15822,7 @@
     drawProjectiles(room, time);
     drawBossMarks(room, time);
     drawEnemyZones(room, time);
+    drawAllyZones(room, time);
     drawBolts(room, time);
     drawSkillFx(room);
     drawFloaters(room);
