@@ -625,7 +625,7 @@
       };
     }
     if ((w = W("exp_light_26"))) {
-      w.mechOnKill = function (e, p, run, room) { spawnAllyZone(room, e.x + e.w / 2, null, { r: 44, t: 0.6, delay: 0.55, once: true, dmg: 160, color: "#e0e0e0", knock: 110, alwaysCrit: false }); };
+      w.mechOnKill = function (e, p, run, room) { spawnAllyZone(room, e.x + e.w / 2, null, { r: 44, t: 0.6, delay: 0.55, once: true, dmg: 160, color: "#e0e0e0", knock: 110, alwaysCrit: false, propagate: (WEAPONS.exp_light_26.affixHas("连锁末日") ? 1 : 0) }); };
     }
     if ((w = W("exp_ranged_79"))) {
       w.mechTick = function (p, run, room, dt) { if (p.axeT > 0) p.axeT = Math.max(0, p.axeT - dt); if (p.axeT <= 0) p.axeStick = null; };
@@ -821,6 +821,8 @@
         };
       }
       if (w.affixHas("毒肤范围")) w.affixPoisonSkin = true;
+      if (hasAny(w, ["速度球", "Speed Ball"])) { (w.combo || []).forEach(function (s) { s.hitF = Math.max(3, Math.round((s.hitF || 10) * 0.82)); s.cd = +( (s.cd || 0) * 0.8 ).toFixed(2); s.lock = +((s.lock || 0) * 0.8).toFixed(2); }); }
+      if (hasAny(w, ["连锁末日", "Cascading Tomb"])) w.affixCascadingTomb = true;
       if (hasAny(w, ["莫比乌斯弦", "Mobius String"])) { w.affixMobius = true; }
       if (hasAny(w, ["不稳定头颅", "Unstable Head"])) { var w99 = WEAPONS.exp_ranged_99; if (w99 && w99.shot) w99.shot.knock = Math.round((w99.shot.knock || 40) * 1.8); }
     });
@@ -951,6 +953,33 @@
     if ((w = W("exp_ranged_98"))) { if (w.shot) { w.shot.gravity = 360; w.shot.critOnFall = true; w.shot.speed = 380; w.shot.life = 1.6; } }
     if ((w = W("exp_ranged_99"))) { if (w.shot) { w.shot.root = 1.6; w.shot.pierce = 3; w.shot.speed = 300; w.shot.life = 1.4; } }
     if ((w = W("exp_ranged_100"))) { if (w.shot) { w.shot.explode = true; w.shot.explodeR = 42; w.shot.curseOnHit = true; w.shot.gravity = 220; w.shot.speed = 330; w.shot.life = 1.4; } }
+    if ((w = W("exp_ranged_90"))) { if (w.shot) { w.shot.bounceWalls = 1; } }
+    if ((w = W("exp_light_30"))) {
+      if (w.combo[2]) w.combo[2].alwaysCrit = true;
+      wrapAfter("exp_light_30", function (p, run, room, ww, idx, hits) {
+        if (idx !== 1) return;
+        var s1 = ww.combo[1] || ww.combo[0];
+        G.run.projectiles.push({ friendly: true, kind: "wave", x: p.x + p.w / 2 + p.facing * 46, y: p.y + p.h * 0.5, vx: p.facing * 0.001, vy: 0, dmg: Math.max(2, Math.round((s1.dmg || 20) * 0.22)), knock: 12, lift: 0, pierce: 0, life: 1.05, color: ww.color, hitList: [], delay: 0, gravity: 0, homing: false, hitEvery: 0.12, critAfter: 5, critAfterHitsFlag: true, effect: null, age: 0, spin: 0, heavy: false, wkey: ww.key });
+      });
+    }
+    if ((w = W("exp_heavy_41"))) {
+      w.mechNoAttack = true;
+      w.mechTick = function (p, run, room, dt, ww) {
+        var held = isDown("attack") && !p.attack && p.rollT <= 0 && !p.dead && p.castLock <= 0;
+        if (!held || (p.flailCd || 0) > 0) return;
+        p.flailCd = 0.18;
+        var s0 = ww.combo[1] || ww.combo[0];
+        room.enemies.slice().forEach(function (e) { if (!e.dead && dist(p.x + p.w / 2, p.y + p.h / 2, e.x + e.w / 2, e.y + e.h / 2) <= 50 + Math.max(e.w, e.h) * 0.4) hitEnemy(e, Math.max(3, Math.round((s0.dmg || 20) * 0.55)), { kind: "melee", alwaysCrit: true, critMul: 2, knock: 120, srcX: p.x + p.w / 2, srcY: p.y + p.h / 2, color: ww.color }); });
+        spawnParticles(p.x + p.w / 2, p.y + p.h * 0.45, 10, { color: ww.color, speed: 170, life: 0.3, gravity: 0 });
+        sfx("swing");
+      };
+    }
+    if ((w = W("exp_light_25"))) { w.mechBeforeAttack = function (p, run, idx) { if (idx === 0) { p.parryT = Math.max(p.parryT || 0, 0.2); p.parryCd = 0; } return true; }; }
+    if ((w = W("exp_heavy_44")) || (w = W("exp_heavy_43")) || (w = W("exp_heavy_67"))) { WP.exp_heavy_44 && WP.exp_heavy_44.mechCritSelf && (WP.exp_heavy_44.mechCritSelf = function (p) { return (p.whipCritT || 0) > 0; }); }
+    if ((w = W("exp_ranged_72"))) {
+      w.mechProjDmg = function (pr) { return Math.round((pr.dmg || 10) * (1 + 0.1 * Math.min(50, (player && player.mobiusStacks) || 0))); };
+      wrapProj("exp_ranged_72", function (pr, e, room, p2) { var pl = p2 || player; if (pl) { pl.mobiusStacks = Math.min(50, (pl.mobiusStacks || 0) + 1); pl.mobiusT = 2; } });
+    }
   })();
 
   var SCROLLS = [
@@ -2320,7 +2349,7 @@
       x: 34, y: GY - 20, w: 12, h: 20, vx: 0, vy: 0, safeX: 34, safeY: GY - 20, safePlat: false,
       facing: 1, onGround: true, onPlatform: false, coyote: 0, airJumps: 1,
       airRolls: 1, dropT: 0, rollT: 0, rollDir: 1, rollCd: 0, rollTrailT: 0, rollSpeed: 238,
-      parryT: 0, parryCd: 0, parryFlash: 0, parryDir: 1, novaCd: 0, novaFlash: 0, offCd: 0, offhandActive: null, blocking: false, blockFxT: 0, shieldFieldT: 0, shieldBuffT: 0, shieldChargeT: 0, thunderTickT: 0, goldPickT: 0, chargeT: 0, chargeCrit: false, chargeRelease: false, throwAmmo: 4, toothBreakT: 0, justParryT: 0, globalShieldT: 0, speedBuffT: 0, blockHoldT: 0, lastHitCrit: false, pairCd: 0, souls: 0, fireVacBonus: 1, godStacks: 0, godT: 0, tentacleT: 0, kingspinT: 0, alucardCrit: false, whipCritT: 0, mobiusStacks: 0, mobiusT: 0, stickyT: 0, parasiteT: 0, parasiteDps: 0, parasiteTick: 0,
+      parryT: 0, parryCd: 0, parryFlash: 0, parryDir: 1, novaCd: 0, novaFlash: 0, offCd: 0, offhandActive: null, blocking: false, blockFxT: 0, shieldFieldT: 0, shieldBuffT: 0, shieldChargeT: 0, thunderTickT: 0, goldPickT: 0, chargeT: 0, chargeCrit: false, chargeRelease: false, throwAmmo: 4, toothBreakT: 0, justParryT: 0, globalShieldT: 0, speedBuffT: 0, blockHoldT: 0, lastHitCrit: false, pairCd: 0, souls: 0, fireVacBonus: 1, godStacks: 0, godT: 0, tentacleT: 0, kingspinT: 0, alucardCrit: false, whipCritT: 0, mobiusStacks: 0, mobiusT: 0, flailCd: 0, stickyT: 0, parasiteT: 0, parasiteDps: 0, parasiteTick: 0,
       terrainCd: 0, terrainT: 0,
       attack: null, comboStep: 0, comboTimer: 0, castLock: 0,
       skillCd: 0, invuln: 0, hurtFlash: 0, healFlash: 0,
@@ -2398,7 +2427,7 @@
     p.safeX = p.x; p.safeY = p.y; p.safePlat = false;
     p.onGround = true; p.onPlatform = false; p.coyote = 0; p.airJumps = 1; p.airRolls = 1;
     p.dropT = 0; p.rollT = 0; p.rollCd = 0; p.parryT = 0; p.parryCd = 0; p.parryFlash = 0;
-    p.blocking = false; p.blockFxT = 0; p.shieldFieldT = 0; p.shieldBuffT = 0; p.shieldChargeT = 0; p.thunderTickT = 0; p.goldPickT = 0; p.chargeT = 0; p.chargeCrit = false; p.chargeRelease = false; p.throwAmmo = 4; p.toothBreakT = 0; p.justParryT = 0; p.globalShieldT = 0; p.speedBuffT = 0; p.blockHoldT = 0; p.lastHitCrit = false; p.pairCd = 0; p.souls = 0; p.fireVacBonus = 1; p.godStacks = 0; p.godT = 0; p.tentacleT = 0; p.kingspinT = 0; p.alucardCrit = false; p.whipCritT = 0; p.mobiusStacks = 0; p.mobiusT = 0;
+    p.blocking = false; p.blockFxT = 0; p.shieldFieldT = 0; p.shieldBuffT = 0; p.shieldChargeT = 0; p.thunderTickT = 0; p.goldPickT = 0; p.chargeT = 0; p.chargeCrit = false; p.chargeRelease = false; p.throwAmmo = 4; p.toothBreakT = 0; p.justParryT = 0; p.globalShieldT = 0; p.speedBuffT = 0; p.blockHoldT = 0; p.lastHitCrit = false; p.pairCd = 0; p.souls = 0; p.fireVacBonus = 1; p.godStacks = 0; p.godT = 0; p.tentacleT = 0; p.kingspinT = 0; p.alucardCrit = false; p.whipCritT = 0; p.mobiusStacks = 0; p.mobiusT = 0; p.flailCd = 0;
     p.stickyT = 0; p.parasiteT = 0; p.parasiteDps = 0; p.parasiteTick = 0; p.terrainCd = 0; p.terrainT = 0;
     if (p.offhandActive && G.run) restoreOffhand(G.run, p);
     p.offCd = 0; p.offhandActive = null;
@@ -3450,7 +3479,7 @@
       x: x, y: gy == null ? GY : gy, r: spec.r || 26, t: spec.t || 2, maxT: spec.t || 2,
       delay: spec.delay || 0, once: !!spec.once, dps: spec.dps || 0, dmg: spec.dmg || 0,
       tick: spec.tick || 0.35, tickT: 0, color: spec.color || "#ff9c4a", knock: spec.knock == null ? 80 : spec.knock,
-      alwaysCrit: !!spec.alwaysCrit, fired: false
+      alwaysCrit: !!spec.alwaysCrit, fired: false, propagate: spec.propagate || 0, depth: spec.depth || 0
     });
   }
   function updateAllyZones(room, dt) {
@@ -3462,10 +3491,12 @@
         z.delay -= dt;
         if (z.delay <= 0 && !z.fired) {
           z.fired = true;
+          var zKilled = [];
           room.enemies.slice().forEach(function (e) {
             if (e.dead) return;
-            if (dist(z.x, z.y, e.x + e.w / 2, e.y + e.h / 2) <= z.r + Math.max(e.w, e.h) * 0.4) hitEnemy(e, z.dmg, { kind: "skill", knock: z.knock, srcX: z.x, srcY: z.y, color: z.color, alwaysCrit: z.alwaysCrit });
+            if (dist(z.x, z.y, e.x + e.w / 2, e.y + e.h / 2) <= z.r + Math.max(e.w, e.h) * 0.4) { var wasDead = e.dead; hitEnemy(e, z.dmg, { kind: "skill", knock: z.knock, srcX: z.x, srcY: z.y, color: z.color, alwaysCrit: z.alwaysCrit }); if (!wasDead && e.dead) zKilled.push(e); }
           });
+          if (z.propagate && (z.depth || 0) < 2) zKilled.forEach(function (ke) { spawnAllyZone(room, ke.x + ke.w / 2, null, { r: 36, t: 0.45, delay: 0.35, once: true, dmg: z.dmg, color: z.color, knock: z.knock || 80, propagate: z.propagate, depth: (z.depth || 0) + 1 }); });
           spawnParticles(z.x, z.y, 14, { color: z.color, speed: 180, life: 0.4, gravity: 120 });
           G.shake = Math.max(G.shake, 1.8);
         }
@@ -3574,6 +3605,20 @@
       var pairedHL = (pMain === "exp_ranged_69" && run.weapon2 === "exp_heavy_66") || (pMain === "exp_heavy_66" && run.weapon2 === "exp_ranged_69");
       if (pairedHL) { var mwHL = WEAPONS[pMate]; if (mwHL) { p.pairCd = 0.22; if (mwHL.shot) fireSprProjectile(room, p, mwHL.shot, { dmg: Math.max(3, Math.round((mwHL.combo[0].dmg || 20) * 0.5)) }, mwHL, pcx + p.facing * 10, pcy - 2, 0, p.facing, {}); } }
     }
+    if (w.key === "exp_ranged_88") {
+      var gy88 = groundOr(room, pcx);
+      room.enemies.slice().forEach(function (e) {
+        if (e.dead) return;
+        var dx = (e.x + e.w / 2) - pcx;
+        if (dx * p.facing < -10 || Math.abs(dx) > 132) return;
+        if (Math.abs((e.y + e.h / 2) - pcy) > 46) return;
+        if ((e.freezeT || 0) > 0) return;
+        hitEnemy(e, s.dmg, { kind: "ranged", freeze: 3, knock: 20, srcX: pcx, srcY: pcy, color: w.color });
+      });
+      spawnParticles(pcx + p.facing * 34, pcy, 14, { color: "#c9f5ff", speed: 160, life: 0.36, gravity: 0 });
+      sfx("shoot");
+      return;
+    }
     if (w.kind === "ranged") { performRangedHit(w, s, idx, pcx, pcy); return; }
 
     var reach = s.aw > 0 ? Math.min(112, s.aw * 11.5) : 30;
@@ -3642,7 +3687,7 @@
       var paired = (mainK === "exp_ranged_69" && offK === "exp_heavy_66") || (mainK === "exp_heavy_66" && offK === "exp_ranged_69");
       if (paired && (p.pairCd || 0) <= 0) { p.pairCd = 0.22; var mwP = WEAPONS[mateKey]; if (mwP && mwP.shot) fireSprProjectile(room, p, mwP.shot, { dmg: Math.max(3, Math.round((mwP.combo[0].dmg || 20) * 0.5)) }, mwP, pcx + p.facing * 10, pcy - 2, 0, p.facing, {}); }
     }
-    if (w.key === "exp_heavy_42" && idx === 1 && hits) { var bw = w; var bs = w.combo[1] || w.combo[0]; room.projectiles.push({ friendly: true, kind: "spr", spr: "beheadedCard", x: pcx, y: pcy, vx: 0, vy: 0, dmg: Math.max(4, Math.round((bs.dmg || 20) * 0.5)), knock: 20, pierce: 99, life: 2.6, color: "#e8f4ff", hitList: [], delay: 0, gravity: 0, orbit: true, orbitR: 46, orbitSpd: 4.2, orbitA: 0, alwaysCrit: true, bookCount: 0, wkey: "exp_heavy_42", age: 0, spin: 0 }); }
+    if (w.key === "exp_heavy_42" && idx === 1 && hits) { var bw = w; var bs = w.combo[1] || w.combo[0]; G.run.projectiles.push({ friendly: true, kind: "spr", spr: "beheadedCard", x: pcx, y: pcy, vx: 0, vy: 0, dmg: Math.max(4, Math.round((bs.dmg || 20) * 0.5)), knock: 20, pierce: 99, life: 2.6, color: "#e8f4ff", hitList: [], delay: 0, gravity: 0, orbit: true, orbitR: 46, orbitSpd: 4.2, orbitA: 0, alwaysCrit: true, bookCount: 0, wkey: "exp_heavy_42", age: 0, spin: 0 }); }
     if (w.key === "exp_light_27" && idx === 3) { fireSprProjectile(room, p, { spr: "smallBolt0", speed: 460, life: 1.1, knock: 30 }, { dmg: s.dmg }, w, pcx + p.facing * 10, pcy - 2, 0, p.facing, { alwaysCrit: true, effect: { type: "burn", dps: 10, dur: 2.5 } }); }
     if (w.mechAfterHit) w.mechAfterHit(p, run, room, w, idx, hits, targets, preHp, pcx, pcy);
     if (s.dash) {
@@ -3682,6 +3727,7 @@
       stun: shot.stun || 0, critAfterFirst: !!shot.critAfterFirst, bounceLeft: shot.bounces || 0, gravity: shot.gravity || 0,
       critNear: shot.critNear || 0, critOnReturn: !!shot.critOnReturn, critOnFall: !!shot.critOnFall, mark: !!shot.mark,
       bounceChains: shot.bounceChains || 0, chainCount: 0, curseOnHit: !!shot.curseOnHit,
+      bounceWalls: shot.bounceWalls || 0, critAfterBounce: false,
       orbit: shot.orbit || false, orbitR: shot.orbitR || 44, orbitSpd: shot.orbitSpd || 4.2, orbitA: Math.random() * TAU, bookCount: 0
     };
     if (extra) for (var k in extra) pr[k] = extra[k];
@@ -3698,6 +3744,18 @@
     var ox = pcx + p.facing * 8;
     var oy = p.y + 9;
     if (w.cast === "chain") {
+      if (w.key === "exp_ranged_83") {
+        var eFirst = null, ebd = 230, epcx = p.x + p.w / 2, epcy = p.y + p.h / 2;
+        for (var ei = 0; ei < room.enemies.length; ei++) { var eo = room.enemies[ei]; if (!eo || eo.dead) continue; var edd = dist(epcx, epcy, eo.x + eo.w / 2, eo.y + eo.h / 2); if (edd < ebd) { ebd = edd; eFirst = eo; } }
+        if (!eFirst) { sfx("shoot"); return; }
+        var efx = eFirst.x + eFirst.w / 2, efy = eFirst.y + eFirst.h / 2;
+        spawnBolt(epcx, epcy - 6, efx, efy, w.color, 0.24);
+        var eShock = { type: "burn", dps: 25, dur: 3, shock: true };
+        hitEnemy(eFirst, s.dmg, { kind: "ranged", knock: s.knock, srcX: epcx, srcY: epcy, effect: eShock, color: w.color, breaksGuard: true });
+        room.enemies.slice().forEach(function (o) { if (o === eFirst || !o || o.dead) return; if (dist(efx, efy, o.x + o.w / 2, o.y + o.h / 2) <= 92) { spawnBolt(efx, efy, o.x + o.w / 2, o.y + o.h / 2, w.color, 0.18); hitEnemy(o, Math.round(s.dmg * 0.5), { kind: "ranged", knock: 10, srcX: efx, srcY: efy, effect: eShock, color: w.color, breaksGuard: true }); } });
+        sfx("parry_hit");
+        return;
+      }
       var first = null;
       var bd = 230;
       room.enemies.forEach(function (e) {
@@ -4064,6 +4122,7 @@
     }
     run.hp = Math.max(0, run.hp - dmg);
     p.chainHits = 0;
+    if ((p.mobiusStacks || 0) > 0) { p.mobiusStacks = 0; p.mobiusT = 0; }
     p.noHurtT = 0;
     p.invuln = TUNE.hurtIframe;
     p.hurtFlash = 0.32;
@@ -4176,6 +4235,7 @@
     p.kingspinT = Math.max(0, (p.kingspinT || 0) - dt);
     p.whipCritT = Math.max(0, (p.whipCritT || 0) - dt);
     if ((p.mobiusT || 0) > 0) { p.mobiusT -= dt; if (p.mobiusT <= 0) p.mobiusStacks = 0; }
+    p.flailCd = Math.max(0, (p.flailCd || 0) - dt);
     if ((p.godT || 0) > 0) { p.godT -= dt; if (p.godT <= 0) { p.godStacks = 0; p.godT = 0; } }
     var mechW = WEAPONS[(p.offhandActive && p.offhandActive.main) ? p.offhandActive.main : run.weapon];
     if (mechW && mechW.mechTick) mechW.mechTick(p, run, room, dt, mechW);
@@ -9243,6 +9303,7 @@
           pr.y += pr.vy * dt;
           pr.travel = (pr.travel || 0) + Math.sqrt(pr.vx * pr.vx + pr.vy * pr.vy) * dt;
           if (pr.bounceLeft > 0 && pr.vy > 0 && pr.y >= groundOr(room, pr.x) - 4) { pr.y = groundOr(room, pr.x) - 4; pr.vy = -Math.abs(pr.vy) * 0.72; pr.bounceLeft--; pr.hitList = []; }
+          if (pr.bounceWalls > 0 && (pr.x < 10 || pr.x > room.worldW - 10)) { pr.x = clamp(pr.x, 10, room.worldW - 10); pr.vx = -pr.vx; pr.bounceWalls--; pr.critAfterBounce = true; pr.hitList = []; }
         }
 
         for (var j = 0; j < room.enemies.length && alive && !pr.lingering; j++) {
@@ -9255,11 +9316,13 @@
             if (rec && pr.age < rec.next) continue;
             if (!overlap(pr.x - 13, pr.y - 12, 26, 24, e.x, e.y, e.w, e.h)) continue;
             if (rec) rec.next = pr.age + (pr.hitEvery || 0.28);
-            else recs.push({ e: e, next: pr.age + (pr.hitEvery || 0.28) });
+            else { rec = { e: e, next: pr.age + (pr.hitEvery || 0.28), n: 0 }; recs.push(rec); }
             hitEnemy(e, pr.dmg, {
               knock: pr.knock, lift: pr.lift, heavy: false, srcX: pr.x - Math.sign(pr.vx) * 8, srcY: pr.y,
-              kind: "ranged", effect: pr.effect || null, color: pr.color
+              kind: "ranged", effect: pr.effect || null, color: pr.color,
+              alwaysCrit: !!pr.alwaysCrit || (!!pr.critAfter && (rec.n || 0) >= pr.critAfter)
             });
+            rec.n = (rec.n || 0) + 1;
             spawnParticles(pr.x, pr.y, 5, { color: pr.color, speed: 90, life: 0.22, gravity: 0, size: 1 });
             continue;
           }
@@ -9278,7 +9341,7 @@
             alwaysCrit: !!pr.alwaysCrit || (pr.critFar > 0 && (pr.travel || 0) >= pr.critFar) ||
               (pr.critStuck > 0 && (e.stuck || 0) >= pr.critStuck) || (pr.critRooted && (e.rootT || 0) > 0) ||
               (pr.critAfterFirst && (pr.pierceCount || 0) > 0) || (pr.critNear > 0 && (pr.travel || 0) <= pr.critNear) ||
-              (pr.critOnReturn && pr.returning) || (pr.critOnFall && pr.vy > 0),
+              (pr.critOnReturn && pr.returning) || (pr.critOnFall && pr.vy > 0) || pr.critAfterBounce,
             critIf: pr.critIf || "", freeze: pr.freeze || 0, root: pr.root || 0, wound: pr.wound || 0,
             stuck: pr.stuck || 0, pull: pr.pull || 0, critMul: pr.critMul || 0
           });

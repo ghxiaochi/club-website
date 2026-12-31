@@ -1299,5 +1299,46 @@ function runMove(v, id, playerDx) {
   D.G.cheat = true;
 }
 
+
+// ===== 第 9 轮：三叉戟/晨星锤/铁棍/霜冻冲击/电鞭/木桶/莫比乌斯弦/连锁末日 =====
+{
+  const W = D.WEAPONS;
+  ok('批次9元数据：三叉戟第3段暴击/持续突刺、晨星锤按住旋转、铁棍首段招架、霜冻冲击冻结、电鞭破盾、木桶撞墙反弹',
+    W.exp_light_30.combo[2].alwaysCrit === true && typeof W.exp_light_30.mechAfterHit === 'function' &&
+    W.exp_heavy_41.mechNoAttack === true && typeof W.exp_heavy_41.mechTick === 'function' &&
+    typeof W.exp_light_25.mechBeforeAttack === 'function' &&
+    W.exp_ranged_88.shot.freeze === 3 && W.exp_ranged_83.breaksGuard === true &&
+    W.exp_ranged_90.shot.explode === true && W.exp_ranged_90.shot.bounceWalls === 1, 'batch9 meta');
+  D.G.cheat = true; D.DEV.freezeAI = false; D.beginRun('balanced'); D.G.cheat = true; step(2);
+  let r = run(), p = P(), room = r.room; room.enemies.length = 0; r.projectiles.length = 0; room.az = [];
+  p.x = 380; p.y = D.groundOr(room, p.x + p.w / 2) - p.h; p.dead = false; p.facing = 1; p.castLock = 0; p.attack = null;
+  const e1 = D.makeEnemy('husk', p.x + p.w + 40, 1, false); e1.x = p.x + p.w + 40; e1.y = D.groundOr(room, e1.x + e1.w / 2) - e1.h; e1.hp = e1.maxHp = 5000; e1.stunT = 99; room.enemies.push(e1);
+  W.exp_light_30.mechAfterHit(p, r, room, W.exp_light_30, 1, 1, [e1], [1]);
+  const waveP = r.projectiles.find((pr) => pr.friendly && pr.kind === 'wave' && pr.critAfter === 5);
+  ok('深渊三叉戟：第 2 段生成持续突刺波（每 0.12s 命中，第 6 次起暴击）', !!waveP && W.exp_light_30.combo[2].alwaysCrit === true, `wave=${!!waveP}`);
+  // 铁棍：第 1 段获得招架窗口
+  p.parryT = 0; p.parryCd = 0;
+  W.exp_light_25.mechBeforeAttack(p, r, 0, W.exp_light_25);
+  ok('铁棍：第 1 段起手获得 0.2s 招架窗口（招架成功即触发铁棍暴击窗）', p.parryT >= 0.19 && p.parryCd === 0, `parryT=${p.parryT}`);
+  // 晨星锤：按住攻击旋转尖刺球，范围必暴
+  D.beginRun('exp_heavy_41'); D.G.cheat = true; step(2);
+  r = run(); p = P(); room = r.room; room.enemies.length = 0; p.x = 380; p.y = D.groundOr(room, p.x + p.w / 2) - p.h; p.dead = false; p.castLock = 0; p.attack = null; p.flailCd = 0;
+  const e2 = D.makeEnemy('husk', p.x + p.w + 20, 1, false); e2.x = p.x + p.w + 20; e2.y = D.groundOr(room, e2.x + e2.w / 2) - e2.h; e2.hp = e2.maxHp = 5000; e2.stunT = 99; room.enemies.push(e2);
+  D.pressKey('attack', true);
+  for (let i = 0; i < 26; i++) step(1);
+  D.pressKey('attack', false);
+  ok('晨星锤：按住攻击旋转并命中周围敌人（不进入普通连招）', e2.hp < 5000 && p.attack === null, `dmg=${5000 - e2.hp}`);
+  // 连锁末日：墓碑击杀落点带传播标记
+  room.az = [];
+  W.exp_light_26.mechOnKill({ x: 380, w: 20, y: e1.y, h: e1.h }, p, r, room);
+  ok('连锁末日：墓碑落点带传播标记（被 doom 击杀继续传播）', room.az.length === 1 && room.az[0].propagate === 1, `prop=${room.az[0] && room.az[0].propagate}`);
+  // 莫比乌斯弦：每次命中 +10% 可叠加，2 秒或受击清空
+  p.mobiusStacks = 2; p.mobiusT = 2;
+  const md = W.exp_ranged_72.mechProjDmg({ dmg: 100 }, e1, room);
+  W.exp_ranged_72.mechOnProjHit({ dmg: 100 }, e1, room, p);
+  ok('莫比乌斯弦：每命中 +10% 叠加（2 层→120%，命中后变 3 层）', md === 120 && p.mobiusStacks === 3 && p.mobiusT === 2, `dmg=${md} st=${p.mobiusStacks}`);
+  D.G.cheat = true;
+}
+
 D.G.cheat = true; D.DEV.freezeAI = false;
 console.log(out.join('\n'));
