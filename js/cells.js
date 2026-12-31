@@ -9109,6 +9109,7 @@
     var groups = [["light", "轻武器"], ["heavy", "重武器"], ["ranged", "远程"]];
     var rows = groups.map(function (grp) { return Object.keys(WEAPONS).filter(function (key) { return WEAPONS[key].kind === grp[0]; }); });
     G.capsuleKeys = rows;
+    G.capsuleWheelAcc = 0;
     capsuleFocus.row = 0; capsuleFocus.col = 0;
     for (var ri = 0; ri < rows.length; ri++) {
       var ci = rows[ri].indexOf(G.run.weapon);
@@ -9129,18 +9130,30 @@
   }
   function capsulePaintFocus(scroll) {
     if (!dom.swapList) return;
+    var reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     var btns = dom.swapList.querySelectorAll(".cells-capsule");
     for (var i = 0; i < btns.length; i++) {
       var b = btns[i];
       var on = (+b.getAttribute("data-capsule-row")) === capsuleFocus.row && (+b.getAttribute("data-capsule-col")) === capsuleFocus.col;
       b.classList.toggle("is-focus", on);
-      if (on && scroll && b.scrollIntoView) { try { b.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (err) { /* 旧浏览器忽略滚动参数 */ } }
+      if (on && scroll && b.scrollIntoView) {
+        try { b.scrollIntoView({ block: "nearest", inline: "nearest", behavior: reduce ? "auto" : "smooth" }); }
+        catch (err) { try { b.scrollIntoView(false); } catch (err2) { /* 旧浏览器无滚动 API */ } }
+      }
     }
     var pv = dom.swapList.querySelector("[data-cells-capsule-preview]");
     if (pv && G.capsuleKeys && G.capsuleKeys[capsuleFocus.row]) {
       var key = G.capsuleKeys[capsuleFocus.row][capsuleFocus.col];
       var w = WEAPONS[key];
-      if (w) pv.innerHTML = "<b>" + w.name + '</b><span class="cells-capsule-preview__en">' + w.en + "</span><span>" + w.role + " · " + w.desc + "</span>";
+      if (w) {
+        pv.innerHTML = "<b>" + w.name + '</b><span class="cells-capsule-preview__en">' + w.en + "</span><span>" + w.role + " · " + w.desc + "</span>";
+        // 预览切换的淡入过渡：先移除再强制回流后加类，保证重复聚焦也会重播动画
+        if (pv.classList) {
+          pv.classList.remove("is-swap");
+          if (!reduce && pv.offsetWidth) { /* 强制重排以重启动画 */ }
+          pv.classList.add("is-swap");
+        }
+      }
     }
   }
   function moveCapsuleFocus(dir) {
@@ -9153,6 +9166,26 @@
       var nr = (r + (dir === "up" ? -1 : 1) + keys.length) % keys.length;
       c = Math.min(c, keys[nr].length - 1);
       r = nr;
+    }
+    capsuleFocus.row = r; capsuleFocus.col = c;
+    capsulePaintFocus(true);
+    sfx("ui");
+  }
+  /* 滚轮：按“轻→重→远程”展开成一维顺序跨行移动，行尾自动跳到下一行行首，首尾循环 */
+  function moveCapsuleFocusFlat(delta) {
+    var keys = G.capsuleKeys;
+    if (!keys || !keys.length) return;
+    var total = 0, flat = 0, i, j;
+    for (i = 0; i < keys.length; i++) {
+      total += keys[i].length;
+      if (i < capsuleFocus.row) flat += keys[i].length;
+    }
+    flat += capsuleFocus.col;
+    flat = (flat + delta + total) % total;
+    var r = 0, c = flat;
+    for (i = 0; i < keys.length; i++) {
+      if (c < keys[i].length) { r = i; break; }
+      c -= keys[i].length;
     }
     capsuleFocus.row = r; capsuleFocus.col = c;
     capsulePaintFocus(true);
@@ -15438,6 +15471,30 @@
         capsuleFocus.col = +b.getAttribute("data-capsule-col");
         capsulePaintFocus(false);
       });
+      /* 鼠标滚轮：只移动焦点并更新预览，不切换武器；纵向为主（下=下一枚/行尾跨行，上=上一枚/行首跨行），横向滚轮沿当前行左右移动 */
+      var wheelGate = 0;
+      dom.swapList.addEventListener("wheel", function (ev) {
+        if (G.overlay !== "swap") return;
+        ev.preventDefault();
+        var dy = ev.deltaY || 0, dx = ev.deltaX || 0;
+        var unit = ev.deltaMode === 1 ? 16 : (ev.deltaMode === 2 ? 100 : 1);
+        var now = (window.performance && performance.now) ? performance.now() : Date.now();
+        if (Math.abs(dx) > Math.abs(dy)) {
+          if (now - wheelGate < 80) return;
+          wheelGate = now;
+          moveCapsuleFocus(dx > 0 ? "right" : "left");
+          return;
+        }
+        if (!dy) return;
+        var acc = (G.capsuleWheelAcc || 0) + (dy > 0 ? 1 : -1) * Math.abs(dy) * unit;
+        acc = Math.max(-120, Math.min(120, acc));
+        G.capsuleWheelAcc = acc;
+        if (Math.abs(acc) < 32 || now - wheelGate < 55) return;
+        wheelGate = now;
+        var step = acc > 0 ? 1 : -1;
+        G.capsuleWheelAcc = acc - step * 32;
+        moveCapsuleFocusFlat(step);
+      }, { passive: false });
     }
     var soundBtn = dom.soundBtn;
     if (soundBtn) {
