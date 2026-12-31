@@ -21,7 +21,7 @@ html = io.open('cells.html', encoding='utf-8').read()
 html = html.replace('<meta charset="UTF-8">', '<meta charset="UTF-8">\n<script>window.addEventListener("error",function(e){var t=e.target;window.__earlyErr=(t&&t.tagName==="SCRIPT"?"SCRIPT FAIL "+t.src:(e.message||"")+" @"+(e.filename||"").split("/").pop()+":"+e.lineno+":"+e.colno);document.title="ERR "+window.__earlyErr;},true);</script>', 1)
 import re
 bust = int(time.time())
-html, na = re.subn(r'<script src="js/cells-sprites\.min\.js\?v=[^"]+"></script>', '<script src="js/cells-sprites.min.js?b=%d"></script>' % bust, html)
+html, na = re.subn(r'<script src="js/cells-sprites\.min\.js\?v=[^"]+"[^>]*></script>', '<script src="js/cells-sprites.min.js?b=%d"></script>' % bust, html)
 html, nb = re.subn(r'<script src="js/cells\.min\.js\?v=[^"]+" defer></script>', '<script src="js/cells-debug.js?b=%d"></script>' % bust, html)
 html, nc = re.subn(r'<link rel="stylesheet" href="css/cells\.min\.css\?v=[^"]+">', '<link rel="stylesheet" href="css/cells.min.css?b=%d">' % bust, html)
 assert na == 1 and nb == 1 and nc == 1, (na, nb, nc)

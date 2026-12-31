@@ -34,7 +34,7 @@
    发版时改 VERSION，更老的缓存在 activate 里被清掉。
    ========================================================= */
 
-const VERSION = "20261228z";
+const VERSION = "20261231a";
 const CACHE = `hnyz-v${VERSION}`;
 
 /* 站内根路径：用 "./" 就地解析，
@@ -91,6 +91,7 @@ const CORE = [
   `./css/cells.min.css${V}`,
   `./js/cells.min.js${V}`,
   `./js/cells-sprites.min.js${V}`,
+  `./js/cells-weapon-atlases.min.js${V}`,
   `./js/save-file.min.js${V}`,
   `./js/pad-layout.min.js${V}`,
   "./images/cells/grad/keep.png",
@@ -138,16 +139,16 @@ const CORE = [
   `./css/b-c314329936.min.css${V}`,
   `./css/b-c7368ef352.min.css${V}`,
   `./css/b-ca659cc998.min.css${V}`,
-  `./js/j-0559613fc7.min.js${V}`,
-  `./js/j-2a4face985.min.js${V}`,
   `./js/j-393ef870e1.min.js${V}`,
+  `./js/j-3a97836fbb.min.js${V}`,
   `./js/j-441f4efa6a.min.js${V}`,
-  `./js/j-61ac3928ea.min.js${V}`,
+  `./js/j-5c1d70c01f.min.js${V}`,
   `./js/j-759e52904d.min.js${V}`,
-  `./js/j-7cf343a75a.min.js${V}`,
-  `./js/j-7ee322a569.min.js${V}`,
-  `./js/j-eba04e08bf.min.js${V}`,
-  `./js/j-f3e496dfd5.min.js${V}`,
+  `./js/j-75bb091c72.min.js${V}`,
+  `./js/j-a0dfbbe732.min.js${V}`,
+  `./js/j-a5272744da.min.js${V}`,
+  `./js/j-c59321d1b0.min.js${V}`,
+  `./js/j-e4ccc90f33.min.js${V}`,
   /* BUNDLES:END */
   /* 这个不能并：它是 <head> 里的同步脚本，必须在渲染前跑 */
   `./js/skin-boot.min.js${V}`,
@@ -231,7 +232,7 @@ const EXTRA = [
 const OFFLINE_FALLBACK = ["./index.html", "./"];
 
 /* 运行时缓存最多留多少条图片，超了从最早放的开始删 */
-const IMAGE_CACHE_LIMIT = 120;
+const IMAGE_CACHE_LIMIT = 240;
 
 /* 清理不必每次写入都做：遍历上千条 key 是要花时间的。
    30 秒内重复写入只清一次。 */
@@ -450,12 +451,15 @@ self.addEventListener("activate", (event) => {
     await self.clients.claim();
 
     /* 第二批不阻塞激活：激活完才有离线能力，图片晚几秒到没关系。
-       失败也不影响已经装好的核心。串行 + 30ms 间隔，
-       别和用户正在看的页面抢带宽。 */
+       失败也不影响已经装好的核心。先让首屏/首个交互安顿下来（2.5s 后再开始），
+       省流或 2G 网络直接跳过；串行 + 30ms 间隔，别和用户正在看的页面抢带宽。 */
     (async () => {
       await readTier(true);
       /* 极致档一张图、一段音频都不预取；中途切档也会在这里停下 */
       if (liteTier === "2") return;
+      const conn = self.navigator && self.navigator.connection;
+      if (conn && (conn.saveData || /(^|-)2g$/.test(conn.effectiveType || ""))) return;
+      await new Promise((resolve) => setTimeout(resolve, 2500));
       for (const path of EXTRA) {
         if (liteTier === "2") return;
         const url = abs(path);

@@ -1430,5 +1430,45 @@ function runMove(v, id, playerDx) {
   ok('位置存档损坏时回退默认位置，模式仍保留；复位为浮动', D.getStickMode() === 'fixed' && D.getStickPos() === null && D.setStickMode('float', { silent: true }) === true && D.getStickMode() === 'float', `mode=${D.getStickMode()}`);
 }
 
+
+// ===== 性能与资源加载约束：图集按需加载、首屏只预载必要资源、SW 缓存与构建工具优化 =====
+{
+  const htmlSrc = fs.readFileSync(REPO + '/cells.html', 'utf8');
+  const cssSrc = fs.readFileSync(REPO + '/css/cells.css', 'utf8');
+  const jsSrc = fs.readFileSync(REPO + '/js/cells.js', 'utf8');
+  const swSrc = fs.readFileSync(REPO + '/sw.js', 'utf8');
+  const minSrc = fs.readFileSync(REPO + '/scripts/minify.mjs', 'utf8');
+  const bundleSrc = fs.readFileSync(REPO + '/scripts/bundle.mjs', 'utf8');
+  ok('首屏只加载主角/当前武器：修掉 charAt 前缀 bug，敌人/特效/投射物/其他武器图集按需加载',
+    !jsSrc.includes('set.charAt(0) !== "e_"') && !jsSrc.includes('set.charAt(0) !== "w_"') &&
+    jsSrc.includes('loadSpriteSet("hero")') && jsSrc.includes('if (SPR && SPR[set] && !SPR_LOADED[set]) loadSpriteSet(set)') &&
+    jsSrc.includes('function loadEnemySprites() {\n    // 兼容旧调用：不再一次性加载所有敌人/Boss 图集') &&
+    jsSrc.includes('var CELL_ART_SRC = {}') && jsSrc.includes('if (!img) {\n      var src = CELL_ART_SRC[key];'),
+    'lazy-sprites');
+  ok('cells.html 预加载优化：hero 图 fetchpriority=high，脚本全部 defer 且不参与 bundle',
+    /<link rel="preload" as="image" href="images\/cells\/hero\.webp" fetchpriority="high">/.test(htmlSrc) &&
+    /<script src="js\/cells\.min\.js\?v=[^"]+" defer><\/script>/.test(htmlSrc) &&
+    /<script src="js\/cells-sprites\.min\.js\?v=[^"]+" defer><\/script>/.test(htmlSrc) &&
+    /<script src="js\/cells-weapon-atlases\.min\.js\?v=[^"]+" defer><\/script>/.test(htmlSrc) &&
+    bundleSrc.includes('if (page === "cells.html") return'),
+    'html-loading');
+  ok('SW 缓存优化：预缓存武器图集元数据、图片缓存上限 240、EXTRA 延迟且省流/2G 跳过',
+    swSrc.includes('`./js/cells-weapon-atlases.min.js${V}`') && swSrc.includes('const IMAGE_CACHE_LIMIT = 240;') &&
+    swSrc.includes('await new Promise((resolve) => setTimeout(resolve, 2500));') && swSrc.includes('conn.saveData') && swSrc.includes('effectiveType'),
+    'sw-perf');
+  ok('构建优化：minify 并行 terser + 增量缓存 + check 跳过 gzip 统计；bundle 仍跳过细胞页脚本合并',
+    minSrc.includes('createHash') && minSrc.includes('CACHE_FILE') && minSrc.includes('JS 复用缓存') && minSrc.includes('Promise.all(Array.from({ length: Math.min(parallel') && minSrc.includes('if (!CHECK) {\n      before.gz'),
+    'build-perf');
+  ok('运行时降分配：updateFx 原地压缩、粒子批量生成不再每粒子分配 opts、精灵帧查表内联、标签字体缓存',
+    jsSrc.includes('ps[w++] = p;') && jsSrc.includes('fs[w++] = f;') && jsSrc.includes('bs[w++] = b;') &&
+    jsSrc.includes('function drawSpr(set, anim, idx, ax, ay, facing, tint) {\n    // 内联帧查表') &&
+    jsSrc.includes('var LABEL_FONTS = {};') && jsSrc.includes('var pa = SPR && SPR.proj && SPR.proj.anims[pr.spr];'),
+    'runtime-alloc');
+  ok('图片无损优化脚本存在且排除内容哈希命名图集',
+    fs.existsSync(REPO + '/scripts/optimize-images.py') && fs.readFileSync(REPO + '/scripts/optimize-images.py','utf8').includes('lossless=True, method=6') &&
+    fs.readFileSync(REPO + '/scripts/optimize-images.py','utf8').includes('[0-9a-f]{8}'),
+    'image-opt');
+}
+
 D.G.cheat = true; D.DEV.freezeAI = false;
 console.log(out.join('\n'));

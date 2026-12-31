@@ -172,6 +172,8 @@ function jsHeader() {
    中间隔着注释或别的标签就断开 —— 注释是在解释那一段脚本，
    合并会把注释和它解释的对象分开。 */
 function bundleScripts(page, file, html, masked, stale, disk) {
+  // 细胞回廊不参与脚本 bundle：图集帧表/存档/触控模块与 cells.min.js 分开加载，便于预缓存与按需缓存
+  if (page === "cells.html") return { html, saved: 0, names: [], removed: [], orig: [] };
   const re = /<script\b[^>]*\bsrc="(js\/[^"?]+\.min\.js)(?:\?v=([^"&]*)[^"]*)?"[^>]*\bdefer\b[^>]*>\s*<\/script>/g;
   const tags = [];
   for (const m of masked.matchAll(re)) {

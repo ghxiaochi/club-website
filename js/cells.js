@@ -205,31 +205,36 @@
      - textures/trame.png：界面细点阵
      角色 / 敌人 / 武器仍使用本作原创代码像素造型，不从图集直接取图。 */
   var CELL_ART = {};
+  var CELL_ART_SRC = {};
   var CELL_TINT = {};
   var CELL_ART_STARTED = false;
   function loadCellArt() {
     if (CELL_ART_STARTED) return;
     CELL_ART_STARTED = true;
-    var load = function (key, src) {
-      try {
-        var img = new Image();
-        img.src = src;
-        CELL_ART[key] = img;
-      } catch (err) { /* 缺图时退回绘制端旧逻辑 */ }
-    };
+    // 只登记路径；当前地图/背景真正用到某张图时才发起请求（23 张渐变与本地图专属雾/光不再首屏全下）
     Object.keys(BIOMES).forEach(function (k) {
-      load("grad:" + k, "images/cells/grad/" + k + ".png");
+      CELL_ART_SRC["grad:" + k] = "images/cells/grad/" + k + ".png";
     });
-    load("fog", "images/cells/fog.png");
-    load("glow", "images/cells/glow.png");
-    load("godray-0", "images/cells/godray-0.png");
-    load("godray-1", "images/cells/godray-1.png");
-    load("godray-2", "images/cells/godray-2.png");
-    load("smoke-red", "images/cells/smoke-red.png");
-    load("smoke-amber", "images/cells/smoke-amber.png");
+    CELL_ART_SRC["fog"] = "images/cells/fog.png";
+    CELL_ART_SRC["glow"] = "images/cells/glow.png";
+    CELL_ART_SRC["godray-0"] = "images/cells/godray-0.png";
+    CELL_ART_SRC["godray-1"] = "images/cells/godray-1.png";
+    CELL_ART_SRC["godray-2"] = "images/cells/godray-2.png";
+    CELL_ART_SRC["smoke-red"] = "images/cells/smoke-red.png";
+    CELL_ART_SRC["smoke-amber"] = "images/cells/smoke-amber.png";
   }
   function cellArt(key) {
     var img = CELL_ART[key];
+    if (!img) {
+      var src = CELL_ART_SRC[key];
+      if (!src) return null;
+      try {
+        img = new Image();
+        img.src = src;
+        CELL_ART[key] = img;
+      } catch (err) { return null; }
+      return null;
+    }
     return img && img.complete && img.naturalWidth ? img : null;
   }
   function cellTinted(key, color) {
@@ -2045,12 +2050,10 @@
       SPR_IMG[set][i] = img;
     });
   }
-  // 打开页面只加载主角、刀光与投射物；敌人与 Boss 图集等第一次开局再加载（没加载完时照旧回退原绘制）
+  // 打开页面只加载主角与当前武器图集；刀光/投射物/敌人/Boss 图集在首次使用时按需加载（未加载完时照旧回退原绘制）
   function loadSprites() {
     if (!SPR) return;
-    Object.keys(SPR).forEach(function (set) {
-      if (set.charAt(0) !== "e_" && set.charAt(0) !== "b_" && set.charAt(0) !== "w_") loadSpriteSet(set);
-    });
+    loadSpriteSet("hero");
     if (!SPR_PENDING) SPR_READY = true;
     loadWeaponAtlas(G.save && G.save.weapon ? G.save.weapon : "balanced");
   }
@@ -2059,16 +2062,15 @@
     loadSpriteSet(WEAPONS[key].atlas);
   }
   function loadEnemySprites() {
-    if (!SPR) return;
-    Object.keys(SPR).forEach(function (set) {
-      if (set.charAt(0) === "e_" || set.charAt(0) === "b_") loadSpriteSet(set);
-    });
+    // 兼容旧调用：不再一次性加载所有敌人/Boss 图集，改由 sprFrame 按需加载
   }
   function sprCount(set, anim) {
     var a = SPR && SPR[set] && SPR[set].anims[anim];
     return a ? a.length / 7 : 0;
   }
   function sprFrame(set, anim, idx) {
+    // 任何图集按需加载：第一次真正绘制某套图时才发起图片请求（敌人/Boss/武器/特效共用）
+    if (SPR && SPR[set] && !SPR_LOADED[set]) loadSpriteSet(set);
     var a = SPR && SPR[set] && SPR[set].anims[anim];
     if (!a) return null;
     var n = a.length / 7;
@@ -2078,14 +2080,20 @@
     return { img: img, x: a[i + 1], y: a[i + 2], w: a[i + 3], h: a[i + 4], dx: a[i + 5], dy: a[i + 6] };
   }
   function drawSpr(set, anim, idx, ax, ay, facing, tint) {
-    var f = sprFrame(set, anim, idx);
-    if (!f) return false;
-    var src = f.img, sx = f.x, sy = f.y, w = f.w, h = f.h;
+    // 内联帧查表：每帧绘制数百次精灵时不再为每一帧分配 {img,x,y,w,h,dx,dy} 临时对象
+    if (SPR && SPR[set] && !SPR_LOADED[set]) loadSpriteSet(set);
+    var a = SPR && SPR[set] && SPR[set].anims[anim];
+    if (!a) return false;
+    var n = a.length / 7;
+    var i = clamp(Math.floor(idx), 0, n - 1) * 7;
+    var img = SPR_IMG[set] && SPR_IMG[set][a[i]];
+    if (!img || !img.complete || !img.naturalWidth) return false;
+    var src = img, sx = a[i + 1], sy = a[i + 2], w = a[i + 3], h = a[i + 4], dx = a[i + 5], dy = a[i + 6];
     if (tint) {
       var c = SPR_TINT_CTX;
       c.globalCompositeOperation = "source-over";
       c.clearRect(0, 0, 320, 320);
-      c.drawImage(f.img, sx, sy, w, h, 0, 0, w, h);
+      c.drawImage(img, sx, sy, w, h, 0, 0, w, h);
       c.globalCompositeOperation = "source-atop";
       c.globalAlpha = 0.7;
       c.fillStyle = tint;
@@ -2101,10 +2109,10 @@
       ctx.scale(-1, 1);
       // 镜像时帧框也要以锚点为中心翻转：右向画在 ax+dx，左向就必须画在 ax-(dx+w)，
       // 也就是放大坐标里从 dx 开始；写成 -dx-w 会把帧框留在原处，朝左时人物/武器整体偏移
-      ctx.drawImage(src, sx, sy, w, h, f.dx, f.dy, w, h);
+      ctx.drawImage(src, sx, sy, w, h, dx, dy, w, h);
       ctx.restore();
     } else {
-      ctx.drawImage(src, sx, sy, w, h, ax + f.dx, ay + f.dy, w, h);
+      ctx.drawImage(src, sx, sy, w, h, ax + dx, ay + dy, w, h);
     }
     return true;
   }
@@ -3497,17 +3505,26 @@
 
   function spawnParticles(x, y, count, opts) {
     opts = opts || {};
+    var room = G.run && G.run.room;
+    if (!room) return;
+    var arr = room.particles;
+    if (arr.length > 280) arr.splice(0, arr.length - 280);
     var speed = opts.speed || 120;
+    var baseLife = opts.life || 0.4;
+    var baseSize = opts.size;
+    var color = opts.color || "#ffffff";
+    var gravity = opts.gravity == null ? 260 : opts.gravity;
+    var up = opts.up || 0;
     for (var i = 0; i < count; i++) {
       var a = Math.random() * TAU;
-      var s = speed * (0.35 + Math.random() * 0.75);
-      spawnParticle(x + (Math.random() * 6 - 3), y + (Math.random() * 6 - 3), {
-        vx: Math.cos(a) * s, vy: Math.sin(a) * s - (opts.up || 0),
-        life: (opts.life || 0.4) * (0.65 + Math.random() * 0.5),
-        size: opts.size || (Math.random() < 0.3 ? 2 : 1),
-        color: opts.color || "#ffffff",
-        gravity: opts.gravity == null ? 260 : opts.gravity,
-        bounce: true
+      var sp = speed * (0.35 + Math.random() * 0.75);
+      var life = baseLife * (0.65 + Math.random() * 0.5);
+      arr.push({
+        x: x + (Math.random() * 6 - 3), y: y + (Math.random() * 6 - 3),
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - up,
+        life: life, maxLife: life,
+        size: baseSize || (Math.random() < 0.3 ? 2 : 1),
+        color: color, gravity: gravity, bounce: true
       });
     }
   }
@@ -9733,9 +9750,9 @@
   function updateFx(dt) {
     var room = G.run && G.run.room;
     if (!room) return;
-    var i;
+    var i, w;
     var ps = room.particles;
-    var pk = [];
+    w = 0;
     for (i = 0; i < ps.length; i++) {
       var p = ps[i];
       p.life -= dt;
@@ -9748,28 +9765,28 @@
         p.vy *= -0.35;
         p.vx *= 0.7;
       }
-      pk.push(p);
+      ps[w++] = p;
     }
-    room.particles = pk;
+    ps.length = w;
     var fs = room.floaters;
-    var fk = [];
+    w = 0;
     for (i = 0; i < fs.length; i++) {
       var f = fs[i];
       f.life -= dt;
       if (f.life <= 0) continue;
       f.y -= 26 * dt;
-      fk.push(f);
+      fs[w++] = f;
     }
-    room.floaters = fk;
+    fs.length = w;
     var bs = room.bolts;
-    var bk = [];
+    w = 0;
     for (i = 0; i < bs.length; i++) {
       var b = bs[i];
       b.life -= dt;
       if (b.life <= 0) continue;
-      bk.push(b);
+      bs[w++] = b;
     }
-    room.bolts = bk;
+    bs.length = w;
     if (room.skillFx) {
       room.skillFx.t += dt;
       if (room.skillFx.t >= room.skillFx.dur) room.skillFx = null;
@@ -10772,9 +10789,10 @@
     ctx.lineTo(x2, y2);
     ctx.stroke();
   }
+  var LABEL_FONTS = {};
   function drawLabel(text, x, y, color, size) {
     var s = size || 8;
-    ctx.font = "700 " + s + "px ui-monospace, 'Cascadia Mono', 'Courier New', monospace";
+    ctx.font = LABEL_FONTS[s] || (LABEL_FONTS[s] = "700 " + s + "px ui-monospace, 'Cascadia Mono', 'Courier New', monospace");
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = "rgba(0,0,0,.85)";
@@ -16129,16 +16147,21 @@
     G.run.projectiles.forEach(function (pr) {
       if (pr.x < VIEW_X0 - 70 || pr.x > VIEW_X1 + 70) return;
       if (pr.kind === "spr") {
-        var f = sprFrame("proj", pr.spr, pr.spin ? pr.spin * 2 : 0);
-        if (f) {
+        if (SPR && SPR.proj && !SPR_LOADED.proj) loadSpriteSet("proj");
+        var pa = SPR && SPR.proj && SPR.proj.anims[pr.spr];
+        var pi = pa ? clamp(Math.floor(pr.spin ? pr.spin * 2 : 0), 0, pa.length / 7 - 1) * 7 : 0;
+        var pimg = pa && SPR_IMG.proj && SPR_IMG.proj[pa[pi]];
+        if (pa && pimg && pimg.complete && pimg.naturalWidth) {
+          var pw = pa[pi + 3], ph = pa[pi + 4];
           ctx.save();
           ctx.translate(Math.round(pr.x), Math.round(pr.y));
           if (pr.spin) ctx.rotate(pr.spin * 2.2);
           else {
-            ctx.rotate(Math.atan2(pr.vy, pr.vx));
-            if (Math.cos(Math.atan2(pr.vy, pr.vx)) < 0) ctx.scale(1, -1);
+            var ang = Math.atan2(pr.vy, pr.vx);
+            ctx.rotate(ang);
+            if (Math.cos(ang) < 0) ctx.scale(1, -1);
           }
-          ctx.drawImage(f.img, f.x, f.y, f.w, f.h, -f.w / 2, -f.h / 2, f.w, f.h);
+          ctx.drawImage(pimg, pa[pi + 1], pa[pi + 2], pw, ph, -pw / 2, -ph / 2, pw, ph);
           ctx.restore();
         }
         return;
@@ -16463,7 +16486,7 @@
     if (room.stations) room.stations.forEach(function (st) { drawStation(st, time); });
     room.portals.forEach(function (pt, i) { drawPortal(pt, room, time, i); });
     drawPickups(room);
-    room.enemies.forEach(function (e) { if (e.type !== 'boss' && (e.x + e.w < VIEW_X0 - 60 || e.x > VIEW_X1 + 60)) return; drawEnemy(e, time); });
+    for (var _ei = 0; _ei < room.enemies.length; _ei++) { var _e = room.enemies[_ei]; if (_e.type !== 'boss' && (_e.x + _e.w < VIEW_X0 - 60 || _e.x > VIEW_X1 + 60)) continue; drawEnemy(_e, time); }
     if (G.cheat && DEV.showBoxes) {
       ctx.save();
       ctx.lineWidth = 1;
