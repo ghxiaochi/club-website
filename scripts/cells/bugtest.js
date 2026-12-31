@@ -1125,5 +1125,58 @@ function runMove(v, id, playerDx) {
   D.G.cheat = true;
 }
 
+
+// ===== 原版武器机制批次 3：蓄力/资源/折断/撞墙/解冻 =====
+{
+  const W = D.WEAPONS;
+  ok('批次3元数据：音波卡宾枪按住连发穿透、钢铁神经蓄力、险境符文动态连击、可投掷物弹药/眩晕、牙签折断、冰弓/冰弩冻结',
+    W.exp_ranged_73.auto === true && W.exp_ranged_73.shot.pierce === 9 && W.exp_ranged_73.shot.critAfterFirst === true &&
+    !!W.exp_ranged_82.mechCharge && typeof W.exp_ranged_82.mechTick === 'function' &&
+    typeof W.exp_ranged_94.mechTick === 'function' &&
+    W.exp_ranged_95.shot.stun === 0.8 && typeof W.exp_ranged_95.mechBeforeAttack === 'function' &&
+    typeof W.toothpick.mechBeforeAttack === 'function' && typeof W.toothpick.mechAfterHit === 'function' &&
+    W.icebow.shot.freeze === 1.2 && W.exp_ranged_75.shot.freeze === 1.2, 'batch3 meta');
+  D.G.cheat = true; D.DEV.freezeAI = false; D.beginRun('exp_ranged_94'); D.G.cheat = true; step(2);
+  let r = run(), p = P(), room = r.room;
+  r.hp = Math.max(1, Math.round(D.maxHp(r) * 0.4)); step(2);
+  ok('险境符文：连击长度随已损失生命增长（损失 60% → 7 段）且第 3 段起必暴', W.exp_ranged_94.combo.length === 7 && W.exp_ranged_94.combo[2].alwaysCrit === true, `len=${W.exp_ranged_94.combo.length}`);
+  // 可投掷物：弹药消耗与击杀回复
+  p.throwAmmo = 1;
+  const firstOk = W.exp_ranged_95.mechBeforeAttack(p, r, 0, W.exp_ranged_95);
+  const ammoAfter = p.throwAmmo;
+  const secondOk = W.exp_ranged_95.mechBeforeAttack(p, r, 0, W.exp_ranged_95);
+  W.exp_ranged_95.mechOnKill({ x: 0, w: 10 }, p, r, room);
+  ok('可投掷物：每次出手消耗 1 发弹药，无弹药无法攻击，击杀回复 1 发', firstOk === true && ammoAfter === 0 && secondOk === false && p.throwAmmo === 1, `ammo=${p.throwAmmo}`);
+  // 牙签：命中后折断 6 秒无法使用
+  p.toothBreakT = 0;
+  W.toothpick.mechAfterHit(p, r, room, W.toothpick, 0, 1);
+  const brk = p.toothBreakT;
+  const denied = W.toothpick.mechBeforeAttack(p, r, 0, W.toothpick);
+  W.toothpick.mechTick(p, r, room, 1);
+  ok('牙签：重击后折断 6 秒，期间无法攻击', brk === 6 && denied === false && Math.abs(p.toothBreakT - 5) < 1e-6, `brk=${brk} left=${p.toothBreakT}`);
+  // 钢铁神经：按住 0.3s 后释放，蓄满瞬间（≤0.44s）为完美暴击
+  D.beginRun('exp_ranged_82'); D.G.cheat = true; step(2);
+  r = run(); p = P(); room = r.room; room.enemies.length = 0; r.projectiles.length = 0; p.x = 300; p.y = D.groundOr(room, p.x + p.w / 2) - p.h; p.facing = 1; p.dead = false; p.castLock = 0; p.attack = null; p.chargeT = 0; p.chargeCrit = false; p.chargeRelease = false; p.rollT = 0;
+  D.pressKey('attack', true);
+  for (let i = 0; i < 22; i++) step(1);
+  const charged = p.chargeT;
+  D.pressKey('attack', false); step(3);
+  const firedCrit = r.projectiles.some((pr) => pr.alwaysCrit) || p.chargeCrit === true;
+  ok('钢铁神经：按住蓄力 ≥0.3s 后释放并完美暴击', charged >= 0.3 && charged <= 0.46 && (p.attack || r.projectiles.length > 0) && firedCrit, `charge=${charged.toFixed(2)} firedCrit=${firedCrit}`);
+  // 镀金和弓：把目标顶到墙上 → 额外暴击伤害并眩晕
+  D.beginRun('exp_ranged_91'); D.G.cheat = true; step(2);
+  r = run(); p = P(); room = r.room; room.enemies.length = 0;
+  const ew = D.makeEnemy('husk', 4, 1, false); ew.x = 4; ew.y = D.groundOr(room, ew.x + ew.w / 2) - ew.h; ew.hp = ew.maxHp = 5000; ew.stunT = 0; room.enemies.push(ew);
+  W.exp_ranged_91.mechOnProjHit({ dmg: 30, x: 20, y: ew.y + ew.h / 2 }, ew, room, p);
+  ok('镀金和弓：目标被顶到墙上时追加暴击伤害并眩晕', (5000 - ew.hp) >= 20 && ew.stunT >= 0.9, `dmg=${5000 - ew.hp} stun=${ew.stunT}`);
+  // 冻结解冻后减速 1.05s
+  D.beginRun('balanced'); D.G.cheat = true; step(2);
+  r = run(); p = P(); room = r.room; room.enemies.length = 0;
+  const ef = D.makeEnemy('husk', 300, 1, false); ef.x = 300; ef.y = D.groundOr(room, 310) - ef.h; ef.hp = ef.maxHp = 5000; ef.freezeT = 0.02; ef.stunT = 0.02; room.enemies.push(ef);
+  for (let i = 0; i < 4; i++) step(1);
+  ok('冰冻解冻后附加 1.05s 减速', ef.freezeT <= 0 && ef.slowT > 0.5 && ef.slowMul < 0.7, `freeze=${ef.freezeT} slow=${ef.slowT}`);
+  D.G.cheat = true;
+}
+
 D.G.cheat = true; D.DEV.freezeAI = false;
 console.log(out.join('\n'));
