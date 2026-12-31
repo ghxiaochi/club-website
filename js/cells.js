@@ -9102,19 +9102,66 @@
 
   /* ---------- 暂停、重开、返回 ---------- */
 
+  /* 武器选择：上下左右可滚动的胶囊（按轻/重/远程分行，←→ 同行移动，↑↓ 换行，Enter/空格确认） */
+  var capsuleFocus = { row: 0, col: 0 };
   function renderSwapList() {
     if (!dom.swapList || !G.run) return;
     var groups = [["light", "轻武器"], ["heavy", "重武器"], ["ranged", "远程"]];
-    dom.swapList.innerHTML = groups.map(function (grp) {
-      var keys = Object.keys(WEAPONS).filter(function (key) { return WEAPONS[key].kind === grp[0]; });
-      return '<div class="cells-weapon-group"><h3>' + grp[1] + '</h3><div class="cells-weapon-group__grid">' + keys.map(function (key) {
-        var w = WEAPONS[key];
-        var on = key === G.run.weapon;
-        return '<button type="button" class="cells-weapon-card' + (on ? " is-active" : "") + '" data-cells-swap-pick="' + key + '" aria-pressed="' + on + '">' +
-          '<span class="cells-weapon-card__en">' + w.en + "</span><b>" + w.name + "</b><small>" + w.role + "</small>" +
-          '<span class="cells-weapon-card__desc">' + w.desc + "</span></button>";
-      }).join("") + "</div></div>";
-    }).join("");
+    var rows = groups.map(function (grp) { return Object.keys(WEAPONS).filter(function (key) { return WEAPONS[key].kind === grp[0]; }); });
+    G.capsuleKeys = rows;
+    capsuleFocus.row = 0; capsuleFocus.col = 0;
+    for (var ri = 0; ri < rows.length; ri++) {
+      var ci = rows[ri].indexOf(G.run.weapon);
+      if (ci >= 0) { capsuleFocus.row = ri; capsuleFocus.col = ci; break; }
+    }
+    dom.swapList.className = "cells-capsules";
+    dom.swapList.innerHTML = groups.map(function (grp, gi) {
+      return '<div class="cells-capsule-row" data-capsule-row="' + gi + '">' +
+        '<span class="cells-capsule-row__label">' + grp[1] + "</span>" +
+        '<div class="cells-capsule-row__pills" role="group" aria-label="' + grp[1] + '">' + rows[gi].map(function (key, ki) {
+          var w = WEAPONS[key];
+          var on = key === G.run.weapon;
+          return '<button type="button" class="cells-capsule' + (on ? " is-active" : "") + '" data-cells-swap-pick="' + key + '" data-capsule-row="' + gi + '" data-capsule-col="' + ki + '" aria-pressed="' + on + '" title="' + w.en + '">' +
+            "<b>" + w.name + "</b><small>" + w.role + "</small></button>";
+        }).join("") + "</div></div>";
+    }).join("") + '<p class="cells-capsule-preview" data-cells-capsule-preview></p>';
+    capsulePaintFocus(false);
+  }
+  function capsulePaintFocus(scroll) {
+    if (!dom.swapList) return;
+    var btns = dom.swapList.querySelectorAll(".cells-capsule");
+    for (var i = 0; i < btns.length; i++) {
+      var b = btns[i];
+      var on = (+b.getAttribute("data-capsule-row")) === capsuleFocus.row && (+b.getAttribute("data-capsule-col")) === capsuleFocus.col;
+      b.classList.toggle("is-focus", on);
+      if (on && scroll && b.scrollIntoView) { try { b.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (err) { /* 旧浏览器忽略滚动参数 */ } }
+    }
+    var pv = dom.swapList.querySelector("[data-cells-capsule-preview]");
+    if (pv && G.capsuleKeys && G.capsuleKeys[capsuleFocus.row]) {
+      var key = G.capsuleKeys[capsuleFocus.row][capsuleFocus.col];
+      var w = WEAPONS[key];
+      if (w) pv.innerHTML = "<b>" + w.name + '</b><span class="cells-capsule-preview__en">' + w.en + "</span><span>" + w.role + " · " + w.desc + "</span>";
+    }
+  }
+  function moveCapsuleFocus(dir) {
+    var keys = G.capsuleKeys;
+    if (!keys || !keys.length) return;
+    var r = capsuleFocus.row, c = capsuleFocus.col;
+    if (dir === "left") c = (c - 1 + keys[r].length) % keys[r].length;
+    else if (dir === "right") c = (c + 1) % keys[r].length;
+    else if (dir === "up" || dir === "down") {
+      var nr = (r + (dir === "up" ? -1 : 1) + keys.length) % keys.length;
+      c = Math.min(c, keys[nr].length - 1);
+      r = nr;
+    }
+    capsuleFocus.row = r; capsuleFocus.col = c;
+    capsulePaintFocus(true);
+    sfx("ui");
+  }
+  function confirmCapsuleFocus() {
+    var keys = G.capsuleKeys && G.capsuleKeys[capsuleFocus.row];
+    var key = keys && keys[capsuleFocus.col];
+    if (key) chooseSwapWeapon(key);
   }
 
   function openSwap() {
@@ -15225,7 +15272,13 @@
       if (e.code === "Escape" || e.code === "KeyP" || e.code === "KeyC") {
         e.preventDefault();
         closeSwap();
+        return;
       }
+      if (e.code === "ArrowLeft") { e.preventDefault(); moveCapsuleFocus("left"); return; }
+      if (e.code === "ArrowRight") { e.preventDefault(); moveCapsuleFocus("right"); return; }
+      if (e.code === "ArrowUp") { e.preventDefault(); moveCapsuleFocus("up"); return; }
+      if (e.code === "ArrowDown") { e.preventDefault(); moveCapsuleFocus("down"); return; }
+      if (e.code === "Enter" || e.code === "NumpadEnter" || e.code === "Space") { e.preventDefault(); confirmCapsuleFocus(); return; }
       return;
     }
     if (G.overlay === "help") {
@@ -15377,6 +15430,15 @@
       sfx("ui");
     });
 
+    if (dom.swapList) {
+      dom.swapList.addEventListener("mouseover", function (ev) {
+        var b = ev.target && ev.target.closest ? ev.target.closest(".cells-capsule") : null;
+        if (!b) return;
+        capsuleFocus.row = +b.getAttribute("data-capsule-row");
+        capsuleFocus.col = +b.getAttribute("data-capsule-col");
+        capsulePaintFocus(false);
+      });
+    }
     var soundBtn = dom.soundBtn;
     if (soundBtn) {
       soundBtn.addEventListener("click", function () {

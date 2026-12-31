@@ -1973,3 +1973,96 @@ html.pad-layout-active [data-cells-touch="confirm"].is-dragging { outline-style:
   .cells-pad { z-index: auto; }
 }
 .cells-pad { touch-action: none; }
+
+/* 武器胶囊选择：上下左右滚动（战斗内换武与大厅武器架共用） */
+.cells-capsules {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  max-height: 414.7px; /* fallback: 旧内核 */
+  max-height: min(54vh, 430px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 2px 4px 2px 2px;
+  scrollbar-width: thin;
+}
+.cells-capsule-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 8px 5px 4px;
+  border: 1px solid var(--cl-line);
+  border-radius: 999px;
+  background: rgba(7, 20, 17, 0.55);
+  min-width: 0;
+}
+.cells-capsule-row__label {
+  flex: 0 0 auto;
+  padding: 0 2px 0 8px;
+  color: var(--cl-green);
+  font: 700 11px/1 var(--cl-mono);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+.cells-capsule-row__pills {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 3px 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scroll-snap-type: x proximity;
+}
+.cells-capsule {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--cl-line);
+  background: rgba(7, 20, 17, 0.8);
+  color: var(--cl-text);
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  scroll-snap-align: center;
+  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+.cells-capsule:hover { border-color: var(--cl-line-strong); }
+.cells-capsule small { font-size: 10px; color: var(--cl-gold); }
+.cells-capsule.is-active {
+  border-color: var(--cl-green);
+  background: linear-gradient(180deg, rgba(26, 68, 56, 0.8), rgba(8, 24, 20, 0.85));
+  box-shadow: 0 0 0 1px rgba(126, 240, 200, 0.22);
+}
+.cells-capsule.is-focus {
+  border-color: var(--cl-gold);
+  box-shadow: 0 0 0 2px rgba(255, 209, 102, 0.35);
+  transform: translateY(-1px);
+}
+.cells-capsule:focus-visible { outline: 2px solid var(--cl-green); outline-offset: 2px; }
+.cells-capsule-preview {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px dashed var(--cl-line);
+  background: rgba(7, 20, 17, 0.5);
+  color: var(--cl-dim);
+  font-size: 11px;
+  line-height: 1.5;
+  min-height: 34px;
+}
+.cells-capsule-preview b { color: var(--cl-text); font-size: 13px; margin-right: 6px; }
+.cells-capsule-preview__en { margin-right: 6px; color: var(--cl-green); font: 700 9px/1 var(--cl-mono); letter-spacing: 0.1em; }
+@media (max-width: 720px) {
+  .cells-capsule-row { flex-direction: column; align-items: stretch; border-radius: 16px; gap: 4px; padding: 6px; }
+  .cells-capsule-row__label { padding: 2px 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cells-capsule { transition: none; }
+}
