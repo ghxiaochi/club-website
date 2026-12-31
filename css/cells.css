@@ -2121,3 +2121,42 @@ html.pad-layout-active [data-cells-touch="confirm"].is-dragging { outline-style:
 }
 .cells-skill.cells-nova .cells-skill__track i { background: linear-gradient(90deg, #ffb454, #ffe27a); }
 .cells-skill.cells-nova:focus-visible { outline: 2px solid var(--cl-gold); outline-offset: 2px; }
+
+
+/* 横屏游玩：原生方向锁定不可用时的 CSS 旋转兜底（整个 app 顺时针旋转 90°） */
+html.cells-landscape-rotate,
+html.cells-landscape-rotate body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden !important;
+  overscroll-behavior: none;
+  background: #02080a;
+}
+html.cells-landscape-rotate .cells-app {
+  position: fixed !important;
+  left: 50% !important;
+  top: 50% !important;
+  width: 100vh !important;
+  height: 100vw !important;
+  width: 100dvh !important;
+  height: 100dvw !important;
+  max-width: none !important;
+  margin: 0 !important;
+  transform: translate(-50%, -50%) rotate(90deg) !important;
+  transform-origin: 50% 50% !important;
+  overflow: hidden !important;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  background: var(--cl-bg);
+}
+html.cells-landscape-rotate .cells-app .cells-foot { display: none !important; }
+html.cells-landscape-rotate .cells-app .cells-play { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+html.cells-landscape-rotate .cells-app .cells-stage { flex: 1; height: auto; min-height: 0; max-height: none; border-radius: 10px; }
+html.cells-landscape-rotate .cells-app .cells-touch { flex: 0 0 auto; }
+/*
+ * 原生锁定成功时由浏览器旋转视口，无需 CSS 旋转；
+ * 触屏摇杆在 CSS 兜底时通过 LANDSCAPE_CSS 对屏幕位移做逆变换，按钮命中由浏览器变换后的盒模型处理。
+ */

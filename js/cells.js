@@ -1376,6 +1376,7 @@
     dom.resultBody = $("[data-cells-result-body]");
     dom.soundBtn = $("[data-cells-sound]");
     dom.fullBtn = $("[data-cells-fullscreen]");
+    dom.rotateBtn = $("[data-cells-rotate]");
     dom.pauseBtn = $("[data-cells-pause]");
     dom.helpBtn = $('[data-cells-action="help"]');
   }
@@ -15584,6 +15585,7 @@
         else if (act === "close-meta") closeMeta();
         else if (act === "swap") openSwap();
         else if (act === "nova") queueAction("nova");
+        else if (act === "rotate") toggleLandscape();
         else if (act === "close-swap") closeSwap();
         else if (act === "help") openHelp();
         else if (act === "close-help") closeHelp();
@@ -15712,8 +15714,8 @@
           }
         } catch (err) { /* 全屏不可用 */ }
       });
-      document.addEventListener("fullscreenchange", updateFullscreenButton);
-      document.addEventListener("webkitfullscreenchange", updateFullscreenButton);
+      document.addEventListener("fullscreenchange", function () { updateFullscreenButton(); landscapeFromFsChange(); });
+      document.addEventListener("webkitfullscreenchange", function () { updateFullscreenButton(); landscapeFromFsChange(); });
     }
     if (dom.pauseBtn) {
       dom.pauseBtn.addEventListener("click", function () {
@@ -15754,8 +15756,10 @@
     if (stick && stick.parentNode !== document.body) document.body.appendChild(stick);
     var floatSx = 0, floatSy = 0;
     var floatMove = function (ev) {
-      var dx = ev.clientX - floatSx;
-      var dy = ev.clientY - floatSy;
+      var cdx = ev.clientX - floatSx, cdy = ev.clientY - floatSy;
+      // CSS 横屏兜底时整个 .cells-app 顺时针旋转 90°：屏幕位移逆变换回游戏坐标
+      var dx = LANDSCAPE_CSS ? cdy : cdx;
+      var dy = LANDSCAPE_CSS ? -cdx : cdy;
       var limit = 28;
       var nx = dx / limit, ny = dy / limit;
       var nlen = Math.sqrt(nx * nx + ny * ny);
@@ -15816,6 +15820,86 @@
     }
   }
 
+  /* ---------- 横屏游玩：优先全屏+屏幕方向锁定，失败时 CSS 旋转兜底 ---------- */
+  var LANDSCAPE_ON = false, LANDSCAPE_NATIVE = false, LANDSCAPE_CSS = false, LANDSCAPE_FS_ENTERED = false;
+  function isLandscapeOn() { return LANDSCAPE_ON; }
+  function applyCssLandscape(on) {
+    LANDSCAPE_CSS = !!on;
+    var root = document.documentElement;
+    if (root && root.classList) root.classList.toggle("cells-landscape-rotate", !!on);
+    resizeCellCanvas();
+    window.setTimeout(resizeCellCanvas, 80);
+    window.setTimeout(resizeCellCanvas, 300);
+  }
+  function updateRotateButton() {
+    if (!dom.rotateBtn) return;
+    dom.rotateBtn.setAttribute("aria-pressed", LANDSCAPE_ON ? "true" : "false");
+    dom.rotateBtn.setAttribute("aria-label", LANDSCAPE_ON ? "恢复竖屏" : "横屏游玩");
+    dom.rotateBtn.setAttribute("title", LANDSCAPE_ON ? "恢复竖屏" : "横屏游玩");
+    dom.rotateBtn.classList.toggle("is-active", LANDSCAPE_ON);
+  }
+  function fallbackLandscapeCss() {
+    LANDSCAPE_ON = true; LANDSCAPE_NATIVE = false;
+    LANDSCAPE_FS_ENTERED = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    applyCssLandscape(true); updateRotateButton();
+  }
+  function toggleLandscape() {
+    if (LANDSCAPE_ON) {
+      if (LANDSCAPE_NATIVE && typeof screen !== "undefined" && screen.orientation) {
+        try {
+          if (typeof screen.orientation.unlock === "function") screen.orientation.unlock();
+          else if (typeof screen.orientation.lock === "function") { var pr = screen.orientation.lock("portrait"); if (pr && pr.catch) pr.catch(function () {}); }
+        } catch (err) { /* ignore */ }
+      }
+      if (LANDSCAPE_CSS) applyCssLandscape(false);
+      if (LANDSCAPE_FS_ENTERED) {
+        LANDSCAPE_FS_ENTERED = false;
+        try {
+          if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen();
+          else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen();
+        } catch (err2) { /* ignore */ }
+      }
+      LANDSCAPE_ON = false; LANDSCAPE_NATIVE = false;
+      updateRotateButton();
+      resizeCellCanvas(); window.setTimeout(resizeCellCanvas, 80); window.setTimeout(resizeCellCanvas, 300);
+      return;
+    }
+    var canLock = (typeof screen !== "undefined" && screen.orientation && typeof screen.orientation.lock === "function");
+    if (!canLock) { fallbackLandscapeCss(); return; }
+    var root = dom.app || document.documentElement;
+    var fsReq = null;
+    if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+      try {
+        if (root.requestFullscreen) fsReq = root.requestFullscreen();
+        else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+      } catch (err3) { fsReq = null; }
+    }
+    var doLock = function () {
+      try {
+        var lr = screen.orientation.lock("landscape");
+        if (lr && typeof lr.then === "function") {
+          lr.then(function () {
+            LANDSCAPE_FS_ENTERED = !!(document.fullscreenElement || document.webkitFullscreenElement);
+            LANDSCAPE_ON = true; LANDSCAPE_NATIVE = true;
+            applyCssLandscape(false); updateRotateButton();
+          }).catch(function () { fallbackLandscapeCss(); });
+        } else {
+          LANDSCAPE_FS_ENTERED = !!(document.fullscreenElement || document.webkitFullscreenElement);
+          LANDSCAPE_ON = true; LANDSCAPE_NATIVE = true;
+          updateRotateButton(); resizeCellCanvas();
+        }
+      } catch (err4) { fallbackLandscapeCss(); }
+    };
+    if (fsReq && typeof fsReq.then === "function") fsReq.then(doLock, doLock);
+    else doLock();
+  }
+  function landscapeFromFsChange() {
+    if (LANDSCAPE_ON && LANDSCAPE_NATIVE && !LANDSCAPE_CSS && !(document.fullscreenElement || document.webkitFullscreenElement)) {
+      LANDSCAPE_ON = false; LANDSCAPE_NATIVE = false;
+      updateRotateButton(); resizeCellCanvas();
+    }
+  }
+
   function updateSoundButton() {
     if (!dom.soundBtn) return;
     dom.soundBtn.classList.toggle("is-muted", audio.muted);
@@ -15834,10 +15918,12 @@
   function resizeCellCanvas() {
     if (!dom.canvas) return;
     var rect = dom.canvas.getBoundingClientRect();
-    if (!rect || rect.width < 2 || rect.height < 2) return;
+    var cw = dom.canvas.clientWidth || (rect && rect.width) || 0;
+    var ch = dom.canvas.clientHeight || (rect && rect.height) || 0;
+    if (cw < 2 || ch < 2) return;
     var dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
-    var bw = Math.max(1, Math.round(rect.width * dpr));
-    var bh = Math.max(1, Math.round(rect.height * dpr));
+    var bw = Math.max(1, Math.round(cw * dpr));
+    var bh = Math.max(1, Math.round(ch * dpr));
     if (dom.canvas.width !== bw) dom.canvas.width = bw;
     if (dom.canvas.height !== bh) dom.canvas.height = bh;
     var scale = Math.min(bw / W, bh / H);
@@ -15913,6 +15999,7 @@
     loadSprites();
     updateSoundButton();
     updateFullscreenButton();
+    updateRotateButton();
     renderMenu();
     renderMeta();
     applyBindings();

@@ -902,5 +902,25 @@ function runMove(v, id, playerDx) {
   ok('技能注册表未回退：敌人 52 / Boss 70', Object.keys(D.SKILLS.enemy).length === 52 && Object.keys(D.SKILLS.boss).length === 5, 'skills');
 }
 
+
+// ===== 横屏旋转按钮：存在性、状态切换、与触屏槽/过载技能槽互不干扰 =====
+{
+  const htmlSrc = fs.readFileSync(REPO + '/cells.html', 'utf8');
+  const cssSrc = fs.readFileSync(REPO + '/css/cells.css', 'utf8');
+  const mBtn = htmlSrc.match(/<button[^>]*data-cells-rotate[^>]*>/);
+  ok('横屏旋转按钮存在（触屏与桌面共用顶栏，不占 7 个触屏槽/过载槽）', !!mBtn && !/data-cells-touch=/.test(mBtn[0]) && !/data-cells-slot/.test(mBtn[0]) && /aria-pressed="false"/.test(mBtn[0]) && /横屏游玩/.test(mBtn[0]), mBtn ? mBtn[0].slice(0, 90) : 'missing');
+  ok('横屏 CSS 兜底与旋转位移映射存在', cssSrc.includes('html.cells-landscape-rotate .cells-app') && cssSrc.includes('rotate(90deg)') && fs.readFileSync(REPO + '/js/cells.js', 'utf8').includes('LANDSCAPE_CSS ? cdy : cdx'), 'css/js');
+  D.G.cheat = true; D.DEV.freezeAI = false; D.beginRun('balanced'); step(2);
+  const jsSrc = fs.readFileSync(REPO + '/js/cells.js', 'utf8');
+  const wireOk = jsSrc.includes('root.classList.toggle("cells-landscape-rotate"') && jsSrc.includes('dom.rotateBtn.setAttribute("aria-pressed", LANDSCAPE_ON ? "true" : "false")') && jsSrc.includes('act === "rotate") toggleLandscape()') && jsSrc.includes('applyCssLandscape(false)');
+  const before = D.isLandscapeOn();
+  D.toggleLandscape();
+  const on = D.isLandscapeOn();
+  D.toggleLandscape();
+  const off = D.isLandscapeOn();
+  ok('横屏按钮往返切换：状态往返 + 旋转类/aria-pressed/点击路由代码齐全（桩 DOM 无法持久化 class，以源码接线+状态断言）', !before && on && !off && wireOk, `on=${on} off=${off} wire=${wireOk}`);
+  ok('旋转操作不破坏独立技能槽与独立图集结论', D.SKILLS.player.nova.name === '过载星爆' && (D.G.binds.nova || [])[0] === 'KeyR' && Object.keys(D.WEAPONS).length === 126 && Object.keys(D.WEAPONS).every((k) => D.WEAPONS[k].atlas === 'w_' + k), 'non-regression');
+}
+
 D.G.cheat = true; D.DEV.freezeAI = false;
 console.log(out.join('\n'));
