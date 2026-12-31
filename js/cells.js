@@ -779,6 +779,48 @@
       if (hasAny(w, ["惩罚连击", "Punish Combo"])) w.affixPunishCombo = true;
       if (hasAny(w, ["少量额外弹药", "Extra Ammo Few"])) w.affixAmmoPlus = 1;
       if (hasAny(w, ["深口袋", "Deep Pockets"])) w.affixDeepPockets = true;
+      if (hasAny(w, ["Death Freeze"])) w.affixDeathFreeze = true;
+      if (hasAny(w, ["Rebuild on Kill"])) w.affixRebuild = true;
+      if (hasAny(w, ["你已经死了", "Omae Wa Mou"])) w.affixOmae = true;
+      if (hasAny(w, ["斩斩斩", "Cut cut cut"])) w.affixCutCutCut = true;
+      if (hasAny(w, ["几乎完美", "Almost Perfect"])) w.affixAlmostPerfect = true;
+      if (hasAny(w, ["Death Worm"])) w.affixDeathWorm = true;
+      if (hasAny(w, ["毒弹", "Poison Bullet"])) { var oldPB = w.mechOnProjHit; w.mechOnProjHit = function (pr, e, room) { if (oldPB) oldPB.apply(null, arguments); if (e && !e.dead) spawnAllyZone(room, e.x + e.w / 2, null, { r: 26, t: 2.2, dps: 8, color: "#b6ff7a" }); }; }
+      if (hasAny(w, ["火焰吸取", "Fire Vacuum"])) { w.mechBeforeAttack = function (p, run, idx, ww) { if (idx === ww.combo.length - 1 && run.room && run.room.az) { var cnt = 0; for (var zi = run.room.az.length - 1; zi >= 0; zi--) { var z = run.room.az[zi]; if (!z.once && z.dps > 0 && Math.abs(z.x - (p.x + p.w / 2)) <= 140) { cnt++; run.room.az.splice(zi, 1); } } p.fireVacBonus = 1 + Math.min(3, cnt) * 0.15; } return true; }; var oldFA = w.mechAfterHit; w.mechAfterHit = function (p, run, room, ww, idx, hits, targets, preHp, pcx, pcy) { if (oldFA) oldFA.apply(null, arguments); p.fireVacBonus = 1; }; }
+      if (hasAny(w, ["超强斩击", "Super Slice", "超级斩击"])) { (w.combo || []).forEach(function (s) { s.dmg = Math.round((s.dmg || 10) * 1.15); if (s.aw) s.aw = +(s.aw * 1.2).toFixed(2); }); }
+      if (hasAny(w, ["网斗士", "Retiarus"])) { w.mechAfterHit = function (p, run, room, ww, idx, hits) { if (idx !== 0) return; var s0 = ww.combo[0] || { dmg: 10 }; for (var ri = 0; ri < 3; ri++) { var ra = (ri - 1) * 0.28; G.run.projectiles.push({ friendly: true, kind: "spore", x: p.x + p.w / 2 + p.facing * 10, y: p.y + p.h * 0.5, vx: Math.cos(ra) * 380 * p.facing, vy: -120 + Math.sin(ra) * 40, dmg: Math.max(2, Math.round((s0.dmg || 10) * 0.4)), knock: 20, lift: 0, pierce: 0, life: 0.55, color: "#cfd8dc", hitList: [], delay: 0, gravity: 300, homing: false, effect: null, age: 0, spin: 0, heavy: false, wkey: w.key }); } }; }
+      if (hasAny(w, ["弑神者", "God Slayer"])) { var oldGod = w.mechAfterHit; w.mechAfterHit = function (p, run, room, ww, idx, hits) { if (oldGod) oldGod.apply(null, arguments); if (idx === 2 && hits) { p.godStacks = Math.min(8, (p.godStacks || 0) + 1); p.godT = 30; } }; }
+      if (hasAny(w, ["Bouncy", "弹跳"])) { if (w.shot) w.shot.bounces = 2; }
+      if (hasAny(w, ["毒弹", "Poison Bullet"])) { if (w.shot) w.shot.effect = { type: "poison", dps: 8, dur: 2.5 }; }
+      if (w.key === "exp_heavy_42") { var oldBk = w.mechProjDmg; w.mechProjDmg = function (pr, e) { return Math.round((pr.dmg || 10) * (1 + Math.min(5, pr.bookCount || 0) * 0.15)); }; var oldHP = w.mechOnProjHit; w.mechOnProjHit = function (pr, e, room) { if (oldHP) oldHP.apply(null, arguments); pr.bookCount = Math.min(6, (pr.bookCount || 0) + 1); }; }
+      if (hasAny(w, ["深口袋", "Deep Pockets"]) && w.key === "exp_ranged_95") { var oldPK = w.mechOnKill; w.mechOnKill = function (e, p) { if (oldPK) oldPK.apply(null, arguments); p.throwAmmo = 4; }; }
+      if (hasAny(w, ["少量额外弹药", "Extra Ammo Few"]) && w.key === "exp_ranged_95") { w.affixAmmoMax = 5; }
+      if (w.key === "exp_light_22") { w.mechCritSelf = function (p, run) { var ph = ((run.time || 0) % 0.6); return ph < 0.14 || ph > 0.46; }; }
+      if (w.key === "exp_heavy_37") {
+        w.mechBeforeAttack = function (p, run, idx, ww) {
+          var room = run.room;
+          var hasStun = false;
+          for (var i = 0; i < room.enemies.length; i++) { var e = room.enemies[i]; if (e.dead) continue; if ((e.stunT || 0) > 0 || (e.rootT || 0) > 0) { var dx = (e.x + e.w / 2) - (p.x + p.w / 2); if (Math.abs(dx) <= 130 && dx * p.facing >= -20) { hasStun = true; break; } } }
+          if (!hasStun) return true;
+          p.attackCd = 0.21;
+          var s0 = ww.combo[0] || { dmg: 20 };
+          room.enemies.slice().forEach(function (e2) { if (e2.dead) return; var dx2 = (e2.x + e2.w / 2) - (p.x + p.w / 2); if (Math.abs(dx2) <= 74 && dx2 * p.facing >= -20) hitEnemy(e2, s0.dmg, { kind: "melee", alwaysCrit: true, critMul: 2, knock: 120, srcX: p.x + p.w / 2, srcY: p.y + p.h / 2, color: "#ffd166" }); });
+          spawnParticles(p.x + p.w / 2 + p.facing * 26, p.y + p.h * 0.4, 8, { color: "#ffe27a", speed: 150, life: 0.24, gravity: 0 });
+          sfx("swing");
+          return false;
+        };
+      }
+      if (w.key === "exp_heavy_40" || w.key === "exp_heavy_63") {
+        w.mechTick = function (p, run, room, dt, ww) {
+          if (run.fullSetGranted) return;
+          var mate = ww.key === "exp_heavy_40" ? "exp_heavy_63" : "exp_heavy_40";
+          if (run.weapon2 !== mate && WEAPONS[mate]) {
+            run.weapon2 = mate; G.save.weapon2 = mate; loadWeaponAtlas(mate); writeSave();
+            run.fullSetGranted = true; addToast("Full Set：已获得 " + WEAPONS[mate].name); updateHud(true);
+          }
+        };
+      }
+      if (w.affixHas("毒肤范围")) w.affixPoisonSkin = true;
     });
   })();
 
@@ -2149,7 +2191,7 @@
       x: 34, y: GY - 20, w: 12, h: 20, vx: 0, vy: 0, safeX: 34, safeY: GY - 20, safePlat: false,
       facing: 1, onGround: true, onPlatform: false, coyote: 0, airJumps: 1,
       airRolls: 1, dropT: 0, rollT: 0, rollDir: 1, rollCd: 0, rollTrailT: 0, rollSpeed: 238,
-      parryT: 0, parryCd: 0, parryFlash: 0, parryDir: 1, novaCd: 0, novaFlash: 0, offCd: 0, offhandActive: null, blocking: false, blockFxT: 0, shieldFieldT: 0, shieldBuffT: 0, shieldChargeT: 0, thunderTickT: 0, goldPickT: 0, chargeT: 0, chargeCrit: false, chargeRelease: false, throwAmmo: 4, toothBreakT: 0, justParryT: 0, globalShieldT: 0, speedBuffT: 0, blockHoldT: 0, lastHitCrit: false, stickyT: 0, parasiteT: 0, parasiteDps: 0, parasiteTick: 0,
+      parryT: 0, parryCd: 0, parryFlash: 0, parryDir: 1, novaCd: 0, novaFlash: 0, offCd: 0, offhandActive: null, blocking: false, blockFxT: 0, shieldFieldT: 0, shieldBuffT: 0, shieldChargeT: 0, thunderTickT: 0, goldPickT: 0, chargeT: 0, chargeCrit: false, chargeRelease: false, throwAmmo: 4, toothBreakT: 0, justParryT: 0, globalShieldT: 0, speedBuffT: 0, blockHoldT: 0, lastHitCrit: false, pairCd: 0, souls: 0, fireVacBonus: 1, godStacks: 0, godT: 0, stickyT: 0, parasiteT: 0, parasiteDps: 0, parasiteTick: 0,
       terrainCd: 0, terrainT: 0,
       attack: null, comboStep: 0, comboTimer: 0, castLock: 0,
       skillCd: 0, invuln: 0, hurtFlash: 0, healFlash: 0,
@@ -2227,7 +2269,7 @@
     p.safeX = p.x; p.safeY = p.y; p.safePlat = false;
     p.onGround = true; p.onPlatform = false; p.coyote = 0; p.airJumps = 1; p.airRolls = 1;
     p.dropT = 0; p.rollT = 0; p.rollCd = 0; p.parryT = 0; p.parryCd = 0; p.parryFlash = 0;
-    p.blocking = false; p.blockFxT = 0; p.shieldFieldT = 0; p.shieldBuffT = 0; p.shieldChargeT = 0; p.thunderTickT = 0; p.goldPickT = 0; p.chargeT = 0; p.chargeCrit = false; p.chargeRelease = false; p.throwAmmo = 4; p.toothBreakT = 0; p.justParryT = 0; p.globalShieldT = 0; p.speedBuffT = 0; p.blockHoldT = 0; p.lastHitCrit = false;
+    p.blocking = false; p.blockFxT = 0; p.shieldFieldT = 0; p.shieldBuffT = 0; p.shieldChargeT = 0; p.thunderTickT = 0; p.goldPickT = 0; p.chargeT = 0; p.chargeCrit = false; p.chargeRelease = false; p.throwAmmo = 4; p.toothBreakT = 0; p.justParryT = 0; p.globalShieldT = 0; p.speedBuffT = 0; p.blockHoldT = 0; p.lastHitCrit = false; p.pairCd = 0; p.souls = 0; p.fireVacBonus = 1; p.godStacks = 0; p.godT = 0;
     p.stickyT = 0; p.parasiteT = 0; p.parasiteDps = 0; p.parasiteTick = 0; p.terrainCd = 0; p.terrainT = 0;
     if (p.offhandActive && G.run) restoreOffhand(G.run, p);
     p.offCd = 0; p.offhandActive = null;
@@ -3397,6 +3439,12 @@
       if (s.both) spawnSprFx(room, s.fx, pcx, p.y + p.h, -p.facing, w.color, Math.max(0.16, p.attack.animEnd - p.attack.hitAt + 0.06), w.atlas);
     }
 
+    if ((w.key === "exp_ranged_69" || w.key === "exp_heavy_66") && (p.pairCd || 0) <= 0) {
+      var pMate = w.key === "exp_ranged_69" ? "exp_heavy_66" : "exp_ranged_69";
+      var pMain = (p.offhandActive && p.offhandActive.main) ? p.offhandActive.main : run.weapon;
+      var pairedHL = (pMain === "exp_ranged_69" && run.weapon2 === "exp_heavy_66") || (pMain === "exp_heavy_66" && run.weapon2 === "exp_ranged_69");
+      if (pairedHL) { var mwHL = WEAPONS[pMate]; if (mwHL) { p.pairCd = 0.22; if (mwHL.shot) fireSprProjectile(room, p, mwHL.shot, { dmg: Math.max(3, Math.round((mwHL.combo[0].dmg || 20) * 0.5)) }, mwHL, pcx + p.facing * 10, pcy - 2, 0, p.facing, {}); } }
+    }
     if (w.kind === "ranged") { performRangedHit(w, s, idx, pcx, pcy); return; }
 
     var reach = s.aw > 0 ? Math.min(112, s.aw * 11.5) : 30;
@@ -3458,6 +3506,15 @@
         if (Math.abs(dpr.x - pcx) <= reach + 34 && Math.abs(dpr.y - pcy) <= 44) { spawnParticles(dpr.x, dpr.y, 6, { color: "#b9ffe6", speed: 110, life: 0.24, gravity: 0, size: 1 }); run.projectiles.splice(di, 1); }
       }
     }
+    if (w.key === "exp_ranged_69" || w.key === "exp_heavy_66") {
+      var mateKey = w.key === "exp_ranged_69" ? "exp_heavy_66" : "exp_ranged_69";
+      var mainK = (p.offhandActive && p.offhandActive.main) ? p.offhandActive.main : run.weapon;
+      var offK = run.weapon2;
+      var paired = (mainK === "exp_ranged_69" && offK === "exp_heavy_66") || (mainK === "exp_heavy_66" && offK === "exp_ranged_69");
+      if (paired && (p.pairCd || 0) <= 0) { p.pairCd = 0.22; var mwP = WEAPONS[mateKey]; if (mwP && mwP.shot) fireSprProjectile(room, p, mwP.shot, { dmg: Math.max(3, Math.round((mwP.combo[0].dmg || 20) * 0.5)) }, mwP, pcx + p.facing * 10, pcy - 2, 0, p.facing, {}); }
+    }
+    if (w.key === "exp_heavy_42" && idx === 1 && hits) { var bw = w; var bs = w.combo[1] || w.combo[0]; room.projectiles.push({ friendly: true, kind: "spr", spr: "beheadedCard", x: pcx, y: pcy, vx: 0, vy: 0, dmg: Math.max(4, Math.round((bs.dmg || 20) * 0.5)), knock: 20, pierce: 99, life: 2.6, color: "#e8f4ff", hitList: [], delay: 0, gravity: 0, orbit: true, orbitR: 46, orbitSpd: 4.2, orbitA: 0, alwaysCrit: true, bookCount: 0, wkey: "exp_heavy_42", age: 0, spin: 0 }); }
+    if (w.key === "exp_light_27" && idx === 3) { fireSprProjectile(room, p, { spr: "smallBolt0", speed: 460, life: 1.1, knock: 30 }, { dmg: s.dmg }, w, pcx + p.facing * 10, pcy - 2, 0, p.facing, { alwaysCrit: true, effect: { type: "burn", dps: 10, dur: 2.5 } }); }
     if (w.mechAfterHit) w.mechAfterHit(p, run, room, w, idx, hits, targets, preHp, pcx, pcy);
     if (s.dash) {
       startDash(p, s.dash, 0.12);
@@ -3493,7 +3550,8 @@
       critIf: shot.critIf || (shot.critBack ? "back" : ""), freeze: shot.freeze || 0, root: shot.root || 0, wound: shot.wound || 0,
       stuck: shot.critStuck ? 1 : 0, pull: shot.pull || 0, big: !!shot.big, critMul: shot.critMul || s.critMul || 0,
       boomerang: !!shot.boomerang, homing: !!shot.homing, groundFire: shot.groundFire || null, wkey: w.key || "",
-      stun: shot.stun || 0, critAfterFirst: !!shot.critAfterFirst
+      stun: shot.stun || 0, critAfterFirst: !!shot.critAfterFirst, bounceLeft: shot.bounces || 0,
+      orbit: shot.orbit || false, orbitR: shot.orbitR || 44, orbitSpd: shot.orbitSpd || 4.2, orbitA: Math.random() * TAU, bookCount: 0
     };
     if (extra) for (var k in extra) pr[k] = extra[k];
     if (player && player.chargeCrit) { pr.alwaysCrit = true; player.chargeCrit = false; }
@@ -3822,6 +3880,8 @@
     if (G.cheat) return;
     if (p.invuln > 0 || p.rollT > 0) return;
     var hurtFoe = shieldFindFoe(sourceX, opts);
+    var spinW = WEAPONS[run.weapon];
+    if (spinW && spinW.affixHas && spinW.affixHas("旋转制胜") && p.attack) { p.invuln = Math.max(p.invuln, 0.1); return; }
     if ((p.globalShieldT || 0) > 0 && !opts.hazard) {
       p.invuln = Math.max(p.invuln, 0.12);
       spawnFloater(p.x + p.w / 2, p.y - 6, "护盾", "#8fd7ff", 9);
@@ -3893,6 +3953,9 @@
     sfx("hurt");
     if (curseBurst) addToast("诅咒反噬！缠身诅咒已解除");
     if (blockW) shieldOnBlock(blockW, p, run, run.room, sourceX, opts, hurtFoe);
+    var skinW = WEAPONS[(p.offhandActive && p.offhandActive.main) ? p.offhandActive.main : run.weapon];
+    if (skinW && skinW.affixHas && skinW.affixHas("毒肤范围") && run.room) spawnAllyZone(run.room, p.x + p.w / 2, null, { r: 42, t: 2.6, dps: 8, color: "#b6ff7a" });
+    if ((p.godStacks || 0) > 0) { p.godStacks = 0; p.godT = 0; }
     updateHud(true);
     if (run.hp <= 0) die();
   }
@@ -3975,6 +4038,8 @@
     p.justParryT = Math.max(0, (p.justParryT || 0) - dt);
     p.globalShieldT = Math.max(0, (p.globalShieldT || 0) - dt);
     p.speedBuffT = Math.max(0, (p.speedBuffT || 0) - dt);
+    p.pairCd = Math.max(0, (p.pairCd || 0) - dt);
+    if ((p.godT || 0) > 0) { p.godT -= dt; if (p.godT <= 0) { p.godStacks = 0; p.godT = 0; } }
     var mechW = WEAPONS[(p.offhandActive && p.offhandActive.main) ? p.offhandActive.main : run.weapon];
     if (mechW && mechW.mechTick) mechW.mechTick(p, run, room, dt, mechW);
     var shieldW = WEAPONS[(p.offhandActive && p.offhandActive.main) ? p.offhandActive.main : run.weapon];
@@ -4420,6 +4485,8 @@
       if (wpnCur.affixGoldDmg) baseDmg += Math.round(((run && run.gold) || 0) * 0.01);
       if (wpnCur.affixGoldCrit) opts.critMul = (opts.critMul || 2) * (1 + Math.min(2, ((run && run.gold) || 0) / 20000));
       if (wpnCur.affixCounter && player && (player.justParryT || 0) > 0) opts.bonusPct = (opts.bonusPct || 0) + 3;
+      if (player && (player.fireVacBonus || 1) > 1) baseDmg *= player.fireVacBonus;
+      if (player && (player.godStacks || 0) > 0) baseDmg *= (1 + 0.25 * player.godStacks);
     }
     if (hasShield && !breaksGuard && fromFront) blocked = true;
     var forceCrit = !!opts.alwaysCrit || critConditionMet(e, opts.critIf, fromFront) || (e.woundT || 0) > 0;
@@ -4582,6 +4649,14 @@
       if (wpn.affixRunKill || wpn.affixHas("击杀加速")) player.speedBuffT = 5;
       if (wpn.affixShieldKill || wpn.affixHas("击杀护盾")) player.globalShieldT = Math.max(player.globalShieldT || 0, 1.0);
       if ((wpn.affixGoldRain || wpn.affixHas("金币雨")) && player.lastStrike && player.lastStrike.idx === (wpn.combo.length - 1) && run) { run.gold += 100; player.goldPickT = 3; spawnFloater(e.x + e.w / 2, e.y - 10, "+100 金币雨", "#ffd166", 9); updateHud(true); }
+      if (wpn.affixDeathFreeze || wpn.affixHas("Death Freeze")) { if (run && run.room) run.room.enemies.forEach(function (o) { if (o !== e && !o.dead && Math.abs((o.x + o.w / 2) - (e.x + e.w / 2)) <= 85) hitEnemy(o, 2, { kind: "ranged", freeze: 1.8, knock: 10, srcX: e.x + e.w / 2, color: "#c9f5ff" }); }); }
+      if (wpn.affixRebuild || wpn.affixHas("Rebuild on Kill")) player.toothBreakT = 0;
+      if (wpn.affixOmae || wpn.affixHas("你已经死了")) { if (run && run.room) spawnAllyZone(run.room, e.x + e.w / 2, null, { r: 38, t: 0.2, delay: 0.05, once: true, dmg: 70, color: "#ffb05c", knock: 100 }); }
+      if (wpn.affixCutCutCut || wpn.affixHas("斩斩斩")) { run.kills += 2; }
+      if (wpn.affixAlmostPerfect || wpn.affixHas("几乎完美")) { if ((player.noHurtT || 0) < 1) player.noHurtT = 16; }
+      if (wpn.affixDeathWorm || wpn.affixHas("Death Worm")) { if (run && run.room) for (var dwi = 0; dwi < 2; dwi++) run.projectiles.push({ friendly: true, kind: "spore", x: e.x + e.w / 2, y: e.y + e.h / 2, vx: (dwi ? 80 : -80), vy: -80, dmg: 10, knock: 30, lift: 0, pierce: 0, life: 1.6, color: "#b6ffd0", hitList: [], delay: 0, gravity: 0, homing: true, effect: null, age: 0, spin: 0, heavy: false, wkey: wpn.key }); }
+      if (wpn.key === "exp_ranged_68") { player.souls = Math.min(9, (player.souls || 0) + 1); spawnFloater(e.x + e.w / 2, e.y - 12, "收魂 " + player.souls, "#b6ffd0", 8); }
+      if (wpn.affixGoldRain || wpn.affixHas("金币雨")) { /* handled below */ }
       if ((wpn.affixGore || wpn.affixHas("血腥暴力")) && player.lastHitCrit && run && run.room) { run.room.enemies.forEach(function (o) { if (o !== e && !o.dead && Math.abs((o.x + o.w / 2) - (e.x + e.w / 2)) <= 95 && Math.abs((o.y + o.h / 2) - (e.y + e.h / 2)) <= 75) shieldStun(o, 1.5); }); player.lastHitCrit = false; }
     }
     if (wpn && player) {
@@ -9015,11 +9090,18 @@
           pr.hitList = [];
           pr.pierce = 0;
         }
-        if (!pr.lingering) {
+        if (pr.orbit) {
+          pr.orbitA += dt * pr.orbitSpd;
+          var op = player || p;
+          pr.x = (op.x + op.w / 2) + Math.cos(pr.orbitA) * pr.orbitR;
+          pr.y = (op.y + op.h / 2) + Math.sin(pr.orbitA) * (pr.orbitR * 0.55);
+          if (Math.floor(pr.age / 0.45) !== Math.floor((pr.age - dt) / 0.45)) pr.hitList = [];
+        } else if (!pr.lingering) {
           if (pr.gravity) pr.vy += pr.gravity * dt;
           pr.x += pr.vx * dt;
           pr.y += pr.vy * dt;
           pr.travel = (pr.travel || 0) + Math.sqrt(pr.vx * pr.vx + pr.vy * pr.vy) * dt;
+          if (pr.bounceLeft > 0 && pr.vy > 0 && pr.y >= groundOr(room, pr.x) - 4) { pr.y = groundOr(room, pr.x) - 4; pr.vy = -Math.abs(pr.vy) * 0.72; pr.bounceLeft--; pr.hitList = []; }
         }
 
         for (var j = 0; j < room.enemies.length && alive && !pr.lingering; j++) {

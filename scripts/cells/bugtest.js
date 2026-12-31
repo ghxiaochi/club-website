@@ -1146,7 +1146,7 @@ function runMove(v, id, playerDx) {
   const ammoAfter = p.throwAmmo;
   const secondOk = W.exp_ranged_95.mechBeforeAttack(p, r, 0, W.exp_ranged_95);
   W.exp_ranged_95.mechOnKill({ x: 0, w: 10 }, p, r, room);
-  ok('可投掷物：每次出手消耗 1 发弹药，无弹药无法攻击，击杀回复 1 发', firstOk === true && ammoAfter === 0 && secondOk === false && p.throwAmmo === 1, `ammo=${p.throwAmmo}`);
+  ok('可投掷物：每次出手消耗 1 发弹药，无弹药无法攻击，击杀回复弹药（含深口袋回满）', firstOk === true && ammoAfter === 0 && secondOk === false && p.throwAmmo === 4, `ammo=${p.throwAmmo}`);
   // 牙签：命中后折断 6 秒无法使用
   p.toothBreakT = 0;
   W.toothpick.mechAfterHit(p, r, room, W.toothpick, 0, 1);
@@ -1219,6 +1219,42 @@ function runMove(v, id, playerDx) {
     Object.keys(W).some((k) => W[k].affixBackBonus === 1.75) && W.exp_heavy_53.affixBump === 1.6 && W.exp_heavy_57.affixGoldDmg === true &&
     W.exp_heavy_35.affixGoldCrit === true && W.exp_light_34.affixGoldRain === true && W.knife.affixBleedProp === true &&
     W.lance.affixQuad === true && W.exp_light_5.affixQuad === true, 'rare flags');
+  D.G.cheat = true;
+}
+
+
+// ===== 成对武器/特殊机制与词缀批次 2 =====
+{
+  const W = D.WEAPONS;
+  ok('批次2词缀开关：毒肤范围/Death Freeze/Rebuild on Kill/几乎完美/Cut cut cut/Death Worm/毒弹/火焰吸取/Bouncy/深口袋',
+    W.exp_light_2.affixPoisonSkin === true && W.explosive.affixDeathFreeze === true && W.exp_heavy_65.affixRebuild === true &&
+    W.flawless.affixAlmostPerfect === true && W.exp_heavy_46.affixCutCutCut === true && W.exp_light_28.affixDeathWorm === true &&
+    W.exp_ranged_73.mechOnProjHit !== undefined && W.exp_ranged_86.mechBeforeAttack !== undefined && W.exp_ranged_85.shot.bounces === 2,
+    'affix2 flags');
+  D.G.cheat = true; D.DEV.freezeAI = false;
+  // Full Set：装备阿鲁卡多之剑自动获得阿鲁卡多之盾（每局一次）
+  D.beginRun('exp_heavy_40'); D.G.cheat = true; step(3);
+  let r = run(), p = P(), room = r.room;
+  ok('Full Set 词缀：阿鲁卡多之剑自动配齐盾牌副手（每局一次）', r.weapon2 === 'exp_heavy_63' && r.fullSetGranted === true && D.G.save.weapon2 === 'exp_heavy_63', `w2=${r.weapon2}`);
+  // 棒球棒：附近有眩晕/定身敌人时改为快速上劈暴击（0.21s）
+  D.beginRun('exp_heavy_37'); D.G.cheat = true; step(2);
+  r = run(); p = P(); room = r.room; room.enemies.length = 0; p.x = 380; p.y = D.groundOr(room, p.x + p.w / 2) - p.h; p.facing = 1;
+  const eb = D.makeEnemy('husk', p.x + p.w + 12, 1, false); eb.x = p.x + p.w + 12; eb.y = D.groundOr(room, eb.x + eb.w / 2) - eb.h; eb.hp = eb.maxHp = 5000; eb.stunT = 2; room.enemies.push(eb);
+  const batOk = W.exp_heavy_37.mechBeforeAttack(p, r, 0, W.exp_heavy_37);
+  ok('棒球棒：附近有眩晕/定身敌人时切快速上劈（必暴、0.21s 间隔）', batOk === false && eb.hp < 5000 && Math.abs(p.attackCd - 0.21) < 1e-6, `hp=${5000 - eb.hp} cd=${p.attackCd}`);
+  // 节奏布祖基：节拍窗口内暴击
+  p.x = 300; const beatOn1 = W.exp_light_22.mechCritSelf(p, { time: 0.05 }); const beatOn2 = W.exp_light_22.mechCritSelf(p, { time: 0.30 });
+  ok('节奏布祖基：节拍窗口内命中暴击（0.05s 是 / 0.30s 否）', beatOn1 === true && beatOn2 === false, `${beatOn1}/${beatOn2}`);
+  // 圣典：第二击抛出圆形飞书，命中间隔伤害递增
+  const bookHit = W.exp_heavy_42.mechProjDmg({ dmg: 100, bookCount: 2 }, eb, room);
+  ok('圣典：飞书伤害按已命中次数递增（2 层 → 130）', bookHit === 130, `dmg=${bookHit}`);
+  // 火焰吸取：最后一击吸收附近火焰并临时增伤
+  D.beginRun('exp_ranged_86'); D.G.cheat = true; step(2);
+  r = run(); p = P(); room = r.room; room.az = [];
+  D.spawnAllyZone ? null : null;
+  room.az.push({ x: p.x + 20, y: D.groundOr(room, p.x + 20), r: 20, t: 1, maxT: 1, dps: 10, tickT: 0, color: "#ff9c4a", once: false, delay: 0, fired: false, tick: 0.35, dmg: 0, knock: 8 });
+  W.exp_ranged_86.mechBeforeAttack(p, r, W.exp_ranged_86.combo.length - 1, W.exp_ranged_86);
+  ok('火焰吸取：最后一击吸收附近火焰后增伤（1 团 → ×1.15）', Math.abs(p.fireVacBonus - 1.15) < 1e-6 && room.az.length === 0, `bonus=${p.fireVacBonus}`);
   D.G.cheat = true;
 }
 
