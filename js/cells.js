@@ -12,8 +12,8 @@
   var SAVE_KEY = "hnyz:cells-save-v1";
   var MUTE_KEY = "hnyz:cells-muted";
   var TAU = Math.PI * 2;
-  var BUFFER_TIME = 0.2;
-  var PARRY_WINDOW = 0.18;
+  var BUFFER_TIME = 0.28;
+  var PARRY_WINDOW = 0.28;
   var PARRY_CD = 0.9;
   var PARRY_INVULN = 0.28;
   var PARRY_HEAL = 3;
@@ -347,10 +347,10 @@
         {anim:"AtkHammerC",fx:"fxHammerC",hitF:15,spd:1,cd:0,ch:0.5,lock:0.1,aw:5,ah:0,ox:0,oy:-1,dmg:140,heavy:true,knock:210,lift:-120,critMul:3.0},
       ]
     },
-    lance: {name:"对称长矛", en:"SYMMETRICAL LANCE", role:"超长横扫", color:"#9fd7ff", desc:"三段长戟，第二段范围极长；一击多敌或 1.5 秒内连杀 2 敌后暴击。", kind:"heavy", trait:"multiKill",
+    lance: {name:"对称长矛", en:"SYMMETRICAL LANCE", role:"超长横扫", color:"#9fd7ff", desc:"三段长戟，第二段前后双向超长横扫；一击多敌或 1.5 秒内连杀 2 敌后暴击。", kind:"heavy", trait:"multiKill",
       combo: [
         {anim:"halberdAtkA",fx:"halberdFxAtkA",hitF:18,spd:1,cd:0,ch:0.6,lock:0.2,aw:6.5,ah:1.5,ox:0.5,oy:0,dmg:80,heavy:true,knock:210,lift:-120,critMul:1.5},
-        {anim:"halberdAtkB",fx:"halberdFxAtkB",hitF:5,spd:1,cd:0,ch:0.17,lock:0.2,aw:13,ah:2,ox:-6.5,oy:0,dmg:105,heavy:true,knock:210,lift:-120,critMul:1.5},
+        {both:true,anim:"halberdAtkB",fx:"halberdFxAtkB",hitF:5,spd:1,cd:0,ch:0.17,lock:0.2,aw:13,ah:2,ox:-6.5,oy:0,dmg:105,heavy:true,knock:210,lift:-120,critMul:1.5},
         {anim:"halberdAtkC",fx:"halberdFxAtkC",hitF:9,spd:1,cd:0,ch:0.3,lock:0.35,aw:8,ah:1.5,ox:0.5,oy:0,dmg:165,heavy:true,knock:210,lift:-120,critMul:1.5},
       ]
     },
@@ -370,10 +370,10 @@
         {anim:"AtkOvenAxeSPIN",hitF:36,spd:1,cd:0,ch:0.8,lock:0.46,aw:6,ah:2,ox:-1,oy:0,dmg:250,heavy:true,knock:210,lift:-120,critMul:2.0},
       ]
     },
-    wrecking: {name:"破坏球", en:"WRECKING BALL", role:"拉近 / 抛球", color:"#c79bff", desc:"四段链球：第二段打身后，第三段抛出铁球，第四段收回并拉近敌人。", kind:"heavy", pull:40, breaksGuard:true,
+    wrecking: {name:"破坏球", en:"WRECKING BALL", role:"拉近 / 抛球", color:"#c79bff", desc:"四段链球：第二段前后双向横扫并各自判定，第三段抛出铁球，第四段收回并拉近敌人。", kind:"heavy", pull:40, breaksGuard:true,
       combo: [
         {anim:"AtkWreckingballA",hitF:21,spd:1.3,cd:0,ch:0.7,lock:0.4,aw:4,ah:2,ox:0,oy:0,dmg:200,heavy:true,knock:210,lift:-120},
-        {anim:"AtkWreckingballB",hitF:29,spd:1.5,cd:0,ch:0.62,lock:0.25,aw:4.5,ah:3,ox:0,oy:0,dmg:180,heavy:true,knock:210,lift:-120,back:true},
+        {anim:"AtkWreckingballB",hitF:29,spd:1.5,cd:0,ch:0.62,lock:0.25,aw:4.5,ah:3,ox:0,oy:0,dmg:180,heavy:true,knock:210,lift:-120,both:true},
         {anim:"AtkWreckingballC",hitF:21,spd:1,cd:0,ch:0.7,lock:0.1,aw:6,ah:2,ox:-1,oy:0,dmg:120,heavy:true,knock:210,lift:-120,shot:{"spr":"axeBall0","speed":260,"life":0.55,"pull":46,"knock":60,"big":true}},
         {anim:"AtkWreckingballD",hitF:36,spd:1.2,cd:0,ch:0.6,lock:0.2,aw:6,ah:2,ox:-1,oy:0,dmg:500,heavy:true,knock:210,lift:-120},
       ]
@@ -454,6 +454,48 @@
       ]
     },
   };
+
+  /* ===== 扩容武器库：+100 件（轻 34 / 重 33 / 远程 33），沿用 30 件既有武器的图集动画/特效帧与数值骨架，逐件派生独立名称/定位/数值 ===== */
+  (function () {
+    var LB = ["balanced","torch","spear","rapier","whip","fans","katana","skewer","vorpan","assassin"];
+    var HB = ["broadsword","shovel","nutcracker","lance","ovenaxe","wrecking","reaper","toothpick","flawless","shark"];
+    var RB = ["quickbow","marksman","icebow","heavycross","repeater","explosive","knife","blowgun","lightning","cards"];
+    var LN = ["霜刃","赤羽","裂风","星屑","柳叶","苦无","回旋镖","铁尺","双钩","指虎","短棍","细链","断骨","雷鸣","寒铁","月牙","蝶翼","荆棘","银针","铜铃","竹刀","雀羽","狼牙","流火","冰棱","电光","毒牙","碧波","砂砾","夜莺","晨星","陨铁","轻鸿","裂空"];
+    var LE = ["FROST EDGE","CRIMSON QUILL","WIND REND","STARDUST","WILLOW LEAF","KUNAI","BOOMERANG","IRON RULER","TWIN HOOKS","KNUCKLE","SHORT BATON","FINE CHAIN","BONE BREAKER","THUNDERCLAP","COLD IRON","CRESCENT","BUTTERFLY WING","THORNS","SILVER NEEDLE","BRASS BELL","BAMBOO BLADE","SPARROW PLUME","WOLF FANG","FLOWING FIRE","ICE SHARD","LIGHTNING SPARK","VENOM FANG","JADE WAVE","GRIT","NIGHTINGALE","MORNING STAR","METEOR IRON","FEATHERSTEP","SKY REND"];
+    var HN = ["巨阙","裂地","碎星","熔岩","断岳","铁壁","怒涛","绞盘","刑天","镇魂","磐石","龙牙","虎啸","破军","玄铁","重锤","陨星","碾压","壁垒","钢牙","赤炎","寒霜","雷狱","毒瘴","血刃","骨锯","石心","铁幕","千钧","怒焰","荒原","末日","天罚"];
+    var HE = ["GREAT GATE","EARTHREND","STARBREAKER","MAGMA","PEAK CLEAVER","IRON WALL","RAGING TIDE","WINDLASS","XINGTIAN","SOULWARD","BEDROCK","DRAGON TOOTH","TIGER ROAR","ARMY BREAKER","BLACK IRON","GREAT MAUL","FALLEN STAR","CRUSHER","BULWARK","STEEL FANG","CRIMSON FLAME","HOARFROST","THUNDER PRISON","MIASMA","BLOODEDGE","BONE SAW","STONE HEART","IRON CURTAIN","THOUSAND WEIGHT","WRATHFIRE","WASTELAND","DOOMSDAY","HEAVEN'S WRATH"];
+    var RN = ["速羽","穿云","冰弦","连珠","爆裂","飞燕","毒刺","雷弓","牌影","追星","落霞","弯月","破甲","钉刺","散射","精准","猎鹰","霜华","流弹","焰矢","幽影","风语","震雷","飞蝗","千机","回响","星轨","月轮","暗矢","疾风","噬魂","碎冰","裂穹"];
+    var RE = ["SWIFT PLUME","CLOUDPIERCE","ICE STRING","RAPID SHOT","BURST","SWALLOW","VENOM STING","THUNDER BOW","CARD SHADE","STAR CHASER","SUNSET GLOW","CRESCENT MOON","ARMOR BREAKER","SPIKE","SCATTER","PRECISION","FALCON","FROST BLOOM","STRAY SHOT","FLAME ARROW","UMBRA","WIND WHISPER","QUAKE BOLT","LOCUST SWARM","MYRIAD","ECHO","STAR ORBIT","MOON WHEEL","DARK BOLT","GALE","SOULEATER","ICEBOUND","SKY SPLITTER"];
+    var PAL = ["#9fe8ff","#ff9db3","#ffb05c","#b6ffd0","#ffd166","#ff8a8a","#cfd8dc","#ffc6e8","#a8c7ff","#c79bff","#7ef0ff","#e6c79c"];
+    function clone(o) { return JSON.parse(JSON.stringify(o)); }
+    function add(kind, baseKey, cn, en, idx) {
+      var base = WEAPONS[baseKey]; if (!base) return;
+      var w = clone(base);
+      w.name = cn; w.en = en; w.kind = kind; w.color = PAL[idx % PAL.length];
+      w.role = base.role + " · 改型" + ((idx % 33) + 1);
+      var dm = 0.88 + ((idx * 7) % 11) * 0.02, hs = 0.9 + ((idx % 5) * 0.04), rw = 0.9 + ((idx % 7) * 0.04);
+      var dmgPct = Math.round(dm * 100), spdPct = Math.round(hs * 100), reachPct = Math.round(rw * 100);
+      (w.combo || []).forEach(function (st, si) {
+        st.dmg = Math.max(1, Math.round(st.dmg * dm * (1 + ((idx + si) % 3) * 0.01)));
+        st.hitF = Math.max(3, Math.round(st.hitF * hs));
+        if (st.aw > 0) st.aw = +(st.aw * rw).toFixed(2);
+        st.knock = Math.round((st.knock || 0) * (0.94 + ((idx % 6) * 0.03)));
+        if (kind !== "ranged" && idx % 5 === 0) st.effect = { type: "burn", dps: 2.6 + (idx % 4) * 0.3, dur: 2.2 };
+      });
+      if (w.shot) {
+        w.shot.speed = Math.round(w.shot.speed * (0.9 + ((idx % 6) * 0.04)));
+        w.shot.life = +(w.shot.life * (0.92 + ((idx % 5) * 0.04))).toFixed(2);
+        w.shot.knock = Math.round((w.shot.knock || 0) * (0.9 + ((idx % 5) * 0.05)));
+      }
+      if (kind !== "ranged" && idx % 9 === 0 && w.combo && w.combo.length > 1) w.combo[1].both = true;
+      w.desc = "扩容改型：伤害×" + dmgPct + "%、攻速×" + spdPct + "%、射程×" + reachPct + "%。" + base.desc + (w.combo && w.combo[1] && w.combo[1].both ? " 第二段前后双向独立判定。" : "");
+      w.exp = true;
+      WEAPONS["exp_" + kind + "_" + (idx + 1)] = w;
+    }
+    LN.forEach(function (n, j) { add("light", LB[j % LB.length], n, LE[j], j); });
+    HN.forEach(function (n, j) { var idx = 34 + j; add("heavy", HB[j % HB.length], n, HE[j], idx); });
+    RN.forEach(function (n, j) { var idx = 67 + j; add("ranged", RB[j % RB.length], n, RE[j], idx); });
+  })();
 
   var SCROLLS = [
     { id: "power", name: "赤印 · 力", tag: "BRUTALITY", color: "#ff7a6a", desc: "所有伤害 +14%。", key: "power" },
@@ -1823,6 +1865,7 @@
     loadEnemySprites();
     var key = WEAPONS[weaponKey] ? weaponKey : "balanced";
     G.save.weapon = key;
+    if (!G.save.skills) G.save.skills = { pulse: true, parry: true };
     writeSave();
     G.selected = key;
     var seed = (Date.now() ^ (Math.random() * 0x7fffffff)) >>> 0;
@@ -2967,7 +3010,10 @@
       if (idx === 3 && ls && ls.idx === 2 && p.animT - ls.t < 1.6) alwaysCrit = true;
     } else if (trait === "skewer") { if (idx > 0 && (p.skewerCrit || 0) > 0) alwaysCrit = true; }
     if (trait === "multiKill" && (p.lanceBuffT || 0) > 0) alwaysCrit = true;
-    if (s.fx && p.attack) spawnSprFx(room, s.fx, pcx, p.y + p.h, p.facing, w.color, Math.max(0.16, p.attack.animEnd - p.attack.hitAt + 0.06));
+    if (s.fx && p.attack) {
+      spawnSprFx(room, s.fx, pcx, p.y + p.h, p.facing, w.color, Math.max(0.16, p.attack.animEnd - p.attack.hitAt + 0.06));
+      if (s.both) spawnSprFx(room, s.fx, pcx, p.y + p.h, -p.facing, w.color, Math.max(0.16, p.attack.animEnd - p.attack.hitAt + 0.06));
+    }
 
     if (w.kind === "ranged") { performRangedHit(w, s, idx, pcx, pcy); return; }
 
@@ -2980,13 +3026,21 @@
       topY = mid - hh / 2;
       botY = mid + hh / 2;
     }
-    var dir = s.back ? -p.facing : p.facing;
-    var boxX = dir > 0 ? p.x + 2 : p.x + 2 - reach;
+    var bothSides = !!s.both;
+    var frontBoxX = p.x + 2, backBoxX = p.x + p.w - 2 - reach;
     var boxY = p.y + topY;
     var boxH = botY - topY;
     var targets = [];
     room.enemies.forEach(function (e) {
-      if (!e.dead && overlap(boxX, boxY, reach, boxH, e.x, e.y, e.w, e.h)) targets.push(e);
+      if (e.dead) return;
+      if (bothSides) {
+        // 前后两个方向分别做命中判定：同一敌人只结算一次，所在方向决定击退/暴击方向
+        if (overlap(frontBoxX, boxY, reach, boxH, e.x, e.y, e.w, e.h) || overlap(backBoxX, boxY, reach, boxH, e.x, e.y, e.w, e.h)) targets.push(e);
+      } else {
+        var dir = s.back ? -p.facing : p.facing;
+        var boxX = dir > 0 ? frontBoxX : backBoxX;
+        if (overlap(boxX, boxY, reach, boxH, e.x, e.y, e.w, e.h)) targets.push(e);
+      }
     });
     var multi = targets.length >= 2;
     var hits = 0;
@@ -3133,6 +3187,7 @@
     var run = G.run;
     var p = player;
     var room = run.room;
+    if (!skillStart(p, "player", "pulse")) return;
     p.skillCd = skillCooldown(run);
     p.castLock = 0.1;
     p.attack = null;
@@ -3176,6 +3231,7 @@
 
   function startParry() {
     var p = player;
+    if (!skillStart(p, "player", "parry")) return;
     p.parryT = PARRY_WINDOW;
     p.parryCd = parryCooldown();
     p.parryDir = p.facing;
@@ -3459,7 +3515,7 @@
       buf.jump = 0;
     }
 
-    if (buf.parry > 0 && p.parryCd <= 0) {
+    if (buf.parry > 0 && skillReady(p, "player", "parry")) {
       buf.parry = 0;
       startParry();
     }
@@ -3541,7 +3597,7 @@
           buf.attack = 0;
         }
       }
-      if (buf.skill > 0 && p.castLock <= 0 && p.skillCd <= 0) {
+      if (buf.skill > 0 && skillReady(p, "player", "pulse")) {
         buf.skill = 0;
         castSkill();
       }
@@ -4650,7 +4706,8 @@
   }
   function tryStartEnemySign(e, p, room) {
     var meta = ENEMY_SIGN[e.type];
-    if (!meta || e.signCd > 0 || e.stunT > 0 || e.dead) return false;
+    var sk = skillDef("enemy", e.type);
+    if (!meta || !sk || !skillReady(e, "enemy", e.type) || e.stunT > 0 || e.dead) return false;
     // 首批 8 个敌人仍走各自原有的基础战斗状态机；正在出基础招时不插入签名招
     if (!e.morph && /windup|charge|slam_wind|lunge|bash|dash|dive|slam|roll|aim|attack|shoot|spit|volley|teleport_in|charge_wind/.test(e.mode || "")) return false;
     var pcx = p.x + p.w / 2;
@@ -4658,7 +4715,8 @@
     if (Math.abs(dx) > meta.range) return false;
     if (meta.min && Math.abs(dx) < meta.min) return false;
     e.sign = {
-      t: 0, wd: meta.wd, dur: meta.dur, hit: 0, s1: 0, s2: 0, s3: 0,
+      sk: e.type, t: 0, wd: sk.windup != null ? sk.windup : meta.wd, dur: sk.active != null ? sk.active : meta.dur,
+      hit: 0, s1: 0, s2: 0, s3: 0,
       x: e.x, y: e.y, face: dx >= 0 ? 1 : -1, px: pcx, py: p.y + p.h / 2,
       tx: pcx, ty: p.y + p.h / 2
     };
@@ -4756,19 +4814,19 @@
     if (!e.sign) return false;
     e.sign.t += dt;
     if (!e.sign.lk) {
-      var fn = ENEMY_SIGN_ATK[e.type];
-      var done = fn ? fn(e, dt, p, room) : true;
+      var done = skillStep(e, "enemy", e.type, dt, p, room);
       if (done || e.sign.t >= e.sign.dur + 0.5) {
         e.sign.lk = { kind: enemyLinkKind(e), t: 0, face: (p.x + p.w / 2) >= (e.x + e.w / 2) ? 1 : -1 };
         sfx("telegraph");
       }
     } else {
-      var lfn = ENEMY_SIGN_LINK[e.sign.lk.kind] || ENEMY_SIGN_LINK.dash;
+      var linkTable = (skillDef("enemy", e.type) && skillDef("enemy", e.type).link) || ENEMY_SIGN_LINK;
+      var lfn = linkTable[e.sign.lk.kind] || ENEMY_SIGN_LINK.dash;
       var ldone = lfn(e, dt, p, room);
       if (ldone || e.sign.lk.t >= 1.3) {
         e.sign = null;
-        var meta = ENEMY_SIGN[e.type] || {};
-        e.signCd = (meta.cd || 3) * 0.82 + Math.random() * 0.4;
+        var skd = skillDef("enemy", e.type);
+        e.signCd = ((skd && skd.cooldown) || (ENEMY_SIGN[e.type] || {}).cd || 3) * 0.82 + Math.random() * 0.4;
       }
     }
     return true;
@@ -6552,7 +6610,7 @@
       var wa = BOSS_ATTACKS.warden;
       e.bossAtk.t += dt;
       var wid = e.bossAtk.id;
-      var wdone = wa[wid] ? wa[wid](e, dt, p, room) : true;
+      var wdone = skillStep(e, "boss", "warden." + wid, dt, p, room);
       if (wdone) { e.bossAtk = null; e.mode = "recover"; e.t = 0; e.vx = 0; e.block = false; e.shieldUp = false; bossSnapGround(e, room); e.bossData.cd = [0.5, 0.4, 0.32][e.phase - 1] || 0.4; }
       return;
     }
@@ -6857,7 +6915,7 @@
       var oa = BOSS_ATTACKS.oracle;
       e.bossAtk.t += dt;
       var oid = e.bossAtk.id;
-      var odone = oa[oid] ? oa[oid](e, dt, p, room) : true;
+      var odone = skillStep(e, "boss", "oracle." + oid, dt, p, room);
       if (odone) { e.bossAtk = null; e.mode = "recover"; e.t = 0; e.vx = 0; bossSnapGround(e, room); e.bossData.cd = [0.3, 0.24, 0.18][e.phase - 1] || 0.24; }
       return;
     }
@@ -7217,7 +7275,7 @@
       var ma = BOSS_ATTACKS.mother;
       e.bossAtk.t += dt;
       var mid = e.bossAtk.id;
-      var mdone = ma[mid] ? ma[mid](e, dt, p, room) : true;
+      var mdone = skillStep(e, "boss", "mother." + mid, dt, p, room);
       if (mdone) { e.bossAtk = null; e.mode = "recover"; e.t = 0; e.vx = 0; bossSnapGround(e, room); e.bossData.cd = [0.45, 0.36, 0.28][e.phase - 1] || 0.36; }
       return;
     }
@@ -7506,7 +7564,7 @@
       var fa = BOSS_ATTACKS.artificer;
       e.bossAtk.t += dt;
       var fid = e.bossAtk.id;
-      var fdone = fa[fid] ? fa[fid](e, dt, p, room) : true;
+      var fdone = skillStep(e, "boss", "artificer." + fid, dt, p, room);
       if (fdone) {
         e.bossAtk = null; e.mode = "recover"; e.t = 0; e.vx = 0; bossSnapGround(e, room); e.bossData.cd = [0.42, 0.34, 0.26][e.phase - 1] || 0.34;
         e.bossData.heat = Math.min(100, (e.bossData.heat || 0) + 22);
@@ -7836,7 +7894,7 @@
       var ba = BOSS_ATTACKS.origin;
       e.bossAtk.t += dt;
       var bid = e.bossAtk.id;
-      var bdone = ba[bid] ? ba[bid](e, dt, p, room) : true;
+      var bdone = skillStep(e, "boss", "origin." + bid, dt, p, room);
       if (bdone) { e.bossAtk = null; e.mode = "recover"; e.t = 0; e.vx = 0; bossSnapGround(e, room); e.bossData.cd = [0.26, 0.2, 0.14][e.phase - 1] || 0.2; }
       return;
     }
@@ -8113,6 +8171,80 @@
     }
     return t >= wind + 0.5 + 2 * 0.14 + 0.3;
   };
+  /* ===== 统一技能框架：玩家 / 普通敌人 / Boss 共用同一份技能定义、触发、冷却、结算与表现通道 =====
+     定义字段：scope、name、windup(前摇)、active(有效)、range、cooldown、step(结算函数)、draw(表现函数)、unlock(玩家解锁条件) */
+  var SKILLS = { player: {}, enemy: {}, boss: {} };
+  function registerSkill(scope, id, def) {
+    def = def || {}; def.id = def.id || id; def.scope = scope;
+    SKILLS[scope][id] = def; return def;
+  }
+  function skillDef(scope, id) { return SKILLS[scope] && SKILLS[scope][id] || null; }
+  function skillUnlocked(scope, id) {
+    if (scope !== "player") return true;
+    var sk = (G.save && G.save.skills) || {};
+    return sk[id] !== false;
+  }
+  function skillReady(owner, scope, id) {
+    var def = skillDef(scope, id);
+    if (!def || !skillUnlocked(scope, id)) return false;
+    if (scope === "enemy") return (owner.signCd || 0) <= 0 && !owner.sign;
+    if (scope === "boss") return !owner.bossAtk;
+    if (id === "parry") return (owner.parryCd || 0) <= 0;
+    return (owner.skillCd || 0) <= 0 && (owner.castLock || 0) <= 0;
+  }
+  function skillCooldownOf(owner, scope, id) {
+    var def = skillDef(scope, id);
+    if (!def) return 0;
+    return typeof def.cooldown === "function" ? def.cooldown(owner) : (def.cooldown || 0);
+  }
+  function skillStart(owner, scope, id) {
+    var def = skillDef(scope, id);
+    if (!def || !skillUnlocked(scope, id)) return null;
+    if (scope === "player") {
+      if (id === "parry") owner.parryCd = parryCooldown();
+      else owner.skillCd = skillCooldownOf(owner, scope, id);
+    }
+    return def;
+  }
+  function skillStep(owner, scope, id, dt, p, room) {
+    var def = null;
+    if (scope === "boss") {
+      var dot = id.indexOf(".");
+      var v = dot > 0 ? id.slice(0, dot) : id, aid = dot > 0 ? id.slice(dot + 1) : "";
+      def = SKILLS.boss[v] && SKILLS.boss[v][aid];
+    } else def = skillDef(scope, id);
+    if (!def || !def.step) return true;
+    return def.step(owner, dt, p, room);
+  }
+  // 玩家技能：初始解锁；存档字段 G.save.skills（缺省视为解锁，已有存档兼容）
+  registerSkill("player", "pulse", {
+    name: "脉冲", key: "skill", unlock: "初始解锁（存档 G.save.skills.pulse）",
+    cooldown: function () { return skillCooldown(G.run); },
+    step: function () { return true; }
+  });
+  registerSkill("player", "parry", {
+    name: "招架", key: "parry", unlock: "初始解锁（存档 G.save.skills.parry）",
+    window: function () { return PARRY_WINDOW; },
+    cooldown: function () { return parryCooldown(); },
+    step: function () { return true; }
+  });
+  // 普通敌人：每个敌人签名招注册为统一技能（前摇/有效/范围/冷却/结算/绘制/余招沿用既有表）
+  Object.keys(ENEMY_SIGN).forEach(function (t) {
+    var meta = ENEMY_SIGN[t];
+    registerSkill("enemy", t, {
+      name: (meta && meta.label) || t, windup: meta.wd, active: meta.dur, range: meta.range, cooldown: meta.cd,
+      step: ENEMY_SIGN_ATK[t] || function () { return true; },
+      draw: ENEMY_SIGN_DRAW[t] || null, link: ENEMY_SIGN_LINK
+    });
+  });
+  // Boss：每个 Boss 的每一招注册为统一技能（结算/表现沿用 BOSS_ATTACKS / BOSS_DRAW）
+  Object.keys(BOSS_ATTACKS).forEach(function (v) {
+    SKILLS.boss[v] = {};
+    Object.keys(BOSS_ATTACKS[v]).forEach(function (id) {
+      SKILLS.boss[v][id] = { id: id, scope: "boss", variant: v, name: id, step: BOSS_ATTACKS[v][id], draw: BOSS_DRAW[v] };
+    });
+  });
+
   BOSS_FRAMEWORKS.warden = updateBossWarden;  BOSS_FRAMEWORKS.warden = updateBossWarden;
   BOSS_FRAMEWORKS.oracle = updateBossOracle;
   BOSS_FRAMEWORKS.mother = updateBossMother;

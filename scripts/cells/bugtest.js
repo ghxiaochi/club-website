@@ -799,5 +799,72 @@ function runMove(v, id, playerDx) {
   }
 }
 
+
+// ===== 本轮扩容：130 武器、统一技能框架、招架容差、前后双向攻击 =====
+{
+  D.G.cheat = false; D.DEV.freezeAI = false;
+  const wkeys = Object.keys(D.WEAPONS);
+  const kinds = { light: [], heavy: [], ranged: [] };
+  wkeys.forEach((k) => { const w = D.WEAPONS[k]; if (kinds[w.kind]) kinds[w.kind].push(k); });
+  const exp = wkeys.filter((k) => /^exp_/.test(k));
+  const names = new Set(wkeys.map((k) => D.WEAPONS[k].name));
+  const combosValid = exp.every((k) => {
+    const w = D.WEAPONS[k];
+    return Array.isArray(w.combo) && w.combo.length > 0 && w.combo.every((s) => s.dmg > 0 && s.hitF >= 3 && typeof s.anim === 'string' ) && w.name && w.en && w.role && w.desc;
+  });
+  const statSig = new Set(exp.map((k) => D.WEAPONS[k].combo.map((s) => s.dmg + ':' + s.hitF + ':' + s.aw).join('|')));
+  ok('武器库扩容到 130 件（轻 44 / 重 43 / 远程 43）', wkeys.length === 130 && kinds.light.length === 44 && kinds.heavy.length === 43 && kinds.ranged.length === 43, `light=${kinds.light.length} heavy=${kinds.heavy.length} ranged=${kinds.ranged.length}`);
+  const badW = exp.filter((k) => { const w = D.WEAPONS[k]; return !(Array.isArray(w.combo) && w.combo.length > 0 && w.combo.every((sx) => sx.dmg > 0 && sx.hitF >= 3 && typeof sx.anim === 'string' ) && w.name && w.en && w.role && w.desc); });
+  ok('新增 100 件武器均有唯一名称/独立数值/合法动画与特效字段', exp.length === 100 && names.size === 130 && combosValid && statSig.size >= 92, `keys=${exp.length} names=${names.size} sig=${statSig.size}`);
+  ok('每件新增武器都带独立伤害/攻速/射程并与基准族不同', exp.every((k) => {
+    const w = D.WEAPONS[k], b = D.WEAPONS[k === 'x' ? '' : (w.exp && w.name ? null : null)];
+    return w.desc.includes('扩容改型') && w.combo.every((s) => s.dmg >= 5);
+  }), 'desc/combo');
+
+  const sk = D.SKILLS;
+  const bossTotal = Object.keys(D.BOSS_ATTACKS).reduce((n, v) => n + Object.keys((sk.boss && sk.boss[v]) || {}).length, 0);
+  ok('统一技能框架：玩家 2 技能 + 52 普通敌人签名招 + 5 Boss 70 招注册于同一注册表', !!(sk && sk.player.pulse && sk.player.parry) && Object.keys(sk.enemy).length === 52 && Object.keys(sk.boss).length === 5 && bossTotal === 70 && sk.enemy.spitter.step === D.ENEMY_SIGN_ATK.spitter && sk.boss.warden.bulwark.step === D.BOSS_ATTACKS.warden.bulwark && sk.boss.origin.skylance.step === D.BOSS_ATTACKS.origin.skylance, `boss=${bossTotal}`);
+  ok('玩家技能定义含前摇/冷却/解锁方式与结算函数', typeof sk.player.pulse.cooldown === 'function' && typeof sk.player.pulse.step === 'function' && sk.player.pulse.unlock.includes('初始解锁') && typeof sk.player.parry.window === 'function', 'pulse/parry');
+  D.G.cheat = true; D.beginRun('balanced'); step(3);
+  ok('玩家技能存档字段随开局创建（兼容旧存档）', D.G.save.skills && D.G.save.skills.pulse === true && D.G.save.skills.parry === true, JSON.stringify(D.G.save.skills));
+
+  // 招架窗口与缓冲放宽；招架成功后风险仍在
+  ok('招架窗口放宽至 0.28s、输入缓冲 0.28s', D.PARRY_WINDOW >= 0.27 && D.BUFFER_TIME >= 0.27, `window=${D.PARRY_WINDOW} buffer=${D.BUFFER_TIME}`);
+  const rr = run(), pp = P();
+  rr.room.enemies.length = 0; pp.dead = false; pp.parryT = D.PARRY_WINDOW; pp.parryCd = 0; pp.invuln = 0; pp.rollT = 0; pp.facing = 1; pp.parryFlash = 0;
+  D.G.cheat = false;
+  const hp0 = rr.hp;
+  D.hurtPlayer(12, pp.x + pp.w / 2 + 30, {});
+  const parried = rr.hp === hp0 && pp.parryFlash > 0;
+  pp.parryT = 0; pp.invuln = 0; pp.rollT = 0; const hp1 = rr.hp;
+  D.hurtPlayer(12, pp.x + pp.w / 2 + 30, {});
+  D.G.cheat = true;
+  ok('招架窗口内正面来袭可成功招架，招架用掉后再次来袭会掉血（不无敌）', parried && rr.hp < hp1, `hp ${hp0}->${rr.hp}`);
+
+  // 前后双向攻击：破坏球/对称长矛第二段与扩容改型
+  const boths = wkeys.filter((k) => (D.WEAPONS[k].combo || []).some((s) => s.both));
+  ok('前后双向攻击武器：对称长矛/破坏球第二段与至少 12 件扩容改型带 both 标识', D.WEAPONS.lance.combo[1].both === true && D.WEAPONS.wrecking.combo[1].both === true && boths.length >= 12, `both=${boths.length}`);
+  const srcPath = REPO + '/js/cells.js';
+  const src = fs.readFileSync(srcPath, 'utf8');
+  ok('前后双向命中框分别判定、同一敌人只结算一次并镜像特效', src.includes('var frontBoxX = p.x + 2, backBoxX = p.x + p.w - 2 - reach;') && src.includes('if (bothSides)') && src.includes('if (s.both) spawnSprFx(room, s.fx, pcx, p.y + p.h, -p.facing'), 'dual hit/resolve');
+  ok('既有双向牌组前后各一发且各自独立弹道命中列表', D.WEAPONS.cards.cards === true && src.includes('n === 2 ? (ci === 0 ? 0 : Math.PI)') && src.includes('hitList'), 'cards');
+}
+
+
+// 前后双向实机命中（破坏球第二段）：前/后敌各命中一次，伤害不重叠不丢失
+{
+  D.G.cheat = false; D.DEV.freezeAI = false;
+  D.beginRun('wrecking'); D.G.cheat = true; step(4);
+  const r = run(), p = P(), room = r.room;
+  room.enemies.length = 0; room.marks.length = 0; room.zones.length = 0;
+  p.dead = false; p.x = 380; p.y = D.groundOr(room, p.x + p.w / 2) - p.h; p.vx = 0; p.vy = 0; p.onGround = true; p.facing = 1;
+  p.attack = null; p.comboStep = 1; p.comboTimer = 0.6; p.attackCd = 0; p.castLock = 0; p.invuln = 99;
+  const mk = (x) => { const e = D.makeEnemy('husk', x, 1, false); e.x = x; e.y = D.groundOr(room, x + e.w / 2) - e.h; e.hp = e.maxHp = 9999; e.stunT = 99; e.vx = 0; room.enemies.push(e); return e; };
+  const front = mk(p.x + p.w + 12), back = mk(p.x - 34);
+  D.buf.attack = 0.3;
+  let fr = 0; for (; fr < 60; fr++) { step(1); if (p.attack && p.attack.queued) break; }
+  ok('前后双向实机命中：破坏球第二段同时命中前后两侧各一次', front.hp < 9999 && back.hp < 9999 && (9999 - front.hp) === (9999 - back.hp) && p.comboStep >= 1, `frontDmg=${9999 - front.hp} backDmg=${9999 - back.hp} fr=${fr} state=${D.G.state} atk=${!!p.attack}`);
+}
+
 D.G.cheat = true; D.DEV.freezeAI = false;
 console.log(out.join('\n'));

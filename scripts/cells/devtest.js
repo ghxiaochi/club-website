@@ -111,7 +111,7 @@ const h0 = snap();
 ok('默认关闭', D.G.cheat === false && D.DEV.timeScale === 1 && !D.DEV.freezeAI && !D.DEV.showBoxes && !D.DEV.showStats && D.DEV.orig === null);
 ok('未开启时改不动数值', D.devSet(idx('玩家', '基础生命'), 5) === false && D.TUNE.baseHp === 100);
 const cnt = (p) => new Set(rows.filter((r) => r.group.startsWith(p)).map((r) => r.group)).size;
-ok('可调项覆盖玩家 / 敌人 / Boss / 武器 / 难度', ['玩家', '敌人成长', '难度 · 标准'].every((g) => rows.some((r) => r.group === g)) && cnt('敌人 · ') === 52 && cnt('Boss · ') === 5 && cnt('武器 · ') === 30 && cnt('难度 · ') === 5, `共 ${rows.length} 项：敌人 ${cnt('敌人 · ')} 组 / Boss ${cnt('Boss · ')} 组 / 武器 ${cnt('武器 · ')} 组 / 难度 ${cnt('难度 · ')} 组`);
+ok('可调项覆盖玩家 / 敌人 / Boss / 武器 / 难度', ['玩家', '敌人成长', '难度 · 标准'].every((g) => rows.some((r) => r.group === g)) && cnt('敌人 · ') === 52 && cnt('Boss · ') === 5 && cnt('武器 · ') === 130 && cnt('难度 · ') === 5, `共 ${rows.length} 项：敌人 ${cnt('敌人 · ')} 组 / Boss ${cnt('Boss · ')} 组 / 武器 ${cnt('武器 · ')} 组 / 难度 ${cnt('难度 · ')} 组`);
 const save0 = saveJson();
 D.toggleCheat(true);
 ok('开启后记录原值', D.G.cheat === true && D.DEV.orig.length === rows.length && JSON.stringify(D.DEV.orig) === JSON.stringify(h0));
