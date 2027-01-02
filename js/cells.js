@@ -2495,6 +2495,213 @@
   };
 
 
+  /* BOSS 招式动画与判定对齐（数值由 scripts/cells/fixtest.js 逐招实测核对，改招式逻辑后重跑即可发现）：
+     - BOSS_ATK_FRAME[图集][动画]：该攻击动画里“攻击生效”的那一帧（武器/肢体伸到最远，或投射物出手的帧）
+     - BOSS_JUDGE[招式][阶段]：首次判定（命中 / 投射物出手）时刻；BOSS_LIFE[招式][阶段]：招式总时长
+     攻击动画把这一帧钉在判定时刻：之前的帧从起手播到判定，之后的帧从判定播到收招。
+     动画正好铺满出招全程——判定时画面上一定是攻击帧，既不卡在末帧也不被截断；招式数值与判定时间不变。 */
+  var BOSS_ATK_FRAME = {
+    b_warden: { atkA: 3, atkB: 8, atkC: 0 },
+    b_oracle: { cast: 0, atkB: 8, throwShuriken: 5, spartanKick: 5 },
+    b_mother: { firewave: 2, shockWave: 16, groundStomp: 0, lunge: 0, poisonCloud: 17, allAround: 0, throwBullets: 13 },
+    b_artificer: { behemothCast: 9, behemothShout: 14, breach: 5, behemothAtkA: 3, behemothAtkB: 2 },
+    b_origin: { atk: 6, dash: 0, spin: 0, laserBeam: 5 }
+  };
+  var BOSS_JUDGE = {
+    warden: {
+      bulwark: [0.7, 0.7, 0.7],
+      quake: [0.8, 0.8, 0.8],
+      leap: [1.1, 1.1, 1.1],
+      javelin: [0.75, 0.75, 0.75],
+      shieldwall: [1.517, 1.517, 1.517],
+      banner: [0.75, 0.75, 0.75],
+      chargeback: [0.517, 0.517, 0.517],
+      doublecharge: [0.55, 0.55, 0.55],
+      bombflurry: [0.867, 0.867, 0.867],
+      spearjab: [0.35, 0.35, 0.35],
+      bannerblast: [1.367, 1.367, 1.367],
+      royalsummon: [0.6, 0.6, 0.6],
+      spearrain: [0.767, 0.767, 0.767],
+      royalslam: [0.883, 0.883, 0.883]
+    },
+    oracle: {
+      comet: [1.183, 1.183, 1.183],
+      cross: [0.817, 0.817, 0.817],
+      eclipse: [0.917, 0.917, 0.917],
+      startrail: [1.1, 1.1, 1.1],
+      timeslow: [null, null, null],
+      starcage: [0.933, 0.933, 0.933],
+      blinkstrike: [0.55, 0.55, 0.55],
+      lightspeed: [0.683, 0.683, 0.683],
+      hookslash: [0.517, 0.517, 0.517],
+      shurikenfan: [0.467, 0.467, 0.467],
+      shurikenshield: [0.55, 0.55, 0.55],
+      swordrain: [1.033, 1.033, 1.033],
+      multislash: [0.417, 0.417, 0.417],
+      mirrorlance: [0.55, 0.55, 0.55]
+    },
+    mother: {
+      tide: [0.733, 0.733, 0.733],
+      brood: [0.7, 0.7, 0.7],
+      crush: [1.283, 1.283, 1.283],
+      lunge: [0.517, 0.517, 0.517],
+      poisoncloud: [1.25, 1.25, 1.25],
+      tentacle: [0.55, 0.55, 0.55],
+      crosswave: [0.75, 0.75, 0.75],
+      downstrike: [0.717, 0.717, 0.717],
+      firewave: [0.967, 0.967, 0.967],
+      fireaura: [0.55, 0.55, 0.55],
+      grabthrow: [0.55, 0.55, 0.55],
+      realityslash: [0.55, 0.55, 0.55],
+      acidspray: [0.517, 0.517, 0.517],
+      gluepuddle: [1.1, 1.1, 1.1]
+    },
+    artificer: {
+      breach: [0.8, 0.8, 0.8],
+      pillars: [0.967, 0.967, 0.967],
+      jetdive: [1.5, 1.5, 1.5],
+      cannon: [1.3, 1.3, 1.3],
+      overload: [1, 1, 1],
+      sweep: [0.467, 0.467, 0.467],
+      roller: [0.65, 0.65, 0.65],
+      sidecut: [1.417, 1.417, 1.417],
+      punchline: [0.7, 0.7, 0.7],
+      energysalvo: [0.65, 0.65, 0.65],
+      slamfist: [0.75, 0.75, 0.75],
+      crystalrain: [null, null, null],
+      multislam: [1.033, 1.033, 1.033],
+      roar: [0.6, 0.6, 0.6]
+    },
+    origin: {
+      laser: [0.733, 0.733, 0.733],
+      collapse: [0.917, 0.917, 0.917],
+      ascend: [1.817, 1.817, 1.817],
+      orbital: [0.6, 0.6, 0.6],
+      sweepbeam: [0.55, 0.55, 0.55],
+      orbitguard: [0.85, 0.85, 0.85],
+      mirrorcollapse: [0.7, 0.7, 0.7],
+      skylance: [0.833, 0.833, 0.833],
+      syringelunge: [0.517, 0.517, 0.517],
+      syringespin: [0.617, 0.617, 0.617],
+      groundsmash: [0.6, 0.6, 0.6],
+      orbshot: [0.517, 0.517, 0.517],
+      doubleray: [0.6, 0.6, 0.6],
+      starfield: [0.65, 0.65, 0.65]
+    }
+  };
+  var BOSS_LIFE = {
+    warden: {
+      bulwark: [1.25, 1.25, 1.25],
+      quake: [1.717, 1.717, 2],
+      leap: [1.433, 1.433, 1.433],
+      javelin: [2.5, 2.5, 2.5],
+      shieldwall: [1.867, 1.867, 1.867],
+      banner: [2.517, 2.517, 2.517],
+      chargeback: [1.15, 1.15, 1.15],
+      doublecharge: [1.817, 1.817, 1.817],
+      bombflurry: [1.867, 1.867, 1.867],
+      spearjab: [1.017, 1.017, 1.017],
+      bannerblast: [1.717, 1.717, 1.717],
+      royalsummon: [1.1, 1.1, 1.1],
+      spearrain: [1.333, 1.333, 1.333],
+      royalslam: [1.833, 1.833, 1.833]
+    },
+    oracle: {
+      comet: [1.533, 1.533, 1.533],
+      cross: [1.483, 1.483, 1.483],
+      eclipse: [1.983, 1.983, 1.983],
+      startrail: [1.583, 1.583, 1.8],
+      timeslow: [3.117, 3.117, 3.117],
+      starcage: [1.333, 1.333, 1.333],
+      blinkstrike: [1.283, 1.283, 1.283],
+      lightspeed: [1.1, 1.1, 1.1],
+      hookslash: [1.35, 1.35, 1.35],
+      shurikenfan: [1.4, 1.4, 1.633],
+      shurikenshield: [2.117, 2.117, 2.117],
+      swordrain: [1.517, 1.517, 1.833],
+      multislash: [1.167, 1.167, 1.167],
+      mirrorlance: [1, 1, 1]
+    },
+    mother: {
+      tide: [2.233, 2.233, 2.233],
+      brood: [1.967, 2.167, 2.367],
+      crush: [1.617, 1.617, 1.617],
+      lunge: [0.8, 0.8, 0.8],
+      poisoncloud: [1.567, 1.567, 1.567],
+      tentacle: [0.95, 0.95, 0.95],
+      crosswave: [2.317, 2.317, 2.317],
+      downstrike: [1.1, 1.1, 1.1],
+      firewave: [2.167, 2.167, 2.167],
+      fireaura: [1.867, 1.867, 1.867],
+      grabthrow: [1.1, 1.1, 1.1],
+      realityslash: [1.433, 1.433, 1.433],
+      acidspray: [0.95, 0.95, 0.95],
+      gluepuddle: [1.417, 1.417, 1.417]
+    },
+    artificer: {
+      breach: [1.917, 1.917, 1.917],
+      pillars: [1.7, 1.967, 2.217],
+      jetdive: [2.3, 2.3, 2.3],
+      cannon: [1.617, 1.617, 1.617],
+      overload: [1.467, 1.467, 1.467],
+      sweep: [0.8, 0.8, 0.8],
+      roller: [2.667, 2.667, 2.667],
+      sidecut: [2.033, 2.033, 2.033],
+      punchline: [1.2, 1.2, 1.2],
+      energysalvo: [1.4, 1.4, 1.4],
+      slamfist: [1.467, 1.467, 1.467],
+      crystalrain: [1.483, 1.483, 1.483],
+      multislam: [1.683, 1.683, 1.683],
+      roar: [1.1, 1.1, 1.1]
+    },
+    origin: {
+      laser: [1.783, 1.783, 1.783],
+      collapse: [1.983, 1.983, 1.983],
+      ascend: [2.117, 2.117, 2.117],
+      orbital: [2.033, 2.033, 2.583],
+      sweepbeam: [0.9, 0.9, 0.9],
+      orbitguard: [2.767, 2.767, 2.767],
+      mirrorcollapse: [1.517, 1.517, 1.517],
+      skylance: [1.9, 1.9, 1.9],
+      syringelunge: [1.233, 1.233, 1.233],
+      syringespin: [2.467, 2.467, 2.467],
+      groundsmash: [1.733, 1.733, 1.733],
+      orbshot: [1.517, 1.517, 1.517],
+      doubleray: [1.917, 1.917, 1.917],
+      starfield: [1.733, 1.733, 1.733]
+    }
+  };
+  function bossAtkPlan(e, a, pair, wind, dur, loop) {
+    var v = e.variant, id = a.id, cfg = BOSS_SPR[v], set = cfg && cfg.set;
+    var ph = clamp((e.phase || 1) - 1, 0, 2);
+    var jt = BOSS_JUDGE[v] && BOSS_JUDGE[v][id], lt = BOSS_LIFE[v] && BOSS_LIFE[v][id];
+    var tj = jt && jt[ph] != null ? jt[ph] : wind;
+    var te = lt && lt[ph] != null ? lt[ph] : wind + dur;
+    te = Math.max(tj + 0.05, te - STEP); // 收招那一帧 bossAtk 已清掉不再绘制：动画提前一步播到末帧
+    var atk = pair[1] || pair[0], load = pair[0] || pair[1];
+    var n = sprCount(set, atk);
+    var f = Math.min(Math.max(0, n - 1), (BOSS_ATK_FRAME[set] && BOSS_ATK_FRAME[set][atk]) || 0);
+    var plan = { anim: load, idx: 0, loop: false, pre: true };
+    if (loop) {
+      // 冲撞类：前摇播蓄力，出招阶段循环播放位移动画
+      if (a.t >= wind) { plan.anim = atk; plan.loop = true; plan.pre = false; }
+      else plan.idx = clamp(a.t / wind, 0, 0.999) * sprCount(set, load) + 1e-6;
+      return plan;
+    }
+    if (load === atk) {
+      // 同一段动画既当前摇又当出招：整招连续播一遍，不再在判定时刻从头重播
+      plan.anim = atk; plan.pre = a.t < tj;
+      plan.idx = (a.t <= tj ? f * clamp(a.t / Math.max(1e-6, tj), 0, 1) : f + (n - 1 - f) * clamp((a.t - tj) / Math.max(1e-6, te - tj), 0, 1)) + 1e-6;
+      return plan;
+    }
+    var ts = Math.max(0, tj - dur * f / Math.max(1, n));
+    if (a.t < ts) { plan.idx = clamp(a.t / Math.max(1e-6, ts), 0, 0.999) * sprCount(set, load) + 1e-6; return plan; }
+    plan.anim = atk; plan.pre = a.t < tj;
+    if (a.t <= tj) plan.idx = f * clamp((a.t - ts) / Math.max(1e-6, tj - ts), 0, 1) + 1e-6;
+    else plan.idx = f + (n - 1 - f) * clamp((a.t - tj) / Math.max(1e-6, te - tj), 0, 1) + 1e-6;
+    return plan;
+  }
+
   // Boss 前摇 mode 的时长 [phase1, phase2+] 与 mode→招式映射（与 updateBoss 一致）
   var BASE_WIND_RE = /^(windup|aim|charge|slam_wind)$/;
   var BASE_ATK_RE = /^(lunge|bash|dash|dive|slam|roll)$/;
@@ -2530,7 +2737,7 @@
     } else if (e.hitFlash > 0.06 && cfg.hit && sprCount(set, cfg.hit)) {
       n = sprCount(set, cfg.hit);
       anim = cfg.hit;
-      idx = clamp((0.15 - e.hitFlash) / 0.15, 0, 0.999) * n;
+      idx = clamp((0.15 - e.hitFlash) / 0.15, 0, 0.999) * n + 1e-6;
       loop = false;
     } else if (e.type === "boss") {
       if (e.sprAnim) { anim = e.sprAnim; idx = e.sprIdx || 0; loop = e.sprLoop !== false; }
@@ -2543,7 +2750,7 @@
       var bAl = e.sprAlt && cfg.altDur ? cfg.altDur[2] : cfg.actLen;
       if (BASE_WIND_RE.test(mode)) {
         e.sprArmed = true;
-        if (bW && sprCount(set, bW)) { anim = bW; idx = clamp(e.t / bWd, 0, 0.999) * sprCount(set, anim); loop = false; }
+        if (bW && sprCount(set, bW)) { anim = bW; idx = clamp(e.t / bWd, 0, 0.999) * sprCount(set, anim) + 1e-6; loop = false; }
         else if (bA && sprCount(set, bA)) { anim = bA; idx = 0; loop = false; }
       } else if (BASE_ATK_RE.test(mode)) tau = e.t;
       else if (mode === "recover" || mode === "retreat") tau = (bAd || 0) + e.t;
@@ -2554,7 +2761,7 @@
       }
       if (tau >= 0 && bA && sprCount(set, bA)) {
         anim = bA;
-        idx = clamp(tau / bAl, 0, 0.999) * sprCount(set, anim);
+        idx = clamp(tau / bAl, 0, 0.999) * sprCount(set, anim) + 1e-6;
         loop = false;
       }
     }
@@ -5013,7 +5220,8 @@
         var next = (a.idx + 1) % comboW.length;
         if (a.queued && a.t >= a.lockEnd && p.attackCd <= 0) {
           startAttack(next);
-        } else if (a.t >= a.dur) {
+        } else if (a.t > a.dur + STEP + 1e-9) {
+          // 多留一步：动画索引按 a.t - 一步 起算，末帧要到 a.t = (n-1)·ft + 一步 才出现，不能在它画出来之前收招
           p.attack = null;
           p.comboStep = next;
           p.comboTimer = comboW.length > 1 ? 0.5 : 0.3;
@@ -12744,10 +12952,12 @@
       loop = false;
       var wk = WEAPONS[run.weapon];
       set = (wk && wk.atlas && SPR && SPR[wk.atlas]) ? wk.atlas : "hero";
+      // 起招那一步 a.t 已经加过一次 dt：索引按 a.t - 一步 起算，保证第 0 帧真的画出来（动画快于一步时也不会被吃掉）
+      var at = a.t > STEP ? a.t - STEP : 0;
       // 帧边界加一点余量：正好落在整数帧上的那一步若因浮点误差算成 k-ε，会重复上一帧并跳掉第 k 帧
-      if (a.t < a.pre) { anim = s.pre.anim; idx = a.t / a.pre * sprCount(set, anim) + 1e-6; }
-      else if (a.t < a.animEnd) { anim = s.anim; idx = (a.t - a.pre) / a.ft + 1e-6; }
-      else if (s.post) { anim = s.post.anim; idx = (a.t - a.animEnd) / Math.max(0.05, a.post) * sprCount(set, anim) + 1e-6; }
+      if (at < a.pre) { anim = s.pre.anim; idx = at / a.pre * sprCount(set, anim) + 1e-6; }
+      else if (at < a.animEnd) { anim = s.anim; idx = (at - a.pre) / a.ft + 1e-6; }
+      else if (s.post) { anim = s.post.anim; idx = (at - a.animEnd) / Math.max(0.05, a.post) * sprCount(set, anim) + 1e-6; }
       else { anim = s.anim; idx = a.n - 1; }
       if (!sprCount(set, anim)) set = "hero";
     } else if (p.parryT > 0 || p.parryFlash > 0) {
@@ -14830,9 +15040,9 @@
         else if (a.id === "doublecharge") { pair = BOSS_SPR.warden.act.charge; wind = 0.55; dur = 1.04; loop = true; }
         if (!pair && BOSS_NEW_ANIM.warden[a.id]) { var na = BOSS_NEW_ANIM.warden[a.id]; pair = BOSS_SPR.warden.act[na[0]]; wind = na[1]; dur = na[2]; loop = !!na[3]; }
         if (pair) {
-          if (a.t < wind) {
-            e.sprWind = true; e.bossAlert = true; e.sprAnim = pair[0] || pair[1]; e.sprLoop = false;
-            e.sprIdx = clamp(a.t / wind, 0, 0.999) * sprCount("b_warden", e.sprAnim);
+          var plan = bossAtkPlan(e, a, pair, wind, dur, loop);
+          e.sprAnim = plan.anim; e.sprIdx = plan.idx; e.sprLoop = plan.loop; e.sprWind = plan.pre; e.bossAlert = plan.pre;
+          if (plan.pre) {
             var k0 = clamp(a.t / wind, 0, 1);
             if (a.id === "bulwark") { e.sprRot = -0.1 * k0; e.sprSqY = 1 - 0.08 * k0; e.sprSqX = 1 + 0.05 * k0; }
             else if (a.id === "quake") { e.sprSqY = 1 - 0.12 * k0; e.sprSqX = 1 + 0.08 * k0; }
@@ -14843,10 +15053,8 @@
             else if (a.id === "chargeback") { e.sprRot = 0.08 * k0; }
             else if (a.id === "doublecharge") { e.sprRot = -0.08 * k0; e.sprSqY = 1 - 0.06 * k0; }
           } else {
-            e.sprAnim = pair[1] || pair[0];
-            if (loop) { e.sprLoop = true; e.sprIdx = (time + (e.seed || 0)) * 14; e.sprRot = 0.18; }
+            if (plan.loop) { e.sprIdx = (time + (e.seed || 0)) * 14; e.sprRot = 0.18; }
             else {
-              e.sprLoop = false; e.sprIdx = clamp((a.t - wind) / dur, 0, 0.999) * sprCount("b_warden", e.sprAnim);
               if (a.id === "leap") { var lq = clamp((a.t - wind) / 0.64, 0, 1); e.sprSqY = 1.08 - 0.16 * lq; e.sprSqX = 0.94 + 0.06 * lq; }
               else if (a.id === "javelin") { e.sprRot = 0.12; }
               else if (a.id === "shieldwall") { e.sprRot = 0.14; e.sprSqY = 0.95; }
@@ -15088,9 +15296,9 @@
         else if (a.id === "lightspeed") { pair = BOSS_SPR.oracle.act.rush; wind = 0.55; dur = 0.55; }
         if (!pair && BOSS_NEW_ANIM.oracle[a.id]) { var na = BOSS_NEW_ANIM.oracle[a.id]; pair = BOSS_SPR.oracle.act[na[0]]; wind = na[1]; dur = na[2]; }
         if (pair) {
-          if (a.t < wind) {
-            e.sprWind = true; e.bossAlert = true; e.sprAnim = pair[0] || pair[1]; e.sprLoop = false;
-            e.sprIdx = clamp(a.t / wind, 0, 0.999) * sprCount("b_oracle", e.sprAnim);
+          var plan = bossAtkPlan(e, a, pair, wind, dur, false);
+          e.sprAnim = plan.anim; e.sprIdx = plan.idx; e.sprLoop = plan.loop; e.sprWind = plan.pre; e.bossAlert = plan.pre;
+          if (plan.pre) {
             var ok0 = clamp(a.t / wind, 0, 1);
             if (a.id === "comet") { e.sprRot = -0.16 * ok0; e.sprSqY = 1 + 0.03 * ok0; }
             else if (a.id === "cross") { e.sprRot = 0.1 * ok0; }
@@ -15101,8 +15309,6 @@
             else if (a.id === "blinkstrike") { e.sprRot = 0.1 * ok0; }
             else if (a.id === "lightspeed") { e.sprRot = 0.1 * ok0; e.sprSqY = 1 - 0.05 * ok0; }
           } else {
-            e.sprAnim = pair[1] || pair[0]; e.sprLoop = false;
-            e.sprIdx = clamp((a.t - wind) / dur, 0, 0.999) * sprCount("b_oracle", e.sprAnim);
             if (a.id === "eclipse") { e.sprSqY = 1.06; e.sprSqX = 0.96; }
             else if (a.id === "cross") { e.sprRot = 0.16; }
             else if (a.id === "timeslow") { e.sprSqY = 1.04; }
@@ -15374,9 +15580,9 @@
         else if (a.id === "downstrike") { pair = BOSS_SPR.mother.act.lunge; wind = 0.45; dur = 0.64; }
         if (!pair && BOSS_NEW_ANIM.mother[a.id]) { var na = BOSS_NEW_ANIM.mother[a.id]; pair = BOSS_SPR.mother.act[na[0]]; wind = na[1]; dur = na[2]; }
         if (pair) {
-          if (a.t < wind) {
-            e.sprWind = true; e.bossAlert = true; e.sprAnim = pair[0] || pair[1]; e.sprLoop = false;
-            e.sprIdx = clamp(a.t / wind, 0, 0.999) * sprCount("b_mother", e.sprAnim);
+          var plan = bossAtkPlan(e, a, pair, wind, dur, false);
+          e.sprAnim = plan.anim; e.sprIdx = plan.idx; e.sprLoop = plan.loop; e.sprWind = plan.pre; e.bossAlert = plan.pre;
+          if (plan.pre) {
             var k0 = clamp(a.t / wind, 0, 1);
             if (a.id === "tide") { e.sprRot = -0.12 * k0; }
             else if (a.id === "brood") { e.sprSqY = 1 - 0.12 * k0; e.sprSqX = 1 + 0.07 * k0; }
@@ -15387,8 +15593,6 @@
             else if (a.id === "crosswave") { e.sprSqY = 1 - 0.08 * k0; e.sprRot = -0.06 * k0; }
             else if (a.id === "downstrike") { e.sprSqY = 1 - 0.14 * k0; e.sprSqX = 1 + 0.08 * k0; e.sprRot = -0.06 * k0; }
           } else {
-            e.sprAnim = pair[1] || pair[0]; e.sprLoop = false;
-            e.sprIdx = clamp((a.t - wind) / dur, 0, 0.999) * sprCount("b_mother", e.sprAnim);
             if (a.id === "tide") { e.sprRot = 0.1; }
             else if (a.id === "crush") { var lq = clamp((a.t - wind) / 0.72, 0, 1); e.sprSqY = 1.08 - 0.16 * lq; e.sprSqX = 0.93 + 0.05 * lq; }
             else if (a.id === "lunge") { e.sprRot = 0.26; }
@@ -15651,9 +15855,9 @@
         else if (a.id === "sidecut") { pair = BOSS_SPR.artificer.act.cannon; wind = 0.75; dur = 1.3; }
         if (!pair && BOSS_NEW_ANIM.artificer[a.id]) { var na = BOSS_NEW_ANIM.artificer[a.id]; pair = BOSS_SPR.artificer.act[na[0]]; wind = na[1]; dur = na[2]; }
         if (pair) {
-          if (a.t < wind) {
-            e.sprWind = true; e.bossAlert = true; e.sprAnim = pair[0] || pair[1]; e.sprLoop = false;
-            e.sprIdx = clamp(a.t / wind, 0, 0.999) * sprCount("b_artificer", e.sprAnim);
+          var plan = bossAtkPlan(e, a, pair, wind, dur, false);
+          e.sprAnim = plan.anim; e.sprIdx = plan.idx; e.sprLoop = plan.loop; e.sprWind = plan.pre; e.bossAlert = plan.pre;
+          if (plan.pre) {
             var k0 = clamp(a.t / wind, 0, 1);
             if (a.id === "breach") { e.sprRot = -0.08 * k0; e.sprSqY = 1 + 0.03 * k0; }
             else if (a.id === "pillars") { e.sprSqY = 1 - 0.08 * k0; e.sprSqX = 1 + 0.05 * k0; }
@@ -15664,8 +15868,6 @@
             else if (a.id === "roller") { e.sprSqY = 1 - 0.1 * k0; e.sprSqX = 1 + 0.06 * k0; }
             else if (a.id === "sidecut") { e.sprRot = -0.08 * k0; e.sprSqY = 1 + 0.04 * k0; }
           } else {
-            e.sprAnim = pair[1] || pair[0]; e.sprLoop = false;
-            e.sprIdx = clamp((a.t - wind) / dur, 0, 0.999) * sprCount("b_artificer", e.sprAnim);
             if (a.id === "breach") { e.sprRot = 0.12; e.sprSqY = 1.04; }
             else if (a.id === "jetdive") { e.sprSqY = 1.08; e.sprSqX = 0.94; }
             else if (a.id === "cannon") { e.sprRot = 0.14; }
@@ -15958,9 +16160,9 @@
         else if (a.id === "skylance") { pair = BOSS_SPR.origin.act.beam; wind = 0.55; dur = 1.3; }
         if (!pair && BOSS_NEW_ANIM.origin[a.id]) { var na = BOSS_NEW_ANIM.origin[a.id]; pair = BOSS_SPR.origin.act[na[0]]; wind = na[1]; dur = na[2]; }
         if (pair) {
-          if (a.t < wind) {
-            e.sprWind = true; e.bossAlert = true; e.sprAnim = pair[0] || pair[1]; e.sprLoop = false;
-            e.sprIdx = clamp(a.t / wind, 0, 0.999) * sprCount("b_origin", e.sprAnim);
+          var plan = bossAtkPlan(e, a, pair, wind, dur, false);
+          e.sprAnim = plan.anim; e.sprIdx = plan.idx; e.sprLoop = plan.loop; e.sprWind = plan.pre; e.bossAlert = plan.pre;
+          if (plan.pre) {
             var k0 = clamp(a.t / wind, 0, 1);
             if (a.id === "collapse") { e.sprSqY = 1 - 0.08 * k0; e.sprSqX = 1 + 0.05 * k0; }
             else if (a.id === "ascend") { e.sprSqY = 1 - 0.1 * k0; e.sprSqX = 1 + 0.06 * k0; }
@@ -15969,8 +16171,6 @@
             else if (a.id === "mirrorcollapse") { e.sprSqY = 1 - 0.1 * k0; e.sprSqX = 1 + 0.07 * k0; }
             else if (a.id === "skylance") { e.sprSqY = 1 + 0.05 * k0; }
           } else {
-            e.sprAnim = pair[1] || pair[0]; e.sprLoop = false;
-            e.sprIdx = clamp((a.t - wind) / dur, 0, 0.999) * sprCount("b_origin", e.sprAnim);
             if (a.id === "ascend") { e.sprSqY = 1.06; e.sprSqX = 0.96; }
             else if (a.id === "sweepbeam") { e.sprRot = 0.18; }
             else if (a.id === "orbitguard") { e.sprSqY = 1.05; }

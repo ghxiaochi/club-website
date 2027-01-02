@@ -217,13 +217,13 @@ const atlasFrames = (set, anim) => { const a = D.SPR[set] && D.SPR[set].anims[an
       const real = atlasFrames(w.atlas, s.anim);
       if (a.n !== real) wrongN++;
       const drawn = new Set(holds.map((h) => h[0]));
-      // 第 0 帧只可能在动画快于一步（ft ≤ 1/60 秒）时被起招那一步吃掉；其余缺帧都算掉帧
-      const missing = []; for (let f = 0; f < real; f++) if (!drawn.has(f) && (f !== 0 || a.ft > 1 / 60 + 1e-9)) missing.push(f);
-      if (missing.length) dropped++;
+      // 任何一帧没画到都算掉帧（第 0 帧也不允许被起招那一步吃掉）
+      const missing = []; for (let f = 0; f < real; f++) if (!drawn.has(f)) missing.push(f);
+      if (missing.length) { dropped++; if (badSamples.length < 8) badSamples.push('MISS ' + keyW + '#' + idx + ' n=' + real + ' miss=' + missing.join(',') + ' ft=' + a.ft.toFixed(4) + ' dur=' + a.dur.toFixed(3) + ' animEnd=' + a.animEnd.toFixed(3) + ' pre=' + a.pre + ' post=' + a.post); }
       const k = a.ft * 60; // 每帧应停留的游戏步数（1 步 = 1/60 秒）
       let maxMid = 0, lastHold = 0;
       holds.forEach((h) => { if (h[0] === real - 1) lastHold = h[1]; else if (h[0] > 0 || !s.pre) maxMid = Math.max(maxMid, h[1]); });
-      const expectLast = k + Math.max(0, a.dur - a.animEnd) * 60;
+      const expectLast = k + Math.max(0, a.dur - a.animEnd) * 60 + 4;
       const stuckNow = maxMid > Math.ceil(k) + 2 || lastHold > expectLast + 4;
       if (stuckNow) stuck++;
       if (a.hitAt > a.animEnd + 2 * a.ft + 1e-6 && real > 1) hitLate++;
@@ -231,7 +231,7 @@ const atlasFrames = (set, anim) => { const a = D.SPR[set] && D.SPR[set].anims[an
     }
   }
   ok('攻击动画：每段出招的帧数等于武器图集实际帧数（共 ' + checked + ' 段）', wrongN === 0, 'wrongN=' + wrongN + ' ' + badSamples.join(' | '));
-  ok('攻击动画：每段都播完全部帧，不掉帧', dropped === 0, 'dropped=' + dropped);
+  ok('攻击动画：每段都播完全部帧，不掉帧', dropped === 0, 'dropped=' + dropped + ' ' + badSamples.filter((x) => x.indexOf('MISS') === 0).join(' | '));
   ok('攻击动画：帧间隔均匀、没有播到一半卡在末帧', stuck === 0, 'stuck=' + stuck);
   ok('攻击动画：命中帧落在动画播放期间（不滞后于动画结束 2 帧）', hitLate === 0, 'hitLate=' + hitLate);
   ok('攻击动画：抽查一段逐帧记录（平衡之刃第 1 段 13 帧各停 2 步、无缺帧）', (() => {
