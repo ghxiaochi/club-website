@@ -1883,6 +1883,20 @@
     pad.style.left = Math.round(x) + "px";
     pad.style.top = Math.round(y) + "px";
   }
+  function stickHostShown(host) {
+    if (!host || !host.getBoundingClientRect) return false;
+    var r = host.getBoundingClientRect();
+    return !!(r && r.width > 0 && r.height > 0);
+  }
+  function applyStickDefault() {
+    var pad = document.querySelector("[data-cells-stick]");
+    var vw = window.innerWidth || 0, vh = window.innerHeight || 0;
+    if (!pad || vw < 2 || vh < 2) return;
+    var w = pad.offsetWidth || 78, h = pad.offsetHeight || 78;
+    // 掌机区不显示时固定键仍要出现：默认贴在画面左侧偏下
+    pad.style.left = Math.round(clamp(vw * 0.16, w / 2 + 8, Math.max(w / 2 + 8, vw - w / 2 - 8))) + "px";
+    pad.style.top = Math.round(clamp(vh * 0.74, h / 2 + 8, Math.max(h / 2 + 8, vh - h / 2 - 8))) + "px";
+  }
   function applyStickLayout() {
     var pad = document.querySelector("[data-cells-stick]");
     var knob = document.querySelector("[data-cells-stick-knob]");
@@ -1894,21 +1908,27 @@
     pad.style.top = "";
     if (!fixed) {
       pad.classList.remove("is-custom");
+      pad.classList.remove("is-free");
       if (document.body && pad.parentNode !== document.body && document.body.appendChild) document.body.appendChild(pad);
     } else if (stickPos) {
       pad.classList.add("is-custom");
+      pad.classList.remove("is-free");
       if (document.body && pad.parentNode !== document.body && document.body.appendChild) document.body.appendChild(pad);
       applyStickPosition();
     } else {
       pad.classList.remove("is-custom");
       var host = document.querySelector(".cells-pad__left");
-      if (host) {
+      if (host && stickHostShown(host)) {
+        pad.classList.remove("is-free");
         if (host.firstChild !== pad) {
           if (host.insertBefore) host.insertBefore(pad, host.firstChild || null);
           else if (host.appendChild) host.appendChild(pad);
         }
-      } else if (document.body && pad.parentNode !== document.body && document.body.appendChild) {
-        document.body.appendChild(pad);
+      } else {
+        // 掌机区当前不显示（非触屏设备等）：固定键直接挂在 body 上按视口定位，模式照常生效
+        pad.classList.add("is-free");
+        if (document.body && pad.parentNode !== document.body && document.body.appendChild) document.body.appendChild(pad);
+        applyStickDefault();
       }
     }
     if (knob) knob.style.transform = "";
@@ -1922,7 +1942,7 @@
     stickDrag = null;
     applyStickLayout();
     updateStickModeButton();
-    if (changed && !(opts && opts.silent)) addToast(mode === "fixed" ? "移动键：固定模式（拖动右上角 ✥ 可改位置）" : "移动键：浮动模式（屏幕任意处按下拖动）");
+    if (changed && !(opts && opts.silent)) addToast(mode === "fixed" ? (G.overlay ? "移动键：固定模式 · 进入游戏后显示在左侧（可拖动 ✥ 改位置）" : "移动键：固定模式（拖动右上角 ✥ 可改位置）") : "移动键：浮动模式（屏幕任意处按下拖动）");
     return true;
   }
   function toggleStickMode() { return setStickMode(stickMode === "fixed" ? "float" : "fixed"); }
@@ -2017,7 +2037,7 @@
     if (pad) {
       pad.classList.remove("is-down", "is-float", "is-dragging");
       if (stickMode === "fixed" && stickPos) applyStickPosition();
-      else { pad.style.left = ""; pad.style.top = ""; }
+      else if (!(stickMode === "fixed" && pad.classList.contains("is-free"))) { pad.style.left = ""; pad.style.top = ""; }
     }
     if (knob) knob.style.transform = "";
   }
@@ -2348,7 +2368,7 @@
       if (!n) return;
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
-      drawSpr(fset, f.anim, clamp(f.t / f.dur, 0, 0.999) * n, f.x, f.y, f.facing, f.color);
+      drawSpr(fset, f.anim, clamp(f.t / f.dur, 0, 0.999) * n + 1e-6, f.x, f.y, f.facing, f.color);
       ctx.restore();
     });
   }
@@ -2582,12 +2602,20 @@
 
   /* ---------- 招式时序：前摇 / 命中帧 / 后摇 / 冷却 ---------- */
   var SPR_FPS = 30;
-  function strikeInfo(s) {
-    var n = sprCount("hero", s.anim) || 12;
-    var ft = 1 / (SPR_FPS * (s.spd || 1));
+  function strikeInfo(s, w) {
+    // 帧数必须取实际播放的那套图集：武器图集的 atkN 不在 hero 里，按固定 12 帧算会让
+    // 长动画播到第 12 帧就停住（卡在末帧直到命中/收招），命中帧也对不上画面
+    var set = (w && w.atlas && SPR && SPR[w.atlas]) ? w.atlas : "hero";
+    var n = sprCount(set, s.anim) || sprCount("hero", s.anim) || 12;
+    var base = 1 / (SPR_FPS * (s.spd || 1));
+    var ft = base;
     var pre = s.pre ? s.pre.dur : 0;
+    var hitF = s.hitF || 0;
+    // 官方命中帧超出图集帧数时，把这 n 帧均匀铺到命中帧上：动画一直播到命中，不会提前停在末帧
+    // （只改帧间隔；命中/硬直/收招时间仍按官方帧间隔算，出招节奏不变）
+    if (hitF > n && n > 1) ft = base * hitF / n;
     var main = n * ft;
-    var hitAt = pre + (s.hitF || 0) * ft;
+    var hitAt = pre + hitF * base;
     var lockEnd = hitAt + (s.lock || 0);
     var animEnd = pre + main;
     var post = s.post ? s.post.dur : 0;
@@ -3867,13 +3895,15 @@
       run.ammo[w.key] = amNow - 1;
     }
     var s = w.combo[idx];
-    var tm = strikeInfo(s);
+    var tm = strikeInfo(s, w);
     player.attack = { t: 0, dur: tm.dur, hitAt: tm.hitAt, lockEnd: tm.lockEnd, animEnd: tm.animEnd, pre: tm.pre, ft: tm.ft, n: tm.n, post: tm.post, idx: idx, s: s, hitDone: false, queued: false };
+    if (player.offhandActive) player.attack.offhand = true;
     player.attackCd = s.cd || 0;
     if ((w.affixShieldUse || (w.affixHas && w.affixHas("使用护盾"))) && player) player.globalShieldT = Math.max(player.globalShieldT || 0, 1.0);
     player.comboTimer = 0;
     player.lastStrike = { idx: idx, t: player.animT };
     if (w.kind !== "ranged") sfx(s.heavy ? "heavy" : "swing");
+    return true;
   }
 
   function applyStatus(e, eff) {
@@ -4625,6 +4655,8 @@
     p.comboStep = p.offhandActive.comboStep || 0;
     p.comboTimer = p.offhandActive.comboTimer || 0;
     p.offhandActive = null;
+    // 副手独立冷却从换回主手这一刻起算：连段打完/被打断后都要再等 0.7 秒才能再出副手
+    p.offCd = Math.max(p.offCd || 0, 0.7);
     updateHud(true);
   }
   function startOffhandAttack(run, p) {
@@ -4643,7 +4675,8 @@
   function updatePlayer(dt) {
     var run = G.run;
     var p = player;
-    if (p.offhandActive && !p.attack) restoreOffhand(run, p);
+    // 副手连段窗口内（上一段已收招、comboTimer 未走完）先不换回主手，等下一次副手键接下一段
+    if (p.offhandActive && !p.attack && !(p.comboTimer > 0)) restoreOffhand(run, p);
     var room = run.room;
     var terr = terrainAt(room, p);
     var tType = terr ? terr.type : "";
@@ -4908,6 +4941,8 @@
       }
       if (p.rollT <= 0) p.vx *= 0.3;
     } else {
+      // 副手连段窗口内按主手攻击：立刻换回主手，再按主手处理（不让主手输入被副手吞掉）
+      if (p.offhandActive && !p.attack && buf.attack > 0) restoreOffhand(run, p);
       if (!p.offhandActive) {
         if (WEAPONS[run.weapon].auto && isDown("attack") && !p.attack && p.attackCd <= 0) buf.attack = 0.05;
         if (buf.attack > 0) {
@@ -4929,14 +4964,29 @@
           }
         }
       }
-      if (buf.offhand > 0 && !p.offhandActive && !p.attack && p.offCd <= 0 && p.castLock <= 0 && run.weapon2 && WEAPONS[run.weapon2]) {
+      if (buf.offhand > 0 && run.weapon2 && WEAPONS[run.weapon2]) {
         var offW = WEAPONS[run.weapon2];
-        if (!sprSetsReady(attackSpriteSets(offW))) {
-          ensureAttackSprites(offW);
-          buf.offhand = Math.max(buf.offhand, 0.06);
-        } else {
-          buf.offhand = 0;
-          startOffhandAttack(run, p);
+        if (!p.offhandActive) {
+          if (!p.attack && p.offCd <= 0 && p.castLock <= 0) {
+            if (!sprSetsReady(attackSpriteSets(offW))) {
+              ensureAttackSprites(offW);
+              buf.offhand = Math.max(buf.offhand, 0.06);
+            } else {
+              buf.offhand = 0;
+              startOffhandAttack(run, p);
+            }
+          }
+        } else if (p.attack) {
+          // 副手连段：命中帧之后再按一次副手键 → 预输入下一段（与主手同一套节奏）
+          if (!p.attack.queued && p.attack.t >= p.attack.hitAt) { p.attack.queued = true; buf.offhand = 0; }
+        } else if (p.comboTimer > 0 && p.attackCd <= 0 && p.castLock <= 0) {
+          // 上一段已收招、仍在连段窗口内：直接接副手下一段
+          if (!sprSetsReady(attackSpriteSets(offW))) {
+            ensureAttackSprites(offW);
+            buf.offhand = Math.max(buf.offhand, 0.06);
+          } else if (startAttack(p.comboStep)) {
+            buf.offhand = 0;
+          }
         }
       }
       if (buf.skill > 0) {
@@ -12694,9 +12744,10 @@
       loop = false;
       var wk = WEAPONS[run.weapon];
       set = (wk && wk.atlas && SPR && SPR[wk.atlas]) ? wk.atlas : "hero";
-      if (a.t < a.pre) { anim = s.pre.anim; idx = a.t / a.pre * sprCount(set, anim); }
-      else if (a.t < a.animEnd) { anim = s.anim; idx = (a.t - a.pre) / a.ft; }
-      else if (s.post) { anim = s.post.anim; idx = (a.t - a.animEnd) / Math.max(0.05, a.post) * sprCount(set, anim); }
+      // 帧边界加一点余量：正好落在整数帧上的那一步若因浮点误差算成 k-ε，会重复上一帧并跳掉第 k 帧
+      if (a.t < a.pre) { anim = s.pre.anim; idx = a.t / a.pre * sprCount(set, anim) + 1e-6; }
+      else if (a.t < a.animEnd) { anim = s.anim; idx = (a.t - a.pre) / a.ft + 1e-6; }
+      else if (s.post) { anim = s.post.anim; idx = (a.t - a.animEnd) / Math.max(0.05, a.post) * sprCount(set, anim) + 1e-6; }
       else { anim = s.anim; idx = a.n - 1; }
       if (!sprCount(set, anim)) set = "hero";
     } else if (p.parryT > 0 || p.parryFlash > 0) {
@@ -17018,6 +17069,7 @@
       }
       return;
     }
+    if (e.code === "Escape" && fsFallbackOn() && G.state === "playing") { e.preventDefault(); setFsFallback(false); return; }
     if (e.code === "Escape" || e.code === "KeyP") {
       if (G.state === "playing") { e.preventDefault(); pauseGame(); return; }
       if (G.state === "paused") { e.preventDefault(); resumeGame(); return; }
@@ -17238,19 +17290,9 @@
     }
     var fullBtn = dom.fullBtn;
     if (fullBtn) {
-      fullBtn.addEventListener("click", function () {
-        try {
-          if (document.fullscreenElement) {
-            if (document.exitFullscreen) document.exitFullscreen();
-          } else if (dom.app.requestFullscreen) {
-            dom.app.requestFullscreen();
-          } else if (dom.app.webkitRequestFullscreen) {
-            dom.app.webkitRequestFullscreen();
-          }
-        } catch (err) { /* 全屏不可用 */ }
-      });
-      document.addEventListener("fullscreenchange", function () { updateFullscreenButton(); landscapeFromFsChange(); });
-      document.addEventListener("webkitfullscreenchange", function () { updateFullscreenButton(); landscapeFromFsChange(); });
+      fullBtn.addEventListener("click", function () { toggleFullscreen(); });
+      document.addEventListener("fullscreenchange", function () { if (fsElement()) fsSeen = true; updateFullscreenButton(); landscapeFromFsChange(); });
+      document.addEventListener("webkitfullscreenchange", function () { if (fsElement()) fsSeen = true; updateFullscreenButton(); landscapeFromFsChange(); });
     }
     if (dom.pauseBtn) {
       dom.pauseBtn.addEventListener("click", function () {
@@ -17384,6 +17426,7 @@
         var cx = r && r.width ? r.left + r.width / 2 : (parseFloat(stick.style.left) || 0);
         var cy = r && r.height ? r.top + r.height / 2 : (parseFloat(stick.style.top) || 0);
         stick.classList.add("is-custom");
+        stick.classList.remove("is-free");
         if (document.body && stick.parentNode !== document.body && document.body.appendChild) document.body.appendChild(stick);
         stick.style.left = Math.round(cx) + "px";
         stick.style.top = Math.round(cy) + "px";
@@ -17529,9 +17572,54 @@
     dom.soundBtn.setAttribute("aria-label", audio.muted ? "打开音效" : "关闭音效");
     dom.soundBtn.setAttribute("title", audio.muted ? "打开音效" : "关闭音效");
   }
+  /* 全屏：优先系统全屏；内核不支持或拒绝时退到页面内全屏（整页铺满视口）。
+     两种模式的全屏元素都是 #cells-app，导航栏 .cells-top 在它里面，始终可见可操作。 */
+  var FS_FALLBACK = "is-fs-fallback";
+  var fsSeen = false;
+  function fsElement() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+  function fsFallbackOn() { return !!(dom.app && dom.app.classList && dom.app.classList.contains(FS_FALLBACK)); }
+  function setFsFallback(on) {
+    if (!dom.app || !dom.app.classList) return;
+    dom.app.classList.toggle(FS_FALLBACK, !!on);
+    var root = document.documentElement;
+    if (root && root.classList) root.classList.toggle("cells-fs-fallback", !!on);
+    if (on) { try { window.scrollTo(0, 0); } catch (err) { /* ignore */ } }
+    updateFullscreenButton();
+    resizeCellCanvas();
+    window.setTimeout(resizeCellCanvas, 120);
+  }
+  function toggleFullscreen() {
+    var root = dom.app;
+    if (!root) return;
+    if (fsFallbackOn()) { setFsFallback(false); return; }
+    if (fsElement()) {
+      try { if (document.exitFullscreen) document.exitFullscreen(); else if (document.webkitExitFullscreen) document.webkitExitFullscreen(); } catch (err) { /* ignore */ }
+      return;
+    }
+    var req = root.requestFullscreen || root.webkitRequestFullscreen;
+    var failed = false;
+    fsSeen = false;
+    var fail = function () { if (failed || fsSeen || fsElement()) return; failed = true; setFsFallback(true); };
+    if (!req) { fail(); return; }
+    try {
+      var r = req.call(root);
+      if (r && typeof r.then === "function") r.then(function () { fsSeen = true; }, fail);
+    } catch (err) { fail(); return; }
+    // 旧内核不返回 Promise 也不触发 fullscreenchange：超时后仍没有全屏元素就退到页面内全屏
+    window.setTimeout(function () { if (!failed && !fsSeen && !fsElement()) fail(); }, 500);
+  }
+  /* 全屏时弹层从导航栏下沿开始（CSS 读 --cells-top-h），导航栏因此不会被弹层盖住 */
+  function syncTopHeight() {
+    var top = document.querySelector(".cells-top");
+    if (!top || !top.getBoundingClientRect || !dom.app || !dom.app.style || !dom.app.style.setProperty) return;
+    var b = top.getBoundingClientRect();
+    if (!b || !isFinite(b.bottom)) return;
+    dom.app.style.setProperty("--cells-top-h", Math.max(0, Math.round(b.bottom)) + "px");
+  }
   function updateFullscreenButton() {
+    syncTopHeight();
     if (!dom.fullBtn) return;
-    var on = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    var on = !!fsElement() || fsFallbackOn();
     dom.fullBtn.setAttribute("aria-label", on ? "退出全屏" : "全屏游玩");
     dom.fullBtn.setAttribute("title", on ? "退出全屏" : "全屏游玩");
     dom.fullBtn.classList.toggle("is-active", on);
@@ -17613,9 +17701,12 @@
       canvasObserver.observe(dom.canvas);
     }
     window.addEventListener("resize", resizeCellCanvas);
-    window.addEventListener("resize", function () { if (stickMode === "fixed" && stickPos) applyStickPosition(); });
+    window.addEventListener("resize", syncTopHeight);
+    window.addEventListener("orientationchange", syncTopHeight);
+    var relayoutStick = function () { if (stickMode === "fixed" && !stickDrag && activeStickPointer === null) applyStickLayout(); };
+    window.addEventListener("resize", relayoutStick);
     window.addEventListener("orientationchange", scheduleResize);
-    window.addEventListener("orientationchange", function () { if (stickMode === "fixed" && stickPos) applyStickPosition(); });
+    window.addEventListener("orientationchange", relayoutStick);
     if (window.visualViewport) window.visualViewport.addEventListener("resize", resizeCellCanvas);
     document.addEventListener("fullscreenchange", scheduleResize);
     document.addEventListener("webkitfullscreenchange", scheduleResize);

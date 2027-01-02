@@ -50,10 +50,10 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="application-name" content="HNYZ">
   <link rel="preload" as="image" href="images/cells/hero.webp" fetchpriority="high">
-  <link rel="preload" as="script" href="js/cells.min.js?v=20270102a">
-  <link rel="preload" as="script" href="js/cells-sprites.min.js?v=20270102a">
-  <link rel="preload" as="script" href="js/cells-weapon-atlases.min.js?v=20270102a">
-  <link rel="stylesheet" href="css/cells.min.css?v=20270102a">
+  <link rel="preload" as="script" href="js/cells.min.js?v=20270102b">
+  <link rel="preload" as="script" href="js/cells-sprites.min.js?v=20270102b">
+  <link rel="preload" as="script" href="js/cells-weapon-atlases.min.js?v=20270102b">
+  <link rel="stylesheet" href="css/cells.min.css?v=20270102b">
 </head>
 <body class="cells-page">
 
@@ -285,7 +285,7 @@
               <h3>战斗与防御</h3>
               <div class="cells-help-row">
                 <span class="cells-keys"><kbd data-cells-key="attack">J</kbd><kbd data-cells-key="offhand">F</kbd><kbd>触屏 正手 / 副手槽</kbd></span>
-                <span class="cells-help-desc">攻击。正手槽（默认 J）和副手槽（默认 F）各装备一把武器，都可独立出招。30 件武器分轻武器（连段、拉拽、流血、吸血）、重武器（破防、范围震荡、冰缓）和远程（穿透矢、霰弹、回旋轮、榴弹、追踪蜂群、磁轨炮、孢子分裂）；每把都有独立连段与弹道。攻击命中后可用跳跃取消后摇，也可用翻滚或招架取消。若该槽装备的是盾牌，轻触执行招架、长按执行防御（见下方盾牌说明）。</span>
+                <span class="cells-help-desc">攻击。正手槽（默认 J）和副手槽（默认 F）各装备一把武器，都可独立出招；副手键连按可打出副手武器的完整连段，连段结束后自动换回主手。30 件武器分轻武器（连段、拉拽、流血、吸血）、重武器（破防、范围震荡、冰缓）和远程（穿透矢、霰弹、回旋轮、榴弹、追踪蜂群、磁轨炮、孢子分裂）；每把都有独立连段与弹道。攻击命中后可用跳跃取消后摇，也可用翻滚或招架取消。若该槽装备的是盾牌，轻触执行招架、长按执行防御（见下方盾牌说明）。</span>
               </div>
               <div class="cells-help-row">
                 <span class="cells-keys"><kbd data-cells-key="swap">C</kbd><kbd>触屏 武器名</kbd></span>
@@ -430,11 +430,11 @@
   </main>
 
   <!-- 细胞回廊不参与 bundle：图集帧表/存档/触控模块与游戏脚本按顺序 defer，保证依赖先后 -->
-  <script src="js/cells-weapon-atlases.min.js?v=20270102a" defer></script>
-  <script src="js/cells-sprites.min.js?v=20270102a" defer></script>
-  <script src="js/save-file.min.js?v=20270102a" defer></script>
-  <script src="js/pad-layout.min.js?v=20270102a" defer></script>
-  <script src="js/cells.min.js?v=20270102a" defer></script>
+  <script src="js/cells-weapon-atlases.min.js?v=20270102b" defer></script>
+  <script src="js/cells-sprites.min.js?v=20270102b" defer></script>
+  <script src="js/save-file.min.js?v=20270102b" defer></script>
+  <script src="js/pad-layout.min.js?v=20270102b" defer></script>
+  <script src="js/cells.min.js?v=20270102b" defer></script>
   <div class="cells-transition" data-cells-transition aria-hidden="true"></div>
 </body>
 </html>

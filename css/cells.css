@@ -1191,10 +1191,37 @@ html, body { overscroll-behavior: none; }
   overflow: hidden;
   background: var(--cl-bg);
 }
+/* 页面内全屏（系统全屏不可用/被拒绝时的兜底）：整页铺满视口，导航栏仍在画面内 */
+.cells-app.is-fs-fallback {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 40;
+  max-width: none;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0;
+  padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  gap: 8px;
+  overflow: hidden;
+  background: var(--cl-bg);
+}
+html.cells-fs-fallback, html.cells-fs-fallback body { overflow: hidden; }
 .cells-app:fullscreen .cells-foot,
 .cells-app:-webkit-full-screen .cells-foot { display: none; }
+.cells-app.is-fs-fallback .cells-foot { display: none; }
 .cells-app:fullscreen .cells-play,
 .cells-app:-webkit-full-screen .cells-play {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cells-app.is-fs-fallback .cells-play {
   flex: 1;
   min-height: 0;
   display: flex;
@@ -1209,8 +1236,26 @@ html, body { overscroll-behavior: none; }
   max-height: none;
   border-radius: 10px;
 }
+.cells-app.is-fs-fallback .cells-stage {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  border-radius: 10px;
+}
 .cells-app:fullscreen .cells-touch,
 .cells-app:-webkit-full-screen .cells-touch { flex: 0 0 auto; }
+/* 全屏时导航栏留在画面内：不裁掉、不被弹层盖住，始终可点（--cells-top-h 由脚本按导航栏实际高度写入） */
+.cells-app:fullscreen .cells-top,
+.cells-app:-webkit-full-screen .cells-top,
+.cells-app.is-fs-fallback .cells-top { flex: 0 0 auto; position: relative; z-index: 70; }
+.cells-app:fullscreen .cells-overlay,
+.cells-app:-webkit-full-screen .cells-overlay,
+.cells-app.is-fs-fallback .cells-overlay { top: var(--cells-top-h, 56px); }
+.cells-app:fullscreen .cells-overlay > .cells-panel,
+.cells-app:-webkit-full-screen .cells-overlay > .cells-panel,
+.cells-app.is-fs-fallback .cells-overlay > .cells-panel { max-height: calc(100dvh - var(--cells-top-h, 56px) - 20px); }
+.cells-app.is-fs-fallback .cells-touch { flex: 0 0 auto; }
 
 /* ---------- 响应式 ---------- */
 /* 桌面短横屏的原有紧凑布局保持不动，避免影响桌面端既定手感。 */
@@ -1266,6 +1311,15 @@ html, body { overscroll-behavior: none; }
   }
   .cells-foot { display: none; }
   .cells-app:fullscreen .cells-play {
+    display: grid;
+    flex: 1;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    padding: 6px 8px;
+    border-radius: 14px;
+  }
+  .cells-app.is-fs-fallback .cells-play {
     display: grid;
     flex: 1;
     height: auto;
@@ -1479,8 +1533,16 @@ html, body { overscroll-behavior: none; }
   .cells-face__glyph { font-size: 9px; }
   .cells-app:fullscreen .cells-play,
   .cells-app:-webkit-full-screen .cells-play { justify-content: center; }
+  .cells-app.is-fs-fallback .cells-play { justify-content: center; }
   .cells-app:fullscreen .cells-stage,
   .cells-app:-webkit-full-screen .cells-stage {
+    flex: 0 0 auto;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    max-height: none;
+  }
+  .cells-app.is-fs-fallback .cells-stage {
     flex: 0 0 auto;
     width: 100%;
     height: auto;
@@ -1602,6 +1664,9 @@ html, body { overscroll-behavior: none; }
   }
   .cells-app:fullscreen .cells-play,
   .cells-app:-webkit-full-screen .cells-play {
+    grid-template-columns: 76px minmax(0, 1fr) 132px;
+  }
+  .cells-app.is-fs-fallback .cells-play {
     grid-template-columns: 76px minmax(0, 1fr) 132px;
   }
   .cells-pad__right { width: 132px; }
@@ -2240,6 +2305,15 @@ html.cells-landscape-rotate .cells-app .cells-touch { flex: 0 0 auto; }
   transform: translate(-50%, -50%);
   margin: 0;
 }
+/* 掌机区不显示（非触屏设备等）时的固定键：同样按视口定位，保证固定模式一定出现 */
+.cells-stick.is-fixed.is-free {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 10000;
+  transform: translate(-50%, -50%);
+  margin: 0;
+}
 .cells-stick.is-fixed .cells-stick__hint { display: block; }
 .cells-stick__handle {
   display: none;
@@ -2404,8 +2478,30 @@ html.cells-landscape-rotate .cells-app:-webkit-full-screen .cells-play {
   padding: 4px 6px;
   border-radius: 14px;
 }
+html.cells-landscape-rotate .cells-app.is-fs-fallback .cells-play {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) 168px;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: "stick stage face";
+  align-items: center;
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  max-height: none;
+  gap: 4px 6px;
+  padding: 4px 6px;
+  border-radius: 14px;
+}
 html.cells-landscape-rotate .cells-app:fullscreen .cells-stage,
 html.cells-landscape-rotate .cells-app:-webkit-full-screen .cells-stage {
+  flex: none;
+  width: 100%;
+  max-width: calc((100dvw - 78px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) * 1.7778);
+  max-height: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
+html.cells-landscape-rotate .cells-app.is-fs-fallback .cells-stage {
   flex: none;
   width: 100%;
   max-width: calc((100dvw - 78px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) * 1.7778);
