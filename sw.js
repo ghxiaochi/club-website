@@ -13,9 +13,9 @@
    运行时三条策略，按资源类型分工：
      1. 页面（HTML）   —— 网络优先。发版后用户第一次打开就是新的；
                           网络 4.5 秒没回应就先给缓存，不让人对着白屏。
-     2. 带 ?v= 的资源  —— 先问网络，3.5 秒没回应才按同路径回缓存救急。
-                          URL 变内容必变，能问到就一定是新版；
-                          问不到时才用旧版顶着，绝不把旧内容写进新地址。
+     2. 带 ?v= 的资源  —— 同版本精确缓存优先，没有就问网络，绝不跨版本顶替。
+                          URL 就是内容指纹：旧版本的同名文件不会拿来救新版本的请求
+                          （旧帧表配新图集、旧样式配新页面都会画出/排错位）。
      3. 其余静态资源   —— 先给缓存，同时后台拉一份新的（stale-while-revalidate），
                           下次打开生效。图片、音频、字体都属于这类。
 
@@ -34,7 +34,7 @@
    发版时改 VERSION，更老的缓存在 activate 里被清掉。
    ========================================================= */
 
-const VERSION = "20261231b";
+const VERSION = "20261231c";
 const CACHE = `hnyz-v${VERSION}`;
 
 /* 站内根路径：用 "./" 就地解析，
@@ -58,9 +58,7 @@ const PAGE_TIMEOUT = 4500;
 /* 单个静态资源的最长等待。比页面宽松：字体、音频大一点正常。 */
 const ASSET_TIMEOUT = 12000;
 
-/* 带 ?v= 的资源问网络时等多久。这类文件都是 CSS/JS，几十 KB，
-   正常一秒内就回；3.5 秒还没回就别让首屏干等了，拿上一版顶上。 */
-const VERSIONED_TIMEOUT = 3500;
+/* 带 ?v= 的资源已改为“同版本精确缓存优先 + 无超时等网络”，不再用 VERSIONED_TIMEOUT 截断。 */
 
 /* 安装时一次并发下载几个。全并发 60 个会把首屏请求挤到后面。 */
 const INSTALL_BATCH = 8;
@@ -139,16 +137,16 @@ const CORE = [
   `./css/b-c314329936.min.css${V}`,
   `./css/b-c7368ef352.min.css${V}`,
   `./css/b-ca659cc998.min.css${V}`,
-  `./js/j-255c930aba.min.js${V}`,
+  `./js/j-1b957a3e2b.min.js${V}`,
+  `./js/j-383a08f345.min.js${V}`,
   `./js/j-393ef870e1.min.js${V}`,
+  `./js/j-4013cdb721.min.js${V}`,
   `./js/j-441f4efa6a.min.js${V}`,
-  `./js/j-60b8fd846c.min.js${V}`,
-  `./js/j-69e517fc3b.min.js${V}`,
   `./js/j-759e52904d.min.js${V}`,
-  `./js/j-7e68054053.min.js${V}`,
-  `./js/j-91632f7cd0.min.js${V}`,
-  `./js/j-be6ccefe67.min.js${V}`,
-  `./js/j-f84b462424.min.js${V}`,
+  `./js/j-791df9de8e.min.js${V}`,
+  `./js/j-7dad9af90f.min.js${V}`,
+  `./js/j-a5276191a0.min.js${V}`,
+  `./js/j-a6f8e91896.min.js${V}`,
   /* BUNDLES:END */
   /* 这个不能并：它是 <head> 里的同步脚本，必须在渲染前跑 */
   `./js/skin-boot.min.js${V}`,
@@ -292,8 +290,9 @@ async function cachePut(cache, request, res) {
 }
 
 /* 跨缓存找一份能用的：当前版本优先，然后从新到旧翻上一版。
-   先按原地址精确匹配，再按「同路径、忽略 ?v=」找。 */
-async function findInCaches(request) {
+   先按原地址精确匹配；allowLoose 为 false 时绝不做「同路径、忽略 ?v=」的跨版本匹配
+   （版本化资源专用：旧版本内容不能拿来顶新版本请求）。 */
+async function findInCaches(request, allowLoose) {
   const keys = (await caches.keys()).filter(isCacheName);
   const keep = pickKeep(keys);
   const ordered = keep.concat(keys.filter((key) => !keep.includes(key)));
@@ -307,6 +306,7 @@ async function findInCaches(request) {
     }
     const exact = await cache.match(request);
     if (exact) return exact;
+    if (allowLoose === false) continue;
     const loose = await cache.match(request, { ignoreSearch: true });
     if (loose) return loose;
   }
@@ -324,7 +324,15 @@ async function trimCache(cache, force) {
 
   try {
     const keys = await cache.keys();
-    const images = keys.filter((req) => /\.(png|jpe?g|webp|avif|gif|svg)$/i.test(new URL(req.url).pathname));
+    /* 上限只清站内帖子/头像/截图这类可再生成的大图。
+       images/cells/ 是游戏图集（角色/敌人/Boss/武器），属于固定集合的静态美术：
+       混进这条「最旧就删」的规则里，弱网或离线时取不到图集会让角色/Boss/武器
+       画不出来；图集本身有版本与按需加载约束，不参与这个上限。 */
+    const images = keys.filter((req) => {
+      const pathname = new URL(req.url).pathname;
+      if (/\/images\/cells\//.test(pathname)) return false;
+      return /\.(png|jpe?g|webp|avif|gif|svg)$/i.test(pathname);
+    });
     if (images.length <= IMAGE_CACHE_LIMIT) return;
     await Promise.all(images.slice(0, images.length - IMAGE_CACHE_LIMIT).map((req) => cache.delete(req)));
   } catch (error) {
@@ -533,39 +541,24 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  /* 2. 带版本号的资源：缓存优先，URL 变即内容变 */
+  /* 2. 带版本号的资源：同版本精确缓存优先，没有就问网络；绝不跨版本顶替 */
   if (url.search.includes("v=")) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE);
-      const hit = await cache.match(request);
-      if (hit) return hit;
+      /* 版本号就是内容指纹：URL 完全相同的缓存，不管放在哪一版缓存里都是同一份内容，
+         直接给出；找不到同版本的，必须问网络，不能用同路径的旧版本顶替
+         （以前就是这样把上一版的 style.css / 旧图集配给新页面，造成错乱）。 */
+      const exact = await findInCaches(request, false);
+      if (exact) return exact;
 
-      /* 这个版本号缓存里没有，只有两种可能：
-         a. 刚发版，新 HTML 已经在问新地址 —— 必须问网络，不能拿旧版顶；
-         b. 页面是旧的，问的是 ?v=老版本 —— 新缓存里当然没有。
-
-         以前这里先跨版本捞同路径的旧文件顶上去，看似聪明，实际是
-         2026-11 那次「顶栏挤成一团」的元凶：新 HTML 配上了上一版的
-         style.css，按钮还是旧的尺寸，菜单键被挤出屏幕。
-         版本号就是内容指纹，捞到别的版本等于给了份错的。
-
-         所以现在改成：先问网络（3 秒），拿不到才用旧版救急。
-         弱网/断网时行为跟以前一样，正常网络下永远不会新旧混搭。 */
-      const fresh = await withTimeout(
-        fetch(request)
-          .then((res) => {
-            if (res && res.ok) cachePut(cache, request, res.clone());
-            return res;
-          })
-          .catch(() => null),
-        VERSIONED_TIMEOUT
-      );
+      /* 没有可用的同版本缓存时没有兜底对象，只能等网络。
+         不人为超时制造 504：弱网下 3.5 秒截断会让 <img> 立刻 error，
+         其实请求还在下载，随后即便写进缓存，本次显示也已经失败。 */
+      const fresh = await fetch(request).then((res) => {
+        if (res && res.ok) cachePut(cache, request, res.clone());
+        return res;
+      }).catch(() => null);
       if (fresh && fresh.ok) return fresh;
-
-      /* 网络不行了才跨版本捞。捞到只返回、不写回这个地址：
-         旧 URL 每换一版就多一个，写进去只会堆一串永远用不上的副本。 */
-      const rescue = await findInCaches(request);
-      if (rescue) return rescue;
 
       /* 真没缓存也没网：给一个明确的失败，而不是空白 200 */
       return new Response("", { status: 504, statusText: "offline" });

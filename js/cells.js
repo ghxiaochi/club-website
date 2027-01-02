@@ -1639,6 +1639,8 @@
       return;
     } else if (name === "spawn-enemy") {
       if (!ENEMY_BASE[arg]) { addToast("未知敌人：" + arg); return; }
+      var needE = duelSpriteSets("enemy", arg);
+      if (!sprSetsReady(needE)) { waitSpriteSets(needE, function () { if (G.run === run) devTool(name, arg); }); return; }
       var sb = ENEMY_BASE[arg];
       var sx = clamp(player.x + player.facing * 110, 20, room.worldW - 40);
       sx = groundFlatX(room, sx + sb.w / 2, sb.w + 12) - sb.w / 2;
@@ -1648,6 +1650,8 @@
       closePanel();
       return;
     } else if (name === "spawn-boss") {
+      var needB = duelSpriteSets("boss", arg);
+      if (!sprSetsReady(needB)) { waitSpriteSets(needB, function () { if (G.run === run) devTool(name, arg); }); return; }
       var st = DUEL_BOSS_STAGE[arg] || 5;
       var bc = BOSS_CFG[arg] || BOSS_CFG.warden;
       var bxc = groundFlatX(room, clamp(player.x + player.facing * 150 + bc.w / 2, 20, room.worldW - 60), bc.w + 24) - bc.w / 2;
@@ -2036,25 +2040,82 @@
   SPR_TINT.height = 320;
   var SPR_TINT_CTX = SPR_TINT.getContext("2d");
 
+  /* 图集加载状态：0 未请求 / 1 加载中 / 2 就绪 / 3 失败待重试。
+     绘制某套图集前必须先确认它已就绪（sprSetsReady / waitSpriteSets）：
+     未就绪时不画占位图、不拿别的图集顶替；加载失败按退避自动重试，
+     不再像以前那样一次失败（弱网下 SW 返回 504 等）就永久卡在“已加载”。 */
+  var SPR_STATE = {};
+  var SPR_TRIES = {};
+  var SPR_RETRY_TIMER = {};
+  var SPR_WAITERS = [];
   var SPR_PENDING = 0;
-  var SPR_LOADED = {};
+  function sprSetReady(set) {
+    if (!SPR || !SPR[set]) return true; // 没有这套图集：对应实体本来就没有精灵层
+    return SPR_STATE[set] === 2;
+  }
+  function sprSetsReady(sets) {
+    for (var i = 0; i < sets.length; i++) if (!sprSetReady(sets[i])) return false;
+    return true;
+  }
+  function flushSprWaiters() {
+    for (var i = 0; i < SPR_WAITERS.length;) {
+      var w = SPR_WAITERS[i];
+      if (sprSetsReady(w.sets)) { SPR_WAITERS.splice(i, 1); try { w.cb(); } catch (e) { if (window.console && console.error) console.error(e); } }
+      else i++;
+    }
+  }
+  function waitSpriteSets(sets, cb) {
+    var need = [];
+    (sets || []).forEach(function (s) { if (s && SPR && SPR[s] && need.indexOf(s) < 0) need.push(s); });
+    if (!need.length) { cb(); return; }
+    if (sprSetsReady(need)) { cb(); return; }
+    // 先把等待者登记上，再发起加载：图片可能同步命中（内存/测试桩）并在 loadSpriteSet 内立刻回调 flush
+    SPR_WAITERS.push({ sets: need, cb: cb });
+    need.forEach(function (s) { if (!sprSetReady(s)) loadSpriteSet(s); });
+  }
   function loadSpriteSet(set) {
-    if (!SPR || !SPR[set] || SPR_LOADED[set]) return;
-    SPR_LOADED[set] = true;
+    if (!SPR || !SPR[set]) return;
+    if (SPR_STATE[set] === 1 || SPR_STATE[set] === 2) return;
+    SPR_STATE[set] = 1;
     SPR_IMG[set] = [];
-    SPR[set].imgs.forEach(function (src, i) {
-      SPR_PENDING++;
+    var srcs = SPR[set].imgs, total = srcs.length, done = 0, failed = false;
+    if (!total) { SPR_STATE[set] = 2; if (set === "hero") SPR_READY = true; flushSprWaiters(); return; }
+    SPR_PENDING += total;
+    srcs.forEach(function (src, i) {
       var img = new Image();
-      img.onload = img.onerror = function () { SPR_PENDING--; if (SPR_PENDING <= 0) SPR_READY = true; };
+      function doneOne(ok) {
+        done++;
+        SPR_PENDING = Math.max(0, SPR_PENDING - 1);
+        if (ok) SPR_IMG[set][i] = img;
+        else failed = true;
+        if (done < total) return;
+        if (failed) { SPR_STATE[set] = 3; scheduleSprRetry(set); return; }
+        SPR_STATE[set] = 2;
+        SPR_TRIES[set] = 0;
+        if (set === "hero") SPR_READY = true;
+        flushSprWaiters();
+      }
+      img.onload = function () { doneOne(img.naturalWidth > 0); };
+      img.onerror = function () { doneOne(false); };
       img.src = src;
-      SPR_IMG[set][i] = img;
     });
   }
-  // 打开页面只加载主角与当前武器图集；刀光/投射物/敌人/Boss 图集在首次使用时按需加载（未加载完时照旧回退原绘制）
+  function scheduleSprRetry(set) {
+    if (SPR_RETRY_TIMER[set]) return;
+    var tries = SPR_TRIES[set] = (SPR_TRIES[set] || 0) + 1;
+    var delay = Math.min(3000, 250 * Math.pow(2, Math.min(tries - 1, 4)));
+    SPR_RETRY_TIMER[set] = setTimeout(function () {
+      SPR_RETRY_TIMER[set] = 0;
+      if (SPR_STATE[set] === 2) return;
+      SPR_IMG[set] = null;
+      SPR_STATE[set] = 0;
+      loadSpriteSet(set);
+    }, delay);
+  }
+  // 打开页面只加载主角与当前武器图集；其余图集按需加载（由房间/出招前的就绪门控发起）
   function loadSprites() {
     if (!SPR) return;
     loadSpriteSet("hero");
-    if (!SPR_PENDING) SPR_READY = true;
     loadWeaponAtlas(G.save && G.save.weapon ? G.save.weapon : "balanced");
   }
   function loadWeaponAtlas(key) {
@@ -2062,30 +2123,84 @@
     loadSpriteSet(WEAPONS[key].atlas);
   }
   function loadEnemySprites() {
-    // 兼容旧调用：不再一次性加载所有敌人/Boss 图集，改由 sprFrame 按需加载
+    // 兼容旧调用：不再一次性加载所有敌人/Boss 图集，改由房间/对战生成时按需加载
+  }
+  /* 出招需要的图集：武器自己的图集 +（有投射物的武器）proj */
+  function weaponNeedsProj(w) {
+    if (!w) return false;
+    if (w.shot && w.shot.spr) return true;
+    if (w.cards) return true;
+    if (w.key === "exp_heavy_42") return true;
+    for (var i = 0; i < (w.combo || []).length; i++) if (w.combo[i].shot && w.combo[i].shot.spr) return true;
+    return false;
+  }
+  function attackSpriteSets(w) {
+    var out = [];
+    if (w && w.atlas && SPR && SPR[w.atlas]) out.push(w.atlas);
+    if (w && weaponNeedsProj(w) && SPR && SPR.proj) out.push("proj");
+    return out;
+  }
+  function ensureAttackSprites(w) {
+    attackSpriteSets(w).forEach(function (s) { loadSpriteSet(s); });
+    return sprSetsReady(attackSpriteSets(w));
+  }
+  /* 敌人 / Boss 图集与召唤物图集：房间首次显示前必须全部就绪 */
+  function enemySprCfg(e) { return e && (e.type === "boss" ? BOSS_SPR[e.variant] : ENEMY_SPR[e.type]); }
+  function enemySprSet(e) {
+    var cfg = enemySprCfg(e);
+    return cfg && SPR && SPR[cfg.set] ? cfg.set : null;
+  }
+  var SUMMON_SETS = { originherald: ["primordialsprout"], warden: ["guard"], mother: ["mireeel", "sporeling"] };
+  function entitySpriteSets(e) {
+    var out = [];
+    var cfg = enemySprCfg(e);
+    if (cfg && SPR && SPR[cfg.set]) out.push(cfg.set);
+    var adds = e && (e.type === "boss" ? SUMMON_SETS[e.variant] : SUMMON_SETS[e.type]);
+    if (adds) adds.forEach(function (t) { var c2 = ENEMY_SPR[t]; if (c2 && SPR && SPR[c2.set] && out.indexOf(c2.set) < 0) out.push(c2.set); });
+    return out;
+  }
+  function preloadEnemyAtlas(e) {
+    // 生成时就发起图集请求，给加载留出时间；真正显示前由房间门控确保就绪
+    entitySpriteSets(e).forEach(function (s) { loadSpriteSet(s); });
+  }
+  function roomSpriteSets(room) {
+    var out = [];
+    ((room && room.enemies) || []).forEach(function (e) {
+      entitySpriteSets(e).forEach(function (s) { if (out.indexOf(s) < 0) out.push(s); });
+    });
+    if (out.length && SPR && SPR.proj) out.push("proj");
+    return out;
   }
   function sprCount(set, anim) {
     var a = SPR && SPR[set] && SPR[set].anims[anim];
-    return a ? a.length / 7 : 0;
+    return a ? Math.floor(a.length / 7) : 0;
   }
   function sprFrame(set, anim, idx) {
     // 任何图集按需加载：第一次真正绘制某套图时才发起图片请求（敌人/Boss/武器/特效共用）
-    if (SPR && SPR[set] && !SPR_LOADED[set]) loadSpriteSet(set);
+    if (SPR && SPR[set] && SPR_STATE[set] !== 2) loadSpriteSet(set);
     var a = SPR && SPR[set] && SPR[set].anims[anim];
     if (!a) return null;
-    var n = a.length / 7;
-    var i = clamp(Math.floor(idx), 0, n - 1) * 7;
+    var n = Math.floor(a.length / 7);
+    if (n <= 0) return null;
+    var f = Math.floor(idx);
+    if (!(f >= 0)) f = 0; // NaN/负索引按首帧，绝不画错帧
+    if (f > n - 1) f = n - 1;
+    var i = f * 7;
     var img = SPR_IMG[set] && SPR_IMG[set][a[i]];
     if (!img || !img.complete || !img.naturalWidth) return null;
     return { img: img, x: a[i + 1], y: a[i + 2], w: a[i + 3], h: a[i + 4], dx: a[i + 5], dy: a[i + 6] };
   }
   function drawSpr(set, anim, idx, ax, ay, facing, tint) {
     // 内联帧查表：每帧绘制数百次精灵时不再为每一帧分配 {img,x,y,w,h,dx,dy} 临时对象
-    if (SPR && SPR[set] && !SPR_LOADED[set]) loadSpriteSet(set);
+    if (SPR && SPR[set] && SPR_STATE[set] !== 2) loadSpriteSet(set);
     var a = SPR && SPR[set] && SPR[set].anims[anim];
     if (!a) return false;
-    var n = a.length / 7;
-    var i = clamp(Math.floor(idx), 0, n - 1) * 7;
+    var n = Math.floor(a.length / 7);
+    if (n <= 0) return false;
+    var f = Math.floor(idx);
+    if (!(f >= 0)) f = 0; // NaN/负索引按首帧，绝不画错帧
+    if (f > n - 1) f = n - 1;
+    var i = f * 7;
     var img = SPR_IMG[set] && SPR_IMG[set][a[i]];
     if (!img || !img.complete || !img.naturalWidth) return false;
     var src = img, sx = a[i + 1], sy = a[i + 2], w = a[i + 3], h = a[i + 4], dx = a[i + 5], dy = a[i + 6];
@@ -2489,6 +2604,7 @@
     };
   }
 
+  var runPending = null, runPendingSeq = 0;
   function beginRun(weaponKey) {
     loadEnemySprites();
     var key = WEAPONS[weaponKey] ? weaponKey : "balanced";
@@ -2496,8 +2612,25 @@
     if (!WEAPONS[G.save.weapon2]) G.save.weapon2 = G.save.weapon2 && WEAPONS[G.save.weapon2] ? G.save.weapon2 : null;
     if (!G.save.skills) G.save.skills = { pulse: true, parry: true, nova: true };
     if (G.save.skills.nova === undefined) G.save.skills.nova = true;
+    loadSpriteSet("hero");
     loadWeaponAtlas(key);
     if (G.save.weapon2) loadWeaponAtlas(G.save.weapon2);
+    // 主角与当前武器图集就绪后才真正开局：避免首帧/首次出招按缺失图集回退成程序化小人
+    var need = ["hero"];
+    if (WEAPONS[key] && WEAPONS[key].atlas) need.push(WEAPONS[key].atlas);
+    if (G.save.weapon2 && WEAPONS[G.save.weapon2] && WEAPONS[G.save.weapon2].atlas) need.push(WEAPONS[G.save.weapon2].atlas);
+    if (!sprSetsReady(need)) {
+      if (runPending === null) addToast("图集载入中…");
+      runPending = key;
+      var seq = ++runPendingSeq;
+      waitSpriteSets(need, function () {
+        if (seq !== runPendingSeq || runPending === null) return;
+        var k = runPending; runPending = null;
+        beginRun(k);
+      });
+      return;
+    }
+    runPending = null; runPendingSeq++;
     writeSave();
     G.selected = key;
     var seed = (Date.now() ^ (Math.random() * 0x7fffffff)) >>> 0;
@@ -2673,10 +2806,32 @@
     wrap.innerHTML = html;
     return openPanel("training");
   }
+  var duelWait = null;
+  function duelSpriteSets(kind, id) {
+    if (kind === "boss" ? !DUEL_BOSS_STAGE[id] : !ENEMY_BASE[id]) return [];
+    var e = kind === "boss" ? { type: "boss", variant: id } : { type: id };
+    var out = entitySpriteSets(e);
+    if (out.length && SPR && SPR.proj) out.push("proj");
+    return out;
+  }
   function startDuel(kind, id) {
     var run = G.run;
     var room = run.room;
     if (!run.training || G.overlay !== "training") return;
+    // 对战目标图集就绪后再上场，避免第一次显示时画占位图
+    var need = duelSpriteSets(kind, id);
+    if (!sprSetsReady(need)) {
+      var key = kind + ":" + id;
+      if (duelWait && duelWait.run === run && duelWait.key === key) return;
+      duelWait = { run: run, key: key };
+      waitSpriteSets(need, function () {
+        if (!duelWait || duelWait.run !== run || duelWait.key !== key) return;
+        duelWait = null;
+        if (G.run === run && G.overlay === "training") startDuel(kind, id);
+      });
+      return;
+    }
+    duelWait = null;
     var e = null;
     if (kind === "boss" && DUEL_BOSS_STAGE[id]) e = makeBoss(room.worldW - 170, DUEL_BOSS_STAGE[id]);
     else if (kind === "enemy" && ENEMY_BASE[id]) e = makeEnemy(id, room.worldW - 150, duelStage(id), false);
@@ -2723,15 +2878,33 @@
     if (kind === "lobby") { sfx("portal"); startLobby(); return true; }
     return false;
   }
+  var roomWait = null;
   function startRoom(stage, type) {
     var run = G.run;
+    var nextIndex = run.roomIndex + 1;
+    var room = generateRoom(stage, type, run, nextIndex);
+    // 房间图集就绪前不切换房间：先加载，期间保持当前画面与状态不动。
+    // 这样敌人/Boss 第一次出现时绘制的一定是自己的帧，而不是程序化占位图。
+    var need = roomSpriteSets(room);
+    if (!sprSetsReady(need)) {
+      var key = stage + "|" + type + "|" + nextIndex;
+      if (roomWait && roomWait.run === run && roomWait.key === key) return;
+      roomWait = { run: run, key: key };
+      waitSpriteSets(need, function () {
+        if (!roomWait || roomWait.run !== run || roomWait.key !== key) return;
+        roomWait = null;
+        // 等待期间玩家可能已经死亡/离开对局：这时不再切房
+        if (G.run === run && G.state !== "result" && G.state !== "menu" && player && !player.dead) startRoom(stage, type);
+      });
+      return;
+    }
+    roomWait = null;
     run.training = false;
     run.duelTarget = null;
     run.stage = stage;
     run.roomType = type;
     run.roomIndex++;
     run.roomTime = 0;
-    var room = generateRoom(stage, type, run, run.roomIndex);
     run.room = room;
     run.projectiles = [];
     camera.x = 0;
@@ -3416,6 +3589,7 @@
     e.baseY = e.y;
     e.anchorY = e.y;
     if (type === "spitter") e.mode = "move";
+    preloadEnemyAtlas(e);
     return e;
   }
 
@@ -3436,7 +3610,7 @@
     var scale = 1 + Math.max(0, stage - 1) * 0.025;
     var dfb = (G.run && G.run.diff) || DIFFS[1];
     scale *= dfb.hp;
-    return {
+    var boss = {
       type: "boss", stageRef: stage, x: x, y: GY - bossCfg.h, w: bossCfg.w, h: bossCfg.h, vx: 0, vy: 0,
       facing: -1, hp: Math.round(bossCfg.hp * scale), maxHp: Math.round(bossCfg.hp * scale), dmg: Math.max(1, Math.round(bossCfg.dmg * (1 + Math.max(0, stage - 1) * 0.015) * dfb.dmg)), speed: bossCfg.speed,
       mode: "intro", t: 0, phase: 1, invuln: 0, hitFlash: 0,
@@ -3447,6 +3621,8 @@
       slowT: 0, slowMul: 1, dotTick: 0, fly: false, specialT: 2.5, specialKind: "", actionT: 0,
       bossAtk: null, bossData: {}, bossOrbit: 0
     };
+    preloadEnemyAtlas(boss);
+    return boss;
   }
 
   function clearRoom(room) {
@@ -3573,6 +3749,9 @@
   function startAttack(idx) {
     var run = G.run;
     var w = WEAPONS[run.weapon];
+    // 武器图集（以及带投射物武器的 proj 图集）没就绪就不开始这一招：
+    // 动画只用该武器自己的帧，绝不打到一半退回共享的程序化小人
+    if (!sprSetsReady(attackSpriteSets(w))) { ensureAttackSprites(w); return false; }
     idx = idx % w.combo.length;
     if (w.mechNoAttack) return false;
     if (w.mechCharge && !player.chargeRelease) return false;
@@ -4612,8 +4791,15 @@
         if (buf.attack > 0) {
           if (!p.attack) {
             if (p.attackCd <= 0) {
-              startAttack((p.comboTimer > 0 || (p.whirlT || 0) > 0) ? p.comboStep : 0);
-              buf.attack = 0;
+              var atkW = WEAPONS[run.weapon];
+              if (!sprSetsReady(attackSpriteSets(atkW))) {
+                // 图集还在加载：保留这次按键，加载完成后自动出招（不丢输入、不画占位帧）
+                ensureAttackSprites(atkW);
+                buf.attack = Math.max(buf.attack, 0.06);
+              } else {
+                startAttack((p.comboTimer > 0 || (p.whirlT || 0) > 0) ? p.comboStep : 0);
+                buf.attack = 0;
+              }
             }
           } else if (!p.attack.queued && p.attack.t >= p.attack.hitAt) {
             p.attack.queued = true;
@@ -4622,8 +4808,14 @@
         }
       }
       if (buf.offhand > 0 && !p.offhandActive && !p.attack && p.offCd <= 0 && p.castLock <= 0 && run.weapon2 && WEAPONS[run.weapon2]) {
-        buf.offhand = 0;
-        startOffhandAttack(run, p);
+        var offW = WEAPONS[run.weapon2];
+        if (!sprSetsReady(attackSpriteSets(offW))) {
+          ensureAttackSprites(offW);
+          buf.offhand = Math.max(buf.offhand, 0.06);
+        } else {
+          buf.offhand = 0;
+          startOffhandAttack(run, p);
+        }
       }
       if (buf.skill > 0 && skillReady(p, "player", "pulse")) {
         buf.skill = 0;
@@ -12417,8 +12609,9 @@
     ctx.globalAlpha = alpha;
     if (!p.dead) shadowAt(cx, Math.min(GY - 1, by + 0.5), 7, 0.34);
     if (!drawSpr(hst.set || "hero", anim, idx, cx - p.facing * rx, by, p.facing)) {
+      // 图集未就绪时不画程序化占位小人：出招/开局前已由就绪门控保证图集可用，
+      // 这里只是兜底（宁可这一帧不画，也不把错误的图塞给玩家）
       ctx.restore();
-      drawHeroPlayer(p, time);
       return;
     }
     if (p.hz) {
@@ -13829,16 +14022,20 @@
     if (e.type !== "boss") drawEnemyFx(e, time);
     if (e.type === "boss") drawBoss(e, time, bio);
     else if (drawEnemySpr(e, time)) { /* 图集精灵已绘制 */ }
-    else if (e.shape) drawMorphEnemyHero(e, time);
-    else if (e.type === "husk") drawHusk(e, time);
-    else if (e.type === "guard") drawGuard(e, time);
-    else if (e.type === "spitter") drawSpitter(e, time);
-    else if (e.type === "bat") drawBat(e, time);
-    else if (e.type === "hound") drawHound(e, time);
-    else if (e.type === "totem") drawTotem(e, time);
-    else if (e.type === "wisp") drawWisp(e, time);
-    else if (e.type === "brute") drawBrute(e, time);
-    else if (e.morph) drawMorphEnemyHero(e, time);
+    else if (!enemySprSet(e)) {
+      // 只有完全没有图集配置的实体才走旧的程序化绘制；有图集的敌人只画自己的帧
+      // （房间/对战第一次显示前由 roomSpriteSets + waitSpriteSets 保证图集已就绪）
+      if (e.shape) drawMorphEnemyHero(e, time);
+      else if (e.type === "husk") drawHusk(e, time);
+      else if (e.type === "guard") drawGuard(e, time);
+      else if (e.type === "spitter") drawSpitter(e, time);
+      else if (e.type === "bat") drawBat(e, time);
+      else if (e.type === "hound") drawHound(e, time);
+      else if (e.type === "totem") drawTotem(e, time);
+      else if (e.type === "wisp") drawWisp(e, time);
+      else if (e.type === "brute") drawBrute(e, time);
+      else if (e.morph) drawMorphEnemyHero(e, time);
+    }
     if (e.type !== "boss" && e.sign) drawEnemySign(e, time);
     if (e.hitFlash > 0) {
       ctx.save();
@@ -14477,7 +14674,7 @@
     }
     ctx.restore();
     drawBossFx(e, time, cx, by, h, w, aura, rage, p3, a);
-    if (!drawEnemySpr(e, time)) {
+    if (!drawEnemySpr(e, time) && !enemySprSet(e)) {
       ctx.save(); ctx.translate(cx, by); ctx.scale(1.3, 1.3); ctx.translate(-cx, -by); drawWarden(e, time, bio); ctx.restore();
     }
     /* 当前代码化特征叠加：王冠、核心、肩甲 */
@@ -14742,7 +14939,7 @@
       drawStar4(cx + Math.cos(fsa) * (w * 0.62), topY - 4 + Math.sin(fsa * 2) * 4, 3 + e.phase * 0.5, rgba(rage ? "#ffc2ef" : "#ffe6a8", 0.85), 1);
     }
     drawBossFx(e, time, cx, by, h, w, aura, rage, p3, a);
-    if (!drawEnemySpr(e, time)) {
+    if (!drawEnemySpr(e, time) && !enemySprSet(e)) {
       ctx.save(); ctx.translate(cx, by); ctx.scale(1.35, 1.35); ctx.translate(-cx, -by); drawOracle(e, time); ctx.restore();
     }
     if (!a) return;
@@ -15037,7 +15234,7 @@
     }
     ctx.restore();
     drawBossFx(e, time, cx, by, h, w, aura, rage, p3, a);
-    if (!drawEnemySpr(e, time)) {
+    if (!drawEnemySpr(e, time) && !enemySprSet(e)) {
       ctx.save(); ctx.translate(cx, by); ctx.scale(1.3, 1.3); ctx.translate(-cx, -by); drawMother(e, time); ctx.restore();
     }
     if (!a) return;
@@ -15322,7 +15519,7 @@
     ctx.restore();
     ctx.restore();
     drawBossFx(e, time, cx, by, h, w, aura, rage, p3, a);
-    if (!drawEnemySpr(e, time)) {
+    if (!drawEnemySpr(e, time) && !enemySprSet(e)) {
       ctx.save(); ctx.translate(cx, by); ctx.scale(1.35, 1.35); ctx.translate(-cx, -by); drawArtificer(e, time); ctx.restore();
     }
     if (!a) return;
@@ -15598,7 +15795,7 @@
     }
     ctx.restore();
     drawBossFx(e, time, cx, by, h, w, aura, rage, p3, a);
-    if (!drawEnemySpr(e, time)) {
+    if (!drawEnemySpr(e, time) && !enemySprSet(e)) {
       ctx.save(); ctx.translate(cx, by); ctx.scale(1.25, 1.25); ctx.translate(-cx, -by); drawOrigin(e, time); ctx.restore();
     }
     /* 当前代码化特征：棱晶核心、核心之眼、双翼碎片 */
@@ -16147,7 +16344,7 @@
     G.run.projectiles.forEach(function (pr) {
       if (pr.x < VIEW_X0 - 70 || pr.x > VIEW_X1 + 70) return;
       if (pr.kind === "spr") {
-        if (SPR && SPR.proj && !SPR_LOADED.proj) loadSpriteSet("proj");
+        if (SPR && SPR.proj && SPR_STATE.proj !== 2) loadSpriteSet("proj");
         var pa = SPR && SPR.proj && SPR.proj.anims[pr.spr];
         var pi = pa ? clamp(Math.floor(pr.spin ? pr.spin * 2 : 0), 0, pa.length / 7 - 1) * 7 : 0;
         var pimg = pa && SPR_IMG.proj && SPR_IMG.proj[pa[pi]];
@@ -16499,8 +16696,7 @@
     if (G.cheat && DEV.showStats) {
       drawLabel("FPS " + Math.round(DEV.fps) + " · 敌人 " + room.enemies.length + " · 弹道 " + run.projectiles.length + " · 流速 ×" + DEV.timeScale, cam + 6, 12, "#9beeff", 7);
     }
-    if (SPR_READY) drawSpritePlayer(player, time);
-    else drawHeroPlayer(player, time);
+    drawSpritePlayer(player, time);
     drawSprFx(room);
     drawBeams(room, time);
     drawProjectiles(room, time);

@@ -1441,10 +1441,45 @@ function runMove(v, id, playerDx) {
   const bundleSrc = fs.readFileSync(REPO + '/scripts/bundle.mjs', 'utf8');
   ok('首屏只加载主角/当前武器：修掉 charAt 前缀 bug，敌人/特效/投射物/其他武器图集按需加载',
     !jsSrc.includes('set.charAt(0) !== "e_"') && !jsSrc.includes('set.charAt(0) !== "w_"') &&
-    jsSrc.includes('loadSpriteSet("hero")') && jsSrc.includes('if (SPR && SPR[set] && !SPR_LOADED[set]) loadSpriteSet(set)') &&
+    /function loadSprites\(\) \{\n    if \(!SPR\) return;\n    loadSpriteSet\("hero"\);\n    loadWeaponAtlas/.test(jsSrc) &&
+    !/function loadSprites\(\) \{[^}]*loadEnemySprites/.test(jsSrc) &&
     jsSrc.includes('function loadEnemySprites() {\n    // 兼容旧调用：不再一次性加载所有敌人/Boss 图集') &&
     jsSrc.includes('var CELL_ART_SRC = {}') && jsSrc.includes('if (!img) {\n      var src = CELL_ART_SRC[key];'),
     'lazy-sprites');
+  ok('图集加载失败按退避重试、不再一次失败就永久卡死；等待者先登记再发起加载',
+    /function scheduleSprRetry\(set\)/.test(jsSrc) && jsSrc.includes('SPR_STATE[set] = 3; scheduleSprRetry(set);') &&
+    jsSrc.includes('SPR_IMG[set] = null;\n      SPR_STATE[set] = 0;\n      loadSpriteSet(set);') &&
+    !jsSrc.includes('SPR_LOADED[set] = true;') &&
+    jsSrc.indexOf('SPR_WAITERS.push({ sets: need, cb: cb });') < jsSrc.indexOf('need.forEach(function (s) { if (!sprSetReady(s)) loadSpriteSet(s); });') &&
+    jsSrc.includes('if (set === "hero") SPR_READY = true;') &&
+    jsSrc.indexOf('SPR_WAITERS.push') > jsSrc.indexOf('function waitSpriteSets'),
+    'sprite-loader');
+  ok('加载未就绪时绝不回退到程序化占位图：主角/敌人/Boss 只画自己的图集帧',
+    !jsSrc.includes('drawHeroPlayer(p, time);') && !jsSrc.includes('drawHeroPlayer(player, time);') &&
+    jsSrc.includes('else if (!enemySprSet(e)) {') &&
+    jsSrc.includes('if (!drawEnemySpr(e, time) && !enemySprSet(e)) {') &&
+    jsSrc.includes('drawSpritePlayer(player, time);\n    drawSprFx(room);') &&
+    jsSrc.indexOf('if (!drawEnemySpr(e, time) && !enemySprSet(e)) {') > 0,
+    'no-fallback-art');
+  ok('图集就绪门控覆盖开局、出招、房间与对战：敌人/Boss/武器首次显示前必已加载',
+    jsSrc.includes('if (!sprSetsReady(need)) {\n      if (runPending === null) addToast("图集载入中…");') &&
+    jsSrc.includes('if (!sprSetsReady(attackSpriteSets(w))) { ensureAttackSprites(w); return false; }') &&
+    jsSrc.includes('var need = roomSpriteSets(room);') &&
+    jsSrc.includes('if (!sprSetsReady(need)) {\n      var key = kind + ":" + id;') &&
+    jsSrc.includes('var need = duelSpriteSets(kind, id);') &&
+    jsSrc.includes('buf.attack = Math.max(buf.attack, 0.06);') &&
+    jsSrc.includes('buf.offhand = Math.max(buf.offhand, 0.06);') &&
+    jsSrc.includes('if (facing < 0) {'),
+    'sprite-gates');
+  ok('SW 版本化资源不再跨版本 ignoreSearch 顶替，虚拟超时 504 不再制造弱网假失败',
+    swSrc.includes('const exact = await findInCaches(request, false);') &&
+    !/VERSIONED_TIMEOUT\s*\)/.test(swSrc) && swSrc.includes('if (allowLoose === false) continue;') &&
+    !/findInCaches\(request\);\n\n      \/\* 真没缓存也没网/.test(swSrc),
+    'sw-versioned');
+  ok('SW 图片上限只清站内帖子/头像，不再淘汰 images/cells 游戏图集',
+    swSrc.includes("if (/\\/images\\/cells\\//.test(pathname)) return false;") &&
+    swSrc.includes('const IMAGE_CACHE_LIMIT = 240;'),
+    'sw-trim');
   ok('cells.html 预加载优化：hero 图 fetchpriority=high，脚本全部 defer 且不参与 bundle',
     /<link rel="preload" as="image" href="images\/cells\/hero\.webp" fetchpriority="high">/.test(htmlSrc) &&
     /<script src="js\/cells\.min\.js\?v=[^"]+" defer><\/script>/.test(htmlSrc) &&
