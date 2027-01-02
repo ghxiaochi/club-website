@@ -2171,6 +2171,8 @@
   var SPR_RETRY_TIMER = {};
   var SPR_WAITERS = [];
   var SPR_PENDING = 0;
+  var SPR_IMG_TIMEOUT = 12000;   // 单张图集图请求超过这么久既不成功也不失败，就按失败处理（弱网/Service Worker 挂起）
+  var SPR_START_WAIT = 15000;    // 开局等图集最多等这么久，到点先进入游戏（图集后台继续重试，补齐后自动显示）
   function sprSetReady(set) {
     if (!SPR || !SPR[set]) return true; // 没有这套图集：对应实体本来就没有精灵层
     return SPR_STATE[set] === 2;
@@ -2197,15 +2199,21 @@
   }
   function loadSpriteSet(set) {
     if (!SPR || !SPR[set]) return;
-    if (SPR_STATE[set] === 1 || SPR_STATE[set] === 2) return;
+    // 1 加载中 / 2 就绪 / 3 失败待重试：都不再另起一次加载（3 交给重试定时器，避免两路加载互相覆盖状态）
+    if (SPR_STATE[set] === 1 || SPR_STATE[set] === 2 || SPR_STATE[set] === 3) return;
     SPR_STATE[set] = 1;
     SPR_IMG[set] = [];
     var srcs = SPR[set].imgs, total = srcs.length, done = 0, failed = false;
     if (!total) { SPR_STATE[set] = 2; if (set === "hero") SPR_READY = true; flushSprWaiters(); return; }
     SPR_PENDING += total;
+    var bust = (SPR_TRIES[set] || 0) > 0;
     srcs.forEach(function (src, i) {
       var img = new Image();
+      var settled = false, timer = null;
       function doneOne(ok) {
+        if (settled) return;
+        settled = true;
+        if (timer) clearTimeout(timer);
         done++;
         SPR_PENDING = Math.max(0, SPR_PENDING - 1);
         if (ok) SPR_IMG[set][i] = img;
@@ -2219,7 +2227,14 @@
       }
       img.onload = function () { doneOne(img.naturalWidth > 0); };
       img.onerror = function () { doneOne(false); };
-      img.src = src;
+      timer = setTimeout(function () {
+        if (settled) return;
+        img.onload = img.onerror = null;
+        try { img.src = ""; } catch (err) { /* ignore */ }
+        doneOne(false);
+      }, SPR_IMG_TIMEOUT);
+      // 失败过一次后带时间戳重新取图：绕过 Service Worker / 浏览器缓存里可能损坏的旧条目
+      img.src = bust ? src + (src.indexOf("?") >= 0 ? "&" : "?") + "r=" + Date.now() : src;
     });
   }
   function scheduleSprRetry(set) {
@@ -2228,7 +2243,7 @@
     var delay = Math.min(3000, 250 * Math.pow(2, Math.min(tries - 1, 4)));
     SPR_RETRY_TIMER[set] = setTimeout(function () {
       SPR_RETRY_TIMER[set] = 0;
-      if (SPR_STATE[set] === 2) return;
+      if (SPR_STATE[set] === 2 || SPR_STATE[set] === 1) return;
       SPR_IMG[set] = null;
       SPR_STATE[set] = 0;
       loadSpriteSet(set);
@@ -2942,7 +2957,7 @@
   }
 
   var runPending = null, runPendingSeq = 0;
-  function beginRun(weaponKey) {
+  function beginRun(weaponKey, force) {
     loadEnemySprites();
     var key = WEAPONS[weaponKey] ? weaponKey : "balanced";
     G.save.weapon = key;
@@ -2957,7 +2972,7 @@
     var need = ["hero"];
     if (WEAPONS[key] && WEAPONS[key].atlas) need.push(WEAPONS[key].atlas);
     if (G.save.weapon2 && WEAPONS[G.save.weapon2] && WEAPONS[G.save.weapon2].atlas) need.push(WEAPONS[G.save.weapon2].atlas);
-    if (!sprSetsReady(need)) {
+    if (!force && !sprSetsReady(need)) {
       if (runPending === null) addToast("图集载入中…");
       runPending = key;
       var seq = ++runPendingSeq;
@@ -2966,6 +2981,14 @@
         var k = runPending; runPending = null;
         beginRun(k);
       });
+      setTimeout(function () { if (seq === runPendingSeq && runPending !== null) addToast("图集载入较慢，正在自动重试…"); }, 3000);
+      // 兜底：图集迟迟不就绪（弱网、缓存损坏）也不能把玩家一直挡在菜单外，到点先开局
+      setTimeout(function () {
+        if (seq !== runPendingSeq || runPending === null) return;
+        var k = runPending; runPending = null;
+        beginRun(k, true);
+        addToast("图集仍在加载，先进入游戏（画面补齐后自动显示）");
+      }, SPR_START_WAIT);
       return;
     }
     runPending = null; runPendingSeq++;

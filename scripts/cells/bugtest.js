@@ -1461,7 +1461,7 @@ function runMove(v, id, playerDx) {
     jsSrc.indexOf('if (!drawEnemySpr(e, time) && !enemySprSet(e)) {') > 0,
     'no-fallback-art');
   ok('图集就绪门控覆盖开局、出招、房间与对战：敌人/Boss/武器首次显示前必已加载',
-    jsSrc.includes('if (!sprSetsReady(need)) {\n      if (runPending === null) addToast("图集载入中…");') &&
+    jsSrc.includes('if (!force && !sprSetsReady(need)) {\n      if (runPending === null) addToast("图集载入中…");') &&
     jsSrc.includes('if (!sprSetsReady(attackSpriteSets(w))) { ensureAttackSprites(w); return false; }') &&
     jsSrc.includes('var need = roomSpriteSets(room);') &&
     jsSrc.includes('if (!sprSetsReady(need)) {\n      var key = kind + ":" + id;') &&
@@ -1470,6 +1470,12 @@ function runMove(v, id, playerDx) {
     jsSrc.includes('buf.offhand = Math.max(buf.offhand, 0.06);') &&
     jsSrc.includes('if (facing < 0) {'),
     'sprite-gates');
+  ok('图集加载自愈：单图请求超时按失败重试、重试带时间戳绕过损坏缓存、开局等待有兜底不再卡死在菜单',
+    jsSrc.includes('var SPR_IMG_TIMEOUT = 12000;') && jsSrc.includes('var SPR_START_WAIT = 15000;') &&
+    jsSrc.includes('timer = setTimeout(function () {') && jsSrc.includes('img.src = bust ? src + (src.indexOf("?") >= 0 ? "&" : "?") + "r=" + Date.now() : src;') &&
+    jsSrc.includes('if (SPR_STATE[set] === 1 || SPR_STATE[set] === 2 || SPR_STATE[set] === 3) return;') &&
+    jsSrc.includes('beginRun(k, true);') && jsSrc.includes('function beginRun(weaponKey, force) {'),
+    'sprite-selfheal');
   ok('SW 版本化资源不再跨版本 ignoreSearch 顶替，虚拟超时 504 不再制造弱网假失败',
     swSrc.includes('const exact = await findInCaches(request, false);') &&
     !/VERSIONED_TIMEOUT\s*\)/.test(swSrc) && swSrc.includes('if (allowLoose === false) continue;') &&
