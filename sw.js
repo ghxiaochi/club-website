@@ -34,7 +34,7 @@
    发版时改 VERSION，更老的缓存在 activate 里被清掉。
    ========================================================= */
 
-const VERSION = "20261231c";
+const VERSION = "20270102a";
 const CACHE = `hnyz-v${VERSION}`;
 
 /* 站内根路径：用 "./" 就地解析，
@@ -137,16 +137,16 @@ const CORE = [
   `./css/b-c314329936.min.css${V}`,
   `./css/b-c7368ef352.min.css${V}`,
   `./css/b-ca659cc998.min.css${V}`,
-  `./js/j-1b957a3e2b.min.js${V}`,
-  `./js/j-383a08f345.min.js${V}`,
   `./js/j-393ef870e1.min.js${V}`,
-  `./js/j-4013cdb721.min.js${V}`,
   `./js/j-441f4efa6a.min.js${V}`,
+  `./js/j-4939c98903.min.js${V}`,
+  `./js/j-74a5a7e34c.min.js${V}`,
   `./js/j-759e52904d.min.js${V}`,
-  `./js/j-791df9de8e.min.js${V}`,
-  `./js/j-7dad9af90f.min.js${V}`,
-  `./js/j-a5276191a0.min.js${V}`,
-  `./js/j-a6f8e91896.min.js${V}`,
+  `./js/j-806482c189.min.js${V}`,
+  `./js/j-c9b448cdda.min.js${V}`,
+  `./js/j-cfa96cc358.min.js${V}`,
+  `./js/j-e30877dd9f.min.js${V}`,
+  `./js/j-e8b2baaa8a.min.js${V}`,
   /* BUNDLES:END */
   /* 这个不能并：它是 <head> 里的同步脚本，必须在渲染前跑 */
   `./js/skin-boot.min.js${V}`,

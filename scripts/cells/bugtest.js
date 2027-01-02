@@ -232,9 +232,9 @@ const oldImgsOk = ['b_warden', 'b_oracle', 'b_mother', 'b_artificer', 'b_origin'
 });
 ok('Boss 图集使用各自专属图集且文件名带内容哈希（避免旧缓存错帧）', oldImgsOk && !!D.SPR.b_warden.anims.atkA && !!D.SPR.b_oracle.anims.spartanKick && !!D.SPR.b_mother.anims.groundStomp && !!D.SPR.b_artificer.anims.behemothShout && !!D.SPR.b_origin.anims.laserBeam, ['b_warden', 'b_oracle', 'b_mother', 'b_artificer', 'b_origin'].map((k) => k + '=' + (D.SPR[k] && D.SPR[k].imgs[0])).join(' '));
 
-// ---- 5. 招架方向：左右、同帧换向与招架窗口内换向 ----
+// ---- 5. 招架方向：左右、同帧换向与招架窗口内换向（招架由盾牌提供：装备旧木盾） ----
 D.G.cheat = false;
-D.beginRun('balanced'); step(5);
+D.beginRun('exp_heavy_49'); step(5);
 const pp = P(), rr5 = run();
 const pMax = D.maxHp(rr5);
 function resetParry(face) {
@@ -964,38 +964,37 @@ function runMove(v, id, playerDx) {
   let r = run(), p = P(), room = r.room;
   room.enemies.length = 0; p.dead = false; p.x = 380; p.y = D.groundOr(room, p.x + p.w / 2) - p.h; p.facing = 1; p.invuln = 0; p.rollT = 0; p.parryT = 0; p.parryCd = 0;
   function mkFoe(dx) { const e = D.makeEnemy('husk', p.x + p.w / 2 + dx, 1, false); e.x = p.x + p.w / 2 + dx; e.y = D.groundOr(room, e.x + e.w / 2) - e.h; e.hp = e.maxHp = 5000; e.stunT = 0; room.enemies.push(e); return e; }
-  // 按住 L：招架窗口结束后进入举盾格挡
+  // 长按 L（盾牌手势）：进入举盾格挡，不先触发招架
   let foe = mkFoe(34); foe.stunT = 99;
-  D.pressKey('parry', true); D.buf.parry = 0.3; step(1);
-  const started = p.parryT > 0;
-  for (let i = 0; i < 26 && !p.blocking; i++) step(1);
-  const blocking = p.blocking;
+  key('keydown', 'KeyL'); step(20);
+  const blocking = p.blocking && p.parryT <= 0;
   p.invuln = 0; p.parryT = 0; foe.x = p.x + p.w / 2 + 34;
   const hpB = r.hp; D.hurtPlayer(40, foe.x + foe.w / 2, {});
-  ok('按住 L 进入举盾格挡：旧木盾正面来袭吸收 50% 伤害（40→20）', started && blocking && r.hp === hpB - 20, `started=${started} blocking=${blocking} dmg=${hpB - r.hp}`);
-  D.pressKey('parry', false); step(1);
+  ok('长按 L 进入举盾格挡：旧木盾正面来袭吸收 50% 伤害（40→20）', blocking && r.hp === hpB - 20, `blocking=${blocking} dmg=${hpB - r.hp}`);
+  key('keyup', 'KeyL'); step(3);
   // 招架盾不可举盾
   D.beginRun('exp_heavy_59'); D.G.cheat = true; step(2); D.G.cheat = false;
   r = run(); p = P(); room = r.room; room.enemies.length = 0; p.dead = false; p.x = 380; p.y = D.groundOr(room, p.x + p.w / 2) - p.h; p.facing = 1; p.invuln = 0; p.rollT = 0; p.parryT = 0; p.parryCd = 0;
-  D.pressKey('parry', true); D.buf.parry = 0.3; step(1);
-  for (let i = 0; i < 26 && !p.blocking; i++) step(1);
+  key('keydown', 'KeyL'); step(20);
   const parryShieldBlocks = p.blocking;
   const hpP = r.hp; D.hurtPlayer(20, p.x + p.w / 2 + 30, {});
-  ok('招架盾无法举盾格挡（按住 L 过期后仍承受全额伤害）', !parryShieldBlocks && r.hp === hpP - 20, `blocking=${parryShieldBlocks} dmg=${hpP - r.hp}`);
-  D.pressKey('parry', false);
-  // 短棍：格挡眩晕 3.5s / 招架眩晕 5.5s
+  ok('招架盾无法举盾格挡（长按 L 期间仍承受全额伤害）', !parryShieldBlocks && r.hp === hpP - 20, `blocking=${parryShieldBlocks} dmg=${hpP - r.hp}`);
+  key('keyup', 'KeyL'); step(3);
+  // 短棍：长按盾牌槽格挡眩晕 3.5s / 轻触招架眩晕 5.5s
   D.beginRun('exp_heavy_51'); D.G.cheat = true; step(2); D.G.cheat = false;
   r = run(); p = P(); room = r.room; room.enemies.length = 0; p.dead = false; p.x = 380; p.y = D.groundOr(room, p.x + p.w / 2) - p.h; p.facing = 1; p.invuln = 0; p.rollT = 0; p.parryT = 0; p.parryCd = 0;
   foe = mkFoe(34); foe.stunT = 99;
-  D.pressKey('parry', true); D.buf.parry = 0.3; step(1);
-  for (let i = 0; i < 26 && !p.blocking; i++) step(1);
+  key('keydown', 'KeyL'); step(20);
   p.invuln = 0; p.parryT = 0; foe.stunT = 0; foe.x = p.x + p.w / 2 + 34;
   D.hurtPlayer(10, foe.x + foe.w / 2, {});
   const blockStun = foe.stunT;
-  p.invuln = 0; p.parryT = D.PARRY_WINDOW; p.parryCd = 0; foe.stunT = 0;
+  key('keyup', 'KeyL'); step(3);
+  p.invuln = 0; p.parryT = 0; p.parryCd = 0; r.hp = D.maxHp(r); foe.stunT = 0; foe.x = p.x + p.w / 2 + 34;
+  key('keydown', 'KeyL'); key('keyup', 'KeyL'); step(3);
+  p.invuln = 0; foe.stunT = 0;
   D.hurtPlayer(10, foe.x + foe.w / 2, { attacker: foe });
-  ok('短棍：格挡眩晕近战攻击者 3.5s、招架眩晕 5.5s', blockStun >= 3.49 && foe.stunT >= 5.49, `block=${blockStun} parry=${foe.stunT}`);
-  D.pressKey('parry', false);
+  ok('短棍：长按格挡眩晕近战攻击者 3.5s、轻触招架眩晕 5.5s', blockStun >= 3.49 && foe.stunT >= 5.49, `block=${blockStun} parry=${foe.stunT}`);
+  key('keyup', 'KeyL'); step(2);
   // 尖刺盾：招架 216 暴击伤害；壁垒：招架后 2s 无敌力场
   D.beginRun('exp_heavy_58'); D.G.cheat = true; step(2); D.G.cheat = false;
   r = run(); p = P(); room = r.room; room.enemies.length = 0; p.dead = false; p.x = 380; p.y = D.groundOr(room, p.x + p.w / 2) - p.h; p.facing = 1; p.invuln = 0; p.rollT = 0; p.parryT = D.PARRY_WINDOW; p.parryCd = 0;

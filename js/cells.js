@@ -29,21 +29,41 @@
     { id: "right", name: "向右移动", hint: "左手方向" },
     { id: "down", name: "下蹲 / 下平台", hint: "左手方向 + 跳跃" },
     { id: "jump", name: "跳跃 / 二段跳", hint: "右手动作" },
-    { id: "attack", name: "攻击 / 连击", hint: "右手动作" },
+    { id: "attack", name: "正手武器", hint: "触屏武器槽（盾牌：轻触招架 / 长按防御）" },
+    { id: "offhand", name: "副手武器", hint: "触屏武器槽（盾牌：轻触招架 / 长按防御）" },
     { id: "roll", name: "翻滚 / 空中翻滚", hint: "右手动作" },
-    { id: "parry", name: "招架", hint: "右手动作" },
-    { id: "skill", name: "脉冲技能", hint: "右手动作" },
-    { id: "offhand", name: "副手攻击", hint: "独立副手槽" },
-    { id: "nova", name: "过载星爆", hint: "独立技能槽" },
-    { id: "flask", name: "使用修复液", hint: "右手动作" },
+    { id: "parry", name: "招架 / 防御（盾牌）", hint: "轻触招架，长按防御" },
+    { id: "skill", name: "技能槽 1", hint: "默认脉冲" },
+    { id: "nova", name: "技能槽 2", hint: "默认过载星爆" },
+    { id: "flask", name: "使用修复液", hint: "左手固定键" },
     { id: "interact", name: "互动", hint: "右手动作" },
-    { id: "swap", name: "更换武器", hint: "右手功能" }
+    { id: "swap", name: "更换武器 / 技能", hint: "右手功能" }
   ];
+  var SKILL_POOL = ["pulse", "nova"];
+  var SKILL_SHORT = { pulse: "脉冲", nova: "过载" };
+  var SKILL_FULL = { pulse: "脉冲", nova: "过载星爆" };
   var TOUCH_SLOTS = ["s0", "s1", "s2", "s3", "s4", "s5", "s6"];
-  var TOUCH_POS = { s0: "右上肩键", s1: "右下肩键", s2: "右侧互动", s3: "右手 ▲", s4: "右手 ◀", s5: "右手 ▶", s6: "右手 ▼" };
-  var DEFAULT_TOUCH = { skill: "s0", flask: "s1", interact: "s2", parry: "s3", attack: "s4", jump: "s5", roll: "s6" };
-  var TOUCH_ACTIONS = ["skill", "flask", "interact", "parry", "attack", "jump", "roll"];
-  var ACTION_SHORT = { jump: "跳跃", attack: "攻击", roll: "翻滚", parry: "招架", skill: "脉冲", nova: "过载", offhand: "副手", flask: "修复", interact: "互动", swap: "换武" };
+  var TOUCH_POS = { s0: "左列上", s1: "左列下", s2: "中列上", s3: "中列下", s4: "右列上", s5: "右列中", s6: "右列下" };
+  var DEFAULT_TOUCH = { attack: "s0", offhand: "s1", skill: "s2", nova: "s3", interact: "s4", roll: "s5", jump: "s6" };
+  var TOUCH_ACTIONS = ["attack", "offhand", "skill", "nova", "interact", "roll", "jump"];
+  var ACTION_SHORT = { jump: "跳跃", attack: "正手", offhand: "副手", roll: "翻滚", parry: "招架", skill: "技能1", nova: "技能2", flask: "修复", interact: "互动", swap: "换武" };
+  function normalizeSkillSlots(arr) {
+    var out = SKILL_POOL.slice();
+    if (arr && typeof arr === "object") {
+      for (var i = 0; i < 2; i++) if (SKILL_POOL.indexOf(arr[i]) !== -1) out[i] = arr[i];
+    }
+    return out;
+  }
+  function skillSlotId(idx) {
+    var src = (G.run && G.run.skillSlots) || (G.save && G.save.skillSlots) || SKILL_POOL;
+    var id = src[idx];
+    return SKILL_POOL.indexOf(id) !== -1 ? id : SKILL_POOL[idx];
+  }
+  function actionShortLabel(act) {
+    if (act === "skill") return SKILL_SHORT[skillSlotId(0)];
+    if (act === "nova") return SKILL_SHORT[skillSlotId(1)];
+    return ACTION_SHORT[act] || act;
+  }
 
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
@@ -1126,7 +1146,7 @@
   var DEFAULT_SAVE = {
     v: 1, cells: 0, difficulty: 1,
     upgrades: { vital: 0, flask: 0, edge: 0 },
-    weapon: "balanced", wins: 0, bestDepth: 0, bestTime: 0, runs: 0, totalKills: 0
+    weapon: "balanced", skillSlots: ["pulse", "nova"], wins: 0, bestDepth: 0, bestTime: 0, runs: 0, totalKills: 0
   };
 
   /* ---------- 存档、音效、状态 ---------- */
@@ -1138,6 +1158,7 @@
       if (raw && typeof raw === "object") {
         out.cells = clamp(Math.floor(Number(raw.cells) || 0), 0, 999999);
         if (WEAPONS[raw.weapon]) out.weapon = raw.weapon;
+        out.skillSlots = normalizeSkillSlots(raw.skillSlots);
         if (raw.difficulty != null) out.difficulty = clamp(Math.floor(Number(raw.difficulty) || 0), 0, DIFFS.length - 1);
         out.wins = clamp(Math.floor(Number(raw.wins) || 0), 0, 999999);
         out.runs = clamp(Math.floor(Number(raw.runs) || 0), 0, 999999);
@@ -1402,9 +1423,10 @@
   }
   function updateBindSummary() {
     var txt = "方向 " + keyLabel(G.binds.left[0]) + keyLabel(G.binds.right[0]) + keyLabel(G.binds.down[0]) +
-      " · 跳 " + keyLabel(G.binds.jump[0]) + " · 攻 " + keyLabel(G.binds.attack[0]) +
-      " · 翻滚 " + keyLabel(G.binds.roll[0]) + " · 招架 " + keyLabel(G.binds.parry[0]) +
-      " · 脉冲 " + keyLabel(G.binds.skill[0]) + " · 修复 " + keyLabel(G.binds.flask[0]) +
+      " · 跳 " + keyLabel(G.binds.jump[0]) + " · 正手 " + keyLabel(G.binds.attack[0]) +
+      " · 副手 " + keyLabel(G.binds.offhand[0]) + " · 翻滚 " + keyLabel(G.binds.roll[0]) +
+      " · 招架 " + keyLabel(G.binds.parry[0]) + " · 技能1 " + keyLabel(G.binds.skill[0]) +
+      " · 技能2 " + keyLabel(G.binds.nova[0]) + " · 修复 " + keyLabel(G.binds.flask[0]) +
       " · 互动 " + keyLabel(G.binds.interact[0]) + " · 换武 " + keyLabel(G.binds.swap && G.binds.swap[0]);
     $$("[data-cells-bind-summary]").forEach(function (el) { setText(el, txt); });
   }
@@ -1416,7 +1438,7 @@
       if (act) {
         btn.setAttribute("data-cells-touch", act);
         btn.removeAttribute("disabled");
-        var label = ACTION_SHORT[act] || act;
+        var label = actionShortLabel(act);
         setText(btn.querySelector("[data-cells-btn-label]"), label);
         setText(btn.querySelector("[data-cells-btn-key]"), keyLabel(G.binds[act] && G.binds[act][0]));
         btn.setAttribute("aria-label", label + "（" + (TOUCH_POS[slot] || slot) + "）");
@@ -1442,7 +1464,8 @@
         var keyText = capturing ? "按下新键…" : keyLabel(primary) + (alt ? " / " + keyLabel(alt) : "");
         var touchCell;
         if (TOUCH_ACTIONS.indexOf(a.id) === -1) {
-          touchCell = '<span class="cells-bind-row__fixed">摇杆</span>';
+          var fixedLabel = (a.id === "left" || a.id === "right" || a.id === "down") ? "摇杆" : (a.id === "flask" ? "左手固定" : "—");
+          touchCell = '<span class="cells-bind-row__fixed">' + fixedLabel + "</span>";
         } else {
           var cur = G.touchMap[a.id];
           touchCell = '<select data-cells-touch-bind="' + a.id + '" aria-label="' + a.name + ' 的触屏位置">' +
@@ -1804,8 +1827,15 @@
 
   var buf = { jump: 0, attack: 0, roll: 0, skill: 0, nova: 0, offhand: 0, flask: 0, interact: 0, parry: 0, swap: 0 };
   var keys = {};
-  var touch = { left: false, right: false, down: false, jump: false, attack: false, roll: false, skill: false, flask: false, interact: false, parry: false, stickX: 0, stickY: 0 };
+  var touch = { left: false, right: false, down: false, jump: false, attack: false, roll: false, skill: false, nova: false, offhand: false, flask: false, interact: false, parry: false, stickX: 0, stickY: 0 };
   var activeStickPointer = null;
+  /* 盾牌手势：武器槽/键盘 L 按下后计时，短按松开=招架，长按=格挡（防御） */
+  var SHIELD_HOLD_S = 0.25;
+  var shieldPress = { main: false, offhand: false, key: false };
+  var shieldLong = { main: false, offhand: false, key: false };
+  var shieldHoldT = { main: 0, offhand: 0, key: 0 };
+  var shieldHand = { main: null, offhand: null, key: null };
+  var pendingParryHand = null;
   /* 触控移动键：浮动（全屏触点出现）/ 固定（可拖动✥保存位置），偏好存 localStorage */
   var STICK_MODE_KEY = "hnyz:cells-stick-mode:v1";
   var STICK_POS_KEY = "hnyz:cells-stick-pos:v1";
@@ -1904,6 +1934,75 @@
     if (action === "down") return touch.stickY > 0.55;
     return false;
   }
+  function mainWeaponKey(run, p) {
+    return (p && p.offhandActive && p.offhandActive.main) ? p.offhandActive.main : (run && run.weapon);
+  }
+  function weaponOfHand(hand) {
+    var run = G.run;
+    if (!run) return null;
+    if (hand === "main") return WEAPONS[mainWeaponKey(run, player)] || null;
+    if (hand === "offhand") return run.weapon2 ? WEAPONS[run.weapon2] || null : null;
+    return null;
+  }
+  function handHasShield(hand) {
+    var w = weaponOfHand(hand);
+    return !!(w && w.shield);
+  }
+  function handCanBlock(hand) {
+    var w = weaponOfHand(hand);
+    return !!(w && w.shield && w.shield.canBlock !== false);
+  }
+  function pickShieldHand(needBlock) {
+    var test = needBlock ? handCanBlock : handHasShield;
+    if (test("main")) return "main";
+    if (test("offhand")) return "offhand";
+    return null;
+  }
+  function shieldGestureDown(kind, hand) {
+    if (G.state !== "playing" || G.overlay || G.pending) return;
+    if (!hand || shieldPress[kind] || !handHasShield(hand)) return;
+    shieldPress[kind] = true;
+    shieldLong[kind] = false;
+    shieldHoldT[kind] = 0;
+    shieldHand[kind] = hand;
+  }
+  function shieldGestureUp(kind) {
+    if (!shieldPress[kind]) return;
+    var wasLong = shieldLong[kind];
+    var hand = shieldHand[kind];
+    shieldPress[kind] = false; shieldLong[kind] = false; shieldHoldT[kind] = 0; shieldHand[kind] = null;
+    if (!wasLong && hand && G.state === "playing" && handHasShield(hand)) {
+      pendingParryHand = hand;
+      queueAction("parry");
+    }
+  }
+  function updateShieldHeld(dt) {
+    for (var i = 0; i < 3; i++) {
+      var kind = i === 0 ? "main" : (i === 1 ? "offhand" : "key");
+      if (!shieldPress[kind] || shieldLong[kind]) continue;
+      shieldHoldT[kind] += dt;
+      var hand = shieldHand[kind];
+      if (hand && handCanBlock(hand) && shieldHoldT[kind] >= SHIELD_HOLD_S) shieldLong[kind] = true;
+    }
+  }
+  function activeBlockHand() {
+    if (shieldPress.main && shieldLong.main && handCanBlock("main")) return "main";
+    if (shieldPress.offhand && shieldLong.offhand && handCanBlock("offhand")) return "offhand";
+    if (shieldPress.key && shieldLong.key) {
+      var h = shieldHand.key;
+      if (h && handCanBlock(h)) return h;
+      if (handCanBlock("main")) return "main";
+      if (handCanBlock("offhand")) return "offhand";
+    }
+    return null;
+  }
+  function resetShieldGestures() {
+    shieldPress.main = shieldPress.offhand = shieldPress.key = false;
+    shieldLong.main = shieldLong.offhand = shieldLong.key = false;
+    shieldHoldT.main = shieldHoldT.offhand = shieldHoldT.key = 0;
+    shieldHand.main = shieldHand.offhand = shieldHand.key = null;
+    pendingParryHand = null;
+  }
   function jumpHeld() { return !!(keys.jump || touch.jump); }
   function queueAction(action) {
     if (Object.prototype.hasOwnProperty.call(buf, action)) buf[action] = BUFFER_TIME;
@@ -1925,10 +2024,11 @@
   function resetInput() {
     keys = {};
     touch.left = touch.right = touch.down = touch.jump = false;
-    touch.attack = touch.roll = touch.skill = touch.flask = touch.interact = touch.parry = false;
+    touch.attack = touch.roll = touch.skill = touch.nova = touch.offhand = touch.flask = touch.interact = touch.parry = false;
     buf.jump = buf.attack = buf.roll = buf.skill = buf.nova = buf.offhand = buf.flask = buf.interact = buf.parry = buf.swap = 0;
+    resetShieldGestures();
     resetStickInput();
-    $$("[data-cells-slot]").forEach(function (b) { b.classList.remove("is-down"); });
+    $$("[data-cells-slot], [data-cells-touch='flask']").forEach(function (b) { b.classList.remove("is-down"); });
   }
   function decayBuffers(dt) {
     Object.keys(buf).forEach(function (k) {
@@ -1961,6 +2061,8 @@
     dom.swapList = $("[data-cells-swap-list]");
     dom.skillBar = $("[data-cells-skillbar]");
     dom.skillText = $("[data-cells-skilltext]");
+    dom.skillName = $("[data-cells-skillname]");
+    dom.novaName = $("[data-cells-novaname]");
     dom.parryBar = $("[data-cells-parrybar]");
     dom.novaBar = $("[data-cells-novabar]");
     dom.novaText = $("[data-cells-novatext]");
@@ -2612,6 +2714,7 @@
     if (!WEAPONS[G.save.weapon2]) G.save.weapon2 = G.save.weapon2 && WEAPONS[G.save.weapon2] ? G.save.weapon2 : null;
     if (!G.save.skills) G.save.skills = { pulse: true, parry: true, nova: true };
     if (G.save.skills.nova === undefined) G.save.skills.nova = true;
+    G.save.skillSlots = normalizeSkillSlots(G.save.skillSlots);
     loadSpriteSet("hero");
     loadWeaponAtlas(key);
     if (G.save.weapon2) loadWeaponAtlas(G.save.weapon2);
@@ -2638,6 +2741,7 @@
       seed: seed,
       weapon: key,
       weapon2: G.save.weapon2 || null,
+      skillSlots: G.save.skillSlots.slice(),
       diff: DIFFS[G.save.difficulty] || DIFFS[1],
       training: false,
       stage: 1,
@@ -2690,7 +2794,7 @@
     p.safeX = p.x; p.safeY = p.y; p.safePlat = false;
     p.onGround = true; p.onPlatform = false; p.coyote = 0; p.airJumps = 1; p.airRolls = 1;
     p.dropT = 0; p.rollT = 0; p.rollCd = 0; p.parryT = 0; p.parryCd = 0; p.parryFlash = 0;
-    p.blocking = false; p.blockFxT = 0; p.shieldFieldT = 0; p.shieldBuffT = 0; p.shieldChargeT = 0; p.thunderTickT = 0; p.goldPickT = 0; p.chargeT = 0; p.chargeCrit = false; p.chargeRelease = false; p.throwAmmo = 4; p.toothBreakT = 0; p.justParryT = 0; p.globalShieldT = 0; p.speedBuffT = 0; p.blockHoldT = 0; p.lastHitCrit = false; p.pairCd = 0; p.souls = 0; p.fireVacBonus = 1; p.godStacks = 0; p.godT = 0; p.tentacleT = 0; p.kingspinT = 0; p.alucardCrit = false; p.whipCritT = 0; p.mobiusStacks = 0; p.mobiusT = 0; p.flailCd = 0; p.ammoTick = 0; p.whirlT = 0;
+    p.blocking = false; p.blockHand = null; p.blockFxT = 0; p.shieldFieldT = 0; p.shieldBuffT = 0; p.shieldChargeT = 0; p.thunderTickT = 0; p.goldPickT = 0; p.chargeT = 0; p.chargeCrit = false; p.chargeRelease = false; p.throwAmmo = 4; p.toothBreakT = 0; p.justParryT = 0; p.globalShieldT = 0; p.speedBuffT = 0; p.blockHoldT = 0; p.lastHitCrit = false; p.pairCd = 0; p.souls = 0; p.fireVacBonus = 1; p.godStacks = 0; p.godT = 0; p.tentacleT = 0; p.kingspinT = 0; p.alucardCrit = false; p.whipCritT = 0; p.mobiusStacks = 0; p.mobiusT = 0; p.flailCd = 0; p.ammoTick = 0; p.whirlT = 0;
     p.stickyT = 0; p.parasiteT = 0; p.parasiteDps = 0; p.parasiteTick = 0; p.terrainCd = 0; p.terrainT = 0;
     if (p.offhandActive && G.run) restoreOffhand(G.run, p);
     p.offCd = 0; p.offhandActive = null;
@@ -4224,9 +4328,11 @@
     return true;
   }
 
-  function startParry() {
+  function startParry(hand) {
     var p = player;
+    if (!p || !hand || !handHasShield(hand)) return;
     if (!skillStart(p, "player", "parry")) return;
+    p.parryHand = hand;
     p.parryT = PARRY_WINDOW;
     p.parryCd = parryCooldown();
     p.parryDir = p.facing;
@@ -4292,8 +4398,8 @@
       }
     }
     if (hitAny) addToast("招架成功 · 破盾反击");
-    var mainShieldKey2 = (p.offhandActive && p.offhandActive.main) ? p.offhandActive.main : run.weapon;
-    var sw2 = WEAPONS[mainShieldKey2];
+    var parryHand = p.parryHand || pickShieldHand(false) || "main";
+    var sw2 = weaponOfHand(parryHand) || WEAPONS[mainWeaponKey(run, p)];
     if (sw2 && sw2.shield && room) shieldOnParry(sw2, p, run, room, foe, pr, sourceX);
     updateHud(true);
     return true;
@@ -4430,9 +4536,8 @@
     }
     // 盾牌按住格挡：正面来袭按 blockMul 吸收部分伤害并触发官方格挡效果
     var blockW = null;
-    var mainShieldKey = (p.offhandActive && p.offhandActive.main) ? p.offhandActive.main : run.weapon;
-    var curShieldW = WEAPONS[mainShieldKey];
-    if (p.blocking && curShieldW && curShieldW.shield && curShieldW.shield.canBlock !== false && !opts.hazard) {
+    var curShieldW = p.blocking ? weaponOfHand(p.blockHand || "main") : null;
+    if (curShieldW && curShieldW.shield && curShieldW.shield.canBlock !== false && !opts.hazard) {
       if ((sourceX - (p.x + p.w / 2)) * p.facing >= -4) {
         if (curShieldW.shield.force && (p.shieldChargeT || 0) > 0) {
           p.shieldChargeT = Math.max(0, p.shieldChargeT - 0.35);
@@ -4578,16 +4683,27 @@
     if ((p.godT || 0) > 0) { p.godT -= dt; if (p.godT <= 0) { p.godStacks = 0; p.godT = 0; } }
     var mechW = WEAPONS[(p.offhandActive && p.offhandActive.main) ? p.offhandActive.main : run.weapon];
     if (mechW && mechW.mechTick) mechW.mechTick(p, run, room, dt, mechW);
-    var shieldW = WEAPONS[(p.offhandActive && p.offhandActive.main) ? p.offhandActive.main : run.weapon];
+    updateShieldHeld(dt);
+    var blockHandNow = activeBlockHand();
+    var shieldW = blockHandNow ? weaponOfHand(blockHandNow) : null;
     var prevBlocking = !!p.blocking;
-    p.blocking = !!(shieldW && shieldW.shield && shieldW.shield.canBlock !== false && isDown("parry") && p.parryT <= 0 && p.rollT <= 0 && !p.dead);
+    var prevBlockHand = p.blockHand || null;
+    p.blocking = !!(blockHandNow && shieldW && shieldW.shield && shieldW.shield.canBlock !== false && p.parryT <= 0 && p.rollT <= 0 && !p.dead);
+    p.blockHand = p.blocking ? blockHandNow : null;
     if (p.blocking) p.blockHoldT = Math.min(2, (p.blockHoldT || 0) + dt);
-    if (prevBlocking && !p.blocking && shieldW && shieldW.shieldId === "exp_heavy_55" && !isDown("parry")) {
-      var cdash = 110 + (shieldW.affixHas && shieldW.affixHas("蓄力冲刺") ? Math.min(130, (p.blockHoldT || 0) * 140) : 0);
-      p.blockHoldT = 0;
-      startDash(p, cdash, 0.16); p.parryT = Math.max(p.parryT, 0.08); spawnDust(p.x + p.w / 2, p.y + p.h, 6); sfx("swing");
+    if (prevBlocking && !p.blocking && prevBlockHand && p.parryT <= 0 && p.rollT <= 0 && !p.dead) {
+      var relW = weaponOfHand(prevBlockHand);
+      if (relW && relW.shieldId === "exp_heavy_55") {
+        var cdash = 110 + (relW.affixHas && relW.affixHas("蓄力冲刺") ? Math.min(130, (p.blockHoldT || 0) * 140) : 0);
+        p.blockHoldT = 0;
+        startDash(p, cdash, 0.16); p.parryT = Math.max(p.parryT, 0.08); spawnDust(p.x + p.w / 2, p.y + p.h, 6); sfx("swing");
+      }
     }
-    if (shieldW && shieldW.shieldId === "exp_heavy_60") { if (!p.blocking) p.shieldChargeT = Math.min(3, (p.shieldChargeT || 0) + dt * (3 / 3.5)); }
+    var forceShieldEquipped = (shieldW && shieldW.shieldId === "exp_heavy_60") || (function () {
+      var mw = weaponOfHand("main"), ow = weaponOfHand("offhand");
+      return !!((mw && mw.shieldId === "exp_heavy_60") || (ow && ow.shieldId === "exp_heavy_60"));
+    })();
+    if (forceShieldEquipped) { if (!p.blocking) p.shieldChargeT = Math.min(3, (p.shieldChargeT || 0) + dt * (3 / 3.5)); }
     if (p.blocking && shieldW && shieldW.shieldId === "exp_heavy_61" && p.thunderTickT <= 0) {
       p.thunderTickT = 0.2;
       var tcx = p.x + p.w / 2, tcy = p.y + p.h * 0.5;
@@ -4716,9 +4832,15 @@
       buf.jump = 0;
     }
 
-    if (buf.parry > 0 && skillReady(p, "player", "parry")) {
-      buf.parry = 0;
-      startParry();
+    if (buf.parry > 0) {
+      if (!pendingParryHand) pendingParryHand = pickShieldHand(false);
+      var parryHand2 = pendingParryHand;
+      if (!parryHand2 || !handHasShield(parryHand2)) {
+        buf.parry = 0; pendingParryHand = null;
+      } else if (skillReady(p, "player", "parry")) {
+        buf.parry = 0; pendingParryHand = null;
+        startParry(parryHand2);
+      }
     }
 
     if (buf.jump > 0 && (!p.attack || p.attack.hitDone)) {
@@ -4817,13 +4939,13 @@
           startOffhandAttack(run, p);
         }
       }
-      if (buf.skill > 0 && skillReady(p, "player", "pulse")) {
-        buf.skill = 0;
-        castSkill();
+      if (buf.skill > 0) {
+        var sid1 = skillSlotId(0);
+        if (skillReady(p, "player", sid1)) { buf.skill = 0; if (sid1 === "nova") castNova(); else castSkill(); }
       }
-      if (buf.nova > 0 && skillReady(p, "player", "nova")) {
-        buf.nova = 0;
-        castNova();
+      if (buf.nova > 0) {
+        var sid2 = skillSlotId(1);
+        if (skillReady(p, "player", sid2)) { buf.nova = 0; if (sid2 === "nova") castNova(); else castSkill(); }
       }
       if (buf.flask > 0 && p.castLock <= 0) {
         buf.flask = 0;
@@ -10584,13 +10706,21 @@
                 "<b>" + w.name + "</b><small>" + w.role + "</small></button>";
             }).join("") + "</div></div>";
         }).join("") + "</section>";
-    }).join("") + "</div>" + '<p class="cells-capsule-preview" data-cells-capsule-preview></p>';
+    }).join("") + "</div>" +
+      '<div class="cells-capsule-skills" role="group" aria-label="技能槽选择">' + [0, 1].map(function (idx) {
+        return '<div class="cells-capsule-skillrow"><span class="cells-capsule-skillrow__label">技能槽 ' + (idx + 1) + "</span>" +
+          SKILL_POOL.map(function (sid) {
+            var on = skillSlotId(idx) === sid;
+            return '<button type="button" class="cells-capsule cells-capsule--skill' + (on ? " is-active" : "") + '" data-cells-skill-pick="' + sid + '" data-skill-slot="' + idx + '" aria-pressed="' + (on ? "true" : "false") + '"><b>' + SKILL_FULL[sid] + "</b></button>";
+          }).join("") + "</div>";
+      }).join("") + "</div>" +
+      '<p class="cells-capsule-preview" data-cells-capsule-preview></p>';
     capsulePaintFocus(false);
   }
   function capsulePaintFocus(scroll) {
     if (!dom.swapList) return;
     var reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    var btns = dom.swapList.querySelectorAll(".cells-capsule");
+    var btns = dom.swapList.querySelectorAll(".cells-capsule[data-capsule-slot]");
     for (var i = 0; i < btns.length; i++) {
       var b = btns[i];
       var on = (b.getAttribute("data-capsule-slot") || "main") === capsuleFocus.slot && (+b.getAttribute("data-capsule-row")) === capsuleFocus.row && (+b.getAttribute("data-capsule-col")) === capsuleFocus.col;
@@ -10731,6 +10861,26 @@
       sfx("ui");
     }
     closeSwap();
+  }
+
+  function chooseSkillSlot(idx, id) {
+    if (!G.run || G.overlay !== "swap" || (idx !== 0 && idx !== 1) || SKILL_POOL.indexOf(id) === -1) { sfx("deny"); return; }
+    G.run.skillSlots = normalizeSkillSlots(G.run.skillSlots);
+    if (G.run.skillSlots[idx] === id) { sfx("ui"); return; }
+    G.run.skillSlots[idx] = id;
+    G.save.skillSlots = normalizeSkillSlots(G.save.skillSlots);
+    G.save.skillSlots[idx] = id;
+    writeSave();
+    $$("[data-cells-skill-pick]").forEach(function (b) {
+      if (Number(b.getAttribute("data-skill-slot")) !== idx) return;
+      var on = b.getAttribute("data-cells-skill-pick") === id;
+      b.classList.toggle("is-active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    applyBindings();
+    updateHud(true);
+    addToast("技能槽 " + (idx + 1) + "：" + SKILL_FULL[id]);
+    sfx("buy");
   }
 
   function openHelp() {
@@ -16745,18 +16895,24 @@
     setText(dom.weaponHint, keyLabel(G.binds.swap && G.binds.swap[0]) + " 切换");
     if (dom.weapon2) setText(dom.weapon2, run.weapon2 ? "副：" + WEAPONS[run.weapon2].name : "副手：未装备");
     if (dom.offhandHint) setText(dom.offhandHint, keyLabel(G.binds.offhand && G.binds.offhand[0]) + " 副手");
-    var maxCd = skillCooldown(run);
-    var ratio = clamp(p.skillCd / maxCd, 0, 1);
+    var sidA = skillSlotId(0), sidB = skillSlotId(1);
+    if (dom.skillName) setText(dom.skillName, SKILL_SHORT[sidA]);
+    if (dom.novaName) setText(dom.novaName, SKILL_SHORT[sidB]);
+    var cdA = sidA === "nova" ? (p.novaCd || 0) : p.skillCd;
+    var maxCdA = sidA === "nova" ? novaCooldown() : skillCooldown(run);
+    var ratio = clamp(cdA / maxCdA, 0, 1);
     dom.skillBar.style.width = ((1 - ratio) * 100).toFixed(1) + "%";
-    dom.skillBar.classList.toggle("is-ready", p.skillCd <= 0);
-    setText(dom.skillText, p.skillCd <= 0 ? "就绪" : p.skillCd.toFixed(1) + "s");
+    dom.skillBar.classList.toggle("is-ready", cdA <= 0);
+    setText(dom.skillText, cdA <= 0 ? "就绪" : cdA.toFixed(1) + "s");
     var parryRatio = clamp(p.parryCd / parryCooldown(), 0, 1);
     dom.parryBar.style.width = ((1 - parryRatio) * 100).toFixed(1) + "%";
     dom.parryBar.classList.toggle("is-ready", p.parryCd <= 0);
     setText(dom.parryText, p.parryT > 0 ? "招架!" : p.parryCd <= 0 ? "就绪" : p.parryCd.toFixed(1) + "s");
-    if (dom.novaBar) dom.novaBar.style.width = Math.round((1 - clamp((p.novaCd || 0) / novaCooldown(), 0, 1)) * 100) + "%";
-    if (dom.novaBar) dom.novaBar.classList.toggle("is-ready", (p.novaCd || 0) <= 0);
-    if (dom.novaText) setText(dom.novaText, (p.novaCd || 0) <= 0 ? "就绪" : p.novaCd.toFixed(1) + "s");
+    var cdB = sidB === "nova" ? (p.novaCd || 0) : p.skillCd;
+    var maxCdB = sidB === "nova" ? novaCooldown() : skillCooldown(run);
+    if (dom.novaBar) dom.novaBar.style.width = Math.round((1 - clamp(cdB / maxCdB, 0, 1)) * 100) + "%";
+    if (dom.novaBar) dom.novaBar.classList.toggle("is-ready", cdB <= 0);
+    if (dom.novaText) setText(dom.novaText, cdB <= 0 ? "就绪" : cdB.toFixed(1) + "s");
     var boss = null;
     if (run.room && run.room.enemies) {
       for (var i = 0; i < run.room.enemies.length; i++) {
@@ -16879,6 +17035,17 @@
     var action = actionForCode(e.code);
     if (!action) return;
     e.preventDefault();
+    if (action === "attack" || action === "offhand") {
+      var keyHand = action === "attack" ? "main" : "offhand";
+      if (handHasShield(keyHand)) {
+        if (!e.repeat) shieldGestureDown(keyHand, keyHand);
+        return;
+      }
+    }
+    if (action === "parry") {
+      if (!e.repeat) shieldGestureDown("key", pickShieldHand(false));
+      return;
+    }
     keys[action] = true;
     if (!e.repeat && BUFFER_ACTIONS[action]) queueAction(action);
   }
@@ -16886,6 +17053,19 @@
   function onKeyUp(e) {
     var action = actionForCode(e.code);
     if (!action) return;
+    if (action === "attack" || action === "offhand") {
+      var keyHandUp = action === "attack" ? "main" : "offhand";
+      if (shieldPress[keyHandUp]) {
+        shieldGestureUp(keyHandUp);
+        if (G.state === "playing") e.preventDefault();
+        return;
+      }
+    }
+    if (action === "parry") {
+      shieldGestureUp("key");
+      if (G.state === "playing") e.preventDefault();
+      return;
+    }
     if (keys[action]) {
       keys[action] = false;
       if (G.state === "playing") e.preventDefault();
@@ -16932,7 +17112,10 @@
         else if (act === "close-meta") closeMeta();
         else if (act === "swap") openSwap();
         else if (act === "nova") queueAction("nova");
-        else if (act === "offhand") queueAction("offhand");
+        else if (act === "offhand") {
+          if (handHasShield("offhand")) { shieldGestureDown("offhand", "offhand"); shieldGestureUp("offhand"); }
+          else queueAction("offhand");
+        }
         else if (act === "rotate") toggleLandscape();
         else if (act === "stick-mode") toggleStickMode();
         else if (act === "close-swap") closeSwap();
@@ -16980,6 +17163,8 @@
       if (trainPick) { var tv = trainPick.getAttribute("data-cells-train-pick").split(":"); startDuel(tv[0], tv[1]); return; }
       var swapPick = t.closest("[data-cells-swap-pick]");
       if (swapPick) { chooseSwapWeapon(swapPick.getAttribute("data-cells-swap-pick"), swapPick.getAttribute("data-capsule-slot") || "main"); return; }
+      var skillPick = t.closest("[data-cells-skill-pick]");
+      if (skillPick) { chooseSkillSlot(Number(skillPick.getAttribute("data-skill-slot")) || 0, skillPick.getAttribute("data-cells-skill-pick")); return; }
       var scroll = t.closest("[data-cells-scroll]");
       if (scroll) { chooseScroll(scroll.getAttribute("data-cells-scroll")); return; }
       var buy = t.closest("[data-cells-buy]");
@@ -17010,7 +17195,7 @@
 
     if (dom.swapList) {
       dom.swapList.addEventListener("mouseover", function (ev) {
-        var b = ev.target && ev.target.closest ? ev.target.closest(".cells-capsule") : null;
+        var b = ev.target && ev.target.closest ? ev.target.closest(".cells-capsule[data-capsule-slot]") : null;
         if (!b) return;
         capsuleFocus.slot = b.getAttribute("data-capsule-slot") || "main";
         capsuleFocus.row = +b.getAttribute("data-capsule-row");
@@ -17073,11 +17258,19 @@
         else if (G.state === "paused") resumeGame();
       });
     }
-    $$("[data-cells-slot], [data-cells-touch='confirm']").forEach(function (btn) {
-      var release = function () {
+    $$("[data-cells-slot], [data-cells-touch='flask']").forEach(function (btn) {
+      var shieldHandFor = function (act) { return act === "attack" ? "main" : (act === "offhand" ? "offhand" : null); };
+      var release = function (isCancel) {
         btn.classList.remove("is-down");
         var act = btn.getAttribute("data-cells-touch");
-        if (act && Object.prototype.hasOwnProperty.call(touch, act)) touch[act] = false;
+        if (!act) return;
+        var hand = shieldHandFor(act);
+        if (hand && shieldPress[hand]) {
+          if (isCancel === true) { shieldPress[hand] = false; shieldLong[hand] = false; shieldHoldT[hand] = 0; shieldHand[hand] = null; }
+          else shieldGestureUp(hand);
+          return;
+        }
+        if (Object.prototype.hasOwnProperty.call(touch, act)) touch[act] = false;
       };
       btn.addEventListener("pointerdown", function (ev) {
         var act = btn.getAttribute("data-cells-touch");
@@ -17088,16 +17281,17 @@
         }
         btn.classList.add("is-down");
         audio.ensure();
-        if (act === "confirm") {
-          confirmAction();
+        var hand = shieldHandFor(act);
+        if (hand && handHasShield(hand) && G.state === "playing" && !G.overlay && !G.pending) {
+          shieldGestureDown(hand, hand);
           return;
         }
         if (Object.prototype.hasOwnProperty.call(touch, act)) touch[act] = true;
         if (BUFFER_ACTIONS[act] && G.state === "playing") queueAction(act);
       });
-      btn.addEventListener("pointerup", release);
-      btn.addEventListener("pointercancel", release);
-      btn.addEventListener("lostpointercapture", release);
+      btn.addEventListener("pointerup", function () { release(false); });
+      btn.addEventListener("pointercancel", function () { release(true); });
+      btn.addEventListener("lostpointercapture", function () { release(true); });
       btn.addEventListener("contextmenu", function (ev) { ev.preventDefault(); });
     });
     var stick = $("[data-cells-stick]");
@@ -17439,7 +17633,7 @@
     setupInput();
     if (window.HNYZ_PAD) {
       window.HNYZ_PAD.init({
-        selector: "[data-cells-slot], [data-cells-touch='confirm']",
+        selector: "[data-cells-slot], [data-cells-touch='flask']",
         storageKey: "hnyz:cells-pad-layout:v1",
         onChange: function (editing) { if (editing) resetInput(); }
       });
